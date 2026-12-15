@@ -7,7 +7,6 @@ from xml.etree import ElementTree as ET
 
 import mujoco as mj
 import numpy as np
-
 from linked_mazes.arm import ARM_GROUP, ArmDrive, _chain, _visual
 from linked_mazes.presets import PRESETS
 from linked_mazes.scene import _vec

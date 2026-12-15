@@ -1,6 +1,6 @@
 # Run your own policy
 
-After installing the project, run either example from the repository root.
+After installing the project, run either Linked Mazes example from the repository root.
 Both use the same controller on the two episodes in the smoke split.
 
 ```sh
@@ -8,7 +8,7 @@ reasoning-bench run --policy examples/python_policy.py:Policy --split smoke
 reasoning-bench run --policy 'exec:python -u examples/stdio_policy.py' --split smoke
 ```
 
-Choose `--track discrete` (the default) for grid moves or
+For Linked Mazes, choose `--track discrete` (the default) for grid moves or
 `--track continuous` for direct velocity control. Add `--out path/to/run`
 to select an empty output directory. By default the runner timestamps each run.
 
@@ -38,6 +38,18 @@ hook before **every** episode, and release resources in the optional `close()`
 hook at the end. Python calls run synchronously in the evaluator process.
 
 ## Observation and action contract
+
+All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining` and `proprio`. With `--rgb`, Python receives an H × W × 3 uint8 array and workers receive a base64 PNG. The task determines the other fields and action dimensions. Start by running `reasoning-bench describe TASK`.
+
+| Task | Policy returns | Extra observations |
+| --- | --- | --- |
+| [Linked Mazes](../tasks/linked_mazes/) | A grid move or three rates | Discrete state and outcome, optional robot joints |
+| [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Marble position and velocity, grip states, wrist loads and optional robot joints |
+| [Blind Keys](../tasks/blind_keys/) | A probe or play command | Selected force and audio channels after each press |
+
+When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. Blind Keys exposes rounded resting tool state to avoid revealing stiffness through joint tracking residuals. Every task accepts `"stop"`.
+
+## Linked Mazes example
 
 | Key | Available | Meaning |
 | --- | --- | --- |

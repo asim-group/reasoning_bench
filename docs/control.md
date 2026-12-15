@@ -1,8 +1,8 @@
 # Linked Mazes continuous control
 
-The policy drives a planar carriage carrying a rigid bar. The orange and blue pins start inside separate mazes. Keep both pins in their passages and bring them to the two green disks together. Moving one pin vertically while keeping the other approximately still requires simultaneous translation and rotation.
+The default policy interface controls a planar carriage carrying a rigid bar. With an [arm selected](robots.md), the carriage is passive and a joint-controlled wrist drives it. The orange and blue pins start inside separate mazes. Keep both pins in their passages and bring them to the two green disks together. Moving one pin vertically while keeping the other approximately still requires simultaneous translation and rotation.
 
-The carriage constrains height, pitch and roll. This track measures path selection, steering, contact recovery and precise stopping. Grasp acquisition and arm kinematics are outside its scope.
+The carriage constrains height, pitch and roll. This track measures path selection, steering, contact recovery and precise stopping. The tool starts attached.
 
 ## What a policy receives
 
@@ -31,7 +31,7 @@ Return one list of three finite values in `[-1, 1]` per decision. Each component
 
 For example, near zero yaw, `[0, 0.975, 1]` commands the midpoint upwards at 78 mm/s. The yaw command contributes about −78 mm/s at the orange pin and +78 mm/s at the blue pin. This targets an approximately stationary orange pin while the blue pin moves up. The observed speeds depend on servo response and contacts.
 
-One decision spans 50 MuJoCo steps of 1 ms each, giving **20 Hz** control. Every step integrates the requested rates into the three servo targets. Each translation target stays within 3 mm of its measured position, and yaw stays within 0.025 rad. This limits the accumulated command when a wall blocks motion. The actuator limits are ±6 N on each translation axis and ±0.50 N·m on yaw.
+One decision spans 50 MuJoCo steps of 1 ms each, giving **20 Hz** control. Every step integrates the requested rates into the three servo targets. Each translation target stays within 3 mm of its measured position, and yaw stays within 0.025 rad. This limits the accumulated command when a wall blocks motion. For the reference carriage the actuator limits are ±6 N on each translation axis and ±0.50 N·m on yaw.
 
 `[0, 0, 0]` holds the bounded target. The carriage may still coast or press against a wall. A light contact consumes time without any automatic retreat or cell alignment. The policy must steer away. A new command never rewrites the simulated positions or velocities.
 

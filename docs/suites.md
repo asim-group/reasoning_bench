@@ -20,7 +20,7 @@ The split is public. It tests transfer to different combinations within one mech
 
 ## Reproducing an evaluation
 
-The [seed manifest](../linked_mazes/suites.py) fixes both variants of every pair. A case ID such as `lm-0000-A` stays the same across suites. Episodes are sorted by the SHA-256 digest of `suites-v1:` followed by the case ID. Partner episodes are separated in dev and test. Keep IDs, seeds, family labels and layouts on the evaluator side.
+The [seed manifest](../tasks/linked_mazes/suites.py) fixes both variants of every pair. A case ID such as `lm-0000-A` stays the same across suites. Episodes are sorted by the SHA-256 digest of `suites-v1:` followed by the case ID. Partner episodes are separated in dev and test. Keep IDs, seeds, family labels and layouts on the evaluator side.
 
 ```python
 from linked_mazes.suites import cases

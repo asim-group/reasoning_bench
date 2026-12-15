@@ -12,7 +12,7 @@ The simulator runs at a 1 ms time step. Success requires **80 consecutive steps*
 
 `>` and `<` change the shared column. `U` and `D` raise and lower the left pin's row, while `u` and `d` change the right row. The controller converts the grid target to a midpoint and yaw, drives position servos over 240 ms, and allows up to 160 ms for settling. The pins move through physical contact with the walls. A blocked move costs one of 48 actions. The executor drives the bar back to its last reached configuration and signals a failed move. A failed return ends the episode.
 
-The [reference planner](../linked_mazes/layout.py) uses breadth-first search in the joint grid graph. Each successful grid action costs one. A shortest route needs one shared backward step. Choosing the wrong first vertical move on the left is recoverable, with at least two extra actions. A shortest discrete path is not a continuous-time lower bound.
+The [reference planner](../tasks/linked_mazes/layout.py) uses breadth-first search in the joint grid graph. Each successful grid action costs one. A shortest route needs one shared backward step. Choosing the wrong first vertical move on the left is recoverable, with at least two extra actions. A shortest discrete path is not a continuous-time lower bound.
 
 ### Continuous
 

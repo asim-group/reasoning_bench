@@ -1,0 +1,51 @@
+# Task 01 · Linked Mazes
+
+> Guide the orange and blue pins through their separate mazes to the two green goals. The pins are joined by a rigid bar. Keep both pins inside the walls and hold them still on their goals together.
+
+![Two physical replays with the same left maze and opposite first turns](linked-mazes.gif)
+
+## What it tests
+
+Watch the orange pin. A distant opening on the blue board changes which direction the orange pin should move first. Its own board stays identical. Both pins must move backwards together before they can finish. Solving this requires reasoning about both paths, coordinating translation with rotation and recovering from blocked moves.
+
+The [generator](layout.py) produces 40 distinct pairs across five families of reversal points. The two test partners can be far apart in the episode order. The [suite guide](../../docs/suites.md) lists the families and route lengths.
+
+## Visibility
+
+The covers are fixed opaque plates above the moving bridge. Their placement is independent of the layout. They do not touch the pins. Custom policies receive overhead RGB automatically when covers are enabled.
+
+| Setting | Observation |
+| --- | --- |
+| `--occlusion none` | Full view. The default. |
+| `--occlusion partial` | Two strips interrupt the visible paths. |
+| `--occlusion hard` | The distinguishing gates are hidden. Both partners have pixel-identical initial RGB. |
+
+[Preview partial covers](partial.png)
+
+![Hard condition showing a strip on the left and a cover around the right goal](hard.png)
+
+With the hard covers, a policy can test a passage and use the motion outcome to revise its route. The oracle always has the maps. Use it to check physical reachability. Compare vision policies against the map-free `probe` baseline, which remembers failed moves and searches the remaining possibilities.
+
+```bash
+reasoning-bench run --task linked-mazes --policy rgb-planner --split smoke
+reasoning-bench run --policy probe --occlusion hard --split test
+reasoning-bench run --policy my_policy.py:Policy --robot g1 --occlusion partial --split dev
+```
+
+## Actions and scoring
+
+In **discrete** control, return `>` or `<` to move both pins horizontally. Use `U` or `D` for the orange pin and `u` or `d` for the blue pin. A blocked move costs one of 48 attempts. The executor retracts and sets `moved` to false. The state is `[shared_column, orange_row, blue_row]`.
+
+In **continuous** control, return normalized `[vx, vy, yaw_rate]` at 20 Hz for up to 25 simulated seconds. The policy must reverse away from a wall itself. See [control units](../../docs/control.md).
+
+Success requires both pins to stay within 1.5 mm of their goals and below the speed limits for 80 ms. [Detailed scoring rules](../../docs/scoring.md) cover contact, efficiency and the first decision.
+
+## Scripted reference results
+| Baseline | Track | Input | Episodes solved | Pairs solved | Score |
+| --- | --- | --- | ---: | ---: | ---: |
+| [oracle](../../docs/baselines/oracle-test.json) | Discrete | Exact maps | 60/60 | 30/30 | 100 |
+| [greedy](../../docs/baselines/greedy-test.json) | Discrete | Exact maps | 30/60 | 0/30 | 0 |
+| [rgb-planner](../../docs/baselines/rgb-test.json) | Discrete | Calibrated overhead RGB | 60/60 | 30/30 | 100 |
+| [oracle](../../docs/baselines/continuous-test.json) | Continuous | Exact maps and feedback control | 60/60 | 30/30 | 100 |
+
+These scripted checks use the carriage with full visibility. The RGB planner relies on camera calibration. Its success indicates that a fixed overhead image is enough to reconstruct the open board.

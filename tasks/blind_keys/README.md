@@ -4,6 +4,8 @@
 
 **Which key felt softer?** All six pads look alike. Each hides a different spring. The policy must choose what to probe, remember each response and commit to a sequence. Stiffer springs resist the probe more and ring at higher frequencies.
 
+![A physical probe pushing the bottom right key and its overhead view](probe.png)
+
 ## Try one pair
 
 ```bash
@@ -30,7 +32,7 @@ Use any ID from 0 to 5. The discrete track allows **12 actions**. Each press tak
 
 Choose `--sensors both` (default), `touch`, `audio` or `none`. Enabled channels start as empty lists and then contain **only the last press**. Disabled channels are absent. Save each reading with its key ID and clear memory on reset.
 
-| [Policy input](policies.md) | Contents |
+| [Policy input](../../docs/policies.md) | Contents |
 | --- | --- |
 | `obs["touch"]` | 400 normal contact force samples in newtons at 1 kHz across descent, hold and retraction |
 | `obs["audio"]` | 1,600 mono samples of dimensionless amplitude at 8 kHz |
@@ -39,6 +41,6 @@ Choose `--sensors both` (default), `touch`, `audio` or `none`. Enabled channels 
 
 ## Variations and limits
 
-Every pair changes the key at every rank while preserving the number of row changes in the answer. Across 30 test pairs each key appears at each rank ten times. The [score](scoring.md) counts pairs solved on both variants. Mean probes and mean correct prefix show exploration cost and how far the policy got.
+Every pair changes the key at every rank while preserving the number of row changes in the answer. Across 30 test pairs each key appears at each rank ten times. The [score](../../docs/scoring.md) counts pairs solved on both variants. Mean probes and mean correct prefix show exploration cost and how far the policy got.
 
 MuJoCo simulates contact during a fixed press trajectory. A damped resonator synthesizes audio from spring stiffness and peak contact force. The task isolates sensory inference and memory. It does not evaluate finger control or model microphone noise.

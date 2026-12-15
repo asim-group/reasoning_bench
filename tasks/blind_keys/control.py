@@ -5,7 +5,6 @@ import re
 
 import mujoco as mj
 import numpy as np
-
 from linked_mazes.arm import ARM_GROUP, HEIGHT, ArmDrive, arm_scene
 
 from .layout import xy
