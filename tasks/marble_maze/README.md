@@ -4,7 +4,7 @@
 
 ![The G1 lifting the tray by its two handles while the marble rolls](studio.png)
 
-[Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[Watch the two-handed solution (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## What it tests
 

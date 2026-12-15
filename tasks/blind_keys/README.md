@@ -6,7 +6,7 @@
 
 ![A Panda wrist pressing key 0 with its contact indicator lit](studio.png)
 
-[Render this Panda replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[Watch and hear the twelve presses (MP4)](replay.mp4) · [Render this Panda replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## Try one pair
 

@@ -4,7 +4,7 @@
 
 ![A G1 wrist driving the two pins through a rigid bridge](studio.png)
 
-[Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[Watch the linked pins reach both goals (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## What it tests
 

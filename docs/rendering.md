@@ -4,6 +4,12 @@ Each task guide opens with a Blender Cycles still from a solved episode. The cam
 
 The [native replay command](evaluation.md#replay-video) produces a video directly from MuJoCo and requires OpenGL. The optional exporter below runs headlessly and checks the recorded actions, final metrics and scene hash before it writes a file. Use the same checkout that recorded the episode. Version 0.4.0 changed the scene geometry and lighting. For runs from an older checkout, use that revision for exact replay.
 
+## Example videos
+
+The [Linked Mazes](../tasks/linked_mazes/replay.mp4), [Marble Maze](../tasks/marble_maze/replay.mp4) and [Blind Keys](../tasks/blind_keys/replay.mp4) videos pair a studio shot with the synchronized overhead observation. Each contains one solved smoke episode. The maze controllers have access to the maps. The Blind Keys controller probes all six keys before playing the answer.
+
+All MP4s play at 25 frames per second. The close-ups in Linked Mazes and Blind Keys use every second recorded pose, held for two frames. The G1 tray view and all three overhead feeds use the full recorded frame rate. The studio camera can hide a wall behind the wrist, so use the overhead feed to follow the pins.
+
 ## Reproduce the task images
 
 Run from the repository root with the package installed and Blender 5.2 on your path. These commands create three smoke runs. Choose unused output paths when repeating them.
