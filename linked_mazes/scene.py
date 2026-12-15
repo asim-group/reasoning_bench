@@ -103,7 +103,28 @@ def bridge():
     return "".join(parts)
 
 
-def xml(layout):
+def _covers(layout, mode):
+    if mode == "none":
+        return ""
+    from .covers import make_covers
+
+    parts = []
+    for i, (x, y, a, b) in enumerate(make_covers(layout, mode)):
+        # Non-colliding opaque plates above the moving bridge.
+        parts.append(_geom("box", (x, y, 0.043), (a, b, 0.001), ".10 .22 .31 1", f"cover_{i}"))
+        for sign in (-1, 1):
+            parts.append(
+                _geom(
+                    "box",
+                    (x, y + sign * (b - 0.0006), 0.0441),
+                    (a, 0.0005, 0.0001),
+                    ".21 .75 .72 1",
+                )
+            )
+    return "".join(parts)
+
+
+def xml(layout, occlusion="none"):
     return f"""<mujoco model="Linked Mazes">
     <compiler angle="radian"/>
     <option timestep=".001" integrator="implicitfast" cone="elliptic" tolerance="1e-10"/>
@@ -120,7 +141,7 @@ def xml(layout):
         <camera name="detail" pos="0 -.4 .50" xyaxes="1 0 0 0 .78 .625" fovy="21"/>
         <geom type="plane" size=".8 .6 .01" pos="0 0 -.0121" rgba=".34 .40 .46 1"
               contype="0" conaffinity="0"/>
-        {fixture(layout)}
+        {fixture(layout)}{_covers(layout, occlusion)}
         <body name="carriage">
             <inertial pos="0 0 .024" mass=".12" diaginertia=".0001 .00082 .00082"/>
             <joint name="x" type="slide" axis="1 0 0"/>

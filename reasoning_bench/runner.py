@@ -12,28 +12,27 @@ import numpy as np
 from linked_mazes.baselines import detect, greedy
 from linked_mazes.control import ContinuousReference
 from linked_mazes.layout import solve
-from linked_mazes.suites import cases
 
 from . import __version__
 from .policies import load_policy
-from .protocol import (
-    BUDGETS,
-    INSTRUCTIONS,
-    PROMPT,
-    PROTOCOL,
-    TASK,
-    apply,
-    finish,
-    make_trial,
-    observation,
-)
+from .protocol import MARBLE, TASK, TASKS, apply, finish, make_trial, observation
 from .report import summarize, write_report
+from .robots import OCCLUSIONS, episode_identity, robot_config
 
-BUILTINS = ("oracle", "greedy", "rgb-planner")
+BUILTINS = ("oracle", "greedy", "rgb-planner", "probe")
 
 
-def _baseline(policy, case, track):
+def _baseline(policy, case, track, task):
     """Build fresh per-episode state. Only map baselines receive ground truth."""
+    if task == MARBLE:
+        from marble_maze.control import MarbleReference
+
+        return MarbleReference(case.layout).act
+    if policy == "probe":
+        from linked_mazes.covers import Probe
+
+        return Probe().act
+
     controller = None
 
     def choose(obs):
@@ -41,6 +40,8 @@ def _baseline(policy, case, track):
         if controller is None:
             layout = detect(obs["rgb"]) if policy == "rgb-planner" else case.layout
             if track == "continuous":
+                if policy == "rgb-planner" and solve(layout) is None:
+                    return "stop"
                 controller = ContinuousReference(layout)
             else:
                 plan = greedy(layout) if policy == "greedy" else solve(layout)
@@ -52,23 +53,25 @@ def _baseline(policy, case, track):
     return choose
 
 
-def episode(case, track, prompt, rgb, act):
-    trial = make_trial(track, case.layout)
+def episode(
+    case, track, prompt, rgb, act, *, task=TASK, robot="carriage", arm=None, occlusion="none"
+):
+    trial = make_trial(track, case.layout, task=task, robot=robot, arm=arm, occlusion=occlusion)
     actions, moved = [], None
     try:
         while not trial.done:
-            obs = observation(trial, track, prompt, len(actions), moved, rgb)
+            obs = observation(trial, track, prompt, len(actions), moved, rgb, task=task)
             action = act(obs)
             if isinstance(action, str) and action == "stop":
                 break
             try:
-                value, moved = apply(trial, track, action)
+                value, moved = apply(trial, track, action, task=task)
             except (TypeError, ValueError, OverflowError) as exc:
                 trial.reason = "invalid_action"
                 print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
                 break
             actions.append(value)
-        return finish(case, trial, track, actions)
+        return finish(case, trial, track, actions, task=task)
     finally:
         trial.close()
 
@@ -88,24 +91,38 @@ def run(
     *,
     out,
     policy,
+    task=TASK,
+    robot="carriage",
+    arm=None,
+    occlusion="none",
     split="smoke",
     seeds=None,
-    track="discrete",
-    prompt=PROMPT,
+    track=None,
+    prompt=None,
     rgb=False,
     timeout=60,
     name=None,
     progress=True,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
-    if policy == "greedy" and track != "discrete":
-        raise ValueError("greedy is defined only for the discrete track")
+    if task not in TASKS:
+        raise ValueError(f"Unknown task {task!r}")
+    spec = TASKS[task]
+    track = spec.default_track if track is None else track
+    prompt = spec.prompt if prompt is None else prompt
+    if track not in spec.budgets:
+        raise ValueError(f"{task} supports these tracks: {', '.join(spec.budgets)}")
+    if task == MARBLE and policy in BUILTINS and policy != "oracle":
+        raise ValueError("For Marble Maze choose oracle or a custom policy")
+    if policy in ("greedy", "probe") and track != "discrete":
+        raise ValueError(f"{policy} is defined only for the discrete track")
+    if occlusion not in OCCLUSIONS or (task != TASK and occlusion != "none"):
+        raise ValueError("Visual covers are available only for Linked Mazes")
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Provide a nonempty prompt")
-    if track not in BUDGETS:
-        raise ValueError("Unknown control track")
-    rgb = rgb or policy == "rgb-planner"
-    suite = cases(split, seeds)
+    config = robot_config(robot, arm)
+    rgb = rgb or policy == "rgb-planner" or (occlusion != "none" and policy not in BUILTINS)
+    suite = spec.cases(split, seeds)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
@@ -113,10 +130,12 @@ def run(
     agent = None if policy in BUILTINS else load_policy(policy, timeout=timeout)
     manifest = {
         "version": __version__,
-        "protocol": PROTOCOL,
-        "task": TASK,
+        "protocol": spec.protocol,
+        "task": task,
+        "occlusion": occlusion,
+        **config,
         "track": track,
-        "budget": BUDGETS[track],
+        "budget": spec.budgets[track],
         "split": split if seeds is None else "custom",
         "seeds": list(seeds) if seeds is not None else None,
         "case_ids": [c.id for c in suite],
@@ -126,8 +145,8 @@ def run(
         "rgb": rgb,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
-        "canonical_prompt": prompt == PROMPT,
-        "instructions": INSTRUCTIONS[track],
+        "canonical_prompt": prompt == spec.prompt,
+        "instructions": spec.instructions[track],
         "versions": {
             "python": platform.python_version(),
             "mujoco": mujoco.__version__,
@@ -143,8 +162,19 @@ def run(
                     agent.reset()
                     act = agent.act
                 else:
-                    act = _baseline(policy, case, track)
-                row = episode(case, track, prompt, rgb, act)
+                    act = _baseline(policy, case, track, task)
+                row = episode(
+                    case,
+                    track,
+                    prompt,
+                    rgb,
+                    act,
+                    task=task,
+                    robot=robot,
+                    arm=config["arm"],
+                    occlusion=occlusion,
+                )
+                row.update(episode_identity(manifest))
                 rows.append(row)
                 log.write(json.dumps(row, allow_nan=False) + "\n")
                 log.flush()

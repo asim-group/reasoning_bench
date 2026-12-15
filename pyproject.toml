@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reasoning-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reproducible MuJoCo tasks for evaluating spatial reasoning and robot control"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "third_party/*.LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
   "mujoco==3.14.0",
@@ -26,7 +26,7 @@ reasoning-bench = "reasoning_bench.cli:main"
 Repository = "https://github.com/asim-group/reasoning_bench"
 
 [tool.setuptools]
-packages = ["reasoning_bench", "linked_mazes"]
+packages = ["reasoning_bench", "linked_mazes", "marble_maze"]
 
 [tool.ruff]
 line-length = 100

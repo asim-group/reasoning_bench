@@ -1,0 +1,253 @@
+"""MuJoCo tray with a through-hole, a free marble and a rigid rear handle."""
+
+import xml.etree.ElementTree as ET
+from math import cos, sin, tau
+
+from .layout import GOAL, PITCH, START, N, xy
+
+RADIUS = 0.006
+PIT_HALF = 0.012
+WALL_HEIGHT = 0.015
+WALL = 0.003
+HANDLE = (0, 0.120, 0.030)
+_HALF = N * PITCH / 2
+_MATERIALS = {
+    "deck": (".86 .816 .70", 0.04),
+    "dot": (".62 .576 .47", 0.03),
+    "ink": (".075 .13 .196", 0.24),
+    "slate": (".135 .22 .305", 0.2),
+    "teal": (".024 .67 .65", 0.36),
+    "brass": (".92 .66 .28", 0.7),
+    "steel": (".63 .726 .765", 0.64),
+    "rubber": (".043 .067 .085", 0.1),
+    "goal": (".02 .70 .34", 0.15),
+    "warning": (".96 .18 .085", 0.14),
+    "enamel": ("1 .255 .018", 0.86),
+}
+
+
+def _vec(values):
+    return " ".join(f"{n:.9g}" for n in values)
+
+
+def _geom(body, kind, pos, size, material, *, solid=False, **attrs):
+    # The moving tray has a specified inertia. Decorative geometry carries no mass.
+    ET.SubElement(
+        body,
+        "geom",
+        type=kind,
+        pos=_vec(pos),
+        size=_vec(size),
+        material=material,
+        mass="0",
+        contype="1" if solid else "0",
+        conaffinity="2" if solid else "0",
+        **attrs,
+    )
+
+
+def _stand(world):
+    ET.SubElement(
+        world,
+        "geom",
+        type="plane",
+        size="1 1 .01",
+        pos="0 0 -.060",
+        rgba=".33 .405 .456 1",
+        contype="0",
+        conaffinity="0",
+    )
+    for sign in (-1, 1):
+        x = sign * 0.1115
+        _geom(world, "box", (x, 0, -0.013), (0.005, 0.112, 0.005), "slate")
+        for y in (-0.097, 0.097):
+            _geom(world, "cylinder", (x, y, -0.036), (0.006, 0.018), "steel")
+            _geom(world, "cylinder", (x, y, -0.021), (0.008, 0.003), "ink")
+            _geom(world, "cylinder", (x, y, -0.055), (0.009, 0.004), "rubber")
+            _geom(world, "cylinder", (x, y, -0.051), (0.009, 0.001), "teal")
+
+
+def _perforated_deck(tray, pit):
+    # Four rectangles share edges at z=0. The central square is open all the way through.
+    x, y = xy(pit)
+    h, p = _HALF + WALL / 2, PIT_HALF
+    slabs = (
+        (-h, x - p, -h, h),
+        (x + p, h, -h, h),
+        (x - p, x + p, -h, y - p),
+        (x - p, x + p, y + p, h),
+    )
+    for i, (x0, x1, y0, y1) in enumerate(slabs):
+        _geom(
+            tray,
+            "box",
+            ((x0 + x1) / 2, (y0 + y1) / 2, -0.004),
+            ((x1 - x0) / 2, (y1 - y0) / 2, 0.004),
+            "deck",
+            solid=True,
+            name=f"deck_{i}",
+        )
+    for sign in (-1, 1):
+        for border, material, width in ((0.0015, "warning", 0.0008), (0, "ink", 0.00065)):
+            offset = sign * (p + width + border)
+            _geom(tray, "box", (x + offset, y, 0.000075), (width, p + border, 0.000075), material)
+            _geom(
+                tray,
+                "box",
+                (x, y + offset, 0.000075),
+                (p + border + 2 * width, width, 0.000075),
+                material,
+            )
+
+
+def _deck(tray, pit):
+    if pit is None:
+        h = _HALF + WALL / 2
+        _geom(tray, "box", (0, 0, -0.004), (h, h, 0.004), "deck", solid=True, name="deck_0")
+    else:
+        _perforated_deck(tray, pit)
+    for i in range(N):
+        for j in range(N):
+            if (i, j) not in (START, GOAL, pit):
+                _geom(tray, "cylinder", (*xy((i, j)), 0.00006), (0.00085, 0.00006), "dot")
+    for i, (size, material) in enumerate(((0.0109, "ink"), (0.009, "goal"), (0.0022, "deck"))):
+        _geom(
+            tray,
+            "cylinder",
+            (*xy(GOAL), 0.000065 + i * 0.00012),
+            (size, 0.000065),
+            material,
+            name=("target_rim", "goal", "target_center")[i],
+        )
+    x, y = xy(START)
+    for i in range(12):
+        a = i * tau / 12
+        _geom(
+            tray,
+            "cylinder",
+            (x + 0.009 * cos(a), y + 0.009 * sin(a), 0.00006),
+            (0.00078, 0.00006),
+            "brass",
+        )
+
+
+def walls(edges):
+    """Yield the centers and half extents of the colliding wall segments."""
+    w, h = WALL / 2, WALL_HEIGHT / 2
+    for sign in (-1, 1):
+        yield (sign * _HALF, 0, h), (w, _HALF + w, h)
+        yield (0, sign * _HALF, h), (_HALF + w, w, h)
+    for col in range(N):
+        for row in range(N):
+            a = col, row
+            x, y = xy(a)
+            if col < N - 1 and (a, (col + 1, row)) not in edges:
+                yield (x + PITCH / 2, y, h), (w, PITCH / 2 + w, h)
+            if row < N - 1 and (a, (col, row + 1)) not in edges:
+                yield (x, y + PITCH / 2, h), (PITCH / 2 + w, w, h)
+
+
+def _frame(tray):
+    # Dark perimeter with a fine metal reveal and four recessed screw heads.
+    for sign in (-1, 1):
+        for z, half_height, material in (
+            (-0.0055, 0.0025, "ink"),
+            (-0.0022, 0.0008, "brass"),
+            (0.0058, 0.0072, "slate"),
+        ):
+            _geom(tray, "box", (sign * 0.1135, 0, z), (0.004, 0.1175, half_height), material)
+            _geom(tray, "box", (0, sign * 0.1135, z), (0.1095, 0.004, half_height), material)
+        for t in range(N):
+            offset = xy((t, t))[0]
+            _geom(tray, "box", (offset, sign * 0.1135, 0.0131), (0.00045, 0.0015, 0.0001), "steel")
+            _geom(tray, "box", (sign * 0.1135, offset, 0.0131), (0.0015, 0.00045, 0.0001), "steel")
+        for side in (-1, 1):
+            x, y = sign * 0.1135, side * 0.1135
+            _geom(tray, "cylinder", (x, y, 0.0132), (0.003, 0.0002), "ink")
+            _geom(tray, "cylinder", (x, y, 0.0135), (0.0023, 0.0002), "brass")
+            _geom(tray, "box", (x, y, 0.0138), (0.0015, 0.0003, 0.00012), "ink", euler="0 0 .7854")
+
+
+def _handle(tray):
+    # The posts leave a 54 mm span under the grip for a virtual gripper.
+    _, y, z = HANDLE
+    for sign in (-1, 1):
+        x = sign * 0.032
+        _geom(tray, "box", (x, y - 0.001, 0.012), (0.005, 0.006, 0.018), "ink")
+        _geom(tray, "cylinder", (x, y, z), (0.005, 0.0055), "steel", euler="0 1.57079633 0")
+        _geom(
+            tray, "cylinder", (sign * 0.025, y, z), (0.005, 0.0015), "teal", euler="0 1.57079633 0"
+        )
+    _geom(
+        tray, "cylinder", HANDLE, (0.005, 0.0235), "rubber", name="handle", euler="0 1.57079633 0"
+    )
+
+
+def xml(layout):
+    """Build the tray, its three position servos, and one independently rolling sphere."""
+    root = ET.fromstring("""
+    <mujoco model="Marble Maze">
+      <compiler angle="radian" autolimits="true"/>
+      <option timestep=".001" integrator="implicitfast" cone="elliptic" tolerance="1e-10"/>
+      <visual>
+        <global offwidth="1440" offheight="1440"/>
+        <quality offsamples="4" shadowsize="2048"/>
+        <map znear=".01"/>
+        <headlight diffuse=".26 .26 .26" ambient=".53 .53 .53" specular=".12 .12 .12"/>
+      </visual>
+      <default>
+        <geom friction=".45 .001 .0001" condim="3" solref=".004 1" solimp=".96 .995 .0003"/>
+      </default>
+      <asset/>
+      <worldbody>
+        <light pos="-.19 -.29 .68" dir=".24 .4 -1" diffuse=".26 .25 .23"
+               specular=".54 .52 .47" cutoff="42" attenuation="1 0 0"/>
+        <light pos=".24 .18 .43" dir="-.5 -.4 -1" diffuse=".09 .11 .14"
+               specular=".4 .47 .55" castshadow="false" attenuation="1 0 0"/>
+        <camera name="top" pos="0 0 .66" projection="orthographic" fovy=".30"/>
+        <camera name="detail" pos=".145 -.435 .45" xyaxes=".949 .316 0 -.213 .641 .737" fovy="35"/>
+      </worldbody>
+      <actuator>
+        <position name="lift" joint="lift" kp="1100" kv="26" ctrlrange="0 .080"/>
+        <position name="roll" joint="roll" kp="8" kv=".17" ctrlrange="-.20 .20"/>
+        <position name="pitch" joint="pitch" kp="8" kv=".17" ctrlrange="-.20 .20"/>
+      </actuator>
+    </mujoco>""")
+    for name, (color, shine) in _MATERIALS.items():
+        ET.SubElement(
+            root.find("asset"),
+            "material",
+            name=name,
+            rgba=color + " 1",
+            specular=str(shine),
+            shininess=".36",
+        )
+    world = root.find("worldbody")
+    _stand(world)
+    tray = ET.fromstring("""
+      <body name="carriage" gravcomp="1">
+        <inertial pos="0 0 0" mass=".18" diaginertia=".00085 .00085 .0015"/>
+        <joint name="lift" type="slide" axis="0 0 1" range="0 .080"/>
+        <joint name="roll" type="hinge" axis="1 0 0" range="-.20 .20"/>
+        <joint name="pitch" type="hinge" axis="0 1 0" range="-.20 .20"/>
+      </body>""")
+    world.append(tray)
+    _deck(tray, layout.pit)
+    for i, (pos, size) in enumerate(walls(layout.edges)):
+        _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
+    _frame(tray)
+    _handle(tray)
+    ball = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
+    ET.SubElement(ball, "freejoint", name="marble")
+    ET.SubElement(
+        ball,
+        "geom",
+        name="marble",
+        type="sphere",
+        size=str(RADIUS),
+        mass=".003",
+        material="enamel",
+        contype="2",
+        conaffinity="1",
+    )
+    return ET.tostring(root, encoding="unicode")

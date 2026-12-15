@@ -1,10 +1,15 @@
-"""Public observation and action contract for task 01."""
+"""Public observation and action contracts shared by evaluation and replay."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
 
 import numpy as np
 
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
 from linked_mazes.sim import BUDGET, Trial
+from linked_mazes.suites import SUITES, cases
+from marble_maze import layout as marble
 
 TASK = "linked-mazes"
 PROTOCOL = "linked-mazes-v1"
@@ -32,22 +37,74 @@ INSTRUCTIONS = {
 }
 
 
-def make_trial(track, layout, on_frame=None):
-    trial = {"discrete": Trial, "continuous": ContinuousTrial}[track]
-    return trial(layout, on_frame=on_frame)
+@dataclass(frozen=True)
+class Task:
+    title: str
+    protocol: str
+    prompt: str
+    instructions: dict[str, str]
+    budgets: dict[str, int]
+    default_track: str
+    cases: Callable
+    suites: dict[str, tuple[int, ...]]
 
 
-def observation(trial, track, prompt, step, moved, rgb):
+MARBLE = "marble-maze"
+TASKS = {
+    TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
+    MARBLE: Task(
+        "Marble Maze",
+        "marble-maze-v1",
+        "Pick up the tray by its handle. Tilt it to roll the orange marble through the maze "
+        "to the green target. Avoid the hole and hold the marble still on the target with the tray raised.",
+        {
+            "continuous": (
+                "Return [grip, lift, roll, pitch] in [-1, 1] at 20 Hz. Lower the aligned gripper "
+                "with lift=-1 and close with grip=1. Use lift=1 to raise the tray 64 mm. "
+                "Keep grip positive. Negative grip releases the tray. Tilt targets scale to 0.14 rad. "
+                "Positive pitch rolls right, positive roll rolls down. "
+                "Proprioception gives [tool_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
+                "in metres, radians and seconds. Marble gives tray-relative [x, y, vx, vy]. "
+                "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
+            )
+        },
+        {"continuous": 600},
+        "continuous",
+        marble.cases,
+        marble.SUITES,
+    ),
+}
+
+
+def make_trial(
+    track, layout, on_frame=None, *, task=TASK, robot="carriage", arm=None, occlusion="none"
+):
+    if task == MARBLE:
+        from marble_maze.control import MarbleTrial
+
+        trial = MarbleTrial(layout, arm=arm, on_frame=on_frame)
+    else:
+        factory = {"discrete": Trial, "continuous": ContinuousTrial}[track]
+        trial = factory(layout, on_frame=on_frame, arm=arm, occlusion=occlusion)
+    trial.robot = robot
+    return trial
+
+
+def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
     """Build fresh containers. The policy never receives a layout, simulator or case ID."""
     obs = {
-        "task": TASK,
+        "task": task,
         "track": track,
         "prompt": prompt,
-        "instructions": INSTRUCTIONS[track],
+        "instructions": TASKS[task].instructions[track],
         "step": step,
-        "remaining": BUDGETS[track] - step,
-        "proprio": trial.data.qpos.tolist() + trial.data.qvel.tolist(),
+        "remaining": TASKS[task].budgets[track] - step,
+        "proprio": trial.proprio(),
     }
+    if trial.drive:
+        obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
+    if task == MARBLE:
+        obs.update(marble=trial.marble(), grasped=trial.grasped)
     if track == "discrete":
         obs.update(state=list(trial.state), moved=moved)
     if rgb:
@@ -55,7 +112,7 @@ def observation(trial, track, prompt, step, moved, rgb):
     return obs
 
 
-def apply(trial, track, action):
+def apply(trial, track, action, *, task=TASK):
     """Validate a policy return and record the precise action sent to physics."""
     if track == "discrete":
         if not isinstance(action, str) or action not in tuple(MOVES):
@@ -65,7 +122,7 @@ def apply(trial, track, action):
     return np.asarray(action).tolist(), None
 
 
-def finish(case, trial, track, actions):
+def finish(case, trial, track, actions, *, task=TASK):
     result = trial.result()
     row = {
         "id": case.id,

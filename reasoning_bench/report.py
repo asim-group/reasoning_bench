@@ -7,9 +7,29 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
-from linked_mazes.suites import cases
+from . import __version__
+from .protocol import MARBLE, TASK, TASKS
+from .robots import CONDITION_FIELDS, OCCLUSIONS, canonical, episode_identity, validate_robot
 
-from .protocol import BUDGETS, INSTRUCTIONS, PROMPT, PROTOCOL
+_FIELDS = {
+    "version",
+    "protocol",
+    "task",
+    "track",
+    "budget",
+    "split",
+    "seeds",
+    "case_ids",
+    "policy",
+    "builtin",
+    "privileged",
+    "rgb",
+    "prompt",
+    "prompt_sha256",
+    "canonical_prompt",
+    "instructions",
+    "versions",
+}
 
 
 def _metrics(rows):
@@ -46,6 +66,9 @@ def summarize(manifest, rows):
             "prompt_sha256",
         )
     }
+    result.update(episode_identity(manifest))
+    if "robot" in manifest:
+        result["task"] = manifest["task"]
     result.update(_metrics(rows))
     result["outcomes"] = dict(sorted(Counter(r["reason"] for r in rows).items()))
     result["mean_actions"] = round(mean(r["steps"] for r in rows), 3)
@@ -81,36 +104,84 @@ def write_report(folder, summary, rows):
     )
 
 
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate JSON fields in saved run")
+    return fields
+
+
+def read_record(text):
+    record = json.loads(text, object_pairs_hook=_unique_fields)
+    if not isinstance(record, dict):
+        raise TypeError("Expected a JSON object in saved run")
+    canonical(record)  # Reject non-finite numbers, including overflowing JSON exponents.
+    return record
+
+
 def read_run(folder):
     folder = Path(folder)
-    manifest = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    manifest = read_record((folder / "run.json").read_text(encoding="utf-8"))
+    if (
+        manifest.get("version") not in ("0.1.0", __version__)
+        or set(manifest) - CONDITION_FIELDS != _FIELDS
+    ):
+        raise ValueError("Incomplete or unsupported run manifest")
+    validate_robot(manifest)
+    identity = episode_identity(manifest) if "robot" in manifest else {}
     rows = [
-        json.loads(line)
+        read_record(line)
         for line in (folder / "episodes.jsonl").read_text(encoding="utf-8").splitlines()
     ]
-    track = manifest["track"]
+    task, track = manifest["task"], manifest["track"]
+    if task not in TASKS or ("robot" not in manifest and task != TASK):
+        raise ValueError("Unsupported task for this run format")
+    spec = TASKS[task]
+    occlusion = manifest.get("occlusion", "none")
+    builtin = manifest["builtin"]
     if (
-        manifest["protocol"] != PROTOCOL
-        or manifest["instructions"] != INSTRUCTIONS[track]
-        or manifest["budget"] != BUDGETS[track]
-        or manifest["canonical_prompt"] != (manifest["prompt"] == PROMPT)
+        occlusion not in OCCLUSIONS
+        or (task != TASK and occlusion != "none")
+        or builtin not in (None, "oracle", "greedy", "rgb-planner", "probe")
+        or (builtin is not None and manifest["policy"] != builtin)
+        or (task == MARBLE and builtin not in (None, "oracle"))
+        or (track != "discrete" and builtin in ("probe", "greedy"))
+        or type(manifest["rgb"]) is not bool
+        or (occlusion != "none" and builtin is None and not manifest["rgb"])
+        or (builtin == "rgb-planner" and not manifest["rgb"])
+        or manifest["privileged"] is not (builtin in ("oracle", "greedy"))
+    ):
+        raise ValueError("Incompatible visual condition or policy access")
+    if (
+        manifest["protocol"] != spec.protocol
+        or track not in spec.budgets
+        or manifest["instructions"] != spec.instructions[track]
+        or type(manifest["budget"]) is not int
+        or manifest["budget"] != spec.budgets[track]
+        or not isinstance(manifest["prompt"], str)
+        or not manifest["prompt"].strip()
+        or manifest["canonical_prompt"] is not (manifest["prompt"] == spec.prompt)
         or manifest["prompt_sha256"] != hashlib.sha256(manifest["prompt"].encode()).hexdigest()
     ):
         raise ValueError("Incompatible protocol or changed prompt")
     if (manifest["split"] == "custom") != (manifest["seeds"] is not None):
         raise ValueError("Custom seeds require a custom run")
-    suite = cases(manifest["split"], manifest["seeds"])
+    suite = spec.cases(manifest["split"], manifest["seeds"])
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
         raise ValueError("Incomplete run or mismatched suite")
     for case, row in zip(suite, rows, strict=True):
         if (
             row["id"] != case.id
             or row["family"] != case.family
+            or {k: row[k] for k in CONDITION_FIELDS.intersection(row)} != identity
+            or type(row["seed"]) is not int
             or row["seed"] != case.seed
             or row["variant"] != case.variant
-            or row["success"] != (row["reason"] == "success")
+            or row["success"] is not (row["reason"] == "success")
+            or type(row["steps"]) is not int
+            or not isinstance(row["actions"], list)
             or row["steps"] != len(row["actions"])
-            or row["steps"] > BUDGETS[track]
+            or row["steps"] > spec.budgets[track]
         ):
             raise ValueError(f"Inconsistent episode {case.id}")
     return manifest, rows, suite
@@ -118,9 +189,11 @@ def read_run(folder):
 
 def display(summary):
     access = "privileged maps" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
-    canonical = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
+    prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
     print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}")
-    print(f"{summary['policy']}  /  {access}  /  {canonical}")
+    print(f"Robot {summary['robot']}  /  occlusion {summary['occlusion']}")
+    print(f"Robot SHA-256 {summary['robot_sha256']}")
+    print(f"{summary['policy']}  /  {access}  /  {prompt}")
     print(
         f"Score {summary['score']:g}/100    Both solved {summary['pairs_solved']}/{summary['pairs']}"
         f"    Episodes solved {summary['successes']}/{summary['episodes']}"

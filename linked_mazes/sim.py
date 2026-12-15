@@ -6,6 +6,7 @@ import math
 import mujoco as mj
 import numpy as np
 
+from .arm import ARM_GROUP, ArmDrive, arm_scene
 from .layout import START
 from .scene import SPAN, pose, xml
 
@@ -24,13 +25,24 @@ GOALS = np.array([[-SPAN / 2 + 0.048, 0], [SPAN / 2 + 0.048, 0]])
 class Trial:
     """A fixed-height XY/yaw carriage. The discrete executor has no map or planner."""
 
-    def __init__(self, layout, *, on_frame=None):
-        source = xml(layout)
+    def __init__(self, layout, *, on_frame=None, arm=None, occlusion="none"):
+        source = xml(layout, occlusion)
+        if arm:
+            source = arm_scene(source, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         self.model = mj.MjModel.from_xml_string(source)
         self.data = mj.MjData(self.model)
         self.state = START
-        self.data.qpos[:] = self.data.ctrl[:] = pose(START)
+        self.drive = ArmDrive(self.model, arm) if arm else None
+        self.target = pose(START) if arm else self.data.ctrl
+        self.data.qpos[:3] = self.target[:] = pose(START)
+        if self.drive:
+            start = self.drive.solve(self.target)
+            if start is None:
+                raise ValueError("Arm cannot reach the start. Check the selected links and --home")
+            self.data.qpos[3:] = self.data.ctrl[:] = start
+        self.top_options = mj.MjvOption()
+        self.top_options.geomgroup[ARM_GROUP] = 0
         mj.mj_forward(self.model, self.data)
         self.pin_ids = [self.model.geom("pin_" + side).id for side in ("left", "right")]
         self.renderer = None
@@ -46,11 +58,30 @@ class Trial:
     def done(self):
         return bool(self.reason)
 
+    def proprio(self):
+        return self.data.qpos[:3].tolist() + self.data.qvel[:3].tolist()
+
     def image(self):
         if self.renderer is None:
             self.renderer = mj.Renderer(self.model, height=352, width=1056)
-        self.renderer.update_scene(self.data, camera="top")
+        self.renderer.update_scene(self.data, camera="top", scene_option=self.top_options)
         return self.renderer.render()
+
+    def video_frame(self):
+        board = self.image()
+        if self.drive is None:
+            return board
+        self.renderer.update_scene(self.data, camera="arm")
+        return np.vstack([self.renderer.render(), board])
+
+    def tick(self):
+        if self.drive:
+            command = self.drive.solve(self.target)
+            if command is None:
+                return False
+            self.data.ctrl[:] = command
+        mj.mj_step(self.model, self.data)
+        return True
 
     def close(self):
         if self.renderer:
@@ -59,14 +90,16 @@ class Trial:
 
     def _drive(self, target, ticks, recovering=False):
         d, m = self.data, self.model
-        start = d.ctrl.copy()
+        start = self.target.copy()
         delta = target - start
         # Smooth acceleration, then a 160 ms settling interval.
         for i in range(1, ticks + 161):
             if i <= ticks:
                 u = i / ticks
-                d.ctrl[:] = start + delta * (u * u * (3 - 2 * u))
-            mj.mj_step(m, d)
+                self.target[:] = start + delta * (u * u * (3 - 2 * u))
+            if not self.tick():
+                self.reason = "ik_failure"
+                return False
             if self.on_frame and round(d.time * 1000) % 40 == 0:
                 self.on_frame(self)
             if d.ncon:
@@ -83,7 +116,7 @@ class Trial:
                 return False
             # mj_step leaves geom_xpos one integration step behind qvel.
             # Reconstruct the two rigidly attached pins from the updated joints.
-            x, y, yaw = d.qpos
+            x, y, yaw = d.qpos[:3]
             dx = SPAN / 2 * math.cos(yaw)
             dy = SPAN / 2 * math.sin(yaw)
             settled = (
@@ -98,7 +131,7 @@ class Trial:
                 mj.mj_forward(m, d)
                 return True
         mj.mj_forward(m, d)
-        return bool(np.all(np.abs(d.qpos - target) < [0.00025, 0.00025, 0.002]))
+        return bool(np.all(np.abs(d.qpos[:3] - target) < [0.00025, 0.00025, 0.002]))
 
     def move(self, char):
         if self.done:
@@ -116,7 +149,7 @@ class Trial:
             if not self.done:
                 # A contact can persist for a few milliseconds while the motor brakes.
                 # Remove the commanded load and drive back, without changing qpos.
-                self.data.ctrl[:] = self.data.qpos
+                self.target[:] = self.data.qpos[:3]
                 if not self._drive(pose(self.state), 200, recovering=True) and not self.done:
                     self.reason = "retraction_failed"
         if not self.done and len(self.moves) >= BUDGET:

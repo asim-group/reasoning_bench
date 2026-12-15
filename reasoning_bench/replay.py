@@ -1,14 +1,15 @@
 """Replay recorded actions in fresh MuJoCo simulations without loading the policy."""
 
-import json
 from contextlib import contextmanager
+from pathlib import Path
 
-from .protocol import apply, finish, make_trial
-from .report import read_run, summarize
+from .protocol import MARBLE, apply, finish, make_trial
+from .report import read_record, read_run, summarize
+from .robots import CONDITION_FIELDS, canonical, episode_identity
 
 
 @contextmanager
-def _record(path):
+def _record(path, robot, task):
     if path is None:
         yield None
         return
@@ -21,9 +22,10 @@ def _record(path):
     except ImportError as exc:
         raise ValueError("Install the video extra with pip install '.[video]'") from exc
     path.parent.mkdir(parents=True, exist_ok=True)
+    size = (1280, 640) if task == MARBLE else (1056, 352 if robot == "carriage" else 704)
     stream = imageio_ffmpeg.write_frames(
         str(path),
-        (1056, 352),
+        size,
         fps=25,
         codec="libx264",
         quality=8,
@@ -31,14 +33,17 @@ def _record(path):
     )
     stream.send(None)
     try:
-        yield lambda trial: stream.send(trial.image())
+        yield lambda trial: stream.send(trial.video_frame())
     finally:
         stream.close()
 
 
 def replay(folder, case_id=None, video=None):
+    folder = Path(folder)
     manifest, rows, suite = read_run(folder)
-    track = manifest["track"]
+    task, track = manifest["task"], manifest["track"]
+    identity = episode_identity(manifest)
+    robot = identity["robot"]
     if video and case_id is None:
         case_id = suite[0].id
     if case_id is not None and case_id not in manifest["case_ids"]:
@@ -47,28 +52,40 @@ def replay(folder, case_id=None, video=None):
     for case, row in zip(suite, rows, strict=True):
         if case_id is not None and case.id != case_id:
             continue
-        with _record(video) as frame:
-            trial = make_trial(track, case.layout, frame)
+        with _record(video, robot, task) as frame:
+            trial = make_trial(
+                track,
+                case.layout,
+                frame,
+                task=task,
+                robot=robot,
+                arm=manifest.get("arm"),
+                occlusion=identity["occlusion"],
+            )
             try:
                 if frame:
                     frame(trial)
                 for action in row["actions"]:
                     if trial.done:
                         raise ValueError(f"Extra actions after termination of {case.id}")
-                    apply(trial, track, action)
+                    apply(trial, track, action, task=task)
                 if frame:
                     frame(trial)
                 # Rejected model outputs have no physical action to replay.
                 if not trial.done and row["reason"] == "invalid_action":
                     trial.reason = "invalid_action"
-                measured = finish(case, trial, track, row["actions"])
-                if measured != row:
+                measured = finish(case, trial, track, row["actions"], task=task)
+                if "robot" in manifest:
+                    measured.update(identity)
+                if canonical(measured) != canonical(row):
                     raise ValueError(f"Replay mismatch for {case.id}")
                 verified.append(case.id)
             finally:
                 trial.close()
     if case_id is None:
-        previous = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-        if summarize(manifest, rows) != previous:
+        previous = read_record((folder / "summary.json").read_text(encoding="utf-8"))
+        if "robot" not in manifest and CONDITION_FIELDS.isdisjoint(previous):
+            previous.update(identity)
+        if canonical(summarize(manifest, rows)) != canonical(previous):
             raise ValueError("Saved summary differs from replay")
     return verified

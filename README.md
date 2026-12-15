@@ -12,6 +12,16 @@ Evaluate a robotics policy in MuJoCo using a language prompt, optional RGB obser
 
 **Watch the orange pin.** A wall near the blue pin's destination changes position between the two runs. That makes the shortest route for the orange pin start in opposite directions, even though its own maze is identical. Both pins must move backwards together before they can finish. The animation shows two discrete reference solutions.
 
+Use `--occlusion partial` for two covered strips or `--occlusion hard` to hide the distant gate swap. Hard pairs share the same initial camera image. Custom policies receive RGB automatically when covers are enabled. The blind `probe` baseline learns from failed moves. The privileged oracle still sees the maps.
+
+## Task 02 · Marble Maze
+
+> Pick up the tray by its handle. Tilt it to roll the orange marble through the maze to the green target. Avoid the hole and hold the marble still on the target with the tray raised.
+
+![G1 arm above the handle and the policy's overhead view of the tray](docs/marble-maze.png)
+
+The gripper starts above the handle. Lower it, close the simulated latch, lift and tilt. MuJoCo simulates a free rolling sphere, walls and a through-hole. Each of the 40 pairs has a distant gate swap that changes which corridor leads to the goal. The continuous track accepts `[grip, lift, roll, pitch]` at 20 Hz. Run `reasoning-bench describe marble-maze` for units and directions.
+
 ## Quick start
 
 Use Python 3.12. The smoke check runs without a display or GPU.
@@ -30,6 +40,20 @@ reasoning-bench replay runs/smoke
 ```
 
 Expect **2/2 episodes, 1/1 pair and 100/100**. The oracle sees both maps and checks that the environment can be solved. Use `python -m reasoning_bench` in place of `reasoning-bench` for the same commands.
+
+## Choose the robot
+
+```bash
+reasoning-bench robots
+reasoning-bench run --task marble-maze --robot g1 --policy oracle --out runs/marble
+reasoning-bench replay runs/marble --case mm-0000-A --video runs/marble.mp4
+reasoning-bench run --task linked-mazes --robot taku --occlusion hard --policy probe
+reasoning-bench run --urdf examples/cartesian.urdf --policy oracle
+```
+
+The default `carriage` provides a reference mechanism. `g1` and `taku` simulate fixed-base right arms. A damped IK solver drives joint servos through a constrained tool. The models use the original joint kinematics and limits with simplified geometry, inertias and actuators. Grasping uses a geometric latch. The benchmark excludes whole-body balance, fingertip friction and arm collisions. See [preset sources](linked_mazes/presets.py) and the [Unitree](third_party/unitree.LICENSE) and [Dyna](third_party/dyna.LICENSE) notices.
+
+For your own serial arm use `--urdf robot.urdf --base-link base --ee-link tool --home=0,-0.5,0,1.2,0,0.2,0`. Set the moving joint values for that chain in metres and radians. Mesh assets are unnecessary. The example gantry has XY and yaw travel for Linked Mazes. Marble Maze requires a wrist that can lift and tilt.
 
 ## Evaluate your policy
 
@@ -54,7 +78,7 @@ reasoning-bench replay runs/dev
 | `discrete` | One of `>`, `<`, `U`, `D`, `u`, `d` | 48 attempts | Grid state and previous move outcome |
 | `continuous` | Three normalized target velocities for X, Y and yaw | 500 commands at 20 Hz | Measured pose and velocity |
 
-Both tracks receive the prompt, control instructions, remaining budget and proprioception. Add `--rgb` for a 1056 × 352 overhead image each decision. Policies receive neither the seed nor the reference route. The public simulator uses a planar carriage with the bar attached. A VLA that outputs arm joints needs a mapping to the [carriage action space](docs/control.md). These scores do not measure grasp acquisition.
+Both tracks receive the prompt, control instructions, remaining budget and proprioception. Add `--rgb` for a 1056 × 352 overhead image each decision. Policies receive neither the seed nor the reference route. These two action formats apply to Linked Mazes. An arm policy also receives measured joint positions and velocities in `obs["robot"]`. A VLA that outputs raw joint targets needs an adapter to the [task action space](docs/control.md).
 
 [Complete observation schema and JSON Lines protocol](docs/policies.md) · [Continuous control units and limits](docs/control.md)
 

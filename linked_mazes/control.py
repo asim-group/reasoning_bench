@@ -19,9 +19,10 @@ _SWEEP_LIMIT = 0.0005
 class ContinuousTrial:
     """Integrate requested X, Y and yaw rates into the carriage position servos."""
 
-    def __init__(self, layout, *, on_frame=None):
+    def __init__(self, layout, *, on_frame=None, arm=None, occlusion="none"):
         # Share the exact fixture and camera, without exposing discrete motion commands.
-        self._rig = Trial(layout)
+        self._rig = Trial(layout, arm=arm, occlusion=occlusion)
+        self.drive = self._rig.drive
         self.model = self._rig.model
         self.data = self._rig.data
         self.scene_hash = self._rig.scene_hash
@@ -41,15 +42,18 @@ class ContinuousTrial:
     def image(self):
         return self._rig.image()
 
+    def video_frame(self):
+        return self._rig.video_frame()
+
     def close(self):
         self._rig.close()
 
     def proprio(self) -> list[float]:
         """Return measured (x, y, yaw, vx, vy, yaw_rate), in SI units."""
-        return self.data.qpos.tolist() + self.data.qvel.tolist()
+        return self._rig.proprio()
 
     def _errors(self):
-        x, y, yaw = self.data.qpos
+        x, y, yaw = self.data.qpos[:3]
         dx, dy = SPAN / 2 * math.cos(yaw), SPAN / 2 * math.sin(yaw)
         return math.hypot(x - dx - GOALS[0, 0], y - dy), math.hypot(x + dx - GOALS[1, 0], y + dy)
 
@@ -62,7 +66,7 @@ class ContinuousTrial:
             return
         # Each pin travels at most the translation plus the rotation arc of the bar.
         # Reject jumps that could skip over a contact between simulation samples.
-        dx, dy, da = d.qpos - before
+        dx, dy, da = d.qpos[:3] - before
         if math.hypot(dx, dy) + SPAN / 2 * abs(da) > _SWEEP_LIMIT:
             self.reason = "motion_limit"
             return
@@ -101,10 +105,13 @@ class ContinuousTrial:
         self.steps += 1
         touched = False
         for _ in range(self._ticks):
-            before = d.qpos.copy()
+            before = d.qpos[:3].copy()
             # Limit servo windup when pushing against a wall. Only ctrl changes.
-            d.ctrl[:] = np.clip(d.ctrl + increment, before - _MAX_LEAD, before + _MAX_LEAD)
-            mj.mj_step(m, d)
+            target = self._rig.target
+            target[:] = np.clip(target + increment, before - _MAX_LEAD, before + _MAX_LEAD)
+            if not self._rig.tick():
+                self.reason = "ik_failure"
+                break
             # Evaluate contact and positions at the updated state, including the last tick.
             mj.mj_forward(m, d)
             touched |= bool(d.ncon)

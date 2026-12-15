@@ -6,13 +6,14 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from linked_mazes.suites import SUITES
+from linked_mazes.presets import PRESETS
 
 from . import __version__
 from .policies import PolicyError
-from .protocol import BUDGETS, INSTRUCTIONS, PROMPT, PROTOCOL, TASK
+from .protocol import TASK, TASKS
 from .replay import replay
 from .report import display, read_run, summarize
+from .robots import OCCLUSIONS, ROBOTS, select_robot
 from .runner import BUILTINS, run
 
 
@@ -23,13 +24,34 @@ def parser():
     cli.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List tasks and standard splits")
+    commands.add_parser("robots", help="List available robots and custom URDF options")
     describe = commands.add_parser(
         "describe", help="Print the goal, observations and action budgets"
     )
-    describe.add_argument("task", choices=[TASK], nargs="?", default=TASK)
+    describe.add_argument("task", choices=TASKS, nargs="?", default=TASK)
     evaluate = commands.add_parser("run", help="Evaluate a policy on both variants of each seed")
-    evaluate.add_argument("--task", choices=[TASK], default=TASK)
-    evaluate.add_argument("--track", choices=BUDGETS, default="discrete")
+    evaluate.add_argument("--task", choices=TASKS, default=TASK, help=f"Task (default {TASK})")
+    tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
+    splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
+    evaluate.add_argument("--track", choices=tracks, help="Override the task's default track")
+    evaluate.add_argument(
+        "--occlusion",
+        choices=OCCLUSIONS,
+        default="none",
+        help="Linked Mazes visual covers. Covers enable RGB for custom policies. "
+        "Oracle and greedy retain map access. Probe is a blind discrete baseline.",
+    )
+    robot = evaluate.add_argument_group("robot")
+    robot.add_argument("--robot", choices=ROBOTS, help="Robot to simulate (default carriage)")
+    robot.add_argument(
+        "--urdf", type=Path, metavar="PATH", help="Custom model, implies --robot urdf"
+    )
+    robot.add_argument("--base-link", help="Base link of the custom URDF chain")
+    robot.add_argument("--ee-link", help="End-effector link of the custom URDF chain")
+    robot.add_argument(
+        "--home",
+        help="Comma-separated URDF home values in moving joint order, e.g. --home=-0.1,0.2",
+    )
     evaluate.add_argument(
         "--policy",
         required=True,
@@ -40,18 +62,16 @@ def parser():
     )
     which = evaluate.add_mutually_exclusive_group()
     which.add_argument(
-        "--split", choices=SUITES, default="smoke", help="Frozen suite (default smoke)"
+        "--split", choices=splits, default="smoke", help="Frozen suite (default smoke)"
     )
     which.add_argument("--seeds", type=int, nargs="+", help="Custom seeds, both variants per seed")
     prompts = evaluate.add_mutually_exclusive_group()
-    prompts.add_argument(
-        "--prompt", default=PROMPT, help="Replace the goal text, keeping the physical task fixed"
-    )
+    prompts.add_argument("--prompt", help="Replace the goal text, keeping the physical task fixed")
     prompts.add_argument(
         "--prompt-file", type=Path, help="Read custom prompt text from a UTF-8 file"
     )
     evaluate.add_argument(
-        "--rgb", action="store_true", help="Send the overhead RGB observation to the policy"
+        "--rgb", action="store_true", help="Send the task's RGB observation to the policy"
     )
     evaluate.add_argument(
         "--timeout", type=float, default=60, help="Seconds per external worker request (default 60)"
@@ -71,19 +91,30 @@ def parser():
 
 
 def dispatch(args):
+    if args.command == "robots":
+        print("carriage   Default task mechanism")
+        for name, arm in sorted(PRESETS.items()):
+            print(f"{name:10} {len(arm['home'])} joints   {arm['base_link']} → {arm['ee_link']}")
+        print("urdf       Custom chain selected with --urdf PATH")
+        print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
+        return 0
     if args.command == "list":
-        print(f"01   {TASK}   Linked Mazes   /   discrete, continuous")
-        for key, seeds in SUITES.items():
-            print(f"     {key:6}  {len(seeds):2} pairs   {len(seeds) * 2:2} episodes")
+        for i, (name, spec) in enumerate(TASKS.items(), 1):
+            print(f"{i:02}   {name}   {spec.title}   /   {', '.join(spec.budgets)}")
+            for key, seeds in spec.suites.items():
+                print(f"     {key:6}  {len(seeds):2} pairs   {len(seeds) * 2:2} episodes")
         return 0
     if args.command == "describe":
-        print(f"01   Linked Mazes   /   {PROTOCOL}\n\n{PROMPT}")
+        spec = TASKS[args.task]
         print(
-            "\nObservations include the prompt, instructions and carriage proprioception. "
-            "Add --rgb for overhead images."
+            f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track}\n\n{spec.prompt}"
         )
-        for track, budget in BUDGETS.items():
-            print(f"\n{track}   /   {budget} actions\n{INSTRUCTIONS[track]}")
+        print(
+            "\nObservations include the prompt, instructions and proprioception. "
+            "Add --rgb for images."
+        )
+        for track, budget in spec.budgets.items():
+            print(f"\n{track}   /   {budget} actions\n{spec.instructions[track]}")
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0
     if args.command == "replay":
@@ -94,12 +125,23 @@ def dispatch(args):
         manifest, rows, _ = read_run(args.folder)
         result = summarize(manifest, rows)
     else:
+        robot, arm = select_robot(
+            args.robot,
+            urdf=args.urdf,
+            base_link=args.base_link,
+            ee_link=args.ee_link,
+            home=args.home,
+        )
         folder = args.out or Path("runs") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         prompt = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
         print(f"Run directory   {folder}", file=sys.stderr)
         result = run(
             out=folder,
             policy=args.policy,
+            task=args.task,
+            occlusion=args.occlusion,
+            robot=robot,
+            arm=arm,
             split=args.split,
             seeds=tuple(args.seeds) if args.seeds else None,
             track=args.track,
@@ -120,6 +162,14 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         return dispatch(args)
-    except (OSError, ValueError, PolicyError, KeyError, TypeError, RuntimeError) as exc:
+    except (
+        OSError,
+        ValueError,
+        PolicyError,
+        KeyError,
+        TypeError,
+        RuntimeError,
+        OverflowError,
+    ) as exc:
         print(f"reasoning-bench: {exc}", file=sys.stderr)
         return 2
