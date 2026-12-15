@@ -4,7 +4,9 @@
 
 **Which key felt softer?** All six pads look alike. Each hides a different spring. The policy must choose what to probe, remember each response and commit to a sequence. Stiffer springs resist the probe more and ring at higher frequencies.
 
-![A physical probe pushing the bottom right key and its overhead view](probe.png)
+![A Panda wrist pressing key 0 with its contact indicator lit](studio.png)
+
+[Render this Panda replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## Try one pair
 
@@ -29,6 +31,10 @@ Read each row from left to right. Keys 0, 1, 2 are nearest the viewer and 3, 4, 
 Use any ID from 0 to 5. The discrete track allows **12 actions**. Each press takes one simulated second and returns the tool to the same hover position.
 
 ## Observations
+
+![The reference probe pressing key 2 in MuJoCo, with its overhead view on the right](probe.png)
+
+The orange ring marks contact during replay. The policy gets an overhead image between presses, after the probe has returned to its neutral position.
 
 Choose `--sensors both` (default), `touch`, `audio` or `none`. Enabled channels start as empty lists and then contain **only the last press**. Disabled channels are absent. Save each reading with its key ID and clear memory on reset.
 

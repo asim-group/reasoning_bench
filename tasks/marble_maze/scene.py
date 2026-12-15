@@ -230,12 +230,18 @@ def xml(layout):
         <material name="backdrop" rgba=".52 .59 .64 1" specular=".03" emission=".55"/>
         <material name="seam" rgba=".40 .47 .51 1" specular=".05" emission=".50"/>
         <texture name="wood" type="2d" builtin="flat" width="512" height="512" rgb1=".62 .46 .32"/>
+        <texture name="satin" type="2d" builtin="flat" width="512" height="512"
+                 rgb1="1 1 1" mark="random" random=".49" markrgb=".954 .953 .95"/>
+        <texture name="brushed" type="2d" builtin="flat" width="64" height="512"
+                 rgb1="1 1 1" mark="random" random=".5" markrgb=".86 .87 .88"/>
         <material name="oak" texture="wood" texuniform="true" texrepeat="1.6 1.6"
                   specular=".13" shininess=".28"/>
       </asset>
       <worldbody>
-        <light type="directional" pos="-.19 -.29 .82" dir=".29 .5 -1" diffuse=".42 .39 .34"
-               specular=".54 .52 .47" cutoff="54" attenuation="1 0 0"/>
+        <light type="directional" pos="-.19 -.29 .82" dir=".29 .5 -1" diffuse=".24 .22 .19"
+               specular=".4 .39 .36" cutoff="54" attenuation="1 0 0"/>
+        <light type="directional" pos="-.08 -.20 .82" dir=".22 .43 -1" diffuse=".16 .15 .14"
+               specular=".11 .10 .09" attenuation="1 0 0"/>
         <light pos=".24 .18 .43" dir="-.5 -.4 -1" diffuse=".05 .07 .09"
                specular=".4 .47 .55" castshadow="false" attenuation="1 0 0"/>
         <light pos=".42 -.53 .85" dir="-.42 .83 -.39" diffuse=".35 .34 .32"
@@ -248,7 +254,7 @@ def xml(layout):
       <actuator/>
     </mujoco>""")
     for name, (color, shine) in _MATERIALS.items():
-        ET.SubElement(
+        mat = ET.SubElement(
             root.find("asset"),
             "material",
             name=name,
@@ -256,6 +262,11 @@ def xml(layout):
             specular=str(shine),
             shininess=".36",
         )
+        if name in ("deck", "slate"):
+            # Physical texture scale stays constant across the four slabs around a hole.
+            mat.set("texture", "satin" if name == "deck" else "brushed")
+            mat.set("texuniform", "true")
+            mat.set("texrepeat", "7 7" if name == "deck" else "3 3")
     world = root.find("worldbody")
     _stand(world)
     tray = ET.fromstring("""

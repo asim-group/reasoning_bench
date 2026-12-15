@@ -50,6 +50,8 @@ reasoning-bench replay runs/demo --case mm-0000-A --video runs/marble.mp4
 
 The video option verifies one case and defaults to the first. RGB and video require OpenGL. For headless Linux with EGL, export `MUJOCO_GL=egl`. With Mesa software rendering also set `LIBGL_ALWAYS_SOFTWARE=1`. Simulation and action verification work without rendering.
 
+See [studio rendering](rendering.md) for a ray-traced still or animation of a verified run.
+
 ## Development
 
 ```bash

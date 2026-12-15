@@ -2,11 +2,15 @@
 
 > Guide the orange and blue pins through their separate mazes to the two green goals. The pins are joined by a rigid bar. Keep both pins inside the walls and hold them still on their goals together.
 
-![Two physical replays with the same left maze and opposite first turns](linked-mazes.gif)
+![A G1 wrist driving the two pins through a rigid bridge](studio.png)
+
+[Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## What it tests
 
 Watch the orange pin. A distant opening on the blue board changes which direction the orange pin should move first. Its own board stays identical. Both pins must move backwards together before they can finish. Solving this requires reasoning about both paths, coordinating translation with rotation and recovering from blocked moves.
+
+![Paired MuJoCo observations with the same left maze and opposite first turns](linked-mazes.gif)
 
 The [generator](layout.py) produces 40 distinct pairs across five families of reversal points. The two test partners can be far apart in the episode order. The [suite guide](../../docs/suites.md) lists the families and route lengths.
 

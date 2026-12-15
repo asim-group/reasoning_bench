@@ -29,6 +29,17 @@ The same command works with `linked-mazes` or `blind-keys`. Replace `oracle` wit
 
 All three arm presets control seven joints on Linked Mazes and Blind Keys, or two groups of seven for Marble Maze. The policy operates in task coordinates. A controller maps these actions to joint targets. The two-handed task exposes each grip and lift separately. Blind Keys standardizes the pressing motion to isolate sensory inference. Linked Mazes requires rotating and translating a rigid tool. These experiments measure the interaction between planning and arm execution with fixed tools. They do not measure independently actuated fingers.
 
+### Scripted checks
+
+Each cell counts episodes solved out of the same two smoke cases. Follow the links for joint counts, peak contact force and per-robot scores. The maze controllers have access to the layout. The Blind Keys controller uses the measured force response. These checks verify reach and control on the smoke pair. They do not rank trained policies.
+
+| Task and controller | G1 | Taku | Panda |
+| --- | ---: | ---: | ---: |
+| [Linked Mazes, discrete oracle](baselines/arms-linked.json) | 2/2 | 2/2 | 2/2 |
+| [Linked Mazes, continuous oracle](baselines/arms-continuous.json) | 2/2 | 2/2 | 2/2 |
+| [Marble Maze, two-handed oracle](baselines/arms-marble.json) | 2/2 | 2/2 | 2/2 |
+| [Blind Keys, sense](baselines/arms-keys.json) | 2/2 | 2/2 | 2/2 |
+
 ## A custom arm
 
 ```bash

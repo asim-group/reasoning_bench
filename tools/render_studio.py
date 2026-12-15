@@ -4,6 +4,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
     runs/studio.json --frame 50 --out runs/studio.png
 
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
+The default still selects frame 50 for Linked Mazes and 10 for Blind Keys.
 The G1 has an illustrative LiDAR housing. Use --no-housing to omit this detail.
 """
 
@@ -16,7 +17,9 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Vector
+
+SENSOR_FINISHES = {"sensor_" + name: name for name in ("graphite", "visor", "steel")}
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
@@ -37,10 +40,50 @@ FINISHES = {
     "backdrop": ((0.51, 0.55, 0.57), 0.02, 0.72, 0.00),
     "seam": ((0.21, 0.25, 0.27), 0.20, 0.48, 0.00),
     "oak": ((0.41, 0.25, 0.14), 0.00, 0.39, 0.06),
+    "cobalt": ((0.003, 0.158, 0.93), 0.19, 0.19, 0.51),
+    "ceramic": ((0.79, 0.72, 0.59), 0.01, 0.34, 0.14),
+    "case": ((0.023, 0.055, 0.088), 0.57, 0.35, 0.10),
+    "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
+    "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
+    "worktop": ((0.32, 0.16, 0.07), 0.00, 0.46, 0.05),
+    "indicator": ((1, 0.16, 0.012), 0.04, 0.24, 0.35),
 }
 
 
+def fixture_finish(item):
+    """Named fixture surfaces and the unlabelled colours used by earlier replays."""
+    if item["kind"] == "plane" or item["material"] == "oak":
+        return "worktop"
+    if item["name"].startswith("ring_"):
+        return "teal"
+    if item["name"].startswith("lamp_"):
+        return "visor"
+    if item["material"]:
+        name = item["material"]
+        return {"deck": "ceramic", "slate": "case", "ink": "anodized"}.get(name, name)
+    if item["body"] not in ("world", "carriage") and not item["body"].startswith("key_"):
+        return finish(item)
+    r, g, b, alpha = item["rgba"]
+    if alpha < 0.9:
+        return "acrylic"
+    if r > 0.95:
+        return "enamel"
+    if r > 0.80:
+        return "ceramic" if g > 0.8 else "brass"
+    if b > 0.9:
+        return "cobalt"
+    if g > 0.7:
+        return "goal" if b < 0.5 else "steel"
+    if r > 0.5:
+        return "dot" if g < r else "steel"
+    if g > 0.5:
+        return "teal"
+    return "case" if item["kind"] == "box" and r < 0.15 else "anodized"
+
+
 def finish(item):
+    if item["name"] in SENSOR_FINISHES:
+        return SENSOR_FINISHES[item["name"]]
     if item["material"]:
         return item["material"]
     if item["mesh"] == "head_link":
@@ -64,7 +107,15 @@ def material(name):
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Coat Weight"].default_value = coat
     bsdf.inputs["Coat Roughness"].default_value = 0.16
-    if name in ("oak", "shell", "graphite", "rubber", "backdrop"):
+    if name == "indicator":
+        bsdf.inputs["Emission Color"].default_value = (*color, 1)
+        bsdf.inputs["Emission Strength"].default_value = 2.8
+    elif name == "acrylic":
+        bsdf.inputs["Transmission Weight"].default_value = 0.70
+        bsdf.inputs["IOR"].default_value = 1.49
+    if name in ("worktop", "ceramic", "case", "anodized"):
+        surface_texture(tree, bsdf, name)
+    elif name in ("oak", "shell", "graphite", "rubber", "backdrop"):
         coords = tree.nodes.new("ShaderNodeTexCoord")
         noise = tree.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = 1500
@@ -96,12 +147,58 @@ def material(name):
     return mat
 
 
-def geometry(item):
+def surface_texture(tree, bsdf, name):
+    """Keep texture scales in physical units even on small machined parts."""
+    source = tree.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+    if name == "worktop":
+        grain = tree.nodes.new("ShaderNodeVectorMath")
+        grain.operation = "MULTIPLY"
+        grain.inputs[1].default_value = (1, 21, 8)
+        tree.links.new(source, grain.inputs[0])
+        source = grain.outputs[0]
+        noise = tree.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 10
+        noise.inputs["Detail"].default_value = 5
+        noise.inputs["Distortion"].default_value = 0.70
+        tree.links.new(source, noise.inputs["Vector"])
+        ramp = tree.nodes.new("ShaderNodeValToRGB")
+        stops = ramp.color_ramp.elements
+        stops[0].position, stops[0].color = 0.19, (0.185, 0.090, 0.041, 1)
+        stops[1].position, stops[1].color = 0.80, (0.44, 0.256, 0.13, 1)
+        stops.new(0.50).color = (0.32, 0.175, 0.088, 1)
+        tree.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+        tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    grain = tree.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 140 if name == "worktop" else 3600
+    grain.inputs["Detail"].default_value = 2
+    tree.links.new(source, grain.inputs["Vector"])
+    relief = tree.nodes.new("ShaderNodeBump")
+    relief.inputs["Strength"].default_value = 0.34
+    relief.inputs["Distance"].default_value = 0.00009 if name == "worktop" else 0.000019
+    tree.links.new(grain.outputs["Fac"], relief.inputs["Height"])
+    tree.links.new(relief.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def geometry(item, *, prototypes=None):
     """MuJoCo includes the mesh compiler's local transform in each world pose."""
-    data = bpy.data.meshes.new(item["name"])
     kind = item["kind"]
     a, b, c = item["size"]
-    if kind == "mesh":
+    if prototypes is not None:
+        # The exporter preserves MuJoCo mesh asset names across instances.
+        key = (kind, item["mesh"] or (a, b, c), item["material"] == "deck")
+        if key in prototypes:
+            obj = prototypes[key].copy()
+            obj.name = item["name"]
+            bpy.context.collection.objects.link(obj)
+            obj.material_slots[0].link = "OBJECT"
+            obj.material_slots[0].material = material(fixture_finish(item))
+            return obj
+    data = bpy.data.meshes.new(item["name"])
+    if kind == "plane":
+        # A zero half-extent means an unbounded plane in MuJoCo.
+        a, b = a or 2, b or 2
+        data.from_pydata([(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0)], [], [(0, 1, 2, 3)])
+    elif kind == "mesh":
         data.from_pydata(item["vertices"], [], item["faces"])
     else:
         bm = bmesh.new()
@@ -122,8 +219,12 @@ def geometry(item):
     obj = bpy.data.objects.new(item["name"], data)
     bpy.context.collection.objects.link(obj)
     obj.rotation_mode = "QUATERNION"
-    data.materials.append(material(finish(item)))
-    if kind != "box":
+    if prototypes is None:
+        data.materials.append(material(finish(item)))
+    else:
+        data.materials.append(material(fixture_finish(item)))
+        prototypes[key] = obj
+    if kind not in ("box", "plane"):
         data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
         data.set_sharp_from_angle(angle=radians(36))
     # Submillimetre highlights on machined edges. Keep adjacent deck pieces flush.
@@ -135,44 +236,12 @@ def geometry(item):
     return obj
 
 
-def sensor_housing(items, objects):
-    """Illustrative G1 trim only. No sensing, collision or effect on the policy."""
-    if not any(item["mesh"] == "head_link" for item in items):
-        return
-    # The G1 pedestal in bimanual.py points downward, centred 52.5 mm below
-    # the torso frame. The URDF mid360_joint supplies the offset and tilt.
-    pedestal = next(
-        obj
-        for item, obj in zip(items, objects, strict=True)
-        if item["kind"] == "cylinder" and item["name"].startswith("torso_")
-    )
-    center = Vector((0.0002835, -0.00003, -0.0525 - 0.41618))
-    tilt = Quaternion((0, 1, 0), -0.04014257279586953)
-    # The upstream sensor link has no mesh. Approximate its housing below the mount.
-    for finish_name, radius, depth, offset in (
-        ("graphite", 0.041, 0.076, 0.032),
-        ("visor", 0.042, 0.034, 0.033),
-        ("steel", 0.0421, 0.0016, 0.051),
-    ):
-        part = geometry(
-            {
-                "name": f"Illustrative LiDAR housing · {finish_name}",
-                "kind": "cylinder",
-                "size": (radius, depth / 2, 0),
-                "material": finish_name,
-            }
-        )
-        part.parent = pedestal
-        part.location = center + tilt @ Vector((0, 0, offset))
-        part.rotation_quaternion = tilt
-
-
 def aim(obj, eye, center):
     obj.location = eye
     obj.rotation_euler = (Vector(center) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def softbox(name, eye, size, power, color):
+def softbox(name, eye, size, power, color, center=(0, 0.13, 0.23)):
     light = bpy.data.lights.new(name, "AREA")
     light.energy = power
     light.color = color
@@ -180,10 +249,31 @@ def softbox(name, eye, size, power, color):
     light.size, light.size_y = size
     obj = bpy.data.objects.new(name, light)
     bpy.context.collection.objects.link(obj)
-    aim(obj, eye, (0, 0.13, 0.23))
+    aim(obj, eye, center)
 
 
-def studio(samples, width, fps):
+def tabletop(scene, task):
+    """Focus on the work surface while keeping the tool's approach visible."""
+    center = (0, 0, 0)
+    softbox("Key", (-0.38, -0.43, 0.68), (0.4, 0.66), 12, (1, 0.88, 0.75), center)
+    softbox("Fill", (0.52, -0.14, 0.4), (0.26, 0.50), 3.5, (0.78, 0.9, 1), center)
+    softbox("Rim", (0.33, 0.53, 0.59), (0.56, 0.13), 7, (0.85, 0.94, 1), center)
+    camera = bpy.data.cameras.new("Macro")
+    scene.camera = bpy.data.objects.new("Camera", camera)
+    bpy.context.collection.objects.link(scene.camera)
+    if task == "blind-keys":
+        aim(scene.camera, (0.135, -0.148, 0.349), (0, 0, -0.012))
+        camera.lens = 64
+        camera.dof.aperture_fstop = 16
+    else:
+        aim(scene.camera, (0.236, -0.50, 0.709), (0, 0.001, 0.028))
+        camera.lens = 73
+        camera.dof.aperture_fstop = 11
+    camera.dof.use_dof = True
+    camera.dof.focus_distance = scene.camera.location.length
+
+
+def studio(samples, width, fps, task):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -199,6 +289,9 @@ def studio(samples, width, fps):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world = bpy.data.worlds.new("Ambient")
     scene.world.color = (0.11, 0.13, 0.15)
+    if task in ("linked-mazes", "blind-keys"):
+        tabletop(scene, task)
+        return scene
     softbox("Window", (-0.84, -0.44, 1.14), (0.60, 0.94), 41, (1, 0.88, 0.74))
     softbox("Fill", (0.98, -0.28, 0.68), (0.33, 0.86), 8, (0.76, 0.87, 1))
     softbox("Rim", (0.30, 0.62, 0.88), (0.73, 0.18), 13, (0.83, 0.94, 1))
@@ -217,7 +310,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--frame", default="0")
+    parser.add_argument("--frame")
     parser.add_argument("--samples", type=int, default=64)
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--no-housing", action="store_true")
@@ -228,6 +321,10 @@ def main(argv):
     with args.source.open(encoding="utf-8") as file:
         replay = json.load(file)
     frames = replay["frames"]
+    task = replay.get("task", "marble-maze")
+    if args.frame is None:
+        preferred = {"linked-mazes": 50, "blind-keys": 10}.get(task, 0)
+        args.frame = str(min(preferred, len(frames) - 1))
     sequence = args.frame == "all"
     indices = range(len(frames)) if sequence else [int(args.frame)]
     if not indices or not 0 <= indices[0] < len(frames):
@@ -236,7 +333,7 @@ def main(argv):
         parser.error("Use a positive sample count and a width of at least 16 pixels")
     path = args.out.resolve()
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
-    scene = studio(args.samples, args.width, replay["fps"])
+    scene = studio(args.samples, args.width, replay["fps"], task)
     if args.device != "CPU":
         prefs = bpy.context.preferences.addons["cycles"].preferences
         prefs.compute_device_type = args.device
@@ -247,13 +344,29 @@ def main(argv):
             parser.error(f"No device available for {args.device}")
         scene.cycles.device = "GPU"
     scene.render.use_persistent_data = sequence
-    objects = [geometry(item) for item in replay["objects"]]
-    if not args.no_housing:
-        sensor_housing(replay["objects"], objects)
+    objects = []
+    lamps = []
+    prototypes = {} if task in ("linked-mazes", "blind-keys") else None
+    for item in replay["objects"]:
+        if item["rgba"][3] == 0 or (args.no_housing and item["name"] in SENSOR_FINISHES):
+            objects.append(None)
+            continue
+        obj = geometry(item, prototypes=prototypes)
+        objects.append(obj)
+        if task == "blind-keys" and item["name"].startswith(("lamp_", "ring_")):
+            slot = obj.material_slots[0]
+            idle = slot.material
+            slot.link = "OBJECT"
+            lamps.append((slot, int(item["name"].split("_")[1]), idle))
     for i in indices:
         for obj, pose in zip(objects, frames[i], strict=True):
+            if obj is None:
+                continue
             obj.location = pose[:3]
             obj.rotation_quaternion = pose[3:]
+        if lamps and replay.get("active_keys"):
+            for slot, key, idle in lamps:
+                slot.material = material("indicator") if replay["active_keys"][i] == key else idle
         scene.render.filepath = str(path / f"{i:04d}.png" if sequence else path)
         bpy.ops.render.render(write_still=True)
 

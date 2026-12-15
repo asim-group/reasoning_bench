@@ -2,7 +2,9 @@
 
 > Grasp both side handles, lift the tray and tilt it to roll the orange marble through the maze to the green target. Avoid the hole and hold the marble still with both hands raised.
 
-![G1 holding the two handles and the corresponding overhead observation](marble-maze.png)
+![The G1 lifting the tray by its two handles while the marble rolls](studio.png)
+
+[Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
 ## What it tests
 
@@ -52,16 +54,6 @@ The [oracle](control.py) reads the maze, plans waypoints at turns and uses measu
 
 The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
 
-![Studio rendering of the two-handed G1 replay from frame 50](studio.png)
+![MuJoCo replay of both wrists and the matching overhead observation](marble-maze.png)
 
-The studio image uses recorded MuJoCo transforms. Blender Cycles adds surface finishes, lighting and an illustrative sensor housing in the hollow head mesh. These changes apply only to the exported image. The benchmark policy receives the MuJoCo observation above.
-
-After the smoke run, execute the following from the repository root with Blender 5.2 on your path.
-
-```bash
-python tools/export_studio.py runs/marble --case mm-0000-A --out runs/studio.json
-blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
-  runs/studio.json --frame 50 --out runs/studio.png
-```
-
-For a 25 fps sequence use `--frame all --out runs/frames`. Set `--device METAL` or `--device CUDA` when available. Choose `--no-housing` to show the unfilled sensor mount.
+The right panel shows the camera available to the policy. In the left panel the G1 head includes an illustrative sensor housing. It has no effect on contacts or observations.
