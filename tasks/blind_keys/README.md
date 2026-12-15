@@ -16,7 +16,7 @@ reasoning-bench replay runs/keys-touch
 reasoning-bench run --task blind-keys --policy sense --sensors audio --split smoke --out runs/keys-audio
 ```
 
-Expect **2/2 episodes and 1/1 pair** in each run on the default carriage. The `sense` baseline taps every key once. It sorts by mean force over the last 40 ms of the hold, or by dominant frequency with audio alone. With `--sensors none` it simply plays keys 0 through 5. The privileged `oracle` receives the answer.
+Expect **2/2 episodes and 1/1 pair** in each run on the default Panda arm. The `sense` baseline taps every key once. It sorts by mean force over the last 40 ms of the hold, or by dominant frequency with audio alone. With `--sensors none` it simply plays keys 0 through 5. The privileged `oracle` receives the answer.
 
 ## Actions
 

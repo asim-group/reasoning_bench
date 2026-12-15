@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="panda">
+  <!--
+  Franka Emika Panda, single arm from link0 to the hand mount.
+  Adapted by Reasoning Bench from Google DeepMind's MuJoCo Menagerie.
+  https://github.com/google-deepmind/mujoco_menagerie/blob/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda/panda.xml
+  Apache-2.0. See third_party/franka.LICENSE and the adjacent README.md.
+  The original joint frames use benchmark names and roll, pitch and yaw.
+  The visual meshes were combined by link and simplified.
+
+  This kinematic model uses metres and radians. Link inertias use synthetic
+  benchmark values. Zero effort and velocity fields are URDF placeholders.
+  Task-specific grippers, fingers, collision shapes and actuators are omitted.
+  Pass the selected home to parse_urdf to reproduce the benchmark preset.
+  hand home in radians = 0 0.5 0 -2.4 0 2.9 0.7853981633974483
+  -->
+  <mujoco>
+    <compiler discardvisual="false" fusestatic="false"/>
+  </mujoco>
+  <material name="shell">
+    <color rgba="0.72 0.77 0.82 1"/>
+  </material>
+  <material name="graphite">
+    <color rgba="0.095 0.11 0.14 1"/>
+  </material>
+  <link name="link0">
+    <visual>
+      <geometry>
+        <mesh filename="link0.stl"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <link name="link1">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link1.stl"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_panda1_joint" type="revolute">
+    <parent link="link0"/>
+    <child link="link1"/>
+    <origin xyz="0 0 0.333" rpy="0 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.8973" upper="2.8973" effort="0" velocity="0"/>
+  </joint>
+  <link name="link2">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link2.stl"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_panda2_joint" type="revolute">
+    <parent link="link1"/>
+    <child link="link2"/>
+    <origin xyz="0 0 0" rpy="-1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-1.7628" upper="1.7628" effort="0" velocity="0"/>
+  </joint>
+  <link name="link3">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link3.stl"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_panda3_joint" type="revolute">
+    <parent link="link2"/>
+    <child link="link3"/>
+    <origin xyz="0 -0.316 0" rpy="1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.8973" upper="2.8973" effort="0" velocity="0"/>
+  </joint>
+  <link name="link4">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link4.stl"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_panda4_joint" type="revolute">
+    <parent link="link3"/>
+    <child link="link4"/>
+    <origin xyz="0.0825 0 0" rpy="1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-3.0718" upper="-0.0698" effort="0" velocity="0"/>
+  </joint>
+  <link name="link5">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link5.stl"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_panda5_joint" type="revolute">
+    <parent link="link4"/>
+    <child link="link5"/>
+    <origin xyz="-0.0825 0.384 0" rpy="-1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.8973" upper="2.8973" effort="0" velocity="0"/>
+  </joint>
+  <link name="link6">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link6.stl"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_panda6_joint" type="revolute">
+    <parent link="link5"/>
+    <child link="link6"/>
+    <origin xyz="0 0 0" rpy="1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-0.0175" upper="3.7525" effort="0" velocity="0"/>
+  </joint>
+  <link name="link7">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="link7.stl"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_panda7_joint" type="revolute">
+    <parent link="link6"/>
+    <child link="link7"/>
+    <origin xyz="0.088 0 0" rpy="1.5707963267948966 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.8973" upper="2.8973" effort="0" velocity="0"/>
+  </joint>
+  <link name="hand"/>
+  <joint name="right_panda_hand_joint" type="fixed">
+    <parent link="link7"/>
+    <child link="hand"/>
+    <origin xyz="0 0 0.107" rpy="0 0 -0.7853981633974483"/>
+  </joint>
+</robot>

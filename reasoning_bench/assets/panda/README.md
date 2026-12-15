@@ -1,5 +1,7 @@
 # Franka Emika Panda arm meshes
 
+The [benchmark URDF](panda.urdf) includes the kinematic chain to the hand mount and references the local meshes. See [robot selection](../../../docs/robots.md#bundled-robot-descriptions) for the home poses and scope of the model.
+
 `link0.stl` through `link7.stl` are modified visual meshes derived from
 [Google DeepMind's MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda)
 at commit `fb36886b3023db08c198264e1e9956ab202c3e3b`. Menagerie credits

@@ -17,6 +17,11 @@ from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, SENSORS, default_ro
 from .runner import run
 
 
+def _default_embodiment(task):
+    setup = {TASK: "right arm", MARBLE: "torso with both arms", BLIND: "arm"}
+    return f"{default_robot(task)} {setup[task]}"
+
+
 def parser():
     cli = argparse.ArgumentParser(
         prog="reasoning-bench", description="Evaluate a robot policy in MuJoCo."
@@ -47,8 +52,13 @@ def parser():
         help="Blind Keys feedback channels (default both for Blind Keys, none elsewhere)",
     )
     robot = evaluate.add_argument_group("robot")
+    defaults = ", ".join(
+        f"{_default_embodiment(task)} for {spec.title}" for task, spec in TASKS.items()
+    )
     robot.add_argument(
-        "--robot", choices=ROBOTS, help="Default g1 for Marble Maze, carriage elsewhere"
+        "--robot",
+        choices=ROBOTS,
+        help=f"Defaults are {defaults}. Select carriage for the control fixture.",
     )
     robot.add_argument(
         "--robots",
@@ -168,14 +178,17 @@ def _compare(args, folder, options):
 
 def dispatch(args):
     if args.command == "robots":
-        print("carriage   Reference mechanism (default except for Marble Maze)")
+        print("Default robots")
+        for task, spec in TASKS.items():
+            print(f"  {spec.title:16} {_default_embodiment(task)}")
+        print("\nUse --robot for one preset or --robots to compare presets.")
         for name, arm in sorted(PRESETS.items()):
             joints = len(arm["home"])
             print(
                 f"{name:10} {joints} joints, 2 x {joints} joints on Marble Maze   "
                 f"{arm['base_link']} → {arm['ee_link']}"
             )
-        print("           Marble Maze defaults to g1. Use --robots to compare presets.")
+        print("carriage   Control fixture without robot arms")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
         return 0
@@ -189,14 +202,14 @@ def dispatch(args):
         spec = TASKS[args.task]
         print(
             f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track} "
-            f"with {default_robot(args.task)}\n\n{spec.prompt}"
+            f"with {_default_embodiment(args.task)}\n\n{spec.prompt}"
         )
         copies = "2 x " if args.task == MARBLE else ""
         arms = ", ".join(
             f"{name} ({copies}{len(arm['home'])} joints)" for name, arm in sorted(PRESETS.items())
         )
         print(f"\nUse --robot for one preset or --robots to compare {arms}.")
-        print("A carriage reference and a custom --urdf chain are also available.")
+        print("Use --robot carriage for the control fixture or --urdf PATH for a custom chain.")
         print(
             "\nObservations include the prompt, instructions and proprioception. "
             "Add --rgb for images."

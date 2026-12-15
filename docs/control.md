@@ -1,6 +1,6 @@
 # Linked Mazes continuous control
 
-The default policy interface controls a planar carriage carrying a rigid bar. With an [arm selected](robots.md), the carriage is passive and a joint-controlled wrist drives it. The orange and blue pins start inside separate mazes. Keep both pins in their passages and bring them to the two green disks together. Moving one pin vertically while keeping the other approximately still requires simultaneous translation and rotation.
+By default the [G1 right wrist](robots.md) drives a passive planar carriage carrying a rigid bar. Use `--robot carriage` to actuate the guide directly. The orange and blue pins start inside separate mazes. Keep both pins in their passages and bring them to the two green disks together. Moving one pin vertically while keeping the other approximately still requires simultaneous translation and rotation.
 
 The carriage constrains height, pitch and roll. This track measures path selection, steering, contact recovery and precise stopping. The tool starts attached.
 

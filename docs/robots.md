@@ -9,13 +9,40 @@ reasoning-bench run --task linked-mazes --urdf examples/cartesian.urdf --policy 
 
 | Selector | Linked Mazes and Blind Keys | Marble Maze |
 | --- | --- | --- |
-| `carriage` | Default reference mechanism | Two ideal tool stages |
-| `g1` | Unitree right-arm chain | Default. Fixed G1 torso, head, two seven-joint arms and grippers |
+| `carriage` | Reference mechanism | Two ideal tool stages |
+| `g1` | Unitree right arm, default for Linked Mazes | Default. Fixed G1 torso, head, two seven-joint arms and grippers |
 | `taku` | Dyna right-arm chain | Two seven-joint arms and a simplified torso |
-| `panda` | Franka Panda seven-axis arm | Two independently mounted Panda arms |
+| `panda` | Franka Panda arm, default for Blind Keys | Two independently mounted Panda arms |
 | `urdf` | Selected serial chain | A mirrored pair of the selected chain |
 
-The [presets](../reasoning_bench/presets.py) store numeric joint origins, axes and limits. A damped least-squares IK solver drives joint position servos in MuJoCo. Measurement comes from the moving mechanism. Only the task fixtures and tools participate in the scored contacts. Link inertias, servo gains, rigid tool attachments and home postures are benchmark choices. The fixed-base simulations do not model self-collision, free locomotion or dexterous finger contact.
+## Bundled robot descriptions
+
+The [presets](../reasoning_bench/presets.py) read the default arms from the URDF files below. Both files ship with the Python package and resolve their visual meshes locally. They describe the benchmark's kinematics, with synthetic inertias and placeholder effort and speed limits. MuJoCo adds the task tools, contact shapes and actuators when the episode starts. Use the manufacturer descriptions for hardware deployment.
+
+| Default task | Model | Base | End effector |
+| --- | --- | --- | --- |
+| Linked Mazes | [G1 upper body](../reasoning_bench/assets/g1/g1.urdf) | `torso_link` | `right_hand_palm_link` |
+| Marble Maze | [G1 upper body](../reasoning_bench/assets/g1/g1.urdf) | `torso_link` | `left_hand_palm_link` and `right_hand_palm_link` |
+| Blind Keys | [Panda arm](../reasoning_bench/assets/panda/panda.urdf) | `link0` | `hand` |
+
+For Marble Maze the simulator mirrors the right chain at the fixed torso. [Regression tests](../tests/test_bundled_urdf.py) compare the left chain with its URDF branch and verify the arm identities used in earlier runs. Taku uses its [MJCF-derived joint measurements](../reasoning_bench/presets.py) and simplified visual geometry. Pass `--robot carriage` to reproduce earlier experiments without an arm.
+
+To load the same chains through the custom URDF interface, run from the repository root. The home poses are in radians.
+
+```bash
+reasoning-bench run --task linked-mazes --policy oracle \
+  --urdf reasoning_bench/assets/g1/g1.urdf --ee-link right_hand_palm_link \
+  --home=-0.1,-0.3,0.15,0,0.311920473,0.05069886,-0.171222465
+reasoning-bench run --task blind-keys --policy sense \
+  --urdf reasoning_bench/assets/panda/panda.urdf \
+  --home=0,0.5,0,-2.4,0,2.9,0.7853981633974483
+```
+
+The runner records `urdf` as a separate robot identity even when the joint chain matches a preset. For ordinary comparisons, omit `--robot` to use the task default or name a preset explicitly.
+
+## Control model
+
+A damped least-squares IK solver drives joint position servos in MuJoCo. Measurement comes from the moving mechanism. Only the task fixtures and tools participate in the scored contacts. Link inertias, servo gains, rigid tool attachments and home postures are benchmark choices. The fixed-base simulations do not model self-collision, free locomotion or dexterous finger contact.
 
 ## Compare embodiments
 

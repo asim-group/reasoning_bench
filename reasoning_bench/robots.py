@@ -11,6 +11,7 @@ from reasoning_bench.urdf import parse_urdf, validate_arm
 from .protocol import BLIND, MARBLE, TASK
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
+_DEFAULT_ROBOTS = {TASK: "g1", MARBLE: "g1", BLIND: "panda"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors"}
 OCCLUSIONS = ("none", "partial", "hard")
@@ -44,7 +45,8 @@ def access(task, track, builtin, *, rgb, occlusion, sensors):
 
 
 def default_robot(task):
-    return "g1" if task == MARBLE else "carriage"
+    """Choose an embodiment for a new evaluation. Replays use the recorded robot."""
+    return _DEFAULT_ROBOTS[task]
 
 
 def select_robot(robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=None, home=None):

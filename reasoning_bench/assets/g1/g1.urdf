@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="g1">
+  <!--
+  Unitree G1, fixed torso with left and right arms ending at the palm frames.
+  Adapted by Reasoning Bench from Unitree Robotics' upper-body kinematics.
+  https://github.com/unitreerobotics/unitree_ros/blob/master/robots/g1_description/g1_29dof_with_hand_rev_1_0.urdf
+  Source Git blob 83d44feeef4e3660adfe4a4dac44b16054c10f91
+  Copyright (c) 2016-2022 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")
+  BSD-3-Clause. See third_party/unitree.LICENSE and the adjacent README.md.
+  The left arm mirrors the right with the benchmark's left shoulder offset.
+  Select the desired palm frame explicitly when extracting a serial chain.
+
+  This kinematic model uses metres and radians. Link inertias use synthetic
+  benchmark values. Zero effort and velocity fields are URDF placeholders.
+  Task-specific grippers, fingers, collision shapes and actuators are omitted.
+  Pass the selected home to parse_urdf to reproduce the benchmark preset.
+  left_hand_palm_link home in radians = -0.1 0.3 -0.15 0 -0.311920473 0.05069886 0.171222465
+  right_hand_palm_link home in radians = -0.1 -0.3 0.15 0 0.311920473 0.05069886 -0.171222465
+  -->
+  <mujoco>
+    <compiler discardvisual="false" fusestatic="false"/>
+  </mujoco>
+  <material name="shell">
+    <color rgba="0.72 0.77 0.82 1"/>
+  </material>
+  <material name="graphite">
+    <color rgba="0.095 0.11 0.14 1"/>
+  </material>
+  <link name="torso_link">
+    <visual>
+      <geometry>
+        <mesh filename="torso_link_rev_1_0.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+    <visual>
+      <origin xyz="0.0039635 0 -0.044"/>
+      <geometry>
+        <mesh filename="head_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <link name="left_shoulder_pitch_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_shoulder_pitch_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="left_shoulder_pitch_joint" type="revolute">
+    <parent link="torso_link"/>
+    <child link="left_shoulder_pitch_link"/>
+    <origin xyz="0.0039563 0.10022 0.24778" rpy="0.27931 5.4949e-05 -0.00019159"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-3.0892" upper="2.6704" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_shoulder_roll_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_shoulder_roll_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="left_shoulder_roll_joint" type="revolute">
+    <parent link="left_shoulder_pitch_link"/>
+    <child link="left_shoulder_roll_link"/>
+    <origin xyz="0 0.038 -0.013831" rpy="-0.27925 0 0"/>
+    <axis xyz="1.0 0 0"/>
+    <limit lower="-1.5882" upper="2.2515" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_shoulder_yaw_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_shoulder_yaw_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="left_shoulder_yaw_joint" type="revolute">
+    <parent link="left_shoulder_roll_link"/>
+    <child link="left_shoulder_yaw_link"/>
+    <origin xyz="0 0.00624 -0.1032" rpy="0 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.618" upper="2.618" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_elbow_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_elbow_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="left_elbow_joint" type="revolute">
+    <parent link="left_shoulder_yaw_link"/>
+    <child link="left_elbow_link"/>
+    <origin xyz="0.015783 0 -0.080518" rpy="0 0 0"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-1.0472" upper="2.0944" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_wrist_roll_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_wrist_roll_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="left_wrist_roll_joint" type="revolute">
+    <parent link="left_elbow_link"/>
+    <child link="left_wrist_roll_link"/>
+    <origin xyz="0.1 0.00188791 -0.01" rpy="0 0 0"/>
+    <axis xyz="1.0 0 0"/>
+    <limit lower="-1.972222054" upper="1.972222054" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_wrist_pitch_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_wrist_pitch_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="left_wrist_pitch_joint" type="revolute">
+    <parent link="left_wrist_roll_link"/>
+    <child link="left_wrist_pitch_link"/>
+    <origin xyz="0.038 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-1.614429558" upper="1.614429558" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_wrist_yaw_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="left_wrist_yaw_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="left_wrist_yaw_joint" type="revolute">
+    <parent link="left_wrist_pitch_link"/>
+    <child link="left_wrist_yaw_link"/>
+    <origin xyz="0.046 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-1.614429558" upper="1.614429558" effort="0" velocity="0"/>
+  </joint>
+  <link name="left_hand_palm_link"/>
+  <joint name="left_hand_palm_joint" type="fixed">
+    <parent link="left_wrist_yaw_link"/>
+    <child link="left_hand_palm_link"/>
+    <origin xyz="0.0415 0.003 0" rpy="0 0 0"/>
+  </joint>
+  <link name="right_shoulder_pitch_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_shoulder_pitch_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_shoulder_pitch_joint" type="revolute">
+    <parent link="torso_link"/>
+    <child link="right_shoulder_pitch_link"/>
+    <origin xyz="0.0039563 -0.10021 0.24778" rpy="-0.27931 5.4949e-05 0.00019159"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-3.0892" upper="2.6704" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_shoulder_roll_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_shoulder_roll_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_shoulder_roll_joint" type="revolute">
+    <parent link="right_shoulder_pitch_link"/>
+    <child link="right_shoulder_roll_link"/>
+    <origin xyz="0 -0.038 -0.013831" rpy="0.27925 0 0"/>
+    <axis xyz="1.0 0 0"/>
+    <limit lower="-2.2515" upper="1.5882" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_shoulder_yaw_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_shoulder_yaw_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_shoulder_yaw_joint" type="revolute">
+    <parent link="right_shoulder_roll_link"/>
+    <child link="right_shoulder_yaw_link"/>
+    <origin xyz="0 -0.00624 -0.1032" rpy="0 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-2.618" upper="2.618" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_elbow_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_elbow_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_elbow_joint" type="revolute">
+    <parent link="right_shoulder_yaw_link"/>
+    <child link="right_elbow_link"/>
+    <origin xyz="0.015783 0 -0.080518" rpy="0 0 0"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-1.0472" upper="2.0944" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_wrist_roll_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_wrist_roll_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_wrist_roll_joint" type="revolute">
+    <parent link="right_elbow_link"/>
+    <child link="right_wrist_roll_link"/>
+    <origin xyz="0.1 -0.00188791 -0.01" rpy="0 0 0"/>
+    <axis xyz="1.0 0 0"/>
+    <limit lower="-1.972222054" upper="1.972222054" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_wrist_pitch_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_wrist_pitch_link.STL"/>
+      </geometry>
+      <material name="shell"/>
+    </visual>
+  </link>
+  <joint name="right_wrist_pitch_joint" type="revolute">
+    <parent link="right_wrist_roll_link"/>
+    <child link="right_wrist_pitch_link"/>
+    <origin xyz="0.038 0 0" rpy="0 0 0"/>
+    <axis xyz="0 1.0 0"/>
+    <limit lower="-1.614429558" upper="1.614429558" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_wrist_yaw_link">
+    <inertial>
+      <mass value="0.022"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="right_wrist_yaw_link.STL"/>
+      </geometry>
+      <material name="graphite"/>
+    </visual>
+  </link>
+  <joint name="right_wrist_yaw_joint" type="revolute">
+    <parent link="right_wrist_pitch_link"/>
+    <child link="right_wrist_yaw_link"/>
+    <origin xyz="0.046 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 1.0"/>
+    <limit lower="-1.614429558" upper="1.614429558" effort="0" velocity="0"/>
+  </joint>
+  <link name="right_hand_palm_link"/>
+  <joint name="right_hand_palm_joint" type="fixed">
+    <parent link="right_wrist_yaw_link"/>
+    <child link="right_hand_palm_link"/>
+    <origin xyz="0.0415 -0.003 0" rpy="0 0 0"/>
+  </joint>
+</robot>

@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from reasoning_bench.cli import main
+from reasoning_bench.robots import episode_identity
 
 URDF = Path(__file__).resolve().parents[1] / "examples" / "cartesian.urdf"
 
@@ -79,7 +80,15 @@ class CliTests(unittest.TestCase):
         self.cli("replay", folder, expected=2)
 
     def test_task_specific_defaults_and_preset_validation(self):
-        self.assertIn("g1", self.cli("robots"))
+        listing = self.cli("robots")
+        for task, setup in (
+            ("linked-mazes", "g1 right arm"),
+            ("marble-maze", "g1 torso with both arms"),
+            ("blind-keys", "panda arm"),
+        ):
+            self.assertIn(setup, listing)
+            self.assertIn(f"with {setup}", self.cli("describe", task))
+        self.assertEqual(episode_identity({"version": "0.1.0"})["robot"], "carriage")
         self.assertIn("marble-maze", self.cli("list"))
         folder = self.root / "marble"
         result = self.evaluate(folder, "--task", "marble-maze")
@@ -111,6 +120,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("--sensors", self.cli("describe", "blind-keys"))
         folder = self.root / "sense"
         result = self.evaluate(folder, "--task", "blind-keys", policy="sense")
+        self.assertEqual(result["robot"], "panda")
         self.assertEqual(result["sensors"], "both")
         self.assertFalse(result["privileged"])
         self.assertEqual(result["mean_probes"], 6)
@@ -211,7 +221,10 @@ if __name__ == "__main__":
         self.assertEqual(observations[:2], observations[2:4])
         common = {"task", "track", "prompt", "instructions", "step", "remaining", "proprio"}
         for i, obs in enumerate(observations):
-            self.assertEqual(set(obs), common | {"state", "moved"})
+            self.assertEqual(set(obs), common | {"state", "moved", "robot"})
+            self.assertEqual(set(obs["robot"]), {"name", "joint_names", "qpos", "qvel"})
+            self.assertEqual(obs["robot"]["name"], "g1")
+            self.assertEqual(len(obs["robot"]["qpos"]), 7)
             self.assertEqual(obs["prompt"], prompt.read_text())
             self.assertEqual(obs["step"], i % 2)
             self.assertIs(obs["moved"], False if i % 2 else None)
@@ -238,6 +251,7 @@ if __name__ == "__main__":
     def test_both_variants_required_and_replay_checks_actions(self):
         folder = self.root / "oracle"
         summary = json.loads(self.cli("run", "--policy", "oracle", "--out", folder, "--json"))
+        self.assertEqual(summary["robot"], "g1")
         self.assertEqual(
             (summary["successes"], summary["pairs_solved"], summary["score"]), (2, 1, 100)
         )

@@ -46,6 +46,7 @@ def _left(spec):
         j["axis"] = axis.tolist()
         index += 1
     if spec == PRESETS["g1"]:
+        left["ee_link"] = "left_hand_palm_link"
         left["joints"][0]["xyz"][1] = 0.10022
     return left
 

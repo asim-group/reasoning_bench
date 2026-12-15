@@ -30,7 +30,7 @@ jobs:
           reasoning-bench run --policy oracle --split smoke --out discrete
           reasoning-bench run --policy oracle --track continuous --out continuous
           reasoning-bench run --task linked-mazes --policy oracle --urdf "$GITHUB_WORKSPACE/examples/cartesian.urdf" --out urdf
-          reasoning-bench run --task marble-maze --robot g1 --policy oracle --out marble
+          reasoning-bench run --task marble-maze --policy oracle --out marble
           for channel in touch audio; do
             reasoning-bench run --task blind-keys --policy sense --sensors "$channel" --out "$channel"
           done
@@ -44,8 +44,8 @@ jobs:
               assert result['score'] == 100 and result['episodes'] == 2, result
               if folder in ('touch', 'audio'):
                   assert result['sensors'] == folder and not result['privileged'], result
-              if folder in ('urdf', 'marble'):
-                  assert result['robot'] == ('urdf' if folder == 'urdf' else 'g1'), result
+              expected = {'touch': 'panda', 'audio': 'panda', 'urdf': 'urdf'}
+              assert result['robot'] == expected.get(folder, 'g1'), result
           PY
       - name: Verify sensor isolation and RGB planning with software OpenGL
         if: matrix.python == '3.12'

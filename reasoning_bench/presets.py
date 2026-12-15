@@ -24,6 +24,9 @@ Apache-2.0 https://github.com/dyna-robotics/dyna_robot_description/blob/51d6bf87
 """
 
 from math import pi
+from pathlib import Path
+
+from .urdf import parse_urdf
 
 
 def _joint(name, xyz, axis, lower, upper, rpy=(0.0, 0.0, 0.0)):
@@ -40,51 +43,17 @@ def _joint(name, xyz, axis, lower, upper, rpy=(0.0, 0.0, 0.0)):
 
 _X, _Y, _Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 
+_ASSETS = Path(__file__).with_name("assets")
 PRESETS = {
-    "panda": {
-        "base_link": "link0",
-        "ee_link": "hand",
-        "home": [0.0, 0.5, 0.0, -2.4, 0.0, 2.9, pi / 4],
-        "joints": [
-            _joint("panda1", (0, 0, 0.333), _Z, -2.8973, 2.8973),
-            _joint("panda2", (0, 0, 0), _Z, -1.7628, 1.7628, (-pi / 2, 0, 0)),
-            _joint("panda3", (0, -0.316, 0), _Z, -2.8973, 2.8973, (pi / 2, 0, 0)),
-            _joint("panda4", (0.0825, 0, 0), _Z, -3.0718, -0.0698, (pi / 2, 0, 0)),
-            _joint("panda5", (-0.0825, 0.384, 0), _Z, -2.8973, 2.8973, (-pi / 2, 0, 0)),
-            _joint("panda6", (0, 0, 0), _Z, -0.0175, 3.7525, (pi / 2, 0, 0)),
-            _joint("panda7", (0.088, 0, 0), _Z, -2.8973, 2.8973, (pi / 2, 0, 0)),
-            _joint("panda_hand", (0, 0, 0.107), None, 0.0, 0.0, (0, 0, -pi / 4)),
-        ],
-    },
-    "g1": {
-        "base_link": "torso_link",
-        "ee_link": "right_hand_palm_link",
-        "home": [-0.1, -0.3, 0.15, 0.0, 0.311920473, 0.050698860, -0.171222465],
-        "joints": [
-            _joint(
-                "shoulder_pitch",
-                (0.0039563, -0.10021, 0.24778),
-                _Y,
-                -3.0892,
-                2.6704,
-                rpy=(-0.27931, 0.000054949, 0.00019159),
-            ),
-            _joint(
-                "shoulder_roll",
-                (0, -0.038, -0.013831),
-                _X,
-                -2.2515,
-                1.5882,
-                rpy=(0.27925, 0, 0),
-            ),
-            _joint("shoulder_yaw", (0, -0.00624, -0.1032), _Z, -2.618, 2.618),
-            _joint("elbow", (0.015783, 0, -0.080518), _Y, -1.0472, 2.0944),
-            _joint("wrist_roll", (0.1, -0.00188791, -0.01), _X, -1.972222054, 1.972222054),
-            _joint("wrist_pitch", (0.038, 0, 0), _Y, -1.614429558, 1.614429558),
-            _joint("wrist_yaw", (0.046, 0, 0), _Z, -1.614429558, 1.614429558),
-            _joint("hand_palm", (0.0415, -0.003, 0), None, 0.0, 0.0),
-        ],
-    },
+    "panda": parse_urdf(
+        _ASSETS / "panda" / "panda.urdf",
+        home=[0.0, 0.5, 0.0, -2.4, 0.0, 2.9, pi / 4],
+    ),
+    "g1": parse_urdf(
+        _ASSETS / "g1" / "g1.urdf",
+        ee_link="right_hand_palm_link",
+        home=[-0.1, -0.3, 0.15, 0.0, 0.311920473, 0.050698860, -0.171222465],
+    ),
     "taku": {
         "base_link": "torso_body_link",
         "ee_link": "right_ee_fk_target_frame",

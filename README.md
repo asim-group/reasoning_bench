@@ -6,11 +6,13 @@ A MuJoCo benchmark for vision-language-action models and robotics agents. Run yo
 
 ## [Tasks](tasks/)
 
-| Task | What it tests | Default setup |
-| --- | --- | --- |
-| 01 · [Linked Mazes](tasks/linked_mazes/) | Planning coupled motions under partial visibility | Discrete or continuous control |
-| 02 · [Marble Maze](tasks/marble_maze/) | Two-handed pickup, tilt, momentum and braking | G1 humanoid, 20 Hz |
-| 03 · [Blind Keys](tasks/blind_keys/) | Active sensing and memory | Touch, sound or both |
+| Task | Intended modalities | Default embodiment and URDF | What the task tests |
+| --- | --- | --- | --- |
+| 01 · [Linked Mazes](tasks/linked_mazes/) | Overhead RGB, tool pose and motion feedback | [Unitree G1](reasoning_bench/assets/g1/g1.urdf) · right arm, 7 joints | [Spatial planning](https://lavalle.pl/planning/ch4.pdf) for two linked pins, inferring hidden passages |
+| 02 · [Marble Maze](tasks/marble_maze/) | Overhead RGB, ball state, wrist loads and proprioception | [Unitree G1](reasoning_bench/assets/g1/g1.urdf) · fixed torso, 2 × 7 joints | [Bimanual coordination](https://pubmed.ncbi.nlm.nih.gov/39143119/) and physical reasoning about gravity, momentum and braking |
+| 03 · [Blind Keys](tasks/blind_keys/) | Contact force, synthesized sound or both | [Franka Panda](reasoning_bench/assets/panda/panda.urdf) · 7 joints and a probe | [Active touch](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full), stiffness discrimination, memory and ordering |
+
+All policies receive a language prompt and proprioception. Use `--rgb` for the camera and `--sensors touch|audio|both|none` for Blind Keys. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
 Each task has **20 dev and 60 test episodes**. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants.
 
