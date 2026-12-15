@@ -2,11 +2,26 @@
 
 > Play all six keys from softest to stiffest. Test them first by touch or sound.
 
-**Which key felt softer?** All six pads look alike. Each hides a different spring. The policy must choose what to probe, remember each response and commit to a sequence. Stiffer springs resist the probe more and ring at higher frequencies.
-
 ![A Panda wrist pressing key 0 with its contact indicator lit](studio.png)
 
 [Watch and hear the twelve presses (MP4)](replay.mp4) · [Render this Panda replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+
+## Modalities and embodiment
+
+| Setting | Evaluation setup |
+| --- | --- |
+| Default embodiment | [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf). A seven-joint arm carries a single probe. The controller executes a standardized press. |
+| Intended modalities | Language and either normal contact force (`--sensors touch`), synthesized audio (`audio`) or both (`both`, the default). Use `none` for the control. |
+| Other observations | Rounded resting tool state. Optional overhead RGB (`--rgb`) between presses. The policy receives no raw arm joint traces during a press. |
+| Alternatives | `--robot g1`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |
+
+## What it tests
+
+**Active sensing and physical property inference.** All six keys look alike. A stiffer spring pushes back harder under the standard press. Comparing the responses lets a policy rank the springs. [Su et al. (2012)](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full) studied how a robot can estimate compliance through exploratory touch.
+
+**Auditory discrimination.** Contact excites a simulated resonator. A stiffer key produces a higher tone. In [*Tapping into Touch*](https://people.csail.mit.edu/etorresj/PubDownload/tappingintotouch.pdf), Torres-Jara, Natale and Fitzpatrick used a robot's taps to collect sounds for object recognition. Our task uses synthesized tones to make stiffness ordering reproducible.
+
+**Memory and ordering.** Only the last press is returned. The policy must associate readings with key IDs before committing to the ordered sequence. Compare the correct prefix, probe count and pair success across sensor settings. A high score with both sensors enabled cannot establish multimodal fusion. The scripted controller can solve this task with either channel alone.
 
 ## Try one pair
 
@@ -34,7 +49,7 @@ Use any ID from 0 to 5. The discrete track allows **12 actions**. Each press tak
 
 ![The reference probe pressing key 2 in MuJoCo, with its overhead view on the right](probe.png)
 
-The orange ring marks contact during replay. The policy gets an overhead image between presses, after the probe has returned to its neutral position.
+The orange ring marks contact during replay. With `--rgb`, the policy gets an overhead image between presses, after the probe returns to its neutral position.
 
 Choose `--sensors both` (default), `touch`, `audio` or `none`. Enabled channels start as empty lists and then contain **only the last press**. Disabled channels are absent. Save each reading with its key ID and clear memory on reset.
 
@@ -53,14 +68,19 @@ MuJoCo simulates contact during a fixed press trajectory. A damped resonator syn
 
 ## Sensory controls
 
-| Reference input | Test episodes | Pairs |
-| --- | ---: | ---: |
-| [Touch only](../../docs/baselines/keys-touch-test.json) | 60/60 | 30/30 |
-| [Audio only](../../docs/baselines/keys-audio-test.json) | 60/60 | 30/30 |
-| [Fixed order, sensors off](../../docs/baselines/keys-none-test.json) | 0/60 | 0/30 |
+The scripted `sense` policy was evaluated separately on the default Panda and the reference carriage. Each entry links to its run summary and shows episodes solved, then pairs solved.
 
-These results use the scripted `sense` policy on the reference carriage. Its fixed fallback illustrates the effect of removing all sensory information. Replay videos include synchronized tones when the audio channel is enabled.
+| Sensor condition | Panda · episodes, pairs | Carriage · episodes, pairs |
+| --- | ---: | ---: |
+| Touch only | [60/60, 30/30](../../docs/baselines/keys-panda-touch-test.json) | [60/60, 30/30](../../docs/baselines/keys-touch-test.json) |
+| Audio only | [60/60, 30/30](../../docs/baselines/keys-panda-audio-test.json) | [60/60, 30/30](../../docs/baselines/keys-audio-test.json) |
+| Fixed order, sensors off | [0/60, 0/30](../../docs/baselines/keys-panda-none-test.json) | [0/60, 0/30](../../docs/baselines/keys-none-test.json) |
+
+With both sensors disabled, the baseline plays keys in numerical order. Its score measures this particular fallback. In all 40 Panda pairs, the sensor-disabled observations matched across partners both at reset and after the same tap on key 0, including RGB.
 
 ```bash
+for channel in touch audio none; do
+  reasoning-bench run --task blind-keys --policy sense --sensors "$channel" --split test
+done
 reasoning-bench replay runs/keys-audio --case bk-0000-A --video runs/keys.mp4
 ```

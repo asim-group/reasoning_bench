@@ -6,9 +6,22 @@
 
 [Watch the linked pins reach both goals (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
+## Modalities and embodiment
+
+| Setting | Evaluation setup |
+| --- | --- |
+| Default embodiment | [Unitree G1 URDF](../../reasoning_bench/assets/g1/g1.urdf). The seven-joint right arm drives a rigid bar from its centre. Both pins move with one wrist. |
+| Intended modalities | Language, overhead RGB (`--rgb`), tool pose and velocity, arm joint positions and velocities. Covered runs enable RGB automatically for custom policies. |
+| Feedback | The discrete track adds exact grid state and whether the last move worked. Continuous control gives pose and velocity at 20 Hz. |
+| Alternatives | `--robot panda`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |
+
 ## What it tests
 
-Watch the orange pin. A distant opening on the blue board changes which direction the orange pin should move first. Its own board stays identical. Both pins must move backwards together before they can finish. Solving this requires reasoning about both paths, coordinating translation with rotation and recovering from blocked moves.
+**Coupled spatial planning.** Watch the orange pin. Its maze stays the same across a pair, yet moving a gate on the blue board reverses the optimal first turn for orange. Both pins eventually need to backtrack. A policy must find a sequence of translations and rotations that clears both sets of walls. This is a concrete example of [configuration-space planning in LaValle, chapter 4](https://lavalle.pl/planning/ch4.pdf).
+
+**Reasoning under occlusion.** With hard covers, the two initial views are identical. A blocked move can reveal a hidden wall. The policy can remember the result, revise its route and recover. This use of action and observation history follows the partial-observability framework of [Kaelbling, Littman and Cassandra (1998)](https://people.csail.mit.edu/lpk/papers/aij98-pomdp.pdf).
+
+**What the score can show.** Compare pair success and blocked moves across visibility settings. Under hard covers all 40 G1 pairs had identical initial observations, including RGB. The first image alone cannot identify which of two opposite turns is optimal. The rigid bar and reported pose still locate both pins. Success therefore gives limited evidence about **object continuity** (following a continuous path) or **object permanence** (persisting while hidden). [Piloto et al. (2022)](https://doi.org/10.1038/s41562-022-01394-8) distinguish these concepts in controlled visual tests.
 
 ![Paired MuJoCo observations with the same left maze and opposite first turns](linked-mazes.gif)
 
@@ -32,7 +45,7 @@ With the hard covers, a policy can test a passage and use the motion outcome to 
 
 ```bash
 reasoning-bench run --task linked-mazes --policy rgb-planner --split smoke
-reasoning-bench run --policy probe --occlusion hard --split test
+reasoning-bench run --policy probe --robot carriage --occlusion hard --split test
 reasoning-bench run --policy my_policy.py:Policy --robot g1 --occlusion partial --split dev
 ```
 
@@ -45,6 +58,15 @@ In **continuous** control, return normalized `[vx, vy, yaw_rate]` at 20 Hz for u
 Success requires both pins to stay within 1.5 mm of their goals and below the speed limits for 80 ms. [Detailed scoring rules](../../docs/scoring.md) cover contact, efficiency and the first decision.
 
 ## Scripted reference results
+
+On the default G1 arm, the [RGB planner](../../docs/baselines/linked-g1-rgb-test.json) solved 60/60 fully visible test episodes and 30/30 pairs. It reads the initial image with a calibrated camera and plans a discrete route.
+
+```bash
+reasoning-bench run --task linked-mazes --policy rgb-planner --split test
+```
+
+The following controls use `--robot carriage` with full visibility.
+
 | Baseline | Track | Input | Episodes solved | Pairs solved | Score |
 | --- | --- | --- | ---: | ---: | ---: |
 | [oracle](../../docs/baselines/oracle-test.json) | Discrete | Exact maps | 60/60 | 30/30 | 100 |
@@ -52,6 +74,4 @@ Success requires both pins to stay within 1.5 mm of their goals and below the sp
 | [rgb-planner](../../docs/baselines/rgb-test.json) | Discrete | Calibrated overhead RGB | 60/60 | 30/30 | 100 |
 | [oracle](../../docs/baselines/continuous-test.json) | Continuous | Exact maps and feedback control | 60/60 | 30/30 | 100 |
 
-These scripted checks use the carriage with full visibility. The RGB planner relies on camera calibration. Its success indicates that a fixed overhead image is enough to reconstruct the open board.
-
-With [hard covers](../../docs/baselines/linked-probe-hard-test.json), the blind `probe` policy completed 11/60 test episodes and 0/30 pairs. It receives only state and motion feedback and ignores visual data. A paired score requires success on both layouts.
+On the same carriage with [hard covers](../../docs/baselines/linked-probe-hard-test.json), the blind `probe` policy completed 11/60 test episodes and 0/30 pairs. It receives only state and motion feedback and ignores visual data. A paired score requires success on both layouts.

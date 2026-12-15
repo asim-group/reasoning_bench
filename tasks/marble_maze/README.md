@@ -6,9 +6,24 @@
 
 [Watch the two-handed solution (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
 
+## Modalities and embodiment
+
+| Setting | Evaluation setup |
+| --- | --- |
+| Default embodiment | [Unitree G1 URDF](../../reasoning_bench/assets/g1/g1.urdf). A fixed humanoid torso carries two seven-joint arms. Each wrist holds a different side handle. |
+| Intended modalities | Language, overhead RGB (`--rgb`), arm and tray proprioception, grip states and simulated wrist loads. |
+| Additional state | Every step supplies the marble's tray-relative position and velocity, even with RGB enabled. |
+| Alternatives | `--robot taku`, two mounted arms with `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
+
 ## What it tests
 
-A rolling marble keeps moving after the hands level the tray. The controller must plan a route, coordinate both wrists and brake before a corner or the hole. Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate swap changes the correct first corridor. The [generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
+**Physical reasoning and feedback control.** The marble keeps moving after the hands level the tray. A controller approaching a corner has to anticipate how much room it needs to brake. An early reversal can stop the ball short. A late one can send it into the pit. [Allevato, Pryor and Thomaz (2020)](https://sim.ece.utexas.edu/static/papers/allevato_IDETC2020.pdf) studied the dynamics of a physical and simulated labyrinth operated through tilt controls.
+
+**Bimanual coordination.** Raising both hands lifts the tray. Raising one more than the other changes its slope. Both grips must remain engaged as the ball slows near the goal. [Cienfuegos et al. (2024)](https://pubmed.ncbi.nlm.nih.gov/39143119/) studied human coordination with a two-handed rolling-ball maze. Here a successful stop requires both grips to stay engaged while the marble settles inside the target.
+
+**What the score can show.** Pair success measures whether the policy can steer and settle the marble on two routes. Explicit ball state allows feedback control without visual tracking. A successful rollout alone cannot establish that the policy learned a predictive physics model, tracked an occluded object or discovered a finger grasp.
+
+Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate swap changes the correct first corridor. The [generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
 
 ```bash
 reasoning-bench describe marble-maze
