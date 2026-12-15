@@ -5,41 +5,37 @@ import hashlib
 import mujoco as mj
 import numpy as np
 
-from linked_mazes.arm import ARM_GROUP, HEIGHT, ArmDrive, arm_scene
+from linked_mazes.arm import ARM_GROUP
 
+from .bimanual import ANCHORS, HEIGHT, SIDES, TwoArms, scene
 from .layout import GOAL, solve, xy
-from .scene import HANDLE, WALL_HEIGHT, xml
+from .scene import HALF_SPAN, WALL_HEIGHT
 
 GOAL_XY = np.array(xy(GOAL))
 MAX_TILT = 0.14
 LIFT = 0.064
 BUDGET = 600
-TRAY_OFFSET = np.array([0.0, HANDLE[1], HEIGHT])
 
 
-def _pose(target):
-    z, roll, pitch = target
-    quat = np.empty(4)
-    mj.mju_euler2Quat(quat, np.array([roll, pitch, 0.0]), "xyz")
-    wrist = np.empty(3)
-    mj.mju_rotVecQuat(wrist, TRAY_OFFSET, quat)
-    wrist[2] += z
-    return wrist, quat
+def handles(z, roll=0.0, pitch=0.0):
+    """Normalized hand heights for a requested centre height and tray pitch."""
+    diff = HALF_SPAN * np.sin(pitch) * np.cos(roll)
+    return [1.0, 1.0, (z - diff) / 0.045 - 1.0, (z + diff) / 0.045 - 1.0, roll / MAX_TILT]
 
 
 class MarbleTrial:
     """A prealigned pickup. The tray stays on its stand until the tool reaches the handle."""
 
     def __init__(self, layout, *, arm=None, on_frame=None):
-        source = arm_scene(xml(layout), arm, pickup=True)
+        source, self.model = scene(layout, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
-        self.model = m = mj.MjModel.from_xml_string(source)
+        m = self.model
         self.data = d = mj.MjData(m)
-        self.drive = ArmDrive(m, arm) if arm else None
+        self.drive = TwoArms(m, arm) if arm else None
         self.target = np.array([0.032, 0.0, 0.0])
-        self.adapter = m.body("adapter").id
+        self.adapters = [m.body(side + "_adapter").id for side in SIDES]
         self.board = m.body("carriage").id
-        self.grip = m.equality("grip").id
+        self.grips = [m.equality(side + "_grip").id for side in SIDES]
         self.stand = m.equality("stand").id
         self.deck = {i for i in range(m.ngeom) if m.geom(i).name.startswith("deck_")}
         if self.drive:
@@ -49,7 +45,7 @@ class MarbleTrial:
                 [LIFT, MAX_TILT, 0.0],
                 [LIFT, 0.0, MAX_TILT],
             ):
-                if self.drive.solve_pose(*_pose(check)) is None:
+                if self.drive.command(check) is None:
                     raise ValueError(
                         "This arm cannot lift and tilt the tray. Check --home and the selected links"
                     )
@@ -59,6 +55,7 @@ class MarbleTrial:
         d.qpos[-m.nu :] = d.ctrl[:] = initial
         mj.mj_forward(m, d)
         self.reason = ""
+        self.closed = [False, False]
         self.grasped = self.lifted = False
         self.steps = self.dwell = self.contact_steps = 0
         self.peak = 0.0
@@ -74,20 +71,35 @@ class MarbleTrial:
 
     def _command(self):
         if self.drive:
-            return self.drive.solve_pose(*_pose(self.target))
-        return self.target
+            return self.drive.command(self.target)
+        return np.tile(self.target, 2)
 
     def _local(self):
         d = self.data
-        return d.xmat[self.board].reshape(3, 3).T @ (d.qpos[3:6] - d.xpos[self.board])
+        return d.xmat[self.board].reshape(3, 3).T @ (d.qpos[7:10] - d.xpos[self.board])
 
     def proprio(self):
         d = self.data
+        rotation = d.xmat[self.board].reshape(3, 3)
+        roll = np.arctan2(rotation[2, 1], rotation[1, 1])
+        pitch = np.arctan2(rotation[0, 2], rotation[0, 0])
         return [
-            float(d.xpos[self.adapter, 2] - HEIGHT),
-            *d.qpos[:3].tolist(),
-            *d.qvel[1:3].tolist(),
+            *(d.xpos[self.adapters, 2] - HEIGHT).tolist(),
+            float(d.qpos[2]),
+            float(roll),
+            float(pitch),
+            *d.qvel[3:5].tolist(),
         ]
+
+    def wrist_loads(self):
+        """Vertical reaction of each handle weld on the tray, in world-frame newtons."""
+        d = self.data
+        mask = d.efc_type == mj.mjtConstraint.mjCNSTR_EQUALITY
+        loads = []
+        for grip in self.grips:
+            rows = np.flatnonzero(mask & (d.efc_id == grip))
+            loads.append(float(d.efc_force[rows[2]]) if len(rows) else 0.0)
+        return loads
 
     def marble(self):
         return self.local[:2].tolist() + self.velocity.tolist()
@@ -110,25 +122,32 @@ class MarbleTrial:
             self.renderer.close()
             self.renderer = None
 
-    def _tick(self, grip, destination):
+    def _tick(self, grips, destination):
         d, m = self.data, self.model
-        if (
-            not self.grasped
-            and grip > 0
-            and np.linalg.norm(d.xpos[self.adapter] - TRAY_OFFSET) < 0.001
-        ):
-            d.eq_active[self.grip] = True
+        for i, grip in enumerate(grips):
+            if grip < 0:
+                d.eq_active[self.grips[i]] = False
+                self.closed[i] = False
+                if self.grasped:
+                    self.grasped = False
+                    self.reason = "released"
+                    return False
+            if (
+                not self.closed[i]
+                and grip > 0
+                and np.linalg.norm(d.xpos[self.adapters[i]] - ANCHORS[i]) < 0.001
+            ):
+                d.eq_active[self.grips[i]] = True
+                self.closed[i] = True
+        self.grasped = all(self.closed)
+        if self.grasped:
             d.eq_active[self.stand] = False
-            self.grasped = True
-        if self.grasped and grip < 0:
-            d.eq_active[self.grip] = False
-            self.grasped = False
-            self.reason = "released"
-            return False
-        # Rate-limit the tool and leave room for the corners to clear the stand.
+        # The stand stays locked until both hands close. Clear it before tilting.
         desired = destination.copy()
-        if not self.grasped or d.qpos[0] < 0.04:
+        if not self.grasped or d.qpos[2] < 0.04:
             desired[1:] = 0.0
+        if not self.grasped and any(self.closed):
+            desired[0] = 0.0
         self.target += np.clip(
             desired - self.target, (-0.00011, -0.0012, -0.0012), (0.00011, 0.0012, 0.0012)
         )
@@ -150,13 +169,13 @@ class MarbleTrial:
             mj.mj_contactForce(m, d, i, self._force)
             self.peak = max(self.peak, float(self._force[0]))
             touched |= not any(g in self.deck for g in contact.geom)
-        raised = self.grasped and d.qpos[0] >= 0.04
+        raised = self.grasped and d.qpos[2] >= 0.04
         self.lifted |= bool(raised)
         if position[2] < -0.003:
             self.reason = "fell_through"
         elif position[2] > WALL_HEIGHT or np.max(abs(position[:2])) > 0.11:
             self.reason = "marble_lost"
-        elif self.lifted and d.qpos[0] < 0.035:
+        elif self.lifted and d.qpos[2] < 0.035:
             self.reason = "lowered"
         still = (
             raised
@@ -173,19 +192,25 @@ class MarbleTrial:
             raise RuntimeError("The episode already ended")
         a = np.asarray(action)
         if (
-            a.shape != (4,)
+            a.shape != (5,)
             or a.dtype.kind not in "iuf"
             or any(isinstance(v, (bool, np.bool_)) for v in action)
             or not np.isfinite(a).all()
             or np.max(np.abs(a.astype(float))) > 1
         ):
-            raise ValueError("Expected four finite values [grip, lift, roll, pitch] in [-1, 1]")
-        grip, lift, roll, pitch = a.astype(float)
-        destination = np.array([(lift + 1) * LIFT / 2, roll * MAX_TILT, pitch * MAX_TILT])
+            raise ValueError(
+                "Expected five finite values [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1]"
+            )
+        left, right, lift_l, lift_r, tilt = a.astype(float)
+        roll = tilt * MAX_TILT
+        pitch = np.arcsin((lift_r - lift_l) * 0.045 / (2 * HALF_SPAN * np.cos(roll)))
+        destination = np.array(
+            [min(0.068, (lift_l + lift_r + 2) * 0.0225), roll, np.clip(pitch, -MAX_TILT, MAX_TILT)]
+        )
         self.steps += 1
         touched = False
         for _ in range(50):
-            touched |= self._tick(grip, destination)
+            touched |= self._tick((left, right), destination)
             if self.on_frame and round(self.data.time * 1000) % 40 == 0:
                 self.on_frame(self)
             if self.done:
@@ -221,9 +246,9 @@ class MarbleReference:
 
     def act(self, obs):
         if not obs["grasped"]:
-            return [1.0, -1.0, 0.0, 0.0]
-        if obs["proprio"][1] < 0.06:
-            return [1.0, 1.0, 0.0, 0.0]
+            return handles(0.0)
+        if obs["proprio"][2] < 0.06:
+            return handles(LIFT)
         ball = np.asarray(obs["marble"])
         error = self.points[self.index] - ball[:2]
         if (
@@ -233,5 +258,6 @@ class MarbleReference:
         ):
             self.index += 1
             error = self.points[self.index] - ball[:2]
-        x, y = np.clip(52 * error - 12 * ball[2:], -0.75, 0.75)
-        return [1.0, 1.0, -float(y), float(x)]
+        kp, kd = (15, 5) if self.index == len(self.points) - 1 else (32, 8.5)
+        x, y = np.clip(kp * error - kd * ball[2:], -0.60, 0.60)
+        return handles(LIFT, -y * MAX_TILT, x * MAX_TILT)

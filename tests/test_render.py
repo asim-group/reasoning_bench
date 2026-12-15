@@ -1,0 +1,66 @@
+"""Opt-in camera checks. Run with BENCH_RENDER=1 and a MuJoCo OpenGL backend."""
+
+import os
+import unittest
+from contextlib import closing
+
+import numpy as np
+
+from blind_keys.control import KeyTrial
+from blind_keys.layout import pair as key_pair
+from linked_mazes.layout import pair
+from linked_mazes.presets import PRESETS
+from linked_mazes.sim import Trial
+from linked_mazes.suites import SUITES
+from marble_maze.control import MarbleTrial
+from marble_maze.layout import pair as marble_pair
+
+
+@unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
+class RenderTests(unittest.TestCase):
+    def board(self, layout, mode):
+        with closing(Trial(layout, occlusion=mode)) as trial:
+            frame = trial.image()
+            self.assertEqual(frame.shape, (352, 1056, 3))
+            self.assertEqual(frame.dtype, np.uint8)
+            self.assertGreater(frame.max(), frame.min())
+            return frame
+
+    def test_hard_covers_conceal_every_paired_gate(self):
+        for split in ("dev", "test"):
+            for seed in SUITES[split]:
+                with self.subTest(split=split, seed=seed):
+                    a, b = pair(seed)
+                    np.testing.assert_array_equal(self.board(a, "hard"), self.board(b, "hard"))
+
+    def test_partial_cover_changes_the_smoke_images(self):
+        for layout in pair(SUITES["smoke"][0]):
+            self.assertFalse(
+                np.array_equal(self.board(layout, "none"), self.board(layout, "partial"))
+            )
+
+    def test_blind_keys_hide_stiffness_before_and_after_a_tap(self):
+        samples = []
+        for layout in key_pair(0):
+            with closing(KeyTrial(layout)) as trial:
+                before = trial.image().copy()
+                trial.step("tap 0")
+                self.assertFalse(trial.done)
+                samples.append((before, trial.image(), trial.readings()))
+        a, b = samples
+        self.assertNotEqual(a[2], b[2])
+        np.testing.assert_array_equal(a[0], b[0])
+        np.testing.assert_array_equal(a[1], b[1])
+
+    def test_g1_marble_camera_and_replay_frame(self):
+        with closing(MarbleTrial(marble_pair(0)[0], arm=PRESETS["g1"])) as trial:
+            observation = trial.image()
+            video = trial.video_frame()
+            self.assertEqual(observation.shape, (640, 640, 3))
+            self.assertEqual(video.shape, (640, 1280, 3))
+            self.assertEqual(observation.dtype, np.uint8)
+            self.assertEqual(video.dtype, np.uint8)
+            # Repeated draws can round antialiased edge pixels differently.
+            board = observation.astype(float)
+            self.assertLess(np.abs(video[:, 640:] - board).mean(), 0.1)
+            self.assertGreater(np.abs(video[:, :640] - board).mean(), 1)

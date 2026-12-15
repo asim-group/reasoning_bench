@@ -8,12 +8,25 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from reasoning_bench.cli import main
+
+URDF = Path(__file__).resolve().parents[1] / "examples" / "cartesian.urdf"
 
 
 def invalid(obs):
     return "UD" if obs["track"] == "discrete" else [0.0, float("nan"), 0.0]
+
+
+def short_policy(obs):
+    if obs["step"]:
+        return "stop"
+    if obs["task"] == "marble-maze":
+        return [1.0, 1.0, -1.0, -1.0, 0.0]
+    if obs["task"] == "blind-keys":
+        return "tap 0"
+    return "U"
 
 
 def rows(folder):
@@ -31,6 +44,135 @@ class CliTests(unittest.TestCase):
             status = main(list(map(str, args)))
         self.assertEqual(status, expected, err.getvalue())
         return out.getvalue()
+
+    def evaluate(self, folder, *flags, policy=f"{__name__}:short_policy"):
+        output = self.cli("run", "--policy", policy, "--json", "--out", folder, *flags)
+        result = json.loads(output)
+        self.assertEqual(json.loads(self.cli("report", folder, "--json")), result)
+        return result
+
+    def test_custom_urdf_is_embedded_and_replayable_after_source_removal(self):
+        folder = self.root / "custom"
+        with tempfile.TemporaryDirectory() as source:
+            path = Path(source) / "original.urdf"
+            path.write_bytes(URDF.read_bytes())
+            result = self.evaluate(
+                folder,
+                "--urdf",
+                path,
+                "--base-link",
+                "base",
+                "--ee-link",
+                "flange",
+                "--home=-0.001,0,0",
+            )
+        self.assertFalse(path.exists())
+        self.assertEqual(result["robot"], "urdf")
+        manifest = (folder / "run.json").read_text()
+        self.assertNotIn(str(path), manifest)
+        self.assertEqual(json.loads(manifest)["arm"]["home"], [-0.001, 0, 0])
+        self.assertEqual({row["robot_sha256"] for row in rows(folder)}, {result["robot_sha256"]})
+        self.cli("replay", folder)
+        changed = json.loads(manifest)
+        changed["arm"]["home"][0] = 0.0
+        (folder / "run.json").write_text(json.dumps(changed))
+        self.cli("replay", folder, expected=2)
+
+    def test_task_specific_defaults_and_preset_validation(self):
+        self.assertIn("g1", self.cli("robots"))
+        self.assertIn("marble-maze", self.cli("list"))
+        folder = self.root / "marble"
+        result = self.evaluate(folder, "--task", "marble-maze")
+        self.assertEqual((result["robot"], result["track"]), ("g1", "continuous"))
+        self.assertEqual(result["mean_actions"], 1)
+        self.assertEqual(result["sensors"], "none")
+        self.cli("replay", folder)
+        manifest = folder / "run.json"
+        config = json.loads(manifest.read_text())
+        config["arm"]["joints"][0]["axis"][0] = True
+        manifest.write_text(json.dumps(config))
+        self.cli("report", folder, expected=2)
+        explicit = self.evaluate(self.root / "ref", "--task", "marble-maze", "--robot", "carriage")
+        self.assertEqual(explicit["robot"], "carriage")
+
+    def test_occlusion_enables_rgb_and_cannot_be_relabeled(self):
+        folder = self.root / "covered"
+        with patch("linked_mazes.sim.Trial.image", autospec=True) as image:
+            result = self.evaluate(folder, "--occlusion", "hard")
+            image.assert_called()
+        self.assertTrue(result["rgb"])
+        self.assertEqual(result["occlusion"], "hard")
+        self.cli("replay", folder)
+        log = folder / "episodes.jsonl"
+        log.write_text(log.read_text().replace('"hard"', '"none"'))
+        self.cli("report", folder, expected=2)
+
+    def test_blind_keys_channels_and_scores(self):
+        self.assertIn("--sensors", self.cli("describe", "blind-keys"))
+        folder = self.root / "sense"
+        result = self.evaluate(folder, "--task", "blind-keys", policy="sense")
+        self.assertEqual(result["sensors"], "both")
+        self.assertFalse(result["privileged"])
+        self.assertEqual(result["mean_probes"], 6)
+        self.assertEqual(
+            result["mean_correct_prefix"], sum(r["correct_prefix"] for r in rows(folder)) / 2
+        )
+        self.assertNotIn("blocked_actions", result)
+        self.cli("replay", folder)
+        for channel in ("audio", "touch", "none"):
+            result = self.evaluate(
+                self.root / channel, "--task", "blind-keys", "--sensors", channel
+            )
+            self.assertEqual(result["sensors"], channel)
+            self.assertEqual(result["mean_probes"], 1)
+        manifest = folder / "run.json"
+        data = json.loads(manifest.read_text())
+        data["sensors"] = "none"
+        manifest.write_text(json.dumps(data))
+        self.cli("replay", folder, expected=2)
+
+    def test_incompatible_settings_fail_before_running(self):
+        for flags in (
+            ("--robot", "urdf"),
+            ("--robot", "carriage", "--urdf", URDF),
+            ("--robot", "g1", "--home=0,0"),
+            ("--ee-link", "tip"),
+            ("--urdf", URDF, "--home=nan,0,0"),
+            ("--urdf", URDF, "--home=0,0"),
+            ("--task", "marble-maze", "--track", "discrete"),
+            ("--task", "marble-maze", "--occlusion", "hard"),
+            ("--task", "blind-keys", "--track", "continuous"),
+            ("--sensors", "audio"),
+        ):
+            with self.subTest(flags=flags):
+                self.cli(
+                    "run", "--policy", "oracle", *flags, "--out", self.root / "bad", expected=2
+                )
+        for task, policy in (
+            ("linked-mazes", "sense"),
+            ("blind-keys", "probe"),
+            ("marble-maze", "greedy"),
+        ):
+            self.cli(
+                "run", "--task", task, "--policy", policy, "--out", self.root / "bad", expected=2
+            )
+        self.assertFalse((self.root / "bad" / "episodes.jsonl").exists())
+
+    def test_malformed_logs_are_rejected(self):
+        folder = self.root / "logs"
+        self.evaluate(folder)
+        log = folder / "episodes.jsonl"
+        valid = log.read_text()
+        for bad in (
+            valid.replace('{"id":', '{"id":"duplicate","id":', 1),
+            valid.replace('"success": false', '"success": 0', 1),
+            valid.replace('"actions": ["U"]', '"actions": ["bad"]', 1),
+            valid.replace('"peak_force_n": 0.0', '"peak_force_n": NaN', 1),
+        ):
+            self.assertNotEqual(bad, valid)
+            log.write_text(bad)
+            self.cli("report", folder, expected=2)
+            self.cli("replay", folder, expected=2)
 
     def test_custom_prompt_and_worker_parity(self):
         prompt = self.root / "goal.txt"

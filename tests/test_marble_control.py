@@ -1,17 +1,17 @@
-"""Headless Marble Maze rollouts. All motions use the four policy controls."""
+"""Headless Marble Maze rollouts using the five bimanual policy controls."""
 
 import unittest
 
 import numpy as np
 
 from linked_mazes.presets import PRESETS
-from marble_maze.control import BUDGET, MarbleReference, MarbleTrial
+from marble_maze.control import BUDGET, LIFT, MAX_TILT, MarbleReference, MarbleTrial, handles
 from marble_maze.layout import GOAL, PITCH, START, Layout, cases, pair, xy
 from marble_maze.scene import PIT_HALF, RADIUS, WALL
 
-PICK_UP = [1, -1, 0, 0]
-RAISE = [1, 1, 0, 0]
-RIGHT = [1, 1, 0, 1]
+PICK_UP = handles(0)
+RAISE = handles(LIFT)
+RIGHT = handles(LIFT, pitch=MAX_TILT)
 
 
 def observe(trial):
@@ -29,48 +29,70 @@ class MarbleControlTests(unittest.TestCase):
         self.assertTrue(trial.grasped)
         for _ in range(20):
             trial.step(RAISE)
-            if trial.proprio()[1] > 0.06:
+            if trial.proprio()[2] > 0.06:
                 break
         self.assertTrue(trial.lifted)
-        self.assertGreater(trial.proprio()[1], 0.06)
+        self.assertGreater(trial.proprio()[2], 0.06)
         return trial
 
     def test_virtual_grip_requires_proximity_and_closure(self):
         trial = MarbleTrial(pair(0)[0])
         self.addCleanup(trial.close)
         obs = observe(trial)
-        np.testing.assert_allclose(obs["proprio"], [0.032, 0, 0, 0, 0, 0])
+        np.testing.assert_allclose(obs["proprio"], [0.032, 0.032, 0, 0, 0, 0, 0])
         np.testing.assert_allclose(obs["marble"], [*xy(START), 0, 0])
         obs["proprio"][1] = obs["marble"][0] = 100
         self.assertNotEqual(obs, observe(trial))
         # A close command at a distance cannot pick up the tray.
         for _ in range(8):
-            trial.step([1, 1, 1, 1])
+            trial.step([1, 1, 1, 1, 1])
         self.assertFalse(trial.grasped)
-        self.assertGreater(trial.proprio()[0], 0.06)
-        np.testing.assert_allclose(trial.proprio()[1:4], 0, atol=0.0001)
-        # Bring the open tool down, then close it at the handle.
+        self.assertGreater(min(trial.proprio()[:2]), 0.06)
+        np.testing.assert_allclose(trial.proprio()[2:5], 0, atol=0.0001)
+        # Bring both open grippers down, then close them at the handles.
         for _ in range(15):
-            trial.step([0, -1, 0, 0])
-        self.assertLess(abs(trial.proprio()[0]), 0.001)
+            trial.step([0, 0, -1, -1, 0])
+        np.testing.assert_allclose(trial.proprio()[:2], 0, atol=0.001)
         self.assertFalse(trial.grasped)
         self.assertTrue(trial.data.eq_active[trial.stand])
-        self.assertFalse(trial.data.eq_active[trial.grip])
+        self.assertFalse(any(trial.data.eq_active[trial.grips]))
         trial.step(PICK_UP)
         self.assertTrue(trial.grasped)
-        self.assertTrue(trial.data.eq_active[trial.grip])
+        self.assertTrue(all(trial.data.eq_active[trial.grips]))
         self.assertFalse(trial.data.eq_active[trial.stand])
         self.assertFalse(trial.lifted)
 
+    def test_one_grip_cannot_lift_tray(self):
+        for grips in ([1, 0], [0, 1]):
+            with self.subTest(grips=grips):
+                trial = MarbleTrial(pair(0)[0])
+                self.addCleanup(trial.close)
+                for _ in range(10):
+                    trial.step([*grips, -1, -1, 0])
+                for _ in range(15):
+                    trial.step([*grips, *RAISE[2:]])
+                np.testing.assert_array_equal(trial.data.eq_active[trial.grips], grips)
+                self.assertTrue(trial.data.eq_active[trial.stand])
+                self.assertFalse(trial.grasped)
+                self.assertFalse(trial.lifted)
+                self.assertAlmostEqual(trial.proprio()[2], 0, delta=0.0001)
+                trial.step(PICK_UP)
+                self.assertTrue(trial.grasped)
+                self.assertFalse(trial.data.eq_active[trial.stand])
+
     def test_release_and_lowering_are_distinct_failures(self):
-        trial = self.raised_trial(pair(0)[0])
-        trial.step([-1, 1, 0, 0])
-        self.assertEqual(trial.reason, "released")
-        self.assertFalse(trial.grasped)
-        self.assertFalse(trial.data.eq_active[trial.grip])
-        self.assertFalse(trial.result()["success"])
-        with self.assertRaises(RuntimeError):
-            trial.step(RAISE)
+        for index in (0, 1):
+            with self.subTest(release=index):
+                trial = self.raised_trial(pair(0)[0])
+                release = RAISE.copy()
+                release[index] = -1
+                trial.step(release)
+                self.assertEqual(trial.reason, "released")
+                self.assertFalse(trial.grasped)
+                self.assertFalse(trial.data.eq_active[trial.grips[index]])
+                self.assertFalse(trial.result()["success"])
+                with self.assertRaises(RuntimeError):
+                    trial.step(RAISE)
         trial = self.raised_trial(pair(0)[0])
         for _ in range(12):
             trial.step(PICK_UP)
@@ -78,7 +100,7 @@ class MarbleControlTests(unittest.TestCase):
                 break
         self.assertEqual(trial.reason, "lowered")
         self.assertTrue(trial.grasped)
-        self.assertLess(trial.proprio()[1], 0.035)
+        self.assertLess(trial.proprio()[2], 0.035)
 
     def test_same_tilt_rolls_through_open_pit_or_stops_at_closed_wall(self):
         pit = (1, 0)
@@ -113,14 +135,16 @@ class MarbleControlTests(unittest.TestCase):
             None,
             "raise",
             [1, 1, 0],
-            [0, 0, 0, 0, 0],
-            [[0, 0, 0, 0]],
-            [True, 0, 0, 0],
-            [0, "0", 0, 0],
-            [1.01, 0, 0, 0],
-            [0, -1.01, 0, 0],
-            [0, 0, np.nan, 0],
-            [0, 0, 0, -np.inf],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0],
+            [[0, 0, 0, 0, 0]],
+            [True, 0, 0, 0, 0],
+            [0, "0", 0, 0, 0],
+            [1.01, 0, 0, 0, 0],
+            [0, -1.01, 0, 0, 0],
+            [0, 0, np.nan, 0, 0],
+            [0, 0, 0, -np.inf, 0],
+            [0, 0, 0, 0, 1.01],
         ):
             with self.subTest(action=bad), self.assertRaises(ValueError):
                 trial.step(bad)
@@ -132,7 +156,7 @@ class MarbleControlTests(unittest.TestCase):
     def test_negative_roll_moves_up_over_unbroken_deck(self):
         trial = self.raised_trial(Layout(frozenset({(START, (0, 1))})))
         for _ in range(12):
-            trial.step([1, 1, -1, 0])
+            trial.step(handles(LIFT, roll=-MAX_TILT))
         self.assertFalse(trial.done)
         self.assertGreater(trial.marble()[1], xy((0, 1))[1])
         self.assertAlmostEqual(trial.local[2], RADIUS, delta=0.0001)
@@ -149,7 +173,7 @@ class MarbleControlTests(unittest.TestCase):
         # Roll away before the 400 ms hold finishes. The ball first exceeds
         # the speed limit while its center is still within the spatial tolerance.
         for _ in range(4):
-            trial.step([1, 1, 1, 0])
+            trial.step(handles(LIFT, roll=MAX_TILT))
             if np.linalg.norm(trial.marble()[2:]) >= 0.015:
                 break
         self.assertGreaterEqual(np.linalg.norm(trial.marble()[2:]), 0.015)
@@ -164,15 +188,19 @@ class MarbleControlTests(unittest.TestCase):
                     trial = MarbleTrial(case.layout, arm=PRESETS[name])
                     self.addCleanup(trial.close)
                     reference = MarbleReference(case.layout)
-                    initial_joints = trial.data.qpos[-7:].copy()
+                    initial_joints = trial.drive.joint_state(trial.data)["qpos"]
                     while not trial.done:
                         trial.step(reference.act(observe(trial)))
                     result = trial.result()
                     self.assertTrue(result["success"], result)
                     self.assertTrue(result["grasped"] and result["lifted"])
-                    self.assertFalse(np.allclose(initial_joints, trial.data.qpos[-7:]))
+                    final_joints = trial.drive.joint_state(trial.data)["qpos"]
+                    self.assertEqual(len(initial_joints), 14)
+                    for start in (0, 7):
+                        arm = slice(start, start + 7)
+                        self.assertFalse(np.allclose(initial_joints[arm], final_joints[arm]))
                     self.assertLessEqual(result["steps"], BUDGET)
-                    self.assertGreaterEqual(trial.proprio()[1], 0.04)
+                    self.assertGreaterEqual(trial.proprio()[2], 0.04)
                     self.assertEqual(result["dwell_ms"], 400)
                     self.assertLessEqual(np.linalg.norm(trial.local[:2] - xy(GOAL)), 0.008)
                     self.assertLess(np.linalg.norm(trial.marble()[2:]), 0.015)

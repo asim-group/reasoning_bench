@@ -1,4 +1,4 @@
-"""Resolve robot inputs once. Replay uses only the validated serial chain in run.json."""
+"""Resolve the robot, sensor channels and baseline access for each evaluation."""
 
 import hashlib
 import json
@@ -8,16 +8,49 @@ from copy import deepcopy
 from linked_mazes.presets import PRESETS
 from linked_mazes.urdf import parse_urdf, validate_arm
 
+from .protocol import BLIND, MARBLE, TASK
+
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
-CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion"}
+CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors"}
 OCCLUSIONS = ("none", "partial", "hard")
+SENSORS = ("touch", "audio", "both", "none")
+BASELINES = {
+    (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
+    (TASK, "continuous"): ("oracle", "rgb-planner"),
+    (MARBLE, "continuous"): ("oracle",),
+    (BLIND, "discrete"): ("oracle", "sense"),
+}
+BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def select_robot(robot=None, *, urdf=None, base_link=None, ee_link=None, home=None):
+def access(task, track, builtin, *, rgb, occlusion, sensors):
+    """Canonical settings shared by the runner and the saved-run validator."""
+    allowed = BASELINES[task, track]
+    if builtin is not None and builtin not in allowed:
+        raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
+    if occlusion not in OCCLUSIONS or (task != TASK and occlusion != "none"):
+        raise ValueError("Visual covers are available only for Linked Mazes")
+    if sensors is None:
+        sensors = "both" if task == BLIND else "none"
+    if sensors not in SENSORS or (task != BLIND and sensors != "none"):
+        raise ValueError("Touch and audio are available only for Blind Keys")
+    return {
+        "occlusion": occlusion,
+        "sensors": sensors,
+        "privileged": builtin in ("oracle", "greedy"),
+        "rgb": bool(rgb or builtin == "rgb-planner" or (occlusion != "none" and builtin is None)),
+    }
+
+
+def default_robot(task):
+    return "g1" if task == MARBLE else "carriage"
+
+
+def select_robot(robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=None, home=None):
     """Translate CLI flags into the robot name and optional custom arm for run()."""
     if robot is None:
-        robot = "urdf" if urdf is not None else "carriage"
+        robot = "urdf" if urdf is not None else default_robot(task)
     if robot not in ROBOTS:
         raise ValueError(f"Unknown robot {robot!r}")
     if robot != "urdf":
@@ -71,10 +104,11 @@ def robot_config(robot="carriage", arm=None):
 
 
 def episode_identity(manifest):
-    """Keep the tested robot and visual condition attached to each episode."""
+    """Keep the tested robot and sensor conditions attached to each episode."""
     if "robot" not in manifest:
         manifest = {**robot_config(), "occlusion": "none"}  # Original carriage-only runs.
-    return {key: manifest[key] for key in ("robot", "robot_sha256", "occlusion")}
+    keys = ("robot", "robot_sha256", "occlusion", "sensors")
+    return {key: manifest[key] for key in keys if key in manifest}
 
 
 def validate_robot(manifest):
@@ -82,7 +116,10 @@ def validate_robot(manifest):
     fields = CONDITION_FIELDS.intersection(manifest)
     if manifest["version"] == "0.1.0" and not fields:
         return
-    if fields != CONDITION_FIELDS or manifest["version"] == "0.1.0":
+    required = (
+        CONDITION_FIELDS - {"sensors"} if manifest["version"] == "0.2.0" else CONDITION_FIELDS
+    )
+    if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}
     expected = robot_config(saved["robot"], saved["arm"])

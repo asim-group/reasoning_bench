@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from .protocol import MARBLE, apply, finish, make_trial
+from .protocol import TASK, apply, finish, make_trial
 from .report import read_record, read_run, summarize
 from .robots import CONDITION_FIELDS, canonical, episode_identity
 
@@ -22,7 +22,7 @@ def _record(path, robot, task):
     except ImportError as exc:
         raise ValueError("Install the video extra with pip install '.[video]'") from exc
     path.parent.mkdir(parents=True, exist_ok=True)
-    size = (1280, 640) if task == MARBLE else (1056, 352 if robot == "carriage" else 704)
+    size = (1056, 352 if robot == "carriage" else 704) if task == TASK else (1280, 640)
     stream = imageio_ffmpeg.write_frames(
         str(path),
         size,
@@ -61,6 +61,7 @@ def replay(folder, case_id=None, video=None):
                 robot=robot,
                 arm=manifest.get("arm"),
                 occlusion=identity["occlusion"],
+                sensors=identity.get("sensors", "none"),
             )
             try:
                 if frame:

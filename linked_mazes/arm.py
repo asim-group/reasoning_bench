@@ -30,8 +30,8 @@ def _visual(body, kind, size, rgba, **attributes):
     )
 
 
-def _chain(world, motors, spec):
-    base = body = ET.SubElement(world, "body", name="mount")
+def _chain(world, motors, spec, prefix=""):
+    base = body = ET.SubElement(world, "body", name=prefix + "mount")
     for i, j in enumerate(spec["joints"]):
         origin = _vec(j["xyz"])
         if np.linalg.norm(j["xyz"]) > 0.001:
@@ -40,13 +40,13 @@ def _chain(world, motors, spec):
         quat = np.empty(4)
         mj.mju_euler2Quat(quat, np.array(j["rpy"], dtype=float), "XYZ")
         body = ET.SubElement(
-            body, "body", name=f"link{i}", pos=origin, quat=_vec(quat), gravcomp="1"
+            body, "body", name=f"{prefix}link{i}", pos=origin, quat=_vec(quat), gravcomp="1"
         )
         if j["type"] == "fixed":
             continue
         slide = j["type"] == "prismatic"
         # Common synthetic link and servo parameters isolate kinematic differences.
-        name = f"axis{i}"
+        name = f"{prefix}axis{i}"
         ET.SubElement(body, "inertial", pos="0 0 0", mass=".022", diaginertia=".0001 .0001 .0001")
         ET.SubElement(
             body,
@@ -68,7 +68,7 @@ def _chain(world, motors, spec):
         axis = np.asarray(j["axis"])
         _visual(body, "cylinder", 0.022, _DARK, fromto=_vec(np.r_[-0.023 * axis, 0.023 * axis]))
         _visual(body, "cylinder", 0.014, _TRIM, fromto=_vec(np.r_[-0.024 * axis, 0.024 * axis]))
-    tool = ET.SubElement(body, "body", name="adapter")
+    tool = ET.SubElement(body, "body", name=prefix + "adapter")
     _visual(tool, "sphere", 0.019, _DARK)
     return base, tool
 
@@ -94,47 +94,23 @@ def _camera(world, points, pickup):
     )
 
 
-def _gripper(tool):
-    _visual(tool, "cylinder", 0.010, _DARK, fromto="0 0 0 0 0 -.064")
-    _visual(tool, "cylinder", 0.014, _TRIM, fromto="0 0 -.043 0 0 -.055")
-    _visual(tool, "box", ".021 .017 .008", _DARK, pos="0 0 -.065")
-    for sign in (-1, 1):
-        _visual(tool, "box", ".016 .002 .014", _SHELL, pos=f"0 {sign * 0.007} -.086")
-
-
-def _tool_stage(world, motors, anchor):
-    # The reference gripper has an ideal vertical slide and two rotary axes.
-    stage = ET.SubElement(world, "body", name="stage", gravcomp="1")
-    ET.SubElement(stage, "inertial", pos="0 0 0", mass=".02", diaginertia=".0001 .0001 .0001")
-    for motor, axis, kind in zip(
-        motors, ("0 0 1", "1 0 0", "0 1 0"), ("slide", "hinge", "hinge"), strict=True
-    ):
-        name = "stage_" + motor.get("joint")
-        ET.SubElement(stage, "joint", type=kind, name=name, axis=axis)
-        motor.set("joint", name)
-    return ET.SubElement(stage, "body", name="adapter", pos=_vec(anchor))
-
-
-def arm_scene(source, spec, *, pickup=False):
+def arm_scene(source, spec):
     """Fit the calibrated arm to the handle. Only the tool can move the passive load."""
     root = ET.fromstring(source)
     world = root.find("worldbody")
     motors = root.find("actuator")
-    anchor = np.array([0.0, 0.12 if pickup else 0.0, HEIGHT])
-    if spec:
-        motors.clear()
-        base, tool = _chain(world, motors, spec)
-        model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
-        home = mj.MjData(model)
-        home.qpos[-model.nu :] = spec["home"]
-        mj.mj_kinematics(model, home)
-        end = home.body("adapter")
-        offset = anchor - end.xpos
-        base.set("pos", _vec(offset))
-        tool.set("quat", _vec(end.xquat * [1, -1, -1, -1]))
-        _camera(world, home.xpos[model.body("mount").id :] + offset, pickup)
-    else:
-        tool = _tool_stage(world, motors, anchor)
+    anchor = np.array([0.0, 0.0, HEIGHT])
+    motors.clear()
+    base, tool = _chain(world, motors, spec)
+    model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+    home = mj.MjData(model)
+    home.qpos[-model.nu :] = spec["home"]
+    mj.mj_kinematics(model, home)
+    end = home.body("adapter")
+    offset = anchor - end.xpos
+    base.set("pos", _vec(offset))
+    tool.set("quat", _vec(end.xquat * [1, -1, -1, -1]))
+    _camera(world, home.xpos[model.body("mount").id :] + offset, False)
     constraint = ET.SubElement(root, "equality")
     ET.SubElement(
         constraint,
@@ -146,36 +122,26 @@ def arm_scene(source, spec, *, pickup=False):
         solref=".002 1",
         solimp=".99 .999 .001",
         torquescale=".12",
-        active="false" if pickup else "true",
+        active="true",
     )
-    if pickup:
-        _gripper(tool)
-        ET.SubElement(
-            constraint,
-            "weld",
-            name="stand",
-            body1="carriage",
-            solref=".002 1",
-            solimp=".99 .999 .001",
-            torquescale=".12",
-        )
-    else:
-        _visual(tool, "cylinder", 0.010, _DARK, fromto="0 0 0 0 0 -.086")
-        _visual(tool, "cylinder", 0.014, _TRIM, fromto="0 0 -.067 0 0 -.08")
+    _visual(tool, "cylinder", 0.010, _DARK, fromto="0 0 0 0 0 -.086")
+    _visual(tool, "cylinder", 0.014, _TRIM, fromto="0 0 -.067 0 0 -.08")
     return ET.tostring(root, encoding="unicode")
 
 
 class ArmDrive:
     """Warm-started damped least squares. Only the scratch state is kinematic."""
 
-    def __init__(self, model, spec):
+    def __init__(self, model, spec, *, prefix="", start=0):
         self.model = model
         self.scratch = mj.MjData(model)
-        self.scratch.qpos[-model.nu :] = spec["home"]
+        n = len(spec["home"])
+        self.axes = slice(start - model.nu, (start + n - model.nu) or None)
+        self.scratch.qpos[self.axes] = spec["home"]
         self.names = [j["name"] for j in spec["joints"] if j["type"] != "fixed"]
-        self.tool = model.body("adapter").id
+        self.tool = model.body(prefix + "adapter").id
         self.jac = np.empty((6, model.nv))
-        self.low, self.high = model.jnt_range[-model.nu :].T
+        self.low, self.high = model.jnt_range[self.axes].T
         self.damping = np.eye(6) * 1e-7
         self.error = np.empty(6)
         self.quat = np.empty(4)
@@ -196,7 +162,7 @@ class ArmDrive:
 
     def solve_pose(self, position, desired):
         d, m, tip = self.scratch, self.model, self.tool
-        q = d.qpos[-m.nu :]
+        q = d.qpos[self.axes]
         for _ in range(25):
             mj.mj_kinematics(m, d)
             self.error[:3] = position - d.xpos[tip]
@@ -206,7 +172,7 @@ class ArmDrive:
                 return q
             mj.mj_comPos(m, d)
             mj.mj_jacBody(m, d, self.jac[:3], self.jac[3:], tip)
-            j = self.jac[:, -m.nu :]
+            j = self.jac[:, self.axes]
             step = j.T @ np.linalg.solve(j @ j.T + self.damping, self.error)
             q[:] = np.clip(q + np.clip(step, -0.12, 0.12), self.low, self.high)
         return None

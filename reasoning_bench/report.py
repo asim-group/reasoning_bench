@@ -3,13 +3,16 @@
 import csv
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from linked_mazes.layout import MOVES
+
 from . import __version__
-from .protocol import MARBLE, TASK, TASKS
-from .robots import CONDITION_FIELDS, OCCLUSIONS, canonical, episode_identity, validate_robot
+from .protocol import BLIND, MARBLE, TASK, TASKS
+from .robots import CONDITION_FIELDS, access, canonical, episode_identity, validate_robot
 
 _FIELDS = {
     "version",
@@ -78,7 +81,12 @@ def summarize(manifest, rows):
         name: _metrics([r for r in rows if r["family"] == name])
         for name in sorted({r["family"] for r in rows})
     }
-    if result["track"] == "discrete":
+    if manifest["task"] == BLIND:
+        result.update(
+            mean_probes=round(mean(r["probes"] for r in rows), 3),
+            mean_correct_prefix=round(mean(r["correct_prefix"] for r in rows), 3),
+        )
+    elif result["track"] == "discrete":
         result.update(
             blocked_actions=sum(r["blocked"] for r in rows),
             optimal_successes=sum(r["success"] and r["steps"] == r["optimal_steps"] for r in rows),
@@ -119,11 +127,58 @@ def read_record(text):
     return record
 
 
+def _valid_measurements(row, task, track):
+    """Reject malformed inputs to summary metrics. Replay checks the underlying physics."""
+    for key in ("peak_force_n", "time_s"):
+        if type(row[key]) not in (int, float) or row[key] < 0:
+            return False
+    actions = row["actions"]
+    if task == BLIND:
+        if any(not isinstance(a, str) or not re.fullmatch(r"(tap|play) [0-5]", a) for a in actions):
+            return False
+        taps = sum(a.startswith("tap") for a in actions)
+        return (
+            type(row["probes"]) is int
+            and row["probes"] == min(taps, 6)
+            and type(row["correct_prefix"]) is int
+            and 0 <= row["correct_prefix"] <= min(6, len(actions) - taps)
+            and row["success"] == (row["correct_prefix"] == 6)
+        )
+    if track == "continuous":
+        width = 5 if task == MARBLE else 3
+        return (
+            type(row["contact_steps"]) is int
+            and 0 <= row["contact_steps"] <= len(actions)
+            and all(
+                isinstance(a, list)
+                and len(a) == width
+                and all(type(v) in (int, float) and -1 <= v <= 1 for v in a)
+                for a in actions
+            )
+        )
+    blocked = row["blocked_at"]
+    return (
+        all(a in tuple(MOVES) for a in actions)
+        and row["moves"] == "".join(actions)
+        and isinstance(blocked, list)
+        and all(type(n) is int and 1 <= n <= len(actions) for n in blocked)
+        and blocked == sorted(set(blocked))
+        and type(row["blocked"]) is int
+        and row["blocked"] == len(blocked)
+        and type(row["optimal_steps"]) is int
+        and row["optimal_steps"] > 0
+        and type(row["efficiency"]) in (int, float)
+        and 0 <= row["efficiency"] <= 1
+        and row["first_left"] in (None, "U", "D")
+        and (row["first_left_optimal"] is None or type(row["first_left_optimal"]) is bool)
+    )
+
+
 def read_run(folder):
     folder = Path(folder)
     manifest = read_record((folder / "run.json").read_text(encoding="utf-8"))
     if (
-        manifest.get("version") not in ("0.1.0", __version__)
+        manifest.get("version") not in ("0.1.0", "0.2.0", __version__)
         or set(manifest) - CONDITION_FIELDS != _FIELDS
     ):
         raise ValueError("Incomplete or unsupported run manifest")
@@ -134,24 +189,13 @@ def read_run(folder):
         for line in (folder / "episodes.jsonl").read_text(encoding="utf-8").splitlines()
     ]
     task, track = manifest["task"], manifest["track"]
-    if task not in TASKS or ("robot" not in manifest and task != TASK):
+    if (
+        task not in TASKS
+        or ("robot" not in manifest and task != TASK)
+        or ("sensors" not in manifest and task != TASK)
+    ):
         raise ValueError("Unsupported task for this run format")
     spec = TASKS[task]
-    occlusion = manifest.get("occlusion", "none")
-    builtin = manifest["builtin"]
-    if (
-        occlusion not in OCCLUSIONS
-        or (task != TASK and occlusion != "none")
-        or builtin not in (None, "oracle", "greedy", "rgb-planner", "probe")
-        or (builtin is not None and manifest["policy"] != builtin)
-        or (task == MARBLE and builtin not in (None, "oracle"))
-        or (track != "discrete" and builtin in ("probe", "greedy"))
-        or type(manifest["rgb"]) is not bool
-        or (occlusion != "none" and builtin is None and not manifest["rgb"])
-        or (builtin == "rgb-planner" and not manifest["rgb"])
-        or manifest["privileged"] is not (builtin in ("oracle", "greedy"))
-    ):
-        raise ValueError("Incompatible visual condition or policy access")
     if (
         manifest["protocol"] != spec.protocol
         or track not in spec.budgets
@@ -162,9 +206,25 @@ def read_run(folder):
         or not manifest["prompt"].strip()
         or manifest["canonical_prompt"] is not (manifest["prompt"] == spec.prompt)
         or manifest["prompt_sha256"] != hashlib.sha256(manifest["prompt"].encode()).hexdigest()
+        or not isinstance(manifest["policy"], str)
+        or not manifest["policy"]
     ):
         raise ValueError("Incompatible protocol or changed prompt")
-    if (manifest["split"] == "custom") != (manifest["seeds"] is not None):
+    builtin = manifest["builtin"]
+    settings = access(
+        task,
+        track,
+        builtin,
+        rgb=manifest["rgb"],
+        occlusion=manifest.get("occlusion", "none"),
+        sensors=manifest.get("sensors", "none"),
+    )
+    actual = {k: manifest.get(k, "none") for k in settings}
+    if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
+        raise ValueError("Incompatible sensors or policy access")
+    if (manifest["split"] == "custom") != (manifest["seeds"] is not None) or (
+        manifest["seeds"] is not None and not isinstance(manifest["seeds"], list)
+    ):
         raise ValueError("Custom seeds require a custom run")
     suite = spec.cases(manifest["split"], manifest["seeds"])
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
@@ -177,28 +237,40 @@ def read_run(folder):
             or type(row["seed"]) is not int
             or row["seed"] != case.seed
             or row["variant"] != case.variant
+            or not isinstance(row["reason"], str)
+            or not row["reason"]
+            or not re.fullmatch("[a-f0-9]{64}", row["scene_sha256"])
             or row["success"] is not (row["reason"] == "success")
             or type(row["steps"]) is not int
             or not isinstance(row["actions"], list)
             or row["steps"] != len(row["actions"])
             or row["steps"] > spec.budgets[track]
+            or not _valid_measurements(row, task, track)
         ):
             raise ValueError(f"Inconsistent episode {case.id}")
     return manifest, rows, suite
 
 
 def display(summary):
-    access = "privileged maps" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
+    visibility = "privileged" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
     prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
     print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}")
-    print(f"Robot {summary['robot']}  /  occlusion {summary['occlusion']}")
+    print(
+        f"Robot {summary['robot']}  /  occlusion {summary['occlusion']}"
+        f"  /  sensors {summary.get('sensors', 'none')}"
+    )
     print(f"Robot SHA-256 {summary['robot_sha256']}")
-    print(f"{summary['policy']}  /  {access}  /  {prompt}")
+    print(f"{summary['policy']}  /  {visibility}  /  {prompt}")
     print(
         f"Score {summary['score']:g}/100    Both solved {summary['pairs_solved']}/{summary['pairs']}"
         f"    Episodes solved {summary['successes']}/{summary['episodes']}"
     )
-    if summary["track"] == "discrete":
+    if summary.get("task") == BLIND:
+        print(
+            f"Mean probes {summary['mean_probes']:g}    "
+            f"Mean correct prefix {summary['mean_correct_prefix']:g}"
+        )
+    elif summary["track"] == "discrete":
         print(
             f"Optimal {summary['optimal_successes']}/{summary['episodes']}    "
             f"Efficiency {summary['efficiency']:.1%}    Blocked moves {summary['blocked_actions']}"

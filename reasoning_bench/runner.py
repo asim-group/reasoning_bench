@@ -15,15 +15,17 @@ from linked_mazes.layout import solve
 
 from . import __version__
 from .policies import load_policy
-from .protocol import MARBLE, TASK, TASKS, apply, finish, make_trial, observation
+from .protocol import BLIND, MARBLE, TASK, TASKS, apply, finish, make_trial, observation
 from .report import summarize, write_report
-from .robots import OCCLUSIONS, episode_identity, robot_config
-
-BUILTINS = ("oracle", "greedy", "rgb-planner", "probe")
+from .robots import BUILTINS, access, default_robot, episode_identity, robot_config
 
 
 def _baseline(policy, case, track, task):
     """Build fresh per-episode state. Only map baselines receive ground truth."""
+    if task == BLIND:
+        from blind_keys.control import KeyOracle, Sense
+
+        return KeyOracle(case.layout).act if policy == "oracle" else Sense().act
     if task == MARBLE:
         from marble_maze.control import MarbleReference
 
@@ -54,9 +56,21 @@ def _baseline(policy, case, track, task):
 
 
 def episode(
-    case, track, prompt, rgb, act, *, task=TASK, robot="carriage", arm=None, occlusion="none"
+    case,
+    track,
+    prompt,
+    rgb,
+    act,
+    *,
+    task=TASK,
+    robot="carriage",
+    arm=None,
+    occlusion="none",
+    sensors="none",
 ):
-    trial = make_trial(track, case.layout, task=task, robot=robot, arm=arm, occlusion=occlusion)
+    trial = make_trial(
+        track, case.layout, task=task, robot=robot, arm=arm, occlusion=occlusion, sensors=sensors
+    )
     actions, moved = [], None
     try:
         while not trial.done:
@@ -92,9 +106,10 @@ def run(
     out,
     policy,
     task=TASK,
-    robot="carriage",
+    robot=None,
     arm=None,
     occlusion="none",
+    sensors=None,
     split="smoke",
     seeds=None,
     track=None,
@@ -112,27 +127,24 @@ def run(
     prompt = spec.prompt if prompt is None else prompt
     if track not in spec.budgets:
         raise ValueError(f"{task} supports these tracks: {', '.join(spec.budgets)}")
-    if task == MARBLE and policy in BUILTINS and policy != "oracle":
-        raise ValueError("For Marble Maze choose oracle or a custom policy")
-    if policy in ("greedy", "probe") and track != "discrete":
-        raise ValueError(f"{policy} is defined only for the discrete track")
-    if occlusion not in OCCLUSIONS or (task != TASK and occlusion != "none"):
-        raise ValueError("Visual covers are available only for Linked Mazes")
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Provide a nonempty prompt")
+    if robot is None:
+        robot = "urdf" if arm is not None else default_robot(task)
     config = robot_config(robot, arm)
-    rgb = rgb or policy == "rgb-planner" or (occlusion != "none" and policy not in BUILTINS)
+    builtin = policy if policy in BUILTINS else None
+    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)
     suite = spec.cases(split, seeds)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError(f"Choose an empty output directory. {out} contains existing files")
-    agent = None if policy in BUILTINS else load_policy(policy, timeout=timeout)
+    agent = None if builtin else load_policy(policy, timeout=timeout)
     manifest = {
         "version": __version__,
         "protocol": spec.protocol,
         "task": task,
-        "occlusion": occlusion,
+        **settings,
         **config,
         "track": track,
         "budget": spec.budgets[track],
@@ -140,9 +152,7 @@ def run(
         "seeds": list(seeds) if seeds is not None else None,
         "case_ids": [c.id for c in suite],
         "policy": _policy_label(policy, name),
-        "builtin": policy if not agent else None,
-        "privileged": policy in ("oracle", "greedy"),
-        "rgb": rgb,
+        "builtin": builtin,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "canonical_prompt": prompt == spec.prompt,
@@ -167,12 +177,13 @@ def run(
                     case,
                     track,
                     prompt,
-                    rgb,
+                    settings["rgb"],
                     act,
                     task=task,
                     robot=robot,
                     arm=config["arm"],
                     occlusion=occlusion,
+                    sensors=settings["sensors"],
                 )
                 row.update(episode_identity(manifest))
                 rows.append(row)

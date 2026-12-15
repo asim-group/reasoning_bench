@@ -10,11 +10,11 @@ from linked_mazes.presets import PRESETS
 
 from . import __version__
 from .policies import PolicyError
-from .protocol import TASK, TASKS
+from .protocol import BLIND, TASK, TASKS
 from .replay import replay
 from .report import display, read_run, summarize
-from .robots import OCCLUSIONS, ROBOTS, select_robot
-from .runner import BUILTINS, run
+from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, SENSORS, default_robot, select_robot
+from .runner import run
 
 
 def parser():
@@ -41,8 +41,15 @@ def parser():
         help="Linked Mazes visual covers. Covers enable RGB for custom policies. "
         "Oracle and greedy retain map access. Probe is a blind discrete baseline.",
     )
+    evaluate.add_argument(
+        "--sensors",
+        choices=SENSORS,
+        help="Blind Keys feedback channels (default both for Blind Keys, none elsewhere)",
+    )
     robot = evaluate.add_argument_group("robot")
-    robot.add_argument("--robot", choices=ROBOTS, help="Robot to simulate (default carriage)")
+    robot.add_argument(
+        "--robot", choices=ROBOTS, help="Default g1 for Marble Maze, carriage elsewhere"
+    )
     robot.add_argument(
         "--urdf", type=Path, metavar="PATH", help="Custom model, implies --robot urdf"
     )
@@ -92,9 +99,10 @@ def parser():
 
 def dispatch(args):
     if args.command == "robots":
-        print("carriage   Default task mechanism")
+        print("carriage   Reference mechanism (default except for Marble Maze)")
         for name, arm in sorted(PRESETS.items()):
             print(f"{name:10} {len(arm['home'])} joints   {arm['base_link']} → {arm['ee_link']}")
+        print("           Marble Maze defaults to g1")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
         return 0
@@ -107,7 +115,8 @@ def dispatch(args):
     if args.command == "describe":
         spec = TASKS[args.task]
         print(
-            f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track}\n\n{spec.prompt}"
+            f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track} "
+            f"with {default_robot(args.task)}\n\n{spec.prompt}"
         )
         print(
             "\nObservations include the prompt, instructions and proprioception. "
@@ -115,6 +124,18 @@ def dispatch(args):
         )
         for track, budget in spec.budgets.items():
             print(f"\n{track}   /   {budget} actions\n{spec.instructions[track]}")
+            print(f"Built-in policies   {', '.join(BASELINES[args.task, track])}")
+        if args.task == BLIND:
+            print(
+                "\nUse --sensors touch, audio, both (default) or none. "
+                "The sense baseline uses policy observations. The oracle receives the key order."
+                "\nThe report includes mean probes and the mean length of the correct prefix."
+            )
+        elif args.task == TASK:
+            print(
+                "\nUse --occlusion none (default), partial or hard. "
+                "Probe uses move feedback without looking at the board."
+            )
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0
     if args.command == "replay":
@@ -127,6 +148,7 @@ def dispatch(args):
     else:
         robot, arm = select_robot(
             args.robot,
+            task=args.task,
             urdf=args.urdf,
             base_link=args.base_link,
             ee_link=args.ee_link,
@@ -140,6 +162,7 @@ def dispatch(args):
             policy=args.policy,
             task=args.task,
             occlusion=args.occlusion,
+            sensors=args.sensors,
             robot=robot,
             arm=arm,
             split=args.split,

@@ -24,26 +24,38 @@ jobs:
         run: python -m pip install .
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Check both tracks from outside the source tree
+      - name: Check installed tasks and robots from outside the source tree
         working-directory: ${{ runner.temp }}
         run: |
           reasoning-bench run --policy oracle --split smoke --out discrete
-          reasoning-bench replay discrete
           reasoning-bench run --policy oracle --track continuous --out continuous
-          reasoning-bench replay continuous
+          reasoning-bench run --task linked-mazes --policy oracle --urdf "$GITHUB_WORKSPACE/examples/cartesian.urdf" --out urdf
+          reasoning-bench run --task marble-maze --robot g1 --policy oracle --out marble
+          for channel in touch audio; do
+            reasoning-bench run --task blind-keys --policy sense --sensors "$channel" --out "$channel"
+          done
+          for folder in discrete continuous urdf marble touch audio; do
+            reasoning-bench replay "$folder"
+          done
           python - <<'PY'
           import json, pathlib
-          for track in ('discrete', 'continuous'):
-              result = json.loads((pathlib.Path(track) / 'summary.json').read_text())
+          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'touch', 'audio'):
+              result = json.loads((pathlib.Path(folder) / 'summary.json').read_text())
               assert result['score'] == 100 and result['episodes'] == 2, result
+              if folder in ('touch', 'audio'):
+                  assert result['sensors'] == folder and not result['privileged'], result
+              if folder in ('urdf', 'marble'):
+                  assert result['robot'] == ('urdf' if folder == 'urdf' else 'g1'), result
           PY
-      - name: Render and solve the smoke pair on software OpenGL
+      - name: Verify sensor isolation and RGB planning with software OpenGL
         if: matrix.python == '3.12'
         env:
           MUJOCO_GL: egl
           LIBGL_ALWAYS_SOFTWARE: "1"
+          BENCH_RENDER: "1"
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
+          python -m unittest -v tests.test_render
           reasoning-bench run --policy rgb-planner --out runs/vision
           python -c "import json; assert json.load(open('runs/vision/summary.json'))['score'] == 100"

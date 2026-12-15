@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from blind_keys import layout as keys
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
 from linked_mazes.sim import BUDGET, Trial
@@ -50,20 +51,23 @@ class Task:
 
 
 MARBLE = "marble-maze"
+BLIND = "blind-keys"
 TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
         "Marble Maze",
-        "marble-maze-v1",
-        "Pick up the tray by its handle. Tilt it to roll the orange marble through the maze "
-        "to the green target. Avoid the hole and hold the marble still on the target with the tray raised.",
+        "marble-maze-v2",
+        "Grasp both side handles, lift the tray and tilt it to roll the orange marble through "
+        "the maze to the green target. Avoid the hole and hold the marble still with both hands raised.",
         {
             "continuous": (
-                "Return [grip, lift, roll, pitch] in [-1, 1] at 20 Hz. Lower the aligned gripper "
-                "with lift=-1 and close with grip=1. Use lift=1 to raise the tray 64 mm. "
-                "Keep grip positive. Negative grip releases the tray. Tilt targets scale to 0.14 rad. "
+                "Return [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1] at 20 Hz. "
+                "Lower both hands with lift=-1 and grasp with positive grip. Negative grip releases. "
+                "Lift targets range from 0 to 90 mm. Both handles must be held to lift. "
+                "The robot faces you. Lower its left hand relative to its right to pitch right. "
+                "Roll and pitch are limited to 0.14 rad. "
                 "Positive pitch rolls right, positive roll rolls down. "
-                "Proprioception gives [tool_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
+                "Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
                 "in metres, radians and seconds. Marble gives tray-relative [x, y, vx, vy]. "
                 "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
             )
@@ -73,13 +77,44 @@ TASKS = {
         marble.cases,
         marble.SUITES,
     ),
+    BLIND: Task(
+        "Blind Keys",
+        "blind-keys-v1",
+        "Play all six keys from softest to stiffest. Test them first by touch or sound.",
+        {
+            "discrete": (
+                "The near row is numbered 0, 1, 2 and the far row 3, 4, 5 from left to right. "
+                "Return 'tap 0' to probe key 0 or 'play 0' to commit it to your answer. "
+                "Use the same commands for keys 1 through 5. Up to six taps are allowed. "
+                "Stiffer keys require more force and ring at higher frequencies. "
+                "Touch is measured in newtons at 1 kHz. Audio is mono at 8 kHz. "
+                "The first incorrect play ends the trial. Return stop to finish."
+            )
+        },
+        {"discrete": 12},
+        "discrete",
+        keys.cases,
+        keys.SUITES,
+    ),
 }
 
 
 def make_trial(
-    track, layout, on_frame=None, *, task=TASK, robot="carriage", arm=None, occlusion="none"
+    track,
+    layout,
+    on_frame=None,
+    *,
+    task=TASK,
+    robot="carriage",
+    arm=None,
+    occlusion="none",
+    sensors="none",
 ):
-    if task == MARBLE:
+    if task == BLIND:
+        from blind_keys.control import KeyTrial
+
+        trial = KeyTrial(layout, arm=arm, sensors=sensors, on_frame=on_frame)
+    elif task == MARBLE:
         from marble_maze.control import MarbleTrial
 
         trial = MarbleTrial(layout, arm=arm, on_frame=on_frame)
@@ -101,11 +136,18 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
         "remaining": TASKS[task].budgets[track] - step,
         "proprio": trial.proprio(),
     }
-    if trial.drive:
+    if task == BLIND:
+        obs.update(trial.readings())
+    elif trial.drive:
         obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
     if task == MARBLE:
-        obs.update(marble=trial.marble(), grasped=trial.grasped)
-    if track == "discrete":
+        obs.update(
+            marble=trial.marble(),
+            grasped=trial.grasped,
+            grips=trial.closed.copy(),
+            wrist_load_n=trial.wrist_loads(),
+        )
+    if task == TASK and track == "discrete":
         obs.update(state=list(trial.state), moved=moved)
     if rgb:
         obs["rgb"] = trial.image()
@@ -114,12 +156,12 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
 
 def apply(trial, track, action, *, task=TASK):
     """Validate a policy return and record the precise action sent to physics."""
-    if track == "discrete":
+    if task == TASK and track == "discrete":
         if not isinstance(action, str) or action not in tuple(MOVES):
             raise ValueError(f"Expected one character from {MOVES} or stop")
         return str(action), trial.move(action)
     trial.step(action)
-    return np.asarray(action).tolist(), None
+    return (action if task == BLIND else np.asarray(action).tolist()), None
 
 
 def finish(case, trial, track, actions, *, task=TASK):
@@ -133,7 +175,7 @@ def finish(case, trial, track, actions, *, task=TASK):
         "actions": actions,
         "steps": len(actions),
     }
-    if track == "discrete":
+    if task == TASK and track == "discrete":
         path = solve(case.layout)
         first = next(
             (a for i, a in enumerate(actions, 1) if a in "UD" and i not in result["blocked_at"]),

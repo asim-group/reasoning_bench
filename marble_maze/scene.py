@@ -1,4 +1,4 @@
-"""MuJoCo tray with a through-hole, a free marble and a rigid rear handle."""
+"""MuJoCo tray with a through-hole, a free marble and two side handles."""
 
 import xml.etree.ElementTree as ET
 from math import cos, sin, tau
@@ -9,7 +9,7 @@ RADIUS = 0.006
 PIT_HALF = 0.012
 WALL_HEIGHT = 0.015
 WALL = 0.003
-HANDLE = (0, 0.120, 0.030)
+HALF_SPAN = 0.145
 _HALF = N * PITCH / 2
 _MATERIALS = {
     "deck": (".86 .816 .70", 0.04),
@@ -47,16 +47,32 @@ def _geom(body, kind, pos, size, material, *, solid=False, **attrs):
 
 
 def _stand(world):
-    ET.SubElement(
-        world,
-        "geom",
-        type="plane",
-        size="1 1 .01",
-        pos="0 0 -.060",
-        rgba=".33 .405 .456 1",
-        contype="0",
-        conaffinity="0",
-    )
+    # Matte studio wall and a satin wood worktop, both outside the collision mesh.
+    for pos, size, material in (
+        ("0 .78 .35", "1.5 .02 1.1", "backdrop"),
+        ("0 0 -.082", "1.5 .7 .022", "oak"),
+    ):
+        ET.SubElement(
+            world,
+            "geom",
+            type="box",
+            size=size,
+            pos=pos,
+            material=material,
+            contype="0",
+            conaffinity="0",
+        )
+    for x in (-0.68, -0.32, 0.32, 0.68):
+        ET.SubElement(
+            world,
+            "geom",
+            type="box",
+            size=".002 .003 1",
+            pos=f"{x} .754 .4",
+            material="seam",
+            contype="0",
+            conaffinity="0",
+        )
     for sign in (-1, 1):
         x = sign * 0.1115
         _geom(world, "box", (x, 0, -0.013), (0.005, 0.112, 0.005), "slate")
@@ -168,50 +184,68 @@ def _frame(tray):
             _geom(tray, "box", (x, y, 0.0138), (0.0015, 0.0003, 0.00012), "ink", euler="0 0 .7854")
 
 
-def _handle(tray):
-    # The posts leave a 54 mm span under the grip for a virtual gripper.
-    _, y, z = HANDLE
-    for sign in (-1, 1):
-        x = sign * 0.032
-        _geom(tray, "box", (x, y - 0.001, 0.012), (0.005, 0.006, 0.018), "ink")
-        _geom(tray, "cylinder", (x, y, z), (0.005, 0.0055), "steel", euler="0 1.57079633 0")
+def _handles(tray):
+    for side, sign in (("left", 1), ("right", -1)):
+        x = sign * HALF_SPAN
+        for direction in (-1, 1):
+            y = direction * 0.033
+            _geom(tray, "box", (sign * 0.130, y, 0.002), (0.016, 0.005, 0.006), "ink")
+            _geom(tray, "cylinder", (x, y, 0.015), (0.005, 0.015), "steel")
+            _geom(tray, "sphere", (x, y, 0.030), (0.0055,), "steel")
+            _geom(
+                tray,
+                "cylinder",
+                (x, direction * 0.026, 0.030),
+                (0.0055, 0.006),
+                "teal",
+                euler="1.57079633 0 0",
+            )
         _geom(
-            tray, "cylinder", (sign * 0.025, y, z), (0.005, 0.0015), "teal", euler="0 1.57079633 0"
+            tray,
+            "cylinder",
+            (x, 0, 0.030),
+            (0.005, 0.0235),
+            "rubber",
+            name=side + "_handle",
+            euler="1.57079633 0 0",
         )
-    _geom(
-        tray, "cylinder", HANDLE, (0.005, 0.0235), "rubber", name="handle", euler="0 1.57079633 0"
-    )
 
 
 def xml(layout):
-    """Build the tray, its three position servos, and one independently rolling sphere."""
+    """The tray and the sphere both have six free degrees of freedom."""
     root = ET.fromstring("""
     <mujoco model="Marble Maze">
       <compiler angle="radian" autolimits="true"/>
-      <option timestep=".001" integrator="implicitfast" cone="elliptic" tolerance="1e-10"/>
+      <option gravity="0 0 -9.81" timestep=".001" integrator="implicitfast" cone="elliptic" tolerance="1e-10"/>
       <visual>
         <global offwidth="1440" offheight="1440"/>
-        <quality offsamples="4" shadowsize="2048"/>
-        <map znear=".01"/>
-        <headlight diffuse=".26 .26 .26" ambient=".53 .53 .53" specular=".12 .12 .12"/>
+        <quality offsamples="4" shadowsize="4096"/>
+        <map znear=".0025" shadowclip=".2"/>
+        <headlight diffuse=".11 .11 .11" ambient=".31 .33 .35" specular=".12 .12 .12"/>
       </visual>
       <default>
-        <geom friction=".45 .001 .0001" condim="3" solref=".004 1" solimp=".96 .995 .0003"/>
+        <geom friction=".45 .00005 .000008" condim="6" solref=".004 1" solimp=".96 .995 .0003"/>
       </default>
-      <asset/>
+      <asset>
+        <material name="backdrop" rgba=".52 .59 .64 1" specular=".03" emission=".55"/>
+        <material name="seam" rgba=".40 .47 .51 1" specular=".05" emission=".50"/>
+        <texture name="wood" type="2d" builtin="flat" width="512" height="512" rgb1=".62 .46 .32"/>
+        <material name="oak" texture="wood" texuniform="true" texrepeat="1.6 1.6"
+                  specular=".13" shininess=".28"/>
+      </asset>
       <worldbody>
-        <light pos="-.19 -.29 .68" dir=".24 .4 -1" diffuse=".26 .25 .23"
-               specular=".54 .52 .47" cutoff="42" attenuation="1 0 0"/>
-        <light pos=".24 .18 .43" dir="-.5 -.4 -1" diffuse=".09 .11 .14"
+        <light type="directional" pos="-.19 -.29 .82" dir=".29 .5 -1" diffuse=".42 .39 .34"
+               specular=".54 .52 .47" cutoff="54" attenuation="1 0 0"/>
+        <light pos=".24 .18 .43" dir="-.5 -.4 -1" diffuse=".05 .07 .09"
                specular=".4 .47 .55" castshadow="false" attenuation="1 0 0"/>
-        <camera name="top" pos="0 0 .66" projection="orthographic" fovy=".30"/>
+        <light pos=".42 -.53 .85" dir="-.42 .83 -.39" diffuse=".35 .34 .32"
+               specular=".72 .74 .76" castshadow="false" cutoff="62" attenuation="1 0 0"/>
+        <light pos="-.36 .65 .82" dir=".3 -.58 -.55" diffuse=".32 .34 .37"
+               specular=".67 .72 .82" castshadow="false" cutoff="65" attenuation="1 0 0"/>
+        <camera name="top" pos="0 0 .66" projection="orthographic" fovy=".335"/>
         <camera name="detail" pos=".145 -.435 .45" xyaxes=".949 .316 0 -.213 .641 .737" fovy="35"/>
       </worldbody>
-      <actuator>
-        <position name="lift" joint="lift" kp="1100" kv="26" ctrlrange="0 .080"/>
-        <position name="roll" joint="roll" kp="8" kv=".17" ctrlrange="-.20 .20"/>
-        <position name="pitch" joint="pitch" kp="8" kv=".17" ctrlrange="-.20 .20"/>
-      </actuator>
+      <actuator/>
     </mujoco>""")
     for name, (color, shine) in _MATERIALS.items():
         ET.SubElement(
@@ -225,18 +259,16 @@ def xml(layout):
     world = root.find("worldbody")
     _stand(world)
     tray = ET.fromstring("""
-      <body name="carriage" gravcomp="1">
-        <inertial pos="0 0 0" mass=".18" diaginertia=".00085 .00085 .0015"/>
-        <joint name="lift" type="slide" axis="0 0 1" range="0 .080"/>
-        <joint name="roll" type="hinge" axis="1 0 0" range="-.20 .20"/>
-        <joint name="pitch" type="hinge" axis="0 1 0" range="-.20 .20"/>
+      <body name="carriage">
+        <inertial pos="0 0 .002" mass=".18" diaginertia=".00085 .00105 .00185"/>
+        <freejoint name="tray"/>
       </body>""")
     world.append(tray)
     _deck(tray, layout.pit)
     for i, (pos, size) in enumerate(walls(layout.edges)):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
     _frame(tray)
-    _handle(tray)
+    _handles(tray)
     ball = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
     ET.SubElement(ball, "freejoint", name="marble")
     ET.SubElement(
