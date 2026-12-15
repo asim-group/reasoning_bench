@@ -47,3 +47,21 @@ Both tray and sphere are free bodies. The 180 g tray carries a 3 g marble with 6
 **Success** requires both hands attached, the tray at least 40 mm high and the marble within 8 mm of the target at less than 15 mm/s for 400 consecutive milliseconds. Release, dropping below 35 mm after lifting, losing the marble or falling through the pit ends the episode. The budget is 600 decisions, or 30 seconds.
 
 The [oracle](control.py) reads the maze, plans waypoints at turns and uses measured position and velocity to brake. It is a privileged scripted controller. The simulator uses idealized handle latches and simplified servos. Finger friction, arm collisions, walking and whole-body balance remain outside this task. The contact model has not been calibrated to a physical tray.
+
+## Reference replay
+
+The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
+
+![Studio rendering of the two-handed G1 replay from frame 50](studio.png)
+
+The studio image uses recorded MuJoCo transforms. Blender Cycles adds surface finishes, lighting and an illustrative sensor housing in the hollow head mesh. These changes apply only to the exported image. The benchmark policy receives the MuJoCo observation above.
+
+After the smoke run, execute the following from the repository root with Blender 5.2 on your path.
+
+```bash
+python tools/export_studio.py runs/marble --case mm-0000-A --out runs/studio.json
+blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
+  runs/studio.json --frame 50 --out runs/studio.png
+```
+
+For a 25 fps sequence use `--frame all --out runs/frames`. Set `--device METAL` or `--device CUDA` when available. Choose `--no-housing` to show the unfilled sensor mount.

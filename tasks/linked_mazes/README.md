@@ -49,3 +49,5 @@ Success requires both pins to stay within 1.5 mm of their goals and below the sp
 | [oracle](../../docs/baselines/continuous-test.json) | Continuous | Exact maps and feedback control | 60/60 | 30/30 | 100 |
 
 These scripted checks use the carriage with full visibility. The RGB planner relies on camera calibration. Its success indicates that a fixed overhead image is enough to reconstruct the open board.
+
+With [hard covers](../../docs/baselines/linked-probe-hard-test.json), the blind `probe` policy completed 11/60 test episodes and 0/30 pairs. It receives only state and motion feedback and ignores visual data. A paired score requires success on both layouts.

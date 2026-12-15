@@ -44,3 +44,17 @@ Choose `--sensors both` (default), `touch`, `audio` or `none`. Enabled channels 
 Every pair changes the key at every rank while preserving the number of row changes in the answer. Across 30 test pairs each key appears at each rank ten times. The [score](../../docs/scoring.md) counts pairs solved on both variants. Mean probes and mean correct prefix show exploration cost and how far the policy got.
 
 MuJoCo simulates contact during a fixed press trajectory. A damped resonator synthesizes audio from spring stiffness and peak contact force. The task isolates sensory inference and memory. It does not evaluate finger control or model microphone noise.
+
+## Sensory controls
+
+| Reference input | Test episodes | Pairs |
+| --- | ---: | ---: |
+| [Touch only](../../docs/baselines/keys-touch-test.json) | 60/60 | 30/30 |
+| [Audio only](../../docs/baselines/keys-audio-test.json) | 60/60 | 30/30 |
+| [Fixed order, sensors off](../../docs/baselines/keys-none-test.json) | 0/60 | 0/30 |
+
+These results use the scripted `sense` policy on the reference carriage. Its fixed fallback illustrates the effect of removing all sensory information. Replay videos include synchronized tones when the audio channel is enabled.
+
+```bash
+reasoning-bench replay runs/keys-audio --case bk-0000-A --video runs/keys.mp4
+```
