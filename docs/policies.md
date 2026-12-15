@@ -1,0 +1,106 @@
+# Run your own policy
+
+After installing the project, run either example from the repository root.
+Both use the same controller on the two episodes in the smoke split.
+
+```sh
+reasoning-bench run --policy examples/python_policy.py:Policy --split smoke
+reasoning-bench run --policy 'exec:python -u examples/stdio_policy.py' --split smoke
+```
+
+Choose `--track discrete` (the default) for grid moves or
+`--track continuous` for direct velocity control. Add `--out path/to/run`
+to select an empty output directory. By default the runner timestamps each run.
+
+The [Python example](../examples/python_policy.py) tries a different direction
+when it revisits a state. The [external example](../examples/stdio_policy.py)
+wraps it in a persistent process. Their purpose is to check integration.
+On the continuous track they only request a constant positive X velocity.
+
+## Python
+
+Pass `package.module:name` for an importable module or `path/to/file.py:name`
+for a standalone file. Install dependencies in the benchmark environment.
+A function accepts one observation dictionary and returns one action.
+For example, save this as `my_policy.py` and use `--policy my_policy.py:choose`.
+
+```python
+def choose(obs):
+    if obs["track"] == "continuous":
+        return [0.2, 0.0, 0.0]
+    return "U" if obs["moved"] is False else ">"
+```
+
+For a model that keeps memory, expose a class with a zero-argument constructor
+and an `act(obs)` method. The runner constructs one instance per evaluation.
+Load weights in the constructor, clear episode memory in the optional `reset()`
+hook before **every** episode, and release resources in the optional `close()`
+hook at the end. Python calls run synchronously in the evaluator process.
+
+## Observation and action contract
+
+| Key | Available | Meaning |
+| --- | --- | --- |
+| `task` | Always | `"linked-mazes"` |
+| `track` | Always | `"discrete"` or `"continuous"` |
+| `prompt` | Always | Task goal as a string |
+| `instructions` | Always | Track-specific control instructions as a string |
+| `step` | Always | Zero-based decision index in the episode |
+| `remaining` | Always | Action budget remaining, including this decision |
+| `proprio` | Always | Measured carriage `[x, y, yaw, vx, vy, yaw_rate]` in metres, radians and their rates per second |
+| `state` | Discrete | `[column, left_row, right_row]` with columns 0–6 from the left and rows 0–4 from the bottom |
+| `moved` | Discrete | Whether the previous move succeeded, or `None` on the first step |
+| `rgb` | With `--rgb` | Current top-down view as a NumPy array with shape `(height, width, 3)` and dtype `uint8` |
+
+Use the observation and within-episode history for decisions. Case identifiers,
+wall layouts and reference routes belong to the evaluator.
+
+- **Discrete** — return one character. `>` and `<` move both pins right and
+  left. `U` and `D` move the left pin up and down. `u` and `d` move the right
+  pin up and down. A blocked move consumes one action.
+- **Continuous** — return three finite values in `[-1, 1]` as a list in
+  `[vx, vy, yaw_rate]` order. At 20 Hz the full-scale rates are 0.08 m/s,
+  0.08 m/s and 0.65 rad/s. For an action-chunk model, buffer the predictions
+  and return one command per call. Clear that buffer on reset.
+- Return the string `"stop"` to end the current episode on either track.
+
+## External worker
+
+Use `exec:` to run a different interpreter or a compiled executable. Point at
+the interpreter inside your model environment to keep its dependencies separate.
+
+```sh
+reasoning-bench run --policy 'exec:/path/to/model-env/bin/python -u worker.py' --split smoke --track continuous --rgb --timeout 120
+```
+
+The command is split into arguments with shell-style quoting and executed
+directly. The child inherits the working directory and environment. Both
+loading methods execute user-supplied code, so use policies you trust.
+
+Read one UTF-8 JSON object per line from stdin. Write exactly one JSON object
+per line to stdout, **flush every reply**, and send logs to stderr. Keep the
+process alive across episodes. These two example lines from the evaluator
+show a reset followed by a first decision with shortened instruction text.
+
+```jsonl
+{"op":"reset"}
+{"op":"act","obs":{"task":"linked-mazes","track":"discrete","prompt":"Move both pins to the green disks.","instructions":"Return one action.","step":0,"remaining":48,"proprio":[-0.048,0,0,0,0,0],"state":[0,2,2],"moved":null}}
+```
+
+The worker answers each request before the next arrives.
+
+```jsonl
+{"ok":true}
+{"action":"U"}
+```
+
+For continuous actions, reply with e.g. `{"action":[0.2,0.0,-0.1]}`.
+Signal a worker failure with `{"error":"description"}`. When `--rgb` is set,
+`obs.rgb` is a base64 string containing a lossless PNG. The external example
+shows how to convert it back to the Python array. Without `--rgb` this key
+is absent. The process should exit when it reads EOF on stdin.
+
+Each reply must fit within 64 KiB including its final newline. `--timeout`
+sets the external deadline in seconds per exchange, including blocked reads
+and writes. It defaults to 60. A timeout ends the worker. Allow enough time
+for model startup on the first reset.

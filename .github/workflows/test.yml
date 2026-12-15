@@ -1,0 +1,49 @@
+name: Benchmark checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install from the checkout
+        run: python -m pip install .
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check both tracks from outside the source tree
+        working-directory: ${{ runner.temp }}
+        run: |
+          reasoning-bench run --policy oracle --split smoke --out discrete
+          reasoning-bench replay discrete
+          reasoning-bench run --policy oracle --track continuous --out continuous
+          reasoning-bench replay continuous
+          python - <<'PY'
+          import json, pathlib
+          for track in ('discrete', 'continuous'):
+              result = json.loads((pathlib.Path(track) / 'summary.json').read_text())
+              assert result['score'] == 100 and result['episodes'] == 2, result
+          PY
+      - name: Render and solve the smoke pair on software OpenGL
+        if: matrix.python == '3.12'
+        env:
+          MUJOCO_GL: egl
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
+          reasoning-bench run --policy rgb-planner --out runs/vision
+          python -c "import json; assert json.load(open('runs/vision/summary.json'))['score'] == 100"
