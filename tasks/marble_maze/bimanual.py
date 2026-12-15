@@ -2,14 +2,14 @@
 
 from copy import deepcopy
 from functools import cache
-from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
 import numpy as np
-from linked_mazes.arm import ARM_GROUP, ArmDrive, _chain, _visual
-from linked_mazes.presets import PRESETS
-from linked_mazes.scene import _vec
+
+from reasoning_bench.arm import ArmDrive, _chain, _vec, _visual
+from reasoning_bench.meshes import arm_visuals, mesh, mesh_assets
+from reasoning_bench.presets import PRESETS
 
 from .scene import HALF_SPAN, xml
 
@@ -48,27 +48,6 @@ def _left(spec):
     if spec == PRESETS["g1"]:
         left["joints"][0]["xyz"][1] = 0.10022
     return left
-
-
-@cache
-def _assets():
-    return {f.name: f.read_bytes() for f in Path(__file__).with_name("g1").glob("*.STL")}
-
-
-def _mesh(asset, body, name, rgba=SILVER, pos="0 0 0"):
-    ET.SubElement(asset, "mesh", name=name, file=name + ".STL")
-    ET.SubElement(
-        body,
-        "geom",
-        type="mesh",
-        mesh=name,
-        pos=pos,
-        rgba=rgba,
-        group=str(ARM_GROUP),
-        contype="0",
-        conaffinity="0",
-        mass="0",
-    )
 
 
 def _gripper(tool):
@@ -125,21 +104,14 @@ def _arms(root, spec):
             base.set("pos", _vec([0, offset[0], 0]))
     if spec == PRESETS["g1"]:
         asset = root.find("asset")
-        _mesh(asset, torso, "torso_link_rev_1_0")
-        _mesh(asset, torso, "head_link", DARK, ".0039635 0 -.044")
+        mesh(asset, torso, "torso_link_rev_1_0", SILVER)
+        mesh(asset, torso, "head_link", DARK, ".0039635 0 -.044")
         for side, (base, tool) in zip(SIDES, parts):
-            for body in base.iter("body"):
-                for geom in body.findall("geom"):
-                    body.remove(geom)
-            for i, joint in enumerate(spec["joints"][:-1]):
-                name = joint["name"].replace("right_", side + "_").replace("_joint", "_link")
-                _mesh(
-                    asset,
-                    base.find(f".//body[@name='{side}_link{i}']"),
-                    name,
-                    DARK if i in (2, 4, 6) else SILVER,
-                )
+            arm_visuals(root, base, spec, side + "_")
         _visual(torso, "cylinder", 0.073, DARK, fromto="0 0 -.14 0 0 .035")
+    elif spec == PRESETS["panda"]:
+        for side, (base, _) in zip(SIDES, parts):
+            arm_visuals(root, base, spec, side + "_")
     elif spec == PRESETS["taku"]:
         _visual(torso, "box", ".077 .112 .118", SILVER, pos="0 0 .123")
         _visual(torso, "box", ".06 .09 .044", DARK, pos=".033 0 .32")
@@ -178,6 +150,9 @@ def scene(layout, spec):
     )
     look_at = np.array([0.0, 0.14, 0.3 if spec == PRESETS["taku"] else 0.222])
     eye = np.array([0.32, -0.975, 0.818])
+    if spec == PRESETS["panda"]:
+        eye = np.array([0.48, -1.32, 0.91])
+        look_at = np.array([0.0, 0.23, 0.28])
     view = eye - look_at
     right = np.cross([0, 0, 1], view)
     right /= np.linalg.norm(right)
@@ -191,7 +166,7 @@ def scene(layout, spec):
         fovy="46" if spec == PRESETS["taku"] else "35",
     )
     source = ET.tostring(root, encoding="unicode")
-    model = mj.MjModel.from_xml_string(source, assets=_assets() if spec == PRESETS["g1"] else None)
+    model = mj.MjModel.from_xml_string(source, assets=mesh_assets(spec))
     model.tex_data[:] = _grain()
     return source, model
 
@@ -232,7 +207,11 @@ class TwoArms:
     def joint_state(self, data):
         n = data.model.nu
         return {
-            "joint_names": [name for arm in self.arms for name in arm.names],
+            "joint_names": [
+                name if name.startswith(side + "_") else side + "_" + name
+                for side, arm in zip(SIDES, self.arms)
+                for name in arm.names
+            ],
             "qpos": data.qpos[-n:].tolist(),
             "qvel": data.qvel[-n:].tolist(),
         }

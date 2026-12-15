@@ -4,7 +4,8 @@ import hashlib
 
 import mujoco as mj
 import numpy as np
-from linked_mazes.arm import ARM_GROUP
+
+from reasoning_bench.meshes import ARM_GROUP
 
 from .bimanual import ANCHORS, HEIGHT, SIDES, TwoArms, scene
 from .layout import GOAL, solve, xy

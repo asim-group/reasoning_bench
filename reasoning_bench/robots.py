@@ -5,8 +5,8 @@ import json
 import math
 from copy import deepcopy
 
-from linked_mazes.presets import PRESETS
-from linked_mazes.urdf import parse_urdf, validate_arm
+from reasoning_bench.presets import PRESETS
+from reasoning_bench.urdf import parse_urdf, validate_arm
 
 from .protocol import BLIND, MARBLE, TASK
 

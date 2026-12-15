@@ -5,7 +5,9 @@ import re
 
 import mujoco as mj
 import numpy as np
-from linked_mazes.arm import ARM_GROUP, HEIGHT, ArmDrive, arm_scene
+
+from reasoning_bench.arm import HEIGHT, ArmDrive, arm_scene
+from reasoning_bench.meshes import ARM_GROUP, mesh_assets
 
 from .layout import xy
 from .scene import highlight, xml
@@ -37,7 +39,7 @@ class KeyTrial:
         if arm:
             source = arm_scene(source, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
-        self.model = m = mj.MjModel.from_xml_string(source)
+        self.model = m = mj.MjModel.from_xml_string(source, assets=mesh_assets(arm))
         self.data = d = mj.MjData(m)
         if m.opt.timestep != 1 / TOUCH_HZ:
             raise ValueError("Blind Keys requires a 1 ms integration step")
@@ -99,7 +101,7 @@ class KeyTrial:
 
     def video_frame(self):
         board = self.image()
-        self.renderer.update_scene(self.data, camera="detail")
+        self.renderer.update_scene(self.data, camera="arm" if self.drive else "detail")
         return np.hstack((self.renderer.render(), board))
 
     def close(self):

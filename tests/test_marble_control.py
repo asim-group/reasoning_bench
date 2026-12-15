@@ -3,11 +3,11 @@
 import unittest
 
 import numpy as np
-
-from linked_mazes.presets import PRESETS
 from marble_maze.control import BUDGET, LIFT, MAX_TILT, MarbleReference, MarbleTrial, handles
 from marble_maze.layout import GOAL, PITCH, START, Layout, cases, pair, xy
 from marble_maze.scene import PIT_HALF, RADIUS, WALL
+
+from reasoning_bench.presets import PRESETS
 
 PICK_UP = handles(0)
 RAISE = handles(LIFT)

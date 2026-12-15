@@ -6,11 +6,15 @@ from xml.etree import ElementTree as ET
 import mujoco as mj
 import numpy as np
 
+from .meshes import ARM_GROUP, arm_visuals
 from .presets import PRESETS
-from .scene import _vec
+
+
+def _vec(nums):
+    return " ".join(f"{n:.8g}" for n in nums)
+
 
 HEIGHT = 0.12
-ARM_GROUP = 1
 _DARK = ".085 .13 .18 1"
 _SHELL = ".71 .78 .82 1"
 _TRIM = ".08 .72 .65 1"
@@ -74,14 +78,14 @@ def _chain(world, motors, spec, prefix=""):
     return base, tool
 
 
-def _camera(world, points, pickup):
+def _camera(world, points, square):
     # Frame the home pose and both mazes, allowing for wrist travel.
     right = np.array([1.0, 0.0, 0.0])
     up = np.array([0.0, 0.6, 0.8])
     direction = np.cross(right, up)
     points = np.vstack((points, [-0.19, -0.055, -0.012], [0.19, 0.055, 0.03]))
     x, y = points @ right, points @ up
-    height = max(np.ptp(x) / (1 if pickup else 3) + 0.08, np.ptp(y) + 0.16)
+    height = max(np.ptp(x) / (1 if square else 3) + 0.08, np.ptp(y) + 0.16)
     origin = (right * (max(x) + min(x)) + up * (max(y) + min(y))) / 2
     pos = origin + direction * (max(points @ direction) + 2 * height)
     ET.SubElement(
@@ -117,7 +121,14 @@ def arm_scene(source, spec):
     offset = anchor - end.xpos
     base.set("pos", _vec(offset))
     tool.set("quat", _vec(end.xquat * [1, -1, -1, -1]))
-    _camera(world, home.xpos[model.body("mount").id :] + offset, False)
+    square = root.get("model") == "Blind Keys"
+    _camera(world, home.xpos[model.body("mount").id :] + offset, square)
+    arm_visuals(root, base, spec)
+    if spec == PRESETS["g1"]:
+        shoulder = home.xpos[model.body("link0").id] + offset
+        _visual(world, "cylinder", 0.032, _DARK, fromto=_vec([*shoulder[:2], -0.015, *shoulder]))
+    if spec == PRESETS["panda"] and offset[2] > -0.01:
+        _visual(world, "cylinder", 0.070, _DARK, fromto=_vec([*offset[:2], -0.015, *offset]))
     constraint = ET.SubElement(root, "equality")
     ET.SubElement(
         constraint,

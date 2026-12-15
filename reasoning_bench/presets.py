@@ -7,7 +7,7 @@ Franka Emika Panda, MuJoCo Menagerie franka_emika_panda/panda.xml, Git blob
 9592be16b71b25b3591d4dc8aadc6343ede3b38b
 https://github.com/google-deepmind/mujoco_menagerie/blob/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda/panda.xml
 Apache-2.0, see third_party/franka.LICENSE. Adapted the joint frames and
-limits through the hand mount to our RPY format. Fingers, assets, inertias
+limits through the hand mount to our RPY format. Fingers, inertias
 and actuator parameters are omitted. The benchmark supplies the tool.
 
 Unitree G1, g1_29dof_with_hand_rev_1_0.urdf, Git blob

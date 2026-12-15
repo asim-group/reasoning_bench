@@ -8,9 +8,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import ClassVar
 
-from linked_mazes.presets import PRESETS
-
 from reasoning_bench.cli import main
+from reasoning_bench.presets import PRESETS
 
 
 class OneStep:

@@ -6,7 +6,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from linked_mazes.presets import PRESETS
+from reasoning_bench.presets import PRESETS
 
 from . import __version__
 from .policies import PolicyError

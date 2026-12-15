@@ -5,11 +5,11 @@ from math import sin
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
-
-from linked_mazes.presets import PRESETS
 from marble_maze.control import LIFT, MarbleTrial, handles
 from marble_maze.layout import Layout, pair
 from marble_maze.scene import xml
+
+from reasoning_bench.presets import PRESETS
 
 
 class GravityTests(unittest.TestCase):

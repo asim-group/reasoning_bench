@@ -4,10 +4,10 @@ import unittest
 
 import mujoco as mj
 import numpy as np
-
 from blind_keys.control import AUDIO_HZ, BUDGET, KeyOracle, KeyTrial, Sense
 from blind_keys.layout import pair, xy
-from linked_mazes.presets import PRESETS
+
+from reasoning_bench.presets import PRESETS
 
 
 class KeyControlTests(unittest.TestCase):

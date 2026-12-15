@@ -7,7 +7,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from linked_mazes.urdf import parse_urdf, validate_arm
+from reasoning_bench.urdf import parse_urdf, validate_arm
 
 ROBOT = """<robot name="example">
   <link name="base"/>

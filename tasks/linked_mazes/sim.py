@@ -6,7 +6,9 @@ import math
 import mujoco as mj
 import numpy as np
 
-from .arm import ARM_GROUP, ArmDrive, arm_scene
+from reasoning_bench.arm import ArmDrive, arm_scene
+from reasoning_bench.meshes import ARM_GROUP, mesh_assets
+
 from .layout import START
 from .scene import SPAN, pose, xml
 
@@ -30,7 +32,7 @@ class Trial:
         if arm:
             source = arm_scene(source, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
-        self.model = mj.MjModel.from_xml_string(source)
+        self.model = mj.MjModel.from_xml_string(source, assets=mesh_assets(arm))
         self.data = mj.MjData(self.model)
         self.state = START
         self.drive = ArmDrive(self.model, arm) if arm else None

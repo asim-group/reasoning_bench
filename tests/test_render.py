@@ -5,15 +5,15 @@ import unittest
 from contextlib import closing
 
 import numpy as np
-
 from blind_keys.control import KeyTrial
 from blind_keys.layout import pair as key_pair
 from linked_mazes.layout import pair
-from linked_mazes.presets import PRESETS
 from linked_mazes.sim import Trial
 from linked_mazes.suites import SUITES
 from marble_maze.control import MarbleTrial
 from marble_maze.layout import pair as marble_pair
+
+from reasoning_bench.presets import PRESETS
 
 
 @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
