@@ -23,6 +23,11 @@ DARK = ".095 .11 .14 1"
 def _left(spec):
     """Reflect the right chain in the sagittal plane, preserving URDF axis signs."""
     left = deepcopy(spec)
+    if spec == PRESETS["panda"]:
+        # Two standard Panda arms on separate bases. Both use the native axes.
+        for j in left["joints"]:
+            j["name"] = "left_" + j["name"].removeprefix("right_")
+        return left
     index = 0
     for j in left["joints"]:
         j["name"] = j["name"].replace("right_", "left_")
@@ -115,7 +120,7 @@ def _arms(root, spec):
     if spec == PRESETS["g1"]:
         origin += [0.0, 0.04, 0.04]
     torso.set("pos", _vec(origin))
-    if spec not in PRESETS.values():
+    if spec not in (PRESETS["g1"], PRESETS["taku"]):
         for offset, (base, _) in zip(offsets, parts):
             base.set("pos", _vec([0, offset[0], 0]))
     if spec == PRESETS["g1"]:

@@ -10,7 +10,7 @@ from linked_mazes.presets import PRESETS
 
 from . import __version__
 from .policies import PolicyError
-from .protocol import BLIND, TASK, TASKS
+from .protocol import BLIND, MARBLE, TASK, TASKS
 from .replay import replay
 from .report import display, read_run, summarize
 from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, SENSORS, default_robot, select_robot
@@ -49,6 +49,13 @@ def parser():
     robot = evaluate.add_argument_group("robot")
     robot.add_argument(
         "--robot", choices=ROBOTS, help="Default g1 for Marble Maze, carriage elsewhere"
+    )
+    robot.add_argument(
+        "--robots",
+        nargs="+",
+        action="extend",
+        choices=(*sorted(PRESETS), "carriage"),
+        help="Compare presets on the same cases. Each robot gets its own run under --out.",
     )
     robot.add_argument(
         "--urdf", type=Path, metavar="PATH", help="Custom model, implies --robot urdf"
@@ -97,12 +104,78 @@ def parser():
     return cli
 
 
+def _compare(args, folder, options):
+    """Run each robot independently. Publish the comparison only when every run finishes."""
+    if any(v is not None for v in (args.robot, args.urdf, args.base_link, args.ee_link, args.home)):
+        raise ValueError(
+            "--robots cannot be combined with --robot, --urdf, --base-link, --ee-link or --home"
+        )
+    if len(set(args.robots)) != len(args.robots):
+        raise ValueError("Choose each robot only once with --robots")
+    folder.mkdir(parents=True, exist_ok=True)
+    if any(folder.iterdir()):
+        raise ValueError(f"Choose an empty output directory. {folder} contains existing files")
+
+    arms = 2 if args.task == MARBLE else 1
+    results = {}
+    for robot in args.robots:
+        if not args.json:
+            print(f"Robot   {robot}", file=sys.stderr)
+        summary = run(out=folder / robot, robot=robot, **options)
+        preset = PRESETS.get(robot)
+        results[robot] = {
+            **summary,
+            "arm_count": arms if preset else 0,
+            "joints_per_arm": len(preset["home"]) if preset else 0,
+        }
+    shared = (
+        "task",
+        "protocol",
+        "track",
+        "split",
+        "policy",
+        "prompt_sha256",
+        "canonical_prompt",
+        "privileged",
+        "rgb",
+        "occlusion",
+        "sensors",
+    )
+    comparison = {key: results[args.robots[0]][key] for key in shared}
+    comparison.update(seeds=args.seeds, robots=results)
+    text = json.dumps(comparison, indent=2, allow_nan=False)
+    with (folder / "comparison.json").open("x", encoding="utf-8") as file:
+        file.write(text + "\n")
+    if args.json:
+        print(text)
+    else:
+        print("   /   ".join(comparison[k] for k in ("task", "track", "split", "policy")))
+        access = "privileged" if comparison["privileged"] else "policy observations"
+        print(
+            f"{access}   /   occlusion {comparison['occlusion']}   /   sensors {comparison['sensors']}"
+        )
+        print("Robot        Joints       Score     Pairs solved   Episodes solved   Peak force (N)")
+        for robot, row in results.items():
+            joints = f"{row['arm_count']} x {row['joints_per_arm']}" if row["arm_count"] else "-"
+            pairs = f"{row['pairs_solved']}/{row['pairs']}"
+            episodes = f"{row['successes']}/{row['episodes']}"
+            print(
+                f"{robot:12} {joints:9} {row['score']:7g} {pairs:>16} "
+                f"{episodes:>17} {row['peak_force_n']:>16g}"
+            )
+    return int(any(row["outcomes"].get("invalid_action") for row in results.values()))
+
+
 def dispatch(args):
     if args.command == "robots":
         print("carriage   Reference mechanism (default except for Marble Maze)")
         for name, arm in sorted(PRESETS.items()):
-            print(f"{name:10} {len(arm['home'])} joints   {arm['base_link']} → {arm['ee_link']}")
-        print("           Marble Maze defaults to g1")
+            joints = len(arm["home"])
+            print(
+                f"{name:10} {joints} joints, 2 x {joints} joints on Marble Maze   "
+                f"{arm['base_link']} → {arm['ee_link']}"
+            )
+        print("           Marble Maze defaults to g1. Use --robots to compare presets.")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
         return 0
@@ -118,6 +191,12 @@ def dispatch(args):
             f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track} "
             f"with {default_robot(args.task)}\n\n{spec.prompt}"
         )
+        copies = "2 x " if args.task == MARBLE else ""
+        arms = ", ".join(
+            f"{name} ({copies}{len(arm['home'])} joints)" for name, arm in sorted(PRESETS.items())
+        )
+        print(f"\nUse --robot for one preset or --robots to compare {arms}.")
+        print("A carriage reference and a custom --urdf chain are also available.")
         print(
             "\nObservations include the prompt, instructions and proprioception. "
             "Add --rgb for images."
@@ -146,6 +225,25 @@ def dispatch(args):
         manifest, rows, _ = read_run(args.folder)
         result = summarize(manifest, rows)
     else:
+        folder = args.out or Path("runs") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+        prompt = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
+        print(f"Run directory   {folder}", file=sys.stderr)
+        options = {
+            "policy": args.policy,
+            "task": args.task,
+            "occlusion": args.occlusion,
+            "sensors": args.sensors,
+            "split": args.split,
+            "seeds": tuple(args.seeds) if args.seeds else None,
+            "track": args.track,
+            "prompt": prompt,
+            "rgb": args.rgb,
+            "timeout": args.timeout,
+            "name": args.name,
+            "progress": not args.json,
+        }
+        if args.robots:
+            return _compare(args, folder, options)
         robot, arm = select_robot(
             args.robot,
             task=args.task,
@@ -154,26 +252,7 @@ def dispatch(args):
             ee_link=args.ee_link,
             home=args.home,
         )
-        folder = args.out or Path("runs") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
-        prompt = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
-        print(f"Run directory   {folder}", file=sys.stderr)
-        result = run(
-            out=folder,
-            policy=args.policy,
-            task=args.task,
-            occlusion=args.occlusion,
-            sensors=args.sensors,
-            robot=robot,
-            arm=arm,
-            split=args.split,
-            seeds=tuple(args.seeds) if args.seeds else None,
-            track=args.track,
-            prompt=prompt,
-            rgb=args.rgb,
-            timeout=args.timeout,
-            name=args.name,
-            progress=not args.json,
-        )
+        result = run(out=folder, robot=robot, arm=arm, **options)
     if args.json:
         print(json.dumps(result, indent=2, allow_nan=False))
     else:

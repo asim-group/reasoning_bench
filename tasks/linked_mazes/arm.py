@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 import mujoco as mj
 import numpy as np
 
+from .presets import PRESETS
 from .scene import _vec
 
 HEIGHT = 0.12
@@ -102,6 +103,12 @@ def arm_scene(source, spec):
     anchor = np.array([0.0, 0.0, HEIGHT])
     motors.clear()
     base, tool = _chain(world, motors, spec)
+    if spec == PRESETS["panda"]:
+        # The longer Panda links need more damping to settle the single-tool
+        # carriage within a press or a grid move. Keep the same torque limits.
+        for motor in motors:
+            motor.set("kp", "300")
+            motor.set("kv", "4")
     model = mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
     home = mj.MjData(model)
     home.qpos[-model.nu :] = spec["home"]

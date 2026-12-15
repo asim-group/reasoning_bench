@@ -181,8 +181,8 @@ class MarbleControlTests(unittest.TestCase):
         self.assertEqual(trial.result()["dwell_ms"], 0)
         self.assertFalse(trial.done)
 
-    def test_both_arm_presets_solve_smoke_pair(self):
-        for name in ("g1", "taku"):
+    def test_arm_presets_solve_smoke_pair(self):
+        for name in PRESETS:
             for case in cases("smoke"):
                 with self.subTest(robot=name, case=case.id):
                     trial = MarbleTrial(case.layout, arm=PRESETS[name])

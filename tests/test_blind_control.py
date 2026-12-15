@@ -85,6 +85,7 @@ class KeyControlTests(unittest.TestCase):
             (b, "audio", "carriage"),
             (a, "touch", "g1"),
             (b, "touch", "taku"),
+            (a, "touch", "panda"),
         ]:
             with self.subTest(robot=robot, sensors=sensors):
                 result = self.run_policy(board, Sense(), PRESETS.get(robot), sensors)

@@ -12,9 +12,22 @@ reasoning-bench run --task linked-mazes --urdf examples/cartesian.urdf --policy 
 | `carriage` | Default reference mechanism | Two ideal tool stages |
 | `g1` | Unitree right-arm chain | Default. Fixed G1 torso, head, two seven-joint arms and grippers |
 | `taku` | Dyna right-arm chain | Two seven-joint arms and a simplified torso |
+| `panda` | Franka Panda seven-axis arm | Two independently mounted Panda arms |
 | `urdf` | Selected serial chain | A mirrored pair of the selected chain |
 
 The [presets](../tasks/linked_mazes/presets.py) store numeric joint origins, axes and limits. A damped least-squares IK solver drives joint position servos in MuJoCo. Measurement comes from the moving mechanism. Only the task fixtures and tools participate in the scored contacts. Link inertias, servo gains, rigid tool attachments and home postures are benchmark choices. The fixed-base simulations do not model self-collision, free locomotion or dexterous finger contact.
+
+## Compare embodiments
+
+```bash
+reasoning-bench run --task marble-maze --policy oracle --robots g1 taku panda --out runs/arms
+reasoning-bench report runs/arms/panda
+reasoning-bench replay runs/arms/taku
+```
+
+The same command works with `linked-mazes` or `blind-keys`. Replace `oracle` with your own policy. The runner uses the same cases, order, track, prompt and observation settings for each preset. `comparison.json` contains separate metrics per robot. Each subfolder is a standalone run. Class-based policies and external workers start fresh for each robot. An imported function can retain module-level state, so use a class for a stateful policy.
+
+All three arm presets control seven joints on Linked Mazes and Blind Keys, or two groups of seven for Marble Maze. The policy operates in task coordinates. A controller maps these actions to joint targets. The two-handed task exposes each grip and lift separately. Blind Keys standardizes the pressing motion to isolate sensory inference. Linked Mazes requires rotating and translating a rigid tool. These experiments measure the interaction between planning and arm execution with fixed tools. They do not measure independently actuated fingers.
 
 ## A custom arm
 
@@ -26,7 +39,7 @@ reasoning-bench run --task linked-mazes --policy oracle --robot urdf \
 
 Supply an expanded URDF. The base defaults to the root. Specify an end-effector link for branching chains. The [reader](../tasks/linked_mazes/urdf.py) accepts fixed, revolute, continuous and prismatic joints on the selected path. It skips unrelated branches and does not load external meshes or plugins. Mimic, planar and floating joints on the selected path are unsupported.
 
-Set one home value per moving joint from base to tip, in metres or radians. If omitted, the reader selects zero when there is at least 5% joint clearance on both sides, otherwise the midpoint. The home pose defines the mount and wrist orientation. Use a bent, nonsingular configuration with travel to spare. Continuous joints use a ±2π simulation range. Only the selected kinematic chain and its position limits are imported. The motors and physical parameters remain standardized.
+Set one home value per moving joint from base to tip, in metres or radians. If omitted, the reader selects zero when there is at least 5% joint clearance on both sides, otherwise the midpoint. The home pose defines the mount and wrist orientation. Use a bent, nonsingular configuration with travel to spare. Continuous joints use a ±2π simulation range. Only the selected kinematic chain and its position limits are imported. The motors and physical parameters use benchmark defaults. The single-arm Panda configuration uses higher servo gains to settle its longer links within the same action period.
 
 The [example gantry](../examples/cartesian.urdf) supports XY and yaw for Linked Mazes. Blind Keys needs vertical travel as well as XY. Marble Maze requires a pair of wrists capable of coordinated lifting and tilting. An incompatible initial pose raises a configuration error. Losing reach during an action ends the episode with `ik_failure`.
 
@@ -35,3 +48,5 @@ The normalized chain and its SHA-256 identity travel with the run. Replay uses t
 ## Attribution
 
 Benchmark code is [MIT licensed](../LICENSE). The G1 measurements and [visual meshes](../tasks/marble_maze/g1/) come from Unitree Robotics under the [BSD 3-Clause license](../third_party/unitree.LICENSE). Taku measurements come from Dyna Robotics under the [Apache 2.0 license](../third_party/dyna.LICENSE). The homes, grippers, paired assembly and controller are benchmark-specific adaptations.
+
+The Franka Panda geometry comes from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda) under the [Apache 2.0 license](../third_party/franka.LICENSE).

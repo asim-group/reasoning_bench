@@ -14,6 +14,8 @@ A MuJoCo benchmark for vision-language-action models and robotics agents. Run yo
 
 Each task has **20 dev and 60 test episodes**. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants.
 
+Every task supports **G1, Taku and Franka Panda**, plus compatible URDF chains. Use `--robot panda` for one arm configuration or `--robots g1 taku panda` to compare all three on the same cases.
+
 ## Quick start
 
 ```bash

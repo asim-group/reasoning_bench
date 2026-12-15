@@ -1,8 +1,14 @@
-"""Right-arm kinematic measurements, in meters and radians, for the benchmark.
+"""Serial arm kinematic measurements, in meters and radians, for the benchmark.
 
-The homes are benchmark choices. Each places the end frame parallel to the
-torso frame near the center of the fixture. The seven angles follow the
-moving joints in chain order. A fixed transform locates each end frame.
+The homes are benchmark choices. The seven angles follow the moving joints
+in chain order. A fixed transform locates each end frame.
+
+Franka Emika Panda, MuJoCo Menagerie franka_emika_panda/panda.xml, Git blob
+9592be16b71b25b3591d4dc8aadc6343ede3b38b
+https://github.com/google-deepmind/mujoco_menagerie/blob/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda/panda.xml
+Apache-2.0, see third_party/franka.LICENSE. Adapted the joint frames and
+limits through the hand mount to our RPY format. Fingers, assets, inertias
+and actuator parameters are omitted. The benchmark supplies the tool.
 
 Unitree G1, g1_29dof_with_hand_rev_1_0.urdf, Git blob
 83d44feeef4e3660adfe4a4dac44b16054c10f91
@@ -16,6 +22,8 @@ https://github.com/dyna-robotics/dyna_robot_description/blob/51d6bf87418fe8421cb
 Copyright (c) 2026 dyna robotics.
 Apache-2.0 https://github.com/dyna-robotics/dyna_robot_description/blob/51d6bf87418fe8421cbbf97915b9be3bd775f86c/LICENSE
 """
+
+from math import pi
 
 
 def _joint(name, xyz, axis, lower, upper, rpy=(0.0, 0.0, 0.0)):
@@ -33,6 +41,21 @@ def _joint(name, xyz, axis, lower, upper, rpy=(0.0, 0.0, 0.0)):
 _X, _Y, _Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 
 PRESETS = {
+    "panda": {
+        "base_link": "link0",
+        "ee_link": "hand",
+        "home": [0.0, 0.5, 0.0, -2.4, 0.0, 2.9, pi / 4],
+        "joints": [
+            _joint("panda1", (0, 0, 0.333), _Z, -2.8973, 2.8973),
+            _joint("panda2", (0, 0, 0), _Z, -1.7628, 1.7628, (-pi / 2, 0, 0)),
+            _joint("panda3", (0, -0.316, 0), _Z, -2.8973, 2.8973, (pi / 2, 0, 0)),
+            _joint("panda4", (0.0825, 0, 0), _Z, -3.0718, -0.0698, (pi / 2, 0, 0)),
+            _joint("panda5", (-0.0825, 0.384, 0), _Z, -2.8973, 2.8973, (-pi / 2, 0, 0)),
+            _joint("panda6", (0, 0, 0), _Z, -0.0175, 3.7525, (pi / 2, 0, 0)),
+            _joint("panda7", (0.088, 0, 0), _Z, -2.8973, 2.8973, (pi / 2, 0, 0)),
+            _joint("panda_hand", (0, 0, 0.107), None, 0.0, 0.0, (0, 0, -pi / 4)),
+        ],
+    },
     "g1": {
         "base_link": "torso_link",
         "ee_link": "right_hand_palm_link",
