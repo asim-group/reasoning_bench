@@ -5,7 +5,7 @@ import hashlib
 import mujoco as mj
 import numpy as np
 
-from reasoning_bench.meshes import ARM_GROUP
+from reasoning_bench.workbench import Cameras
 
 from .bimanual import ANCHORS, HEIGHT, SIDES, TwoArms, scene
 from .layout import GOAL, solve, xy
@@ -60,7 +60,7 @@ class MarbleTrial:
         self.steps = self.dwell = self.contact_steps = 0
         self.peak = 0.0
         self._force = np.zeros(6)
-        self.renderer = None
+        self.cameras = Cameras()
         self.on_frame = on_frame
         self.local = self._local()
         self.velocity = np.zeros(2)
@@ -105,22 +105,14 @@ class MarbleTrial:
         return self.local[:2].tolist() + self.velocity.tolist()
 
     def image(self):
-        if self.renderer is None:
-            self.renderer = mj.Renderer(self.model, height=640, width=640)
-        options = mj.MjvOption()
-        options.geomgroup[ARM_GROUP] = 0
-        self.renderer.update_scene(self.data, camera="top", scene_option=options)
-        return self.renderer.render()
+        return self.cameras.observation(self.data)
 
     def video_frame(self):
         board = self.image()
-        self.renderer.update_scene(self.data, camera="arm" if self.drive else "detail")
-        return np.hstack([self.renderer.render(), board])
+        return np.hstack((self.cameras.overview(self.data, self.drive), board))
 
     def close(self):
-        if self.renderer:
-            self.renderer.close()
-            self.renderer = None
+        self.cameras.close()
 
     def _tick(self, grips, destination):
         d, m = self.data, self.model

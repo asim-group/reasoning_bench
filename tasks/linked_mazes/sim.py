@@ -7,7 +7,8 @@ import mujoco as mj
 import numpy as np
 
 from reasoning_bench.arm import ArmDrive, arm_scene
-from reasoning_bench.meshes import ARM_GROUP, mesh_assets
+from reasoning_bench.meshes import mesh_assets
+from reasoning_bench.workbench import Cameras, finish_wood, worktop
 
 from .layout import START
 from .scene import SPAN, pose, xml
@@ -28,11 +29,12 @@ class Trial:
     """A fixed-height XY/yaw carriage. The discrete executor has no map or planner."""
 
     def __init__(self, layout, *, on_frame=None, arm=None, occlusion="none"):
-        source = xml(layout, occlusion)
+        source = worktop(xml(layout, occlusion))
         if arm:
             source = arm_scene(source, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         self.model = mj.MjModel.from_xml_string(source, assets=mesh_assets(arm))
+        finish_wood(self.model)
         self.data = mj.MjData(self.model)
         self.state = START
         self.drive = ArmDrive(self.model, arm) if arm else None
@@ -43,11 +45,9 @@ class Trial:
             if start is None:
                 raise ValueError("Arm cannot reach the start. Check the selected links and --home")
             self.data.qpos[3:] = self.data.ctrl[:] = start
-        self.top_options = mj.MjvOption()
-        self.top_options.geomgroup[ARM_GROUP] = 0
         mj.mj_forward(self.model, self.data)
         self.pin_ids = [self.model.geom("pin_" + side).id for side in ("left", "right")]
-        self.renderer = None
+        self.cameras = Cameras(1056, 352)
         self.on_frame = on_frame
         self.reason = ""
         self.moves = ""
@@ -64,17 +64,13 @@ class Trial:
         return self.data.qpos[:3].tolist() + self.data.qvel[:3].tolist()
 
     def image(self):
-        if self.renderer is None:
-            self.renderer = mj.Renderer(self.model, height=352, width=1056)
-        self.renderer.update_scene(self.data, camera="top", scene_option=self.top_options)
-        return self.renderer.render()
+        return self.cameras.observation(self.data)
 
     def video_frame(self):
         board = self.image()
         if self.drive is None:
             return board
-        self.renderer.update_scene(self.data, camera="arm")
-        return np.vstack([self.renderer.render(), board])
+        return np.vstack((self.cameras.overview(self.data, self.drive), board))
 
     def tick(self):
         if self.drive:
@@ -86,9 +82,7 @@ class Trial:
         return True
 
     def close(self):
-        if self.renderer:
-            self.renderer.close()
-            self.renderer = None
+        self.cameras.close()
 
     def _drive(self, target, ticks, recovering=False):
         d, m = self.data, self.model

@@ -14,6 +14,7 @@ from marble_maze.control import MarbleTrial
 from marble_maze.layout import pair as marble_pair
 
 from reasoning_bench.presets import PRESETS
+from reasoning_bench.protocol import TASKS, make_trial
 
 
 @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
@@ -64,3 +65,22 @@ class RenderTests(unittest.TestCase):
             board = observation.astype(float)
             self.assertLess(np.abs(video[:, 640:] - board).mean(), 0.1)
             self.assertGreater(np.abs(video[:, :640] - board).mean(), 1)
+
+    def test_arm_lighting_stays_out_of_the_policy_view(self):
+        for task, spec in TASKS.items():
+            layout = spec.cases("smoke")[0].layout
+            for name, arm in PRESETS.items():
+                with (
+                    self.subTest(task=task, robot=name),
+                    closing(
+                        make_trial(spec.default_track, layout, task=task, robot=name, arm=arm)
+                    ) as trial,
+                ):
+                    before = trial.image().astype(float)
+                    video = trial.video_frame()
+                    if task == "linked-mazes":
+                        recorded = video[352:]
+                    else:
+                        recorded = video[:, 640:]
+                    self.assertLess(np.abs(recorded - before).mean(), 0.1)
+                    self.assertLess(np.abs(trial.image() - before).mean(), 0.1)

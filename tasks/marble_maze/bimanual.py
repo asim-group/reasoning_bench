@@ -1,7 +1,6 @@
 """Two independent wrists, a passive tray and one grasp constraint per handle."""
 
 from copy import deepcopy
-from functools import cache
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -10,6 +9,7 @@ import numpy as np
 from reasoning_bench.arm import ArmDrive, _chain, _vec, _visual
 from reasoning_bench.meshes import arm_visuals, mesh, mesh_assets
 from reasoning_bench.presets import PRESETS
+from reasoning_bench.workbench import finish_wood
 
 from .scene import HALF_SPAN, xml
 
@@ -72,12 +72,37 @@ def _stage(world, motors, side, anchor):
     return ET.SubElement(body, "body", name=side + "_adapter", pos=_vec(anchor))
 
 
+def _sensor_housing(torso):
+    """Illustrative sensor enclosure in the G1 head opening, without contacts."""
+    # The upstream mid360 mount defines the centre and tilt in the torso frame.
+    center = np.array([0.0002835, 0.00003, 0.41618])
+    angle = 0.04014257279586953
+    axis = np.array([np.sin(angle), 0.0, np.cos(angle)])
+    for name, radius, depth, offset, color in (
+        ("graphite", 0.041, 0.076, 0.032, DARK),
+        ("visor", 0.042, 0.034, 0.033, ".045 .052 .07 1"),
+        ("steel", 0.0421, 0.0016, 0.051, SILVER),
+    ):
+        _visual(
+            torso,
+            "cylinder",
+            _vec([radius, depth / 2]),
+            color,
+            name=f"sensor_{name}",
+            pos=_vec(center - offset * axis),
+            euler=_vec([0, angle, 0]),
+        )
+
+
 def _arms(root, spec):
     world = root.find("worldbody")
     motors = root.find("actuator")
     torso = ET.SubElement(world, "body", name="torso", euler="0 0 -1.57079632679")
     arms = [_left(spec), spec]
-    parts = [_chain(torso, motors, arm, side + "_") for arm, side in zip(arms, SIDES)]
+    parts = [
+        _chain(torso, motors, arm, side + "_", taku=spec == PRESETS["taku"])
+        for arm, side in zip(arms, SIDES)
+    ]
     for actuator in motors:
         if actuator.get("kp") == "70":
             actuator.set("kp", "200")
@@ -106,16 +131,43 @@ def _arms(root, spec):
         asset = root.find("asset")
         mesh(asset, torso, "torso_link_rev_1_0", SILVER)
         mesh(asset, torso, "head_link", DARK, ".0039635 0 -.044")
+        _sensor_housing(torso)
         for side, (base, tool) in zip(SIDES, parts):
             arm_visuals(root, base, spec, side + "_")
         _visual(torso, "cylinder", 0.073, DARK, fromto="0 0 -.14 0 0 .035")
     elif spec == PRESETS["panda"]:
         for side, (base, _) in zip(SIDES, parts):
             arm_visuals(root, base, spec, side + "_")
+            pedestal = -0.060 - origin[2]
+            _visual(base, "cylinder", 0.081, DARK, fromto=_vec([0, 0, pedestal, 0, 0, 0]))
     elif spec == PRESETS["taku"]:
-        _visual(torso, "box", ".077 .112 .118", SILVER, pos="0 0 .123")
-        _visual(torso, "box", ".06 .09 .044", DARK, pos=".033 0 .32")
-        _visual(torso, "cylinder", 0.043, DARK, fromto="0 0 -.33 0 0 .31")
+        # A fixed instrument column and a pair of forward-facing camera housings.
+        _visual(torso, "box", ".064 .083 .107", SILVER, pos="0 0 .14")
+        _visual(torso, "box", ".065 .084 .008", DARK, pos="0 0 .08")
+        _visual(torso, "cylinder", 0.047, DARK, fromto="0 0 -.437 0 0 .31")
+        _visual(torso, "cylinder", 0.078, DARK, fromto="0 0 -.437 0 0 -.417")
+        for sign in (-1, 1):
+            _visual(
+                torso,
+                "capsule",
+                0.032,
+                SILVER,
+                fromto=_vec([0, sign * 0.081, 0.065, 0, sign * 0.081, 0.215]),
+            )
+            _visual(
+                torso,
+                "cylinder",
+                0.051,
+                DARK,
+                fromto=_vec([0, sign * 0.105, 0.243, 0, sign * 0.156, 0.243]),
+            )
+        _visual(torso, "capsule", 0.049, SILVER, fromto=".017 -.055 .319 .017 .055 .319")
+        _visual(torso, "capsule", 0.034, DARK, fromto=".042 -.058 .319 .042 .058 .319")
+        for y in (-0.052, 0.052):
+            _visual(
+                torso, "cylinder", 0.019, SILVER, fromto=_vec([0.069, y, 0.319, 0.078, y, 0.319])
+            )
+            _visual(torso, "cylinder", 0.016, DARK, fromto=_vec([0.076, y, 0.319, 0.081, y, 0.319]))
     return [tool for _, tool in parts]
 
 
@@ -167,19 +219,8 @@ def scene(layout, spec):
     )
     source = ET.tostring(root, encoding="unicode")
     model = mj.MjModel.from_xml_string(source, assets=mesh_assets(spec))
-    model.tex_data[:] = _grain()
+    finish_wood(model)
     return source, model
-
-
-@cache
-def _grain():
-    """Deterministic longitudinal grain, independent of episode seeds."""
-    y, x = np.mgrid[:512, :512] * (2 * np.pi / 512)
-    bend = y + 0.006 * np.sin(2 * x + 3 * y) + 0.008 * np.cos(x - 4 * y)
-    rng = np.random.default_rng(42)
-    fibers = rng.normal(0, 4, (512, 1)) + rng.normal(0, 1.8, x.shape)
-    shade = fibers + 3 * np.sin(109 * bend) + 6 * np.cos(17 * bend) + 4 * np.sin(9 * bend)
-    return (np.array([158, 126, 97]) + shade[:, :, None]).astype("uint8").ravel()
 
 
 class TwoArms:

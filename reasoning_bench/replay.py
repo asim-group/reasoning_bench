@@ -129,6 +129,11 @@ def replay(folder, case_id=None, video=None):
                 measured = finish(case, trial, track, row["actions"], task=task)
                 if "robot" in manifest:
                     measured.update(identity)
+                if measured["scene_sha256"] != row["scene_sha256"]:
+                    raise ValueError(
+                        f"Scene changed since recording {case.id}. "
+                        f"Replay with the original benchmark revision (version {manifest['version']})."
+                    )
                 if canonical(measured) != canonical(row):
                     raise ValueError(f"Replay mismatch for {case.id}")
                 verified.append(case.id)

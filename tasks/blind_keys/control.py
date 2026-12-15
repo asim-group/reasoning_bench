@@ -7,7 +7,8 @@ import mujoco as mj
 import numpy as np
 
 from reasoning_bench.arm import HEIGHT, ArmDrive, arm_scene
-from reasoning_bench.meshes import ARM_GROUP, mesh_assets
+from reasoning_bench.meshes import mesh_assets
+from reasoning_bench.workbench import Cameras, finish_wood, worktop
 
 from .layout import xy
 from .scene import highlight, xml
@@ -35,11 +36,12 @@ class KeyTrial:
     def __init__(self, layout, *, arm=None, sensors="both", on_frame=None):
         if sensors not in ("both", "touch", "audio", "none"):
             raise ValueError(f"Unknown key sensors {sensors!r}")
-        source = xml(layout)
+        source = worktop(xml(layout))
         if arm:
             source = arm_scene(source, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         self.model = m = mj.MjModel.from_xml_string(source, assets=mesh_assets(arm))
+        finish_wood(self.model)
         self.data = d = mj.MjData(m)
         if m.opt.timestep != 1 / TOUCH_HZ:
             raise ValueError("Blind Keys requires a 1 ms integration step")
@@ -57,9 +59,7 @@ class KeyTrial:
         self.tip = m.geom("tip").id
         self.keys = [m.geom(f"key_{i}").id for i in range(6)]
         self.on_frame = on_frame
-        self.renderer = None
-        self.options = mj.MjvOption()
-        self.options.geomgroup[ARM_GROUP] = 0
+        self.cameras = Cameras()
         self.reason = ""
         self.probes = self.correct_prefix = self.steps = 0
         self.peak = 0.0
@@ -93,21 +93,15 @@ class KeyTrial:
         return feedback
 
     def image(self):
-        if self.renderer is None:
-            self.renderer = mj.Renderer(self.model, height=640, width=640)
         highlight(self.model, self.data)
-        self.renderer.update_scene(self.data, camera="top", scene_option=self.options)
-        return self.renderer.render()
+        return self.cameras.observation(self.data)
 
     def video_frame(self):
         board = self.image()
-        self.renderer.update_scene(self.data, camera="arm" if self.drive else "detail")
-        return np.hstack((self.renderer.render(), board))
+        return np.hstack((self.cameras.overview(self.data, self.drive), board))
 
     def close(self):
-        if self.renderer is not None:
-            self.renderer.close()
-            self.renderer = None
+        self.cameras.close()
 
     def _stroke(self, key):
         """Move at clearance, descend, hold, retract, recenter and settle."""
