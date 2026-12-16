@@ -151,9 +151,6 @@ def arm_scene(source, spec):
     _camera(world, points, square)
     arm_visuals(root, base, spec)
     surface = float(world.find("geom[@type='plane']").get("pos").split()[2])
-    if spec == PRESETS["g1"]:
-        shoulder = home.xpos[model.body("link0").id] + offset
-        _visual(world, "cylinder", 0.032, _DARK, fromto=_vec([*shoulder[:2], surface, *shoulder]))
     if spec == PRESETS["taku"]:
         _visual(world, "cylinder", 0.038, _DARK, fromto=_vec([*offset[:2], surface, *offset]))
         _visual(

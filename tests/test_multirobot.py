@@ -51,13 +51,14 @@ class MultiRobotTest(unittest.TestCase):
         return out.getvalue()
 
     def test_same_cases_fresh_policy_and_individual_scores(self):
-        robots = [*PRESETS, "carriage"]
-        for task, metric in (
-            ("linked-mazes", "blocked_actions"),
-            ("blind-keys", "mean_probes"),
-            ("marble-maze", "contact_steps"),
+        for task, metric, manufacturer in (
+            ("linked-mazes", "blocked_actions", {"wx250s": 6}),
+            ("blind-keys", "mean_probes", {}),
+            ("marble-maze", "contact_steps", {"so101": 5}),
         ):
             with self.subTest(task=task):
+                counts = {name: 7 for name in PRESETS} | manufacturer | {"carriage": 0}
+                robots = list(counts)
                 out = self.root / task
                 OneStep.closed.clear()
                 text = self.cli(
@@ -91,8 +92,11 @@ class MultiRobotTest(unittest.TestCase):
                     self.assertEqual(row["prompt_sha256"], comparison["prompt_sha256"])
                     hashes.add(row["robot_sha256"])
                     arms = 2 if task == "marble-maze" else 1
-                    self.assertEqual(row["arm_count"], arms if robot in PRESETS else 0)
-                    self.assertEqual(row["joints_per_arm"], 7 if robot in PRESETS else 0)
+                    self.assertEqual(row["arm_count"], arms if counts[robot] else 0)
+                    self.assertEqual(row["joints_per_arm"], counts[robot])
+                    if robot in manufacturer:
+                        self.assertEqual(row["robot"], "urdf")
+                        self.assertEqual(manifest["arm"]["native"], robot)
                     self.assertIn(metric, row)
                     report = json.loads(self.cli("report", folder, "--json"))
                     self.assertEqual({key: row[key] for key in report}, report)
@@ -104,7 +108,7 @@ class MultiRobotTest(unittest.TestCase):
         text = self.cli(
             "run",
             "--robots",
-            "g1",
+            "wx250s",
             "carriage",
             "--policy",
             f"{__name__}:invalid_on_arm",
@@ -114,14 +118,14 @@ class MultiRobotTest(unittest.TestCase):
         )
         self.assertIn("Pairs solved", text)
         rows = json.loads((self.root / "comparison.json").read_text())["robots"]
-        self.assertEqual(rows["g1"]["outcomes"], {"invalid_action": 2})
+        self.assertEqual(rows["wx250s"]["outcomes"], {"invalid_action": 2})
         self.assertEqual(rows["carriage"]["outcomes"], {"stopped": 2})
 
     def test_reject_conflicts_duplicates_and_existing_files(self):
-        args = ("run", "--out", self.root, "--policy", "oracle", "--robots", "g1", "taku")
+        args = ("run", "--out", self.root, "--policy", "oracle", "--robots", "wx250s", "taku")
         for flags in (
-            ("g1",),
-            ("--robot", "g1"),
+            ("wx250s",),
+            ("--robot", "wx250s"),
             ("--urdf", "missing.urdf"),
             ("--base-link", "base"),
             ("--ee-link", "tip"),
@@ -139,7 +143,14 @@ class MultiRobotTest(unittest.TestCase):
     def test_joint_counts_in_help(self):
         listing = self.cli("robots")
         self.assertIn("2 x 7 joints", listing)
-        for robot in PRESETS:
+        linked = self.cli("describe", "linked-mazes")
+        marble = self.cli("describe", "marble-maze")
+        blind = self.cli("describe", "blind-keys")
+        for robot, count in (("taku", 7), ("panda", 7), ("wx250s", 6), ("yam", 6), ("so101", 5)):
             self.assertIn(robot, listing)
-            self.assertIn(f"{robot} (2 x 7 joints)", self.cli("describe", "marble-maze"))
-            self.assertIn(f"{robot} (7 joints)", self.cli("describe", "blind-keys"))
+            self.assertIn(f"{robot} (2 x {count} joints)", marble)
+            self.assertIn(f"{robot} ({count} joints)", linked)
+            if robot in PRESETS:
+                self.assertIn(f"{robot} ({count} joints)", blind)
+            else:
+                self.assertNotIn(robot, blind)

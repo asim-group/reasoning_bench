@@ -15,6 +15,7 @@ from marble_maze.layout import pair as marble_pair
 
 from reasoning_bench.presets import PRESETS
 from reasoning_bench.protocol import TASKS, make_trial
+from reasoning_bench.robots import select_robot
 
 
 @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
@@ -53,8 +54,9 @@ class RenderTests(unittest.TestCase):
         np.testing.assert_array_equal(a[0], b[0])
         np.testing.assert_array_equal(a[1], b[1])
 
-    def test_g1_marble_camera_and_replay_frame(self):
-        with closing(MarbleTrial(marble_pair(0)[0], arm=PRESETS["g1"])) as trial:
+    def test_so101_marble_camera_and_replay_frame(self):
+        _, arm = select_robot("so101", task="marble-maze")
+        with closing(MarbleTrial(marble_pair(0)[0], arm=arm)) as trial:
             observation = trial.image()
             video = trial.video_frame()
             self.assertEqual(observation.shape, (640, 640, 3))
@@ -69,7 +71,10 @@ class RenderTests(unittest.TestCase):
     def test_arm_lighting_stays_out_of_the_policy_view(self):
         for task, spec in TASKS.items():
             layout = spec.cases("smoke")[0].layout
-            for name, arm in PRESETS.items():
+            arms = list(PRESETS.items())
+            if task != "blind-keys":
+                arms.append(select_robot(task=task))
+            for name, arm in arms:
                 with (
                     self.subTest(task=task, robot=name),
                     closing(

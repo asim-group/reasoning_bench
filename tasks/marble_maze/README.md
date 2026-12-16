@@ -4,17 +4,17 @@
 
 ![Two SO-101 arms lifting opposite handles while the marble rolls](studio.png)
 
-[SO-101 close-up](detail.png) · [Render the pictured arms](../../docs/rendering.md#reproduce-the-task-images) · [Watch the G1 replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
+[SO-101 close-up](detail.png) · [Render the pictured arms](../../docs/rendering.md#reproduce-the-task-images) · [Watch the SO-101 replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
 
 ## Modalities and embodiment
 
 | Setting | Evaluation setup |
 | --- | --- |
-| Default embodiment | Unitree G1 (`--robot g1`). A fixed humanoid torso carries two seven-joint arms. Each wrist holds a different side handle. |
-| Default URDF | [g1.urdf](../../reasoning_bench/assets/g1/g1.urdf) · `torso_link` to `left_hand_palm_link` and `right_hand_palm_link`. The [benchmark adaptation](../../reasoning_bench/assets/g1/) mirrors the right chain for the left arm. |
+| Default embodiment | Two SO-101 follower arms (`--robot so101`). Each arm has five powered joints and holds one side handle through a passive pivot. |
+| Default URDF | Two identical copies of [so101.urdf](../../reasoning_bench/assets/so101/so101.urdf) · `base_link` to `gripper_link`, with the [original meshes](../../reasoning_bench/assets/so101/). |
 | Intended modalities | Language, overhead RGB (`--rgb`), arm and tray proprioception, grip states and simulated wrist loads. |
 | Additional state | Every step supplies the marble's tray-relative position and velocity, even with RGB enabled. |
-| Alternatives | [Paired YAM, WidowX or SO-101 arms](../../examples/arms/) (SO-101 requires `--passive-pitch`), `--robot taku`, paired Pandas with `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
+| Alternatives | [Paired I2RT YAM or WidowX arms](../../examples/arms/), `--robot taku`, `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
 
 ## What it tests
 
@@ -28,16 +28,18 @@ Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate
 
 ```bash
 reasoning-bench describe marble-maze
-reasoning-bench run --task marble-maze --robot g1 --policy oracle --out runs/marble
+reasoning-bench run --task marble-maze --policy oracle --out runs/marble
 reasoning-bench replay runs/marble --case mm-0000-A --video runs/marble.mp4
 reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:Policy
 ```
 
-## Two-handed control
+## Two-arm control
 
-The [G1 upper body](../../reasoning_bench/assets/g1/) has two seven-joint arms on a fixed torso. Each wrist starts 32 mm above its handle. The two grippers have separate grasp commands. A positive command within 1 mm of the handle engages a rigid latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.
+Each SO-101 wrist starts 32 mm above its handle. The grippers have separate grasp commands. A positive command within 1 mm of the handle engages a latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.
 
-For two tabletop arms use `--urdf robot.urdf --ee-link wrist --pairing identical` with a suitable `--home`. The [YAM, WidowX and SO-101 examples](../../examples/arms/) show how to check both wrists. For the native SO-101, the optional `--passive-pitch` adapter lets each handle pivot in the gripper without another motor. Compare these runs separately from rigid-wrist runs.
+The default setup and `--robot so101` include a passive pitch pivot at each handle. It lets the tray tilt without adding wrist motors. When passing the SO-101 file directly, add `--passive-pitch` to reproduce this setup. Record the pivot setting when comparing results with rigid grasps.
+
+For your own pair, use `--urdf robot.urdf --ee-link wrist --pairing identical` with a suitable `--home`. The [YAM, WidowX and SO-101 examples](../../examples/arms/) show how to check both wrists.
 
 At **20 Hz** return five numbers in `[-1, 1]`, ordered as `[left_grip, right_grip, left_lift, right_lift, roll]`. The robot faces the viewer, so its left hand is on the right of the overhead image.
 
@@ -66,7 +68,7 @@ Both tray and sphere are free bodies. The 180 g tray carries a 3 g marble with 6
 
 **Success** requires both hands attached, the tray at least 40 mm high and the marble within 8 mm of the target at less than 15 mm/s for 400 consecutive milliseconds. Release, dropping below 35 mm after lifting, losing the marble or falling through the pit ends the episode. The budget is 600 decisions, or 30 seconds.
 
-The [oracle](control.py) reads the maze, plans waypoints at turns and uses measured position and velocity to brake. It is a privileged scripted controller. The simulator uses idealized handle latches and simplified servos. Finger friction, arm collisions, walking and whole-body balance remain outside this task. The contact model has not been calibrated to a physical tray.
+The [oracle](control.py) reads the maze, plans waypoints at turns and uses measured position and velocity to brake. It is a privileged scripted controller. The simulator uses idealized handle latches and simplified servos. Finger friction and arm collisions remain outside this task. The contact model has not been calibrated to a physical tray.
 
 ### Check the marble's motion
 
@@ -80,13 +82,13 @@ Run `reasoning-bench check-physics` or add `--json` for the [full measurements](
 
 Free fall measured 9.81 m/s². Level drift stayed below 0.002 mm in one second. Halving the timestep changed travel by at most 0.074 mm. The ideal calculation assumes a uniform sphere rolling without slip or energy loss. The simulation includes contact friction. Measuring a real tray at the same angles would help calibrate rolling resistance and bounce.
 
-**Why the marble slows down.** The oracle caps each tilt command at 4.81° and brakes before every corner. The first smoke route has nine turns. The G1 starts tilting at 0.90 s, reverses at 1.40 s and finishes at 8.038 s. With YAM, the same controller frequently requests a level tray to recover height when the tray dips below 60 mm. That run takes 19.361 s. Compare the two with `reasoning-bench run --task marble-maze --robots g1 yam --policy oracle --split smoke`. Use recorded video to judge speed in simulation time. Live rendering and policy inference can take longer.
+**Why the marble slows down.** The oracle caps each tilt command at 4.81° and brakes before every corner. The first smoke route has nine turns. With two SO-101 arms it first commands a tilt at 0.95 s, reverses at 1.45 s and finishes at 8.072 s. With YAM, the same controller frequently requests a level tray to recover height when the tray dips below 60 mm. That run takes 19.361 s. Compare the two with `reasoning-bench run --task marble-maze --robots so101 yam --policy oracle --split smoke`. Use recorded video to judge speed in simulation time. Live rendering and policy inference can take longer.
 
 ## Reference replay
 
 The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a steering-only variant with scripted pickup and the oracle on the same pair of SO-101 arms. All three recordings can be replayed without model weights.
 
-The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
+With the default SO-101 pair and exact maps, the [scripted controller](../../docs/baselines/marble-so101-test.json) solved 60/60 test episodes and 30/30 pairs. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --split test`.
 
 ![Two SO-101 arms holding the tray beside the matching overhead observation](marble-maze.png)
 

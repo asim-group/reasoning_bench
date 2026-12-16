@@ -6,7 +6,6 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
 Use --view arms or --view detail for the two task directory views.
 The default still selects frame 50 for Linked Mazes and 10 for Blind Keys.
-The G1 has an illustrative LiDAR housing. Use --no-housing to omit this detail.
 """
 
 import argparse
@@ -19,8 +18,6 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Quaternion, Vector
-
-SENSOR_FINISHES = {"sensor_" + name: name for name in ("graphite", "visor", "steel")}
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
@@ -86,8 +83,6 @@ def fixture_finish(item):
 
 
 def finish(item):
-    if item["name"] in SENSOR_FINISHES:
-        return SENSOR_FINISHES[item["name"]]
     if item["material"]:
         return item["material"]
     mesh = item["mesh"] or ""
@@ -95,8 +90,6 @@ def finish(item):
         return "so101_servo"
     if "so101" in mesh:
         return "so101_polymer"
-    if item["mesh"] == "head_link":
-        return "visor"
     r, g, _, _ = item["rgba"]
     if g > 0.5:
         return "shell" if r > 0.5 else "teal"
@@ -394,7 +387,6 @@ def main(argv):
     parser.add_argument("--frame")
     parser.add_argument("--samples", type=int, default=64)
     parser.add_argument("--width", type=int, default=1280)
-    parser.add_argument("--no-housing", action="store_true")
     parser.add_argument(
         "--view",
         choices=("studio", "arms", "detail"),
@@ -437,7 +429,7 @@ def main(argv):
     lamps = []
     prototypes = {} if task in ("linked-mazes", "blind-keys") else None
     for item in replay["objects"]:
-        if item["rgba"][3] == 0 or (args.no_housing and item["name"] in SENSOR_FINISHES):
+        if item["rgba"][3] == 0:
             objects.append(None)
             continue
         obj = geometry(item, prototypes=prototypes)

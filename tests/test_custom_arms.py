@@ -99,7 +99,10 @@ class CustomArmTests(unittest.TestCase):
 
     def test_pitch_hinges_move_without_extra_motors_or_finger_commands(self):
         rigid = paired("so101")
-        arm = dict(rigid, passive_pitch=True)
+        self.assertNotIn("passive_pitch", rigid)
+        _, arm = select_robot("so101", task="marble-maze")
+        self.assertEqual(arm, dict(rigid, passive_pitch=True))
+        self.assertNotIn("passive_pitch", select_robot("so101", task="linked-mazes")[1])
         with closing(MarbleTrial(pair(0)[0], arm=arm)) as trial:
             m, d = trial.model, trial.data
             hinges = [m.joint(side + "_passive_pitch").id for side in ("left", "right")]

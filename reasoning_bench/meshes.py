@@ -13,30 +13,28 @@ DARK = ".095 .11 .14 1"
 
 
 @cache
-def _files(robot):
-    directory = Path(__file__).with_name("assets") / robot
-    return {f.name: f.read_bytes() for f in directory.iterdir() if f.suffix.lower() == ".stl"}
+def _panda_files():
+    directory = Path(__file__).with_name("assets") / "panda"
+    return {f.name: f.read_bytes() for f in directory.glob("*.stl")}
 
 
 def mesh_assets(spec):
     if spec and "native" in spec:
         return native.assets(spec["native"])
-    for name in ("g1", "panda"):
-        if spec == PRESETS[name]:
-            return _files(name)
+    if spec == PRESETS["panda"]:
+        return _panda_files()
     return None
 
 
-def mesh(asset, body, name, rgba, pos="0 0 0"):
-    ext = ".stl" if name.startswith("link") else ".STL"
+def _panda_mesh(asset, body, name, rgba):
     if asset.find(f"mesh[@name='{name}']") is None:
-        ET.SubElement(asset, "mesh", name=name, file=name + ext)
+        ET.SubElement(asset, "mesh", name=name, file=name + ".stl")
     ET.SubElement(
         body,
         "geom",
         type="mesh",
         mesh=name,
-        pos=pos,
+        pos="0 0 0",
         rgba=rgba,
         group=str(ARM_GROUP),
         contype="0",
@@ -49,7 +47,7 @@ def arm_visuals(root, base, spec, prefix=""):
     """Match link frames to the right arm, or a named side for bimanual tasks."""
     if "native" in spec:
         return native.visuals(root, base, spec, prefix)
-    if spec not in (PRESETS["panda"], PRESETS["g1"]):
+    if spec != PRESETS["panda"]:
         return
     asset = root.find("asset")
     if asset is None:
@@ -57,14 +55,7 @@ def arm_visuals(root, base, spec, prefix=""):
     for body in base.iter("body"):
         for geom in body.findall("geom"):
             body.remove(geom)
-    panda = spec == PRESETS["panda"]
-    if panda:
-        mesh(asset, base, "link0", DARK)
-    for i, joint in enumerate(spec["joints"][:-1]):
-        if panda:
-            name = f"link{i + 1}"
-            dark = i in (0, 4, 6)
-        else:
-            name = joint["name"].replace("right_", prefix or "right_").replace("_joint", "_link")
-            dark = i in (2, 4, 6)
-        mesh(asset, base.find(f".//body[@name='{prefix}link{i}']"), name, DARK if dark else SILVER)
+    _panda_mesh(asset, base, "link0", DARK)
+    for i in range(len(spec["home"])):
+        body = base.find(f".//body[@name='{prefix}link{i}']")
+        _panda_mesh(asset, body, f"link{i + 1}", DARK if i in (0, 4, 6) else SILVER)

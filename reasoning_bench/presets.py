@@ -10,12 +10,6 @@ Apache-2.0, see third_party/franka.LICENSE. Adapted the joint frames and
 limits through the hand mount to our RPY format. Fingers, inertias
 and actuator parameters are omitted. The benchmark supplies the tool.
 
-Unitree G1, g1_29dof_with_hand_rev_1_0.urdf, Git blob
-83d44feeef4e3660adfe4a4dac44b16054c10f91
-https://github.com/unitreerobotics/unitree_ros/blob/master/robots/g1_description/g1_29dof_with_hand_rev_1_0.urdf
-Copyright (c) 2016-2022 HangZhou YuShu TECHNOLOGY CO.,LTD. ("Unitree Robotics")
-BSD-3-Clause https://github.com/unitreerobotics/unitree_ros/blob/master/LICENSE
-
 Dyna Taku, dyna_taku/taku.xml, Git blob
 81c332b388f37026196236b7256aecfe26d5e228
 https://github.com/dyna-robotics/dyna_robot_description/blob/51d6bf87418fe8421cbbf97915b9be3bd775f86c/dyna_taku/taku.xml
@@ -48,11 +42,6 @@ PRESETS = {
     "panda": parse_urdf(
         _ASSETS / "panda" / "panda.urdf",
         home=[0.0, 0.5, 0.0, -2.4, 0.0, 2.9, pi / 4],
-    ),
-    "g1": parse_urdf(
-        _ASSETS / "g1" / "g1.urdf",
-        ee_link="right_hand_palm_link",
-        home=[-0.1, -0.3, 0.15, 0.0, 0.311920473, 0.050698860, -0.171222465],
     ),
     "taku": {
         "base_link": "torso_body_link",

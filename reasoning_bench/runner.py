@@ -16,7 +16,7 @@ from . import __version__
 from .policies import load_policy
 from .protocol import BLIND, MARBLE, TASK, TASKS, apply, finish, make_trial, observation
 from .report import summarize, write_report
-from .robots import BUILTINS, access, default_robot, episode_identity, robot_config
+from .robots import BUILTINS, access, episode_identity, robot_config, select_robot
 
 
 def _baseline(policy, case, track, task):
@@ -145,8 +145,10 @@ def run(
         raise ValueError(f"{task} supports these tracks: {', '.join(spec.budgets)}")
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Provide a nonempty prompt")
-    if robot is None:
-        robot = "urdf" if arm is not None else default_robot(task)
+    if arm is None:
+        robot, arm = select_robot(robot, task=task)
+    elif robot is None:
+        robot = "urdf"
     config = robot_config(robot, arm, task=task)
     builtin = policy if policy in BUILTINS else None
     settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)

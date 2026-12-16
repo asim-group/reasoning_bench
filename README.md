@@ -2,15 +2,15 @@
 
 [![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
-A MuJoCo benchmark for vision-language-action models and robotics agents. Run your own policy from a language prompt, save the actions and replay them without loading the model.
+A MuJoCo benchmark for tabletop manipulation with robot arms. Evaluate a vision-language-action model or robotics agent from a language prompt, save the actions and replay them without loading the model.
 
 ## [Tasks](tasks/)
 
 | Task | Default embodiment | Default URDF | Policy inputs and reasoning |
 | --- | --- | --- | --- |
-| 01 · [Linked Mazes](tasks/linked_mazes/) · `linked-mazes` | Unitree G1 · **right arm only** (7 joints) moves both pins through a rigid bar | [g1.urdf](reasoning_bench/assets/g1/g1.urdf) · `--robot g1` | RGB, tool pose and movement feedback for [planning two coupled paths](https://lavalle.pl/planning/ch4.pdf) and inferring hidden walls |
-| 02 · [Marble Maze](tasks/marble_maze/) · `marble-maze` | Unitree G1 · **two arms** (2 × 7 joints) on a fixed torso, one handle per wrist | [g1.urdf](reasoning_bench/assets/g1/g1.urdf) · `--robot g1` | RGB, marble motion and wrist loads for [bimanual control](https://pubmed.ncbi.nlm.nih.gov/39143119/), gravity and braking |
-| 03 · [Blind Keys](tasks/blind_keys/) · `blind-keys` | Franka Panda · **one arm** (7 joints) with a pressing probe | [panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Force, synthesized sound or both for [active touch](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full), stiffness ranking and memory |
+| 01 · [Linked Mazes](tasks/linked_mazes/) · `linked-mazes` | **Trossen WidowX 250** · one six-joint arm moves both pins through a rigid bar | [wx250s.urdf](reasoning_bench/assets/wx250s/wx250s.urdf) · `--robot wx250s` | RGB, tool pose and movement feedback for [planning two coupled paths](https://lavalle.pl/planning/ch4.pdf) and inferring hidden walls |
+| 02 · [Marble Maze](tasks/marble_maze/) · `marble-maze` | **Two SO-101 followers** · five joints per arm, one passive pivot per handle | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, marble motion and wrist loads for [bimanual control](https://pubmed.ncbi.nlm.nih.gov/39143119/), gravity and braking |
+| 03 · [Blind Keys](tasks/blind_keys/) · `blind-keys` | **Franka Panda** · one seven-joint arm with a pressing probe | [panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Force, synthesized sound or both for [active touch](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full), stiffness ranking and memory |
 
 All policies receive a language prompt and proprioception. Add `--rgb` for camera images. On Blind Keys, select `--sensors touch`, `audio`, `both` or `none`. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
@@ -18,15 +18,15 @@ Each task has **20 dev and 60 test episodes**. Each pair changes a detail that m
 
 ### Choosing a robot
 
-Omit `--robot` to use the table defaults. The bundled [G1](reasoning_bench/assets/g1/) and [Panda](reasoning_bench/assets/panda/) URDFs are benchmark adaptations with simplified inertias and task-specific tools. All three tasks support `--robots g1 taku panda` for a comparison on identical cases, or [your own URDF](docs/robots.md#a-custom-arm).
+Omit `--robot` to use the pictured [task defaults](tasks/). To compare arms on identical cases, pass `--robots wx250s so101 panda` on either maze or `--robots panda taku` on any task. You can also [load your own URDF](docs/robots.md#a-custom-arm).
 
-Both mazes also support [manufacturer models and meshes](examples/arms/). Linked Mazes mounts one arm. Marble Maze mounts two copies.
+Both mazes use [manufacturer URDFs and meshes](examples/arms/) by default. Linked Mazes mounts one arm. Marble Maze mounts two copies. Blind Keys uses a [Panda adaptation](reasoning_bench/assets/panda/) with simplified inertias and a probe.
 
 | Arm and URDF | Linked Mazes | Marble Maze |
 | --- | --- | --- |
 | [I2RT YAM v1](reasoning_bench/assets/yam/yam.urdf) | `--robot yam` | `--robot yam` |
 | [Trossen WidowX 250 6DOF](reasoning_bench/assets/wx250s/wx250s.urdf) | `--robot wx250s` | `--robot wx250s` |
-| [SO-101 follower](reasoning_bench/assets/so101/so101.urdf) | `--robot so101` | `--robot so101 --passive-pitch` adds a free pivot at each handle |
+| [SO-101 follower](reasoning_bench/assets/so101/so101.urdf) | `--robot so101` | `--robot so101` includes a free pivot at each handle |
 
 ## Quick start
 

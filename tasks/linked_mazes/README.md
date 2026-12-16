@@ -4,17 +4,17 @@
 
 ![Trossen WidowX 250 driving both pins through a rigid bridge](studio.png)
 
-[WidowX 250 close-up](detail.png) · [Render the pictured arm](../../docs/rendering.md#reproduce-the-task-images) · [Watch the G1 replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
+[WidowX 250 close-up](detail.png) · [Render the pictured arm](../../docs/rendering.md#reproduce-the-task-images) · [Watch the WidowX replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
 
 ## Modalities and embodiment
 
 | Setting | Evaluation setup |
 | --- | --- |
-| Default embodiment | Unitree G1 (`--robot g1`). The seven-joint right arm drives a rigid bar from its centre. Both pins move with one wrist. |
-| Default URDF | [g1.urdf](../../reasoning_bench/assets/g1/g1.urdf) · `torso_link` to `right_hand_palm_link`. The [benchmark adaptation](../../reasoning_bench/assets/g1/) fixes the torso. |
+| Default embodiment | Trossen WidowX 250 6DOF (`--robot wx250s`). One six-joint arm drives the rigid bar from its centre, moving both pins together. |
+| Default URDF | [wx250s.urdf](../../reasoning_bench/assets/wx250s/wx250s.urdf) · `wx250s/base_link` to `wx250s/ee_arm_link`, with the [manufacturer meshes](../../reasoning_bench/assets/wx250s/). |
 | Intended modalities | Language, overhead RGB (`--rgb`), tool pose and velocity, arm joint positions and velocities. Covered runs enable RGB automatically for custom policies. |
 | Feedback | The discrete track adds exact grid state and whether the last move worked. Continuous control gives pose and velocity at 20 Hz. |
-| Alternatives | [YAM, WidowX and SO-101 with manufacturer meshes](../../examples/arms/), `--robot panda`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |
+| Alternatives | [I2RT YAM or SO-101](../../examples/arms/), `--robot panda`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |
 
 ## What it tests
 
@@ -22,7 +22,7 @@
 
 **Reasoning under occlusion.** With hard covers, the two initial views are identical. A blocked move can reveal a hidden wall. The policy can remember the result, revise its route and recover. This use of action and observation history follows the partial-observability framework of [Kaelbling, Littman and Cassandra (1998)](https://people.csail.mit.edu/lpk/papers/aij98-pomdp.pdf).
 
-**What the score can show.** Compare pair success and blocked moves across visibility settings. Under hard covers all 40 G1 pairs had identical initial observations, including RGB. The first image alone cannot identify which of two opposite turns is optimal. The rigid bar and reported pose still locate both pins. Success therefore gives limited evidence about **object continuity** (following a continuous path) or **object permanence** (persisting while hidden). [Piloto et al. (2022)](https://doi.org/10.1038/s41562-022-01394-8) distinguish these concepts in controlled visual tests.
+**What the score can show.** Compare pair success and blocked moves across visibility settings. Under hard covers the first image alone cannot identify which of two opposite turns is optimal. The rigid bar and reported pose still locate both pins. Success therefore gives limited evidence about **object continuity** (following a continuous path) or **object permanence** (persisting while hidden). [Piloto et al. (2022)](https://doi.org/10.1038/s41562-022-01394-8) distinguish these concepts in controlled visual tests.
 
 ![Paired MuJoCo observations with the same left maze and opposite first turns](linked-mazes.gif)
 
@@ -36,7 +36,7 @@ The covers are fixed opaque plates above the moving bridge. Their placement is i
 | --- | --- |
 | `--occlusion none` | Full view. The default. |
 | `--occlusion partial` | Two strips interrupt the visible paths. |
-| `--occlusion hard` | The distinguishing gates are hidden. Both partners have pixel-identical initial RGB. |
+| `--occlusion hard` | The distinguishing gates are hidden. With the WidowX, all 40 pairs had identical initial RGB and non-image observations on both control tracks. |
 
 [Preview partial covers](partial.png)
 
@@ -47,7 +47,7 @@ With the hard covers, a policy can test a passage and use the motion outcome to 
 ```bash
 reasoning-bench run --task linked-mazes --policy rgb-planner --split smoke
 reasoning-bench run --policy probe --robot carriage --occlusion hard --split test
-reasoning-bench run --policy my_policy.py:Policy --robot g1 --occlusion partial --split dev
+reasoning-bench run --policy my_policy.py:Policy --robot wx250s --occlusion partial --split dev
 ```
 
 ## Actions and scoring
@@ -60,7 +60,7 @@ Success requires both pins to stay within 1.5 mm of their goals and below the sp
 
 ## Scripted reference results
 
-On the default G1 arm, the [RGB planner](../../docs/baselines/linked-g1-rgb-test.json) solved 60/60 fully visible test episodes and 30/30 pairs. It reads the initial image with a calibrated camera and plans a discrete route.
+On the default WidowX 250, the [RGB planner](../../docs/baselines/linked-wx250s-rgb-test.json) solved 60/60 fully visible test episodes and 30/30 pairs with zero blocked moves. It reads the initial image with a calibrated camera and plans a discrete route.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy rgb-planner --split test

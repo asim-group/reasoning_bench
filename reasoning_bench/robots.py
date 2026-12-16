@@ -12,7 +12,7 @@ from . import native
 from .protocol import BLIND, MARBLE, TASK
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
-_DEFAULT_ROBOTS = {TASK: "g1", MARBLE: "g1", BLIND: "panda"}
+_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BLIND: "panda"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors"}
 OCCLUSIONS = ("none", "partial", "hard")
@@ -62,13 +62,17 @@ def select_robot(
     passive_pitch=False,
 ):
     """Translate CLI flags into the robot name and optional custom arm for run()."""
+    if robot is None:
+        robot = "urdf" if urdf is not None else default_robot(task)
     if robot in native.MODELS:
         if urdf is not None or base_link is not None or ee_link is not None:
             raise ValueError("Choose either a bundled robot name or your own URDF path and links")
+        # Five arm joints cannot reach both rigid handle tilts. The named tray
+        # setup includes the same free handle pivots as the recorded demos.
+        if robot == "so101" and task == MARBLE:
+            passive_pitch = True
         urdf = native.path_for(robot)
         robot = "urdf"
-    if robot is None:
-        robot = "urdf" if urdf is not None else default_robot(task)
     if robot not in ROBOTS:
         raise ValueError(f"Unknown robot {robot!r}")
     if pairing is not None and (
@@ -175,6 +179,8 @@ def validate_robot(manifest):
     if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}
+    if saved["robot"] not in ROBOTS:
+        raise ValueError("Unknown or retired robot. Replay this run with its original revision.")
     expected = robot_config(saved["robot"], saved["arm"], task=manifest["task"])
     if canonical(saved) != canonical(expected):
         raise ValueError("Changed or noncanonical robot configuration")

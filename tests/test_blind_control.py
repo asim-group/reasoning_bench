@@ -83,7 +83,7 @@ class KeyControlTests(unittest.TestCase):
         for board, sensors, robot in [
             (a, "touch", "carriage"),
             (b, "audio", "carriage"),
-            (a, "touch", "g1"),
+            (b, "audio", "panda"),
             (b, "touch", "taku"),
             (a, "touch", "panda"),
         ]:

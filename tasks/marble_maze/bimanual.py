@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from reasoning_bench.arm import ArmDrive, _chain, _vec, _visual
-from reasoning_bench.meshes import arm_visuals, mesh, mesh_assets
+from reasoning_bench.meshes import arm_visuals, mesh_assets
 from reasoning_bench.presets import PRESETS
 from reasoning_bench.workbench import finish_wood
 
@@ -47,9 +47,6 @@ def _left(spec):
             left["home"][index] *= -1
         j["axis"] = axis.tolist()
         index += 1
-    if spec == PRESETS["g1"]:
-        left["ee_link"] = "left_hand_palm_link"
-        left["joints"][0]["xyz"][1] = 0.10022
     return left
 
 
@@ -75,28 +72,6 @@ def _stage(world, motors, side, anchor):
     return ET.SubElement(body, "body", name=side + "_adapter", pos=_vec(anchor))
 
 
-def _sensor_housing(torso):
-    """Illustrative sensor enclosure in the G1 head opening, without contacts."""
-    # The upstream mid360 mount defines the centre and tilt in the torso frame.
-    center = np.array([0.0002835, 0.00003, 0.41618])
-    angle = 0.04014257279586953
-    axis = np.array([np.sin(angle), 0.0, np.cos(angle)])
-    for name, radius, depth, offset, color in (
-        ("graphite", 0.041, 0.076, 0.032, DARK),
-        ("visor", 0.042, 0.034, 0.033, ".045 .052 .07 1"),
-        ("steel", 0.0421, 0.0016, 0.051, SILVER),
-    ):
-        _visual(
-            torso,
-            "cylinder",
-            _vec([radius, depth / 2]),
-            color,
-            name=f"sensor_{name}",
-            pos=_vec(center - offset * axis),
-            euler=_vec([0, angle, 0]),
-        )
-
-
 def _arms(root, spec):
     world = root.find("worldbody")
     motors = root.find("actuator")
@@ -119,15 +94,13 @@ def _arms(root, spec):
         tip = d.body(side + "_adapter")
         tool.set("quat", _vec(tip.xquat * [1, -1, -1, -1]))
         offsets.append(anchor - tip.xpos)
-    # Both shoulders belong to the same rigid torso. Independent bases are
+    # Taku's shoulders share a rigid frame. Independent bases are
     # centered on their respective handles in the chosen home pose.
     origin = np.mean(offsets, axis=0)
     if spec == PRESETS["taku"]:
         origin += [0.0, -0.04, 0.12]
-    if spec == PRESETS["g1"]:
-        origin += [0.0, 0.04, 0.04]
     torso.set("pos", _vec(origin))
-    if spec not in (PRESETS["g1"], PRESETS["taku"]):
+    if spec != PRESETS["taku"]:
         for offset, (base, _) in zip(offsets, parts):
             # Local Y is world X. An asymmetric unreflected arm may already
             # have a lateral offset in the torso origin.
@@ -136,14 +109,6 @@ def _arms(root, spec):
     if "native" in spec:
         for side, (base, _) in zip(SIDES, parts):
             arm_visuals(root, base, spec, side + "_")
-    elif spec == PRESETS["g1"]:
-        asset = root.find("asset")
-        mesh(asset, torso, "torso_link_rev_1_0", SILVER)
-        mesh(asset, torso, "head_link", DARK, ".0039635 0 -.044")
-        _sensor_housing(torso)
-        for side, (base, tool) in zip(SIDES, parts):
-            arm_visuals(root, base, spec, side + "_")
-        _visual(torso, "cylinder", 0.073, DARK, fromto="0 0 -.14 0 0 .035")
     elif spec == PRESETS["panda"]:
         for side, (base, _) in zip(SIDES, parts):
             arm_visuals(root, base, spec, side + "_")

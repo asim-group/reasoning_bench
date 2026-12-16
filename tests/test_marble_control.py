@@ -8,6 +8,7 @@ from marble_maze.layout import GOAL, PITCH, START, Layout, cases, pair, xy
 from marble_maze.scene import PIT_HALF, RADIUS, WALL
 
 from reasoning_bench.presets import PRESETS
+from reasoning_bench.robots import select_robot
 
 PICK_UP = handles(0)
 RAISE = handles(LIFT)
@@ -215,10 +216,11 @@ class MarbleControlTests(unittest.TestCase):
         self.assertFalse(trial.done)
 
     def test_arm_presets_solve_smoke_pair(self):
-        for name in PRESETS:
+        arms = {**PRESETS, "so101": select_robot("so101", task="marble-maze")[1]}
+        for name, spec in arms.items():
             for case in cases("smoke"):
                 with self.subTest(robot=name, case=case.id):
-                    trial = MarbleTrial(case.layout, arm=PRESETS[name])
+                    trial = MarbleTrial(case.layout, arm=spec)
                     self.addCleanup(trial.close)
                     reference = MarbleReference(case.layout)
                     initial_joints = trial.drive.joint_state(trial.data)["qpos"]
@@ -228,9 +230,10 @@ class MarbleControlTests(unittest.TestCase):
                     self.assertTrue(result["success"], result)
                     self.assertTrue(result["grasped"] and result["lifted"])
                     final_joints = trial.drive.joint_state(trial.data)["qpos"]
-                    self.assertEqual(len(initial_joints), 14)
-                    for start in (0, 7):
-                        arm = slice(start, start + 7)
+                    dofs = len(spec["home"])
+                    self.assertEqual(len(initial_joints), 2 * dofs)
+                    for start in (0, dofs):
+                        arm = slice(start, start + dofs)
                         self.assertFalse(np.allclose(initial_joints[arm], final_joints[arm]))
                     self.assertLessEqual(result["steps"], BUDGET)
                     self.assertGreaterEqual(trial.proprio()[2], 0.04)

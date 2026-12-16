@@ -9,12 +9,13 @@ from marble_maze.control import LIFT, MarbleTrial, handles
 from marble_maze.layout import Layout, pair
 from marble_maze.scene import xml
 
-from reasoning_bench.presets import PRESETS
+from reasoning_bench.robots import select_robot
 
 
 class GravityTests(unittest.TestCase):
     def test_two_wrists_support_tray_and_ball(self):
-        t = MarbleTrial(pair(0)[0], arm=PRESETS["g1"])
+        _, arm = select_robot("so101", task="marble-maze")
+        t = MarbleTrial(pair(0)[0], arm=arm)
         self.addCleanup(t.close)
         for _ in range(25):
             t.step(handles(LIFT if t.grasped else 0))

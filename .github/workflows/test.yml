@@ -44,8 +44,17 @@ jobs:
               assert result['score'] == 100 and result['episodes'] == 2, result
               if folder in ('touch', 'audio'):
                   assert result['sensors'] == folder and not result['privileged'], result
-              expected = {'touch': 'panda', 'audio': 'panda', 'urdf': 'urdf'}
-              assert result['robot'] == expected.get(folder, 'g1'), result
+                  assert result['robot'] == 'panda', result
+                  continue
+              assert result['robot'] == 'urdf', result
+              arm = json.loads((pathlib.Path(folder) / 'run.json').read_text())['arm']
+              if folder == 'marble':
+                  assert arm['native'] == 'so101' and arm['pairing'] == 'identical', arm
+                  assert arm['passive_pitch'] is True, arm
+              elif folder == 'urdf':
+                  assert 'native' not in arm, arm
+              else:
+                  assert arm['native'] == 'wx250s' and len(arm['home']) == 6, arm
           PY
       - name: Verify sensor isolation and RGB planning with software OpenGL
         if: matrix.python == '3.12'

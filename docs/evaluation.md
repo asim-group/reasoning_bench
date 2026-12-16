@@ -8,7 +8,7 @@ Run the [quick start](../README.md) with Python 3.11 or 3.12. The CLI works as e
 reasoning-bench list
 reasoning-bench describe linked-mazes
 reasoning-bench run --task linked-mazes --policy my_policy.py:Policy \
-  --robot g1 --track continuous --rgb --split dev --name my-model-v1 --out runs/dev
+  --robot wx250s --track continuous --rgb --split dev --name my-model-v1 --out runs/dev
 reasoning-bench report runs/dev --json
 reasoning-bench replay runs/dev
 ```
@@ -41,6 +41,8 @@ The runner saves normalized kinematics from a custom URDF. Review them, the prom
 
 `report` checks the logs and recomputes metrics. A full `replay` re-simulates every accepted action, checks the outcomes and compares the saved summary. Keep the software environment and benchmark revision fixed for exact replay. A rejected action has no physical motion to replay.
 
+Version 0.5.0 changes the [default maze arms](robots.md#default-robot-descriptions). Replay uses the robot saved in `run.json`. For recordings that use a retired setup, check out the original recording revision. When comparing scores, match `robot_sha256` across runs.
+
 ## Watch a policy live
 
 From the repository root, activate your environment and choose a command. Each runs the two smoke episodes and writes to a new timestamped directory under `runs/`. The terminal prints the path and the final score.
@@ -52,7 +54,7 @@ reasoning-bench run --task marble-maze --policy oracle --live
 reasoning-bench run --task blind-keys --policy sense --sensors touch --live
 ```
 
-The G1 RGB planner reads the visible mazes. The two-handed G1 oracle has privileged access to the board layout. The Panda senses the normal force of each press. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
+The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. The Panda senses the normal force of each press. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live

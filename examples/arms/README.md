@@ -18,7 +18,7 @@ reasoning-bench run --task linked-mazes --robot so101 --policy oracle --live
 
 reasoning-bench run --task marble-maze --robot yam --policy oracle --live
 reasoning-bench run --task marble-maze --robot wx250s --policy oracle --live
-reasoning-bench run --task marble-maze --robot so101 --passive-pitch --policy oracle --live
+reasoning-bench run --task marble-maze --robot so101 --policy oracle --live
 ```
 
 Replace `--policy oracle` with `--policy my_policy.py:Policy --rgb` to run a camera-based policy. The privileged oracle is a scripted controller. The viewer shows the robot beside the task camera. As in other benchmark configurations, the overhead policy camera excludes the arm geometry.
@@ -47,7 +47,7 @@ Both tasks use the original robot geometry, link masses and inertia tensors, joi
 
 The jaws stay at a calibrated opening. The controller acts on the arm joints. Linked Mazes uses a rigid coupling to the centre collar. Marble Maze mounts two identical arms, with independent handle latches. Finger friction, arm collisions and self-collision are outside the contact model. The ball, walls, free tray and task contacts still use MuJoCo physics.
 
-The SO-101's separate jaw joint cannot pitch the wrist. With rigid attachments the five arm joints fail the tray pitch check before scoring. `--passive-pitch` allows an unpowered pivot at each round handle, while the actual jaw remains fixed to its wrist. Only ten arm motors receive commands. This adapter has a distinct robot hash. It is an experimental modification to the grasp.
+The SO-101's separate jaw joint cannot pitch the wrist. With rigid attachments the five arm joints fail the tray pitch check before scoring. The Marble Maze default and `--robot so101` include an unpowered pivot at each handle. Only ten arm motors receive commands. This experimental grasp adapter has a distinct robot hash. To reproduce it with a file path, run `reasoning-bench run --task marble-maze --policy oracle --urdf examples/arms/so101.urdf --passive-pitch`.
 
 ## Development checks
 
@@ -64,7 +64,7 @@ On YAM, the marble fell through the pit twice and one run reached the action bud
 ## Fit another URDF
 
 1. Expand Xacro first. Run `reasoning-bench inspect-urdf robot.urdf` to see the tree.
-2. Run `reasoning-bench inspect-urdf robot.urdf --ee-link wrist` with your own wrist name. Add `--base-link NAME` to skip a mobile base or torso.
+2. Run `reasoning-bench inspect-urdf robot.urdf --ee-link wrist` with your own wrist name. Add `--base-link NAME` to skip a mounting frame.
 3. Choose a bent home with one value per movable joint, in order. Pass `--home=q1,q2,...` and `--task linked-mazes` or `--task marble-maze --pairing identical` to check reach. The checks sample 175 linked grid poses or 29 two-handed tray poses. They test static IK. Rollouts test tracking and settling.
 
 The three verified files are recognized by their full contents. Other files use the portable [kinematic-chain loader](../../reasoning_bench/urdf.py), which extracts joint geometry and position limits, displays generic links and uses benchmark inertias. That mode does not load external meshes or plugins. The CLI identifies the mode when starting a run.

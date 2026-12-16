@@ -1,6 +1,6 @@
 # Task directory
 
-Each column shows a tabletop arm setup and a close-up from the same simulated instant. Open a task for its prompt, variations, controls and scoring rules.
+Each column shows the default tabletop setup and a close-up from the same simulated instant. Open a task for its prompt, variations, controls and scoring rules.
 
 | [01 · Linked Mazes](linked_mazes/) | [02 · Marble Maze](marble_maze/) | [03 · Blind Keys](blind_keys/) |
 | --- | --- | --- |
@@ -11,14 +11,14 @@ Each column shows a tabletop arm setup and a close-up from the same simulated in
 | Discrete or continuous | Continuous | Discrete |
 | Plan both paths together and infer hidden walls. | Control the rolling marble with both wrists. | Rank six identical keys by force or sound. |
 
-## Run the pictured arms
+## Run the default arms
 
 ```bash
-reasoning-bench run --task linked-mazes --robot wx250s --policy oracle --live
-reasoning-bench run --task marble-maze --robot so101 --passive-pitch --policy oracle --live
-reasoning-bench run --task blind-keys --robot panda --policy sense --sensors both --live
+reasoning-bench run --task linked-mazes --policy oracle --live
+reasoning-bench run --task marble-maze --policy oracle --live
+reasoning-bench run --task blind-keys --policy sense --sensors both --live
 ```
 
-Omitting `--robot` selects the [task default](../docs/robots.md#default-robot-descriptions). The [SO-101 setup](../examples/arms/) adds a passive pivot at each handle. All policies receive a prompt and proprioception. Add `--rgb` for camera observations.
+Choose another arm with [`--robot`](../docs/robots.md#default-robot-descriptions). The [SO-101 setup](../examples/arms/) includes a passive pivot at each handle. All policies receive a prompt and proprioception. Add `--rgb` for camera observations.
 
 [Reproduce the images](../docs/rendering.md#reproduce-the-task-images) · [Connect a policy](../docs/policies.md) · [Evaluation and paired scores](../docs/evaluation.md)

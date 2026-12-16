@@ -19,7 +19,7 @@ from .runner import run
 
 
 def _default_embodiment(task):
-    setup = {TASK: "right arm", MARBLE: "torso with both arms", BLIND: "arm"}
+    setup = {TASK: "arm", MARBLE: "pair with passive pitch", BLIND: "arm"}
     return f"{default_robot(task)} {setup[task]}"
 
 
@@ -38,7 +38,7 @@ def _chain_options(group):
     group.add_argument(
         "--passive-pitch",
         action="store_true",
-        help="Mount a free pitch hinge on each custom Marble Maze wrist (default rigid).",
+        help="Add a passive hinge at each Marble Maze handle. Included with --robot so101.",
     )
 
 
@@ -235,7 +235,10 @@ def dispatch(args):
                 f"{arm['base_link']} → {arm['ee_link']}"
             )
         for name, (tip, home) in MODELS.items():
-            print(f"{name:10} {len(home)} joints, manufacturer URDF and meshes, {tip} (mazes)")
+            extra = " (includes passive pitch on Marble Maze)" if name == "so101" else ""
+            print(
+                f"{name:10} {len(home)} joints, manufacturer URDF and meshes, {tip} (mazes){extra}"
+            )
         print("carriage   Control fixture without robot arms")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
@@ -256,9 +259,10 @@ def dispatch(args):
             f"with {_default_embodiment(args.task)}\n\n{spec.prompt}"
         )
         copies = "2 x " if args.task == MARBLE else ""
-        arms = ", ".join(
-            f"{name} ({copies}{len(arm['home'])} joints)" for name, arm in sorted(PRESETS.items())
-        )
+        choices = {name: len(arm["home"]) for name, arm in PRESETS.items()}
+        if args.task != BLIND:
+            choices.update({name: len(home) for name, (_, home) in MODELS.items()})
+        arms = ", ".join(f"{name} ({copies}{n} joints)" for name, n in sorted(choices.items()))
         print(f"\nUse --robot for one preset or --robots to compare {arms}.")
         print("Use --robot carriage for the control fixture or --urdf PATH for a custom chain.")
         print(

@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from reasoning_bench.cli import main
 from reasoning_bench.robots import episode_identity
+from reasoning_bench.runner import run
 
 URDF = Path(__file__).resolve().parents[1] / "examples" / "cartesian.urdf"
 
@@ -82,8 +83,8 @@ class CliTests(unittest.TestCase):
     def test_task_specific_defaults_and_preset_validation(self):
         listing = self.cli("robots")
         for task, setup in (
-            ("linked-mazes", "g1 right arm"),
-            ("marble-maze", "g1 torso with both arms"),
+            ("linked-mazes", "wx250s arm"),
+            ("marble-maze", "so101 pair with passive pitch"),
             ("blind-keys", "panda arm"),
         ):
             self.assertIn(setup, listing)
@@ -92,17 +93,44 @@ class CliTests(unittest.TestCase):
         self.assertIn("marble-maze", self.cli("list"))
         folder = self.root / "marble"
         result = self.evaluate(folder, "--task", "marble-maze")
-        self.assertEqual((result["robot"], result["track"]), ("g1", "continuous"))
+        self.assertEqual((result["robot"], result["track"]), ("urdf", "continuous"))
         self.assertEqual(result["mean_actions"], 1)
         self.assertEqual(result["sensors"], "none")
         self.cli("replay", folder)
         manifest = folder / "run.json"
         config = json.loads(manifest.read_text())
+        self.assertEqual(config["arm"]["native"], "so101")
+        self.assertEqual(config["arm"]["pairing"], "identical")
+        self.assertIs(config["arm"]["passive_pitch"], True)
         config["arm"]["joints"][0]["axis"][0] = True
         manifest.write_text(json.dumps(config))
         self.cli("report", folder, expected=2)
         explicit = self.evaluate(self.root / "ref", "--task", "marble-maze", "--robot", "carriage")
         self.assertEqual(explicit["robot"], "carriage")
+
+    def test_python_defaults_and_aliases_match_explicit_cli_robots(self):
+        for task, name in (
+            ("linked-mazes", "wx250s"),
+            ("marble-maze", "so101"),
+            ("blind-keys", "panda"),
+        ):
+            with self.subTest(task=task):
+                explicit = self.root / name
+                self.evaluate(explicit, "--task", task, "--robot", name)
+                named = json.loads((explicit / "run.json").read_text())
+                for robot in (None, name):
+                    folder = self.root / task / (robot or "default")
+                    run(
+                        out=folder,
+                        task=task,
+                        robot=robot,
+                        policy=f"{__name__}:short_policy",
+                        progress=False,
+                    )
+                    actual = json.loads((folder / "run.json").read_text())
+                    for field in ("robot", "arm", "robot_sha256"):
+                        self.assertEqual(actual[field], named[field])
+                    self.assertEqual(rows(folder), rows(explicit))
 
     def test_occlusion_enables_rgb_and_cannot_be_relabeled(self):
         folder = self.root / "covered"
@@ -145,7 +173,8 @@ class CliTests(unittest.TestCase):
         for flags in (
             ("--robot", "urdf"),
             ("--robot", "carriage", "--urdf", URDF),
-            ("--robot", "g1", "--home=0,0"),
+            ("--robot", "panda", "--home=0,0"),
+            ("--robot", "wx250s", "--task", "blind-keys"),
             ("--ee-link", "tip"),
             ("--urdf", URDF, "--home=nan,0,0"),
             ("--urdf", URDF, "--home=0,0"),
@@ -223,8 +252,13 @@ if __name__ == "__main__":
         for i, obs in enumerate(observations):
             self.assertEqual(set(obs), common | {"state", "moved", "robot"})
             self.assertEqual(set(obs["robot"]), {"name", "joint_names", "qpos", "qvel"})
-            self.assertEqual(obs["robot"]["name"], "g1")
-            self.assertEqual(len(obs["robot"]["qpos"]), 7)
+            self.assertEqual(obs["robot"]["name"], "urdf")
+            self.assertEqual(
+                obs["robot"]["joint_names"],
+                ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate"],
+            )
+            for key in ("qpos", "qvel"):
+                self.assertEqual(len(obs["robot"][key]), 6)
             self.assertEqual(obs["prompt"], prompt.read_text())
             self.assertEqual(obs["step"], i % 2)
             self.assertIs(obs["moved"], False if i % 2 else None)
@@ -251,7 +285,11 @@ if __name__ == "__main__":
     def test_both_variants_required_and_replay_checks_actions(self):
         folder = self.root / "oracle"
         summary = json.loads(self.cli("run", "--policy", "oracle", "--out", folder, "--json"))
-        self.assertEqual(summary["robot"], "g1")
+        self.assertEqual(summary["robot"], "urdf")
+        arm = json.loads((folder / "run.json").read_text())["arm"]
+        self.assertEqual(arm["native"], "wx250s")
+        self.assertNotIn("pairing", arm)
+        self.assertNotIn("passive_pitch", arm)
         self.assertEqual(
             (summary["successes"], summary["pairs_solved"], summary["score"]), (2, 1, 100)
         )
