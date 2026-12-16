@@ -13,12 +13,12 @@ Each column shows the default tabletop setup and a close-up from the same simula
 
 ## Run the default arms
 
-The two maze commands use the [Astra agent](../examples/astra/) and require a signed-in Codex CLI. Blind Keys uses the local `sense` baseline.
+These commands use the [Astra agent](../examples/astra/) and require a signed-in Codex CLI. For [Blind Keys](../examples/astra/blind_keys/), choose touch, audio or both.
 
 ```bash
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
-reasoning-bench run --task blind-keys --policy sense --sensors both --live
+sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
 ```
 
 Choose another arm with [`--robot`](../docs/robots.md#default-robot-descriptions). The [SO-101 setup](../examples/arms/) includes a passive pivot at each handle. All policies receive a prompt and proprioception. Add `--rgb` for camera observations.

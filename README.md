@@ -50,13 +50,14 @@ The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** per 
 
 ## Run an agent live
 
-The [Astra harness](examples/astra/) uses one agentic interface for both mazes. Astra chooses up to five skills per call. On Linked Mazes it moves the pins. On [Marble Maze](examples/astra/marble/) it requests pickup and single-cell rolls. The controller handles grasping, tilt and braking. Both examples include recorded actions for offline replay.
+The [Astra harness](examples/astra/) runs all three tasks. On Linked Mazes the agent moves the pins. On [Marble Maze](examples/astra/marble/) it requests pickup and single-cell rolls. On [Blind Keys](examples/astra/blind_keys/) it probes keys and chooses their order from touch, sound or both, with the camera disabled. All examples include recorded actions for offline replay.
 
 With the [Codex CLI signed in](examples/astra/#launch-the-live-evaluation), run either command from the repository root.
 
 ```bash
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
+sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
 ```
 
 Both mazes support `--occlusion partial` and `--occlusion hard`. [Marble Maze](tasks/marble_maze/#visual-covers) also supports `--occlusion simple` and `--occlusion medium`. Press Space to pause or resume and Esc to hide the window. See the [policy API](docs/policies.md) to connect your own agent and the [evaluation guide](docs/evaluation.md) for prompts, splits, video and scoring.

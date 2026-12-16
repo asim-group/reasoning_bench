@@ -98,6 +98,8 @@ def episode(
                 print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
                 break
             actions.append(value)
+            if task == BLIND and viewer is not None:
+                viewer.after_press(trial)
         row = finish(case, trial, track, actions, task=task)
         if viewer is not None:
             viewer.end(trial, row)
@@ -135,6 +137,7 @@ def run(
     name=None,
     progress=True,
     live=False,
+    live_audio=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -153,6 +156,8 @@ def run(
     config = robot_config(robot, arm, task=task)
     builtin = policy if policy in BUILTINS else None
     settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)
+    if live_audio and (not live or task != BLIND or settings["sensors"] not in ("audio", "both")):
+        raise ValueError("--live-audio requires --live --task blind-keys --sensors audio or both")
     suite = spec.cases(split, seeds)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -189,6 +194,8 @@ def run(
             from .live import LiveViewer
 
             viewer = LiveViewer(manifest)
+            if live_audio:
+                viewer.enable_audio()
         (out / "run.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with (out / "episodes.jsonl").open("x", encoding="utf-8") as log:
             for i, case in enumerate(suite, 1):

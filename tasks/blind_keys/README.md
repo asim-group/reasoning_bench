@@ -24,6 +24,18 @@
 
 **Memory and ordering.** Only the last press is returned. The policy must associate readings with key IDs before committing to the ordered sequence. Compare the correct prefix, probe count and pair success across sensor settings. A high score with both sensors enabled cannot establish multimodal fusion. The scripted controller can solve this task with either channel alone.
 
+## Run GPT-6.3 Astra live
+
+The [Astra agent](../../examples/astra/blind_keys/) chose the probes and the final order on the same smoke pair with touch, audio and both. It solved 2/2 in each condition. The model received numeric sensor features and no camera image. [Watch the six episodes](../../examples/astra/blind_keys/replay.mp4) or run a fresh evaluation with a signed-in Codex CLI.
+
+```bash
+sh examples/astra/run.sh --task blind-keys --robot panda --sensors touch --live
+sh examples/astra/run.sh --task blind-keys --robot panda --sensors audio --live --live-audio
+sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
+```
+
+The optional `--live-audio` flag plays the tone after each completed press through `afplay` on macOS or `aplay` on Linux. Removing it silences the viewer without changing the model inputs.
+
 ## Try one pair
 
 ```bash

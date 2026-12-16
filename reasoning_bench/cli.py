@@ -67,7 +67,7 @@ def parser():
     evaluate.add_argument(
         "--track",
         choices=tracks,
-        help="Simulator action format. The agentic maze harness uses each task's default.",
+        help="Simulator action format. The agentic harness uses each task's default.",
     )
     evaluate.add_argument(
         "--occlusion",
@@ -126,6 +126,12 @@ def parser():
         "--live",
         action="store_true",
         help="Watch the evaluation in a local window at simulation speed. Space pauses, Esc hides.",
+    )
+    evaluate.add_argument(
+        "--live-audio",
+        action="store_true",
+        help="Play each Blind Keys tone after the press. Requires --live, audio or both sensors "
+        "and afplay (macOS) or aplay (Linux).",
     )
     evaluate.add_argument(
         "--timeout", type=float, default=60, help="Seconds per external worker request (default 60)"
@@ -317,6 +323,7 @@ def dispatch(args):
             "prompt": prompt,
             "rgb": args.rgb,
             "live": args.live,
+            "live_audio": args.live_audio,
             "timeout": args.timeout,
             "name": args.name,
             "progress": not args.json,

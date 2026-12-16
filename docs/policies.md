@@ -1,13 +1,14 @@
 # Run your own policy
 
-## Agentic maze harness
+## Agentic harness
 
-The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The planner returns up to five skills per call. Both maze executors discard the rest of the plan after a blockage.
+For the mazes, the [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The planner returns up to five skills per call. Both maze executors discard the rest of the plan after a blockage. For Blind Keys, the worker sends the selected sensor measurements without RGB. Each call returns up to six taps or plays.
 
 | Task | Example planner reply | Execution |
 | --- | --- | --- |
 | [Linked Mazes](../examples/astra/) | `{"moves":["orange_up","both_right"]}` | The worker issues one pin move at a time. |
 | [Marble Maze](../examples/astra/marble/) | `{"moves":["pick_up","up","right"]}` | The [controller](../examples/astra/tray.py) translates skills into five motor commands at 20 Hz. |
+| [Blind Keys](../examples/astra/blind_keys/) | `{"moves":["tap 0","tap 1"]}` | Each command performs a standard press. The [worker](../examples/astra/keys.py) retains force windows or audio spectra for the next call. |
 
 The simulator receives the executor's actions through the API below. The `track` field identifies their format. Leave it at the task default for the agentic harness.
 

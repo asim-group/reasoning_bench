@@ -1,4 +1,4 @@
-"""A short-horizon vision agent for both maze tasks using the signed-in Codex CLI."""
+"""A short-horizon robotics agent using the signed-in Codex CLI."""
 
 import base64
 import hashlib
@@ -12,8 +12,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
-    from . import tray
+    from . import keys, tray
 else:
+    import keys
     import tray
 
 MODEL = "gpt-6.3-astra"
@@ -76,22 +77,27 @@ will follow. Return an empty moves array only to end this attempt."""
 
 def decide(obs, history):
     """One fresh model call. Only public observations and action history cross the boundary."""
-    frame = base64.b64decode(obs["rgb"], validate=True)
-    marble = obs["task"] == "marble-maze"
-    prompt = tray.instructions(obs, history) if marble else instructions(obs, history)
-    state = list(tray.cell(obs)) if marble else obs["state"]
+    if obs["task"] == "blind-keys":
+        frame = None
+        prompt = keys.instructions(obs, history)
+        state = keys.channels(obs)
+        schema_data, decode = keys.SCHEMA, keys.decode_plan
+    else:
+        frame = base64.b64decode(obs["rgb"], validate=True)
+        marble = obs["task"] == "marble-maze"
+        prompt = tray.instructions(obs, history) if marble else instructions(obs, history)
+        state = list(tray.cell(obs)) if marble else obs["state"]
+        schema_data, decode = (tray.SCHEMA, tray.decode_plan) if marble else (SCHEMA, decode_plan)
     start = time.monotonic()
     print(
         f"{MODEL}  /  planning from {state} at step {obs['step']}",
         file=sys.stderr,
         flush=True,
     )
-    with TemporaryDirectory(prefix="maze-robot-") as tmp:
+    with TemporaryDirectory(prefix="bench-robot-") as tmp:
         folder = Path(tmp)
-        image = folder / "camera.png"
-        image.write_bytes(frame)
         schema = folder / "moves.json"
-        schema.write_text(json.dumps(tray.SCHEMA if marble else SCHEMA), encoding="utf-8")
+        schema.write_text(json.dumps(schema_data), encoding="utf-8")
         cmd = [
             "codex",
             "exec",
@@ -120,7 +126,12 @@ def decide(obs, history):
             "image_generation",
         ):
             cmd.extend(["--disable", feature])
-        cmd.extend(["--output-schema", str(schema), "--image", str(image), "-"])
+        cmd.extend(["--output-schema", str(schema)])
+        if frame is not None:
+            image = folder / "camera.png"
+            image.write_bytes(frame)
+            cmd.extend(["--image", str(image)])
+        cmd.append("-")
         proc = subprocess.run(
             cmd, check=False, input=prompt, text=True, capture_output=True, cwd=folder, timeout=165
         )
@@ -152,16 +163,19 @@ def decide(obs, history):
     if re.search(r"^(?:exec$|tool |web search|apply patch)", proc.stderr, re.MULTILINE):
         raise RuntimeError("Tool use is outside this evaluation")
     plan = json.loads(proc.stdout)
-    moves = tray.decode_plan(plan) if marble else decode_plan(plan)
+    moves = decode(plan)
     event = {
         "model": reported[1],
         "step": obs["step"],
         "state": state,
         "moves": moves,
         "seconds": round(time.monotonic() - start, 3),
-        "camera_png_sha256": hashlib.sha256(frame).hexdigest(),
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
+    if frame is not None:
+        event["camera_png_sha256"] = hashlib.sha256(frame).hexdigest()
+    else:
+        event["history"] = history
     if os.environ.get("ASTRA_TRACE") == "1":
         print(json.dumps(event), file=sys.stderr, flush=True)
     else:
@@ -206,11 +220,8 @@ def main():
                 reply = {"ok": True}
             elif request["op"] == "act":
                 if agent is None:
-                    agent = (
-                        tray.TrayAgent(decide)
-                        if request["obs"]["task"] == "marble-maze"
-                        else Agent(decide)
-                    )
+                    agents = {"blind-keys": keys.KeyAgent, "marble-maze": tray.TrayAgent}
+                    agent = agents.get(request["obs"]["task"], Agent)(decide)
                 reply = {"action": agent.act(request["obs"])}
             else:
                 reply = {"error": "Unsupported operation"}

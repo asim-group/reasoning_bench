@@ -1,0 +1,213 @@
+{
+  "version": "0.5.0",
+  "protocol": "blind-keys-v1",
+  "task": "blind-keys",
+  "occlusion": "none",
+  "sensors": "touch",
+  "privileged": false,
+  "rgb": false,
+  "robot": "panda",
+  "arm": {
+    "base_link": "link0",
+    "ee_link": "hand",
+    "home": [
+      0.0,
+      0.5,
+      0.0,
+      -2.4,
+      0.0,
+      2.9,
+      0.7853981633974483
+    ],
+    "joints": [
+      {
+        "name": "right_panda1_joint",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.333
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "right_panda2_joint",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          -1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.7628,
+        "upper": 1.7628
+      },
+      {
+        "name": "right_panda3_joint",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          -0.316,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "right_panda4_joint",
+        "type": "revolute",
+        "xyz": [
+          0.0825,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -3.0718,
+        "upper": -0.0698
+      },
+      {
+        "name": "right_panda5_joint",
+        "type": "revolute",
+        "xyz": [
+          -0.0825,
+          0.384,
+          0.0
+        ],
+        "rpy": [
+          -1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "right_panda6_joint",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -0.0175,
+        "upper": 3.7525
+      },
+      {
+        "name": "right_panda7_joint",
+        "type": "revolute",
+        "xyz": [
+          0.088,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "right_panda_hand_joint",
+        "type": "fixed",
+        "xyz": [
+          0.0,
+          0.0,
+          0.107
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          -0.7853981633974483
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": 0.0,
+        "upper": 0.0
+      }
+    ]
+  },
+  "robot_sha256": "b00d480c1b9841a37e494bd32dea796f6736038961330a69d0ea815cef010ffe",
+  "track": "discrete",
+  "budget": 12,
+  "split": "smoke",
+  "seeds": null,
+  "case_ids": [
+    "bk-0000-A",
+    "bk-0000-B"
+  ],
+  "policy": "GPT-6.3-Astra-Blind-Keys",
+  "builtin": null,
+  "prompt": "Play all six keys from softest to stiffest. Test them first by touch or sound.",
+  "prompt_sha256": "2769201e3fb389182cdaf3532eff80fb56049d51df3281f4ef6181e68f96c8ac",
+  "canonical_prompt": true,
+  "instructions": "The near row is numbered 0, 1, 2 and the far row 3, 4, 5 from left to right. Return 'tap 0' to probe key 0 or 'play 0' to commit it to your answer. Use the same commands for keys 1 through 5. Up to six taps are allowed. Stiffer keys require more force and ring at higher frequencies. Touch is measured in newtons at 1 kHz. Audio is mono at 8 kHz. The first incorrect play ends the trial. Return stop to finish.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

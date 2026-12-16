@@ -26,6 +26,8 @@ def _camera(model, name):
 class LiveViewer:
     """One desktop window per run. Each episode has its own model and GL resources."""
 
+    speaker = None
+
     def __init__(self, manifest):
         self.task = manifest["task"]
         self.title = TASKS[self.task].title
@@ -116,6 +118,21 @@ class LiveViewer:
                 self.command = "Invalid action"
         else:
             self.command = "Action"
+
+    def enable_audio(self):
+        from .live_audio import KeySpeaker
+
+        self.speaker = KeySpeaker()
+
+    def after_press(self, trial):
+        if self.speaker is None:
+            return
+        # A failed or interrupted stroke can leave the previous reading latched.
+        if trial.reason not in ("", "success", "wrong_key", "action_budget"):
+            return
+        samples = trial.readings().get("audio")
+        if samples:
+            self.speaker.play(samples)
 
     def _render(self, trial, camera, options, rect):
         mj.mjv_updateScene(
@@ -214,6 +231,9 @@ class LiveViewer:
             self.context = None
 
     def close(self):
+        if self.speaker is not None:
+            self.speaker.close()
+            self.speaker = None
         if self.window is not None:
             self._release()
             glfw.destroy_window(self.window)
