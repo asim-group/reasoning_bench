@@ -36,6 +36,8 @@ reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:
 
 The [G1 upper body](../../reasoning_bench/assets/g1/) has two seven-joint arms on a fixed torso. Each wrist starts 32 mm above its handle. The two grippers have separate grasp commands. A positive command within 1 mm of the handle engages a rigid latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.
 
+For two tabletop arms use `--urdf robot.urdf --ee-link wrist --pairing identical` with a suitable `--home`. The [YAM, WidowX and SO-101 examples](../../examples/arms/) show how to check both wrists. The optional `--passive-pitch` adapter lets each gripper pivot at the wrist without another motor. Compare these runs separately from rigid-wrist runs.
+
 At **20 Hz** return five numbers in `[-1, 1]`, ordered as `[left_grip, right_grip, left_lift, right_lift, roll]`. The robot faces the viewer, so its left hand is on the right of the overhead image.
 
 | Input | Effect |

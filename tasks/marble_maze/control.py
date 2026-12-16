@@ -55,7 +55,8 @@ class MarbleTrial:
         initial = self._command()
         if initial is None:
             raise ValueError("Arm cannot reach the tray handle")
-        d.qpos[-m.nu :] = d.ctrl[:] = initial
+        positions = self.drive.positions if self.drive else slice(-m.nu, None)
+        d.qpos[positions] = d.ctrl[:] = initial
         mj.mj_forward(m, d)
         self.reason = ""
         self.closed = [False, False]

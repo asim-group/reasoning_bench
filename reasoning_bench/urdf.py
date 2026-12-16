@@ -28,10 +28,12 @@ def _number(value, label):
 
 def validate_arm(spec: dict) -> dict:
     """Validate an inline arm manifest before using it to construct a simulation."""
-    if type(spec) is not dict or set(spec) - {"pairing"} != _ARM_KEYS:
-        raise ValueError("Arm requires base_link, ee_link, joints and home, with optional pairing")
+    if type(spec) is not dict or set(spec) - {"pairing", "passive_pitch"} != _ARM_KEYS:
+        raise ValueError("Unexpected or missing arm fields")
     if "pairing" in spec and spec["pairing"] != "identical":
         raise ValueError("Only identical pairs need a pairing override")
+    if "passive_pitch" in spec and spec["passive_pitch"] is not True:
+        raise ValueError("Only passive wrist hinges need a passive_pitch override")
     base = _name(spec["base_link"], "base_link")
     if _name(spec["ee_link"], "ee_link") == base:
         raise ValueError("base_link and ee_link must differ")

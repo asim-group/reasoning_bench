@@ -87,7 +87,7 @@ class Cameras:
             self.replay.update_scene(data, camera="detail")
         else:
             self.replay.update_scene(data, camera="arm")
-            light_arm(self.replay.scene)
+            prepare_overview(self.replay.scene, data, drive)
         return self.replay.render()
 
     def close(self):
@@ -97,8 +97,44 @@ class Cameras:
         self.top = self.replay = None
 
 
-def light_arm(scene):
-    """Widen the fixture lights for replay. The policy sees the original top view."""
+def _pedestals(scene, data, mounts):
+    """Draw the calibrated fixed bases in the spectator view only."""
+    m = data.model
+    table = np.flatnonzero(m.geom_matid == m.material("oak").id)[0]
+    surface = data.geom_xpos[table, 2]
+    if m.geom_type[table] == mj.mjtGeom.mjGEOM_BOX:
+        surface += m.geom_size[table, 2]
+    kind = mj.mjtGeom.mjGEOM_CYLINDER
+    dark, silver = [0.085, 0.13, 0.18, 1], [0.57, 0.62, 0.67, 1]
+    for mount in mounts:
+        x, y, z = data.xpos[mount]
+        if z < surface - 1e-4:
+            continue
+        top = max(z, surface + 0.012)
+        for radius, low, high, color in (
+            (0.046, surface, surface + 0.009, dark),
+            (0.031, surface + 0.009, top, silver),
+            (0.034, top, top + 0.008, dark),
+        ):
+            if scene.ngeom >= scene.maxgeom:
+                return
+            geom = scene.geoms[scene.ngeom]
+            mj.mjv_initGeom(
+                geom,
+                kind,
+                np.zeros(3),
+                np.zeros(3),
+                np.eye(3).ravel(),
+                np.array(color, dtype=np.float32),
+            )
+            mj.mjv_connector(geom, kind, radius, np.array([x, y, low]), np.array([x, y, high]))
+            scene.ngeom += 1
+
+
+def prepare_overview(scene, data, drive):
+    """Style the live and replay views. The policy sees the original top view."""
+    if drive.mounts:
+        _pedestals(scene, data, drive.mounts)
     for light in scene.lights[: scene.nlight]:
         if light.headlight:
             light.ambient[:] = (0.32, 0.33, 0.35)

@@ -7,8 +7,8 @@ import mujoco as mj
 import numpy as np
 
 from .meshes import ARM_GROUP
-from .protocol import BLIND, TASK, TASKS
-from .workbench import light_arm
+from .protocol import BLIND, MARBLE, TASK, TASKS
+from .workbench import prepare_overview
 
 
 def _label(value, limit=30):
@@ -38,6 +38,14 @@ class LiveViewer:
         self.top_options = mj.MjvOption()
         self.top_options.geomgroup[ARM_GROUP] = 0
         robot = manifest["robot"].upper()
+        if robot == "URDF":
+            arm = manifest["arm"]
+            count = len(arm["home"])
+            robot = f"URDF {count} joints"
+            if self.task == MARBLE:
+                robot = f"URDF 2x{count} {arm.get('pairing', 'mirrored')}"
+                if arm.get("passive_pitch"):
+                    robot += " + passive pitch"
         policy = _label(manifest["policy"])
         self.heading = f"{self.title}    /    {robot}    /    {policy}"
         if not glfw.init():
@@ -100,7 +108,7 @@ class LiveViewer:
             trial.model, trial.data, options, None, camera, mj.mjtCatBit.mjCAT_ALL, self.scene
         )
         if camera is self.camera and trial.drive:
-            light_arm(self.scene)
+            prepare_overview(self.scene, trial.data, trial.drive)
         mj.mjr_render(rect, self.scene, self.context)
 
     def _draw(self, trial):

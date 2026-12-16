@@ -34,6 +34,11 @@ def _chain_options(group):
         choices=("mirrored", "identical"),
         help="Custom Marble Maze arms. Mirror the chain (default) or use two identical copies.",
     )
+    group.add_argument(
+        "--passive-pitch",
+        action="store_true",
+        help="Mount a free pitch hinge on each custom Marble Maze wrist (default rigid).",
+    )
 
 
 def parser():
@@ -134,13 +139,11 @@ def parser():
 
 def _compare(args, folder, options):
     """Run each robot independently. Publish the comparison only when every run finishes."""
-    if any(
+    if args.passive_pitch or any(
         v is not None
         for v in (args.robot, args.urdf, args.base_link, args.ee_link, args.home, args.pairing)
     ):
-        raise ValueError(
-            "--robots cannot be combined with --robot, --urdf, --base-link, --ee-link, --home or --pairing"
-        )
+        raise ValueError("--robots cannot be combined with --robot or custom URDF options")
     if len(set(args.robots)) != len(args.robots):
         raise ValueError("Choose each robot only once with --robots")
     folder.mkdir(parents=True, exist_ok=True)
@@ -208,6 +211,7 @@ def dispatch(args):
             ee_link=args.ee_link,
             home=args.home,
             pairing=args.pairing,
+            passive_pitch=args.passive_pitch,
         )
     if args.command == "robots":
         print("Default robots")
@@ -301,6 +305,7 @@ def dispatch(args):
             ee_link=args.ee_link,
             home=args.home,
             pairing=args.pairing,
+            passive_pitch=args.passive_pitch,
         )
         result = run(out=folder, robot=robot, arm=arm, **options)
     if args.json:

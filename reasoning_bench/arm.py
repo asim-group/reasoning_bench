@@ -183,13 +183,21 @@ class ArmDrive:
     def __init__(self, model, spec, *, prefix="", start=0):
         self.model = model
         self.scratch = mj.MjData(model)
+        self.mounts = () if prefix or spec in PRESETS.values() else (model.body("mount").id,)
         n = len(spec["home"])
-        self.axes = slice(start - model.nu, (start + n - model.nu) or None)
-        self.scratch.qpos[self.axes] = spec["home"]
+        # Each serial chain consists of contiguous one-DOF joints. Free
+        # bodies before it have different qpos, velocity and joint indices.
+        first = model.actuator_trnid[start, 0]
+        width = n + int(spec.get("passive_pitch", False))
+        q0 = model.jnt_qposadr[first]
+        v0 = model.jnt_dofadr[first]
+        self.axes = slice(q0, q0 + width)
+        self.velocities = slice(v0, v0 + width)
+        self.scratch.qpos[q0 : q0 + n] = spec["home"]
         self.names = [j["name"] for j in spec["joints"] if j["type"] != "fixed"]
         self.tool = model.body(prefix + "adapter").id
         self.jac = np.empty((6, model.nv))
-        self.low, self.high = model.jnt_range[self.axes].T
+        self.low, self.high = model.jnt_range[first : first + width].T
         self.damping = np.eye(6) * 1e-7
         self.error = np.empty(6)
         self.quat = np.empty(4)
@@ -217,10 +225,11 @@ class ArmDrive:
             mj.mju_mulQuat(self.quat, desired, d.xquat[tip] * [1, -1, -1, -1])
             mj.mju_quat2Vel(self.error[3:], self.quat, 1.0)
             if np.max(np.abs(self.error)) < 2e-6:
-                return q
+                # The passive adapter angle participates in IK, never in ctrl.
+                return q[: len(self.names)]
             mj.mj_comPos(m, d)
             mj.mj_jacBody(m, d, self.jac[:3], self.jac[3:], tip)
-            j = self.jac[:, self.axes]
+            j = self.jac[:, self.velocities]
             step = j.T @ np.linalg.solve(j @ j.T + self.damping, self.error)
             q[:] = np.clip(q + np.clip(step, -0.12, 0.12), self.low, self.high)
         return None

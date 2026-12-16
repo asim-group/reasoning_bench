@@ -190,6 +190,26 @@ def scene(layout, spec):
     )
     eq = ET.SubElement(root, "equality")
     for side, anchor, tool in zip(SIDES, ANCHORS, tools):
+        if spec and spec.get("passive_pitch"):
+            # The hinge is on the calibrated wrist, upstream of the rigid
+            # gripper. MuJoCo determines its angle from the physical loads.
+            ET.SubElement(
+                tool,
+                "inertial",
+                pos="0 0 -.035",
+                mass=".022",
+                diaginertia=".000018 .000018 .000009",
+            )
+            ET.SubElement(
+                tool,
+                "joint",
+                name=side + "_passive_pitch",
+                type="hinge",
+                axis="0 1 0",
+                range="-.35 .35",
+                damping=".002",
+            )
+            _visual(tool, "cylinder", 0.012, SILVER, fromto="0 -.024 0 0 .024 0")
         _gripper(tool)
         ET.SubElement(
             eq,
@@ -231,6 +251,14 @@ def scene(layout, spec):
 
 class TwoArms:
     def __init__(self, model, spec):
+        self.mounts = (
+            ()
+            if spec in PRESETS.values()
+            else tuple(model.body(side + "_mount").id for side in SIDES)
+        )
+        joints = model.actuator_trnid[:, 0]
+        self.positions = model.jnt_qposadr[joints]
+        self.velocities = model.jnt_dofadr[joints]
         self.arms = [
             ArmDrive(model, arm, prefix=side + "_", start=i * len(spec["home"]))
             for i, (side, arm) in enumerate(zip(SIDES, (_left(spec), spec)))
@@ -252,13 +280,12 @@ class TwoArms:
         return np.concatenate(commands)
 
     def joint_state(self, data):
-        n = data.model.nu
         return {
             "joint_names": [
                 name if name.startswith(side + "_") else side + "_" + name
                 for side, arm in zip(SIDES, self.arms)
                 for name in arm.names
             ],
-            "qpos": data.qpos[-n:].tolist(),
-            "qvel": data.qvel[-n:].tolist(),
+            "qpos": data.qpos[self.positions].tolist(),
+            "qvel": data.qvel[self.velocities].tolist(),
         }

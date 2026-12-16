@@ -21,14 +21,22 @@ def _probes(task, trial):
     return trial.drive.solve, targets, ("mount",)
 
 
-def inspect_urdf(path, *, task=None, base_link=None, ee_link=None, home=None, pairing=None):
-    if all(arg is None for arg in (task, ee_link, home, pairing)):
+def inspect_urdf(
+    path, *, task=None, base_link=None, ee_link=None, home=None, pairing=None, passive_pitch=False
+):
+    if not passive_pitch and all(arg is None for arg in (task, ee_link, home, pairing)):
         print(describe_tree(path, base_link))
         print("Select a wrist or tool before the fingers with --ee-link NAME.")
         print("Add --task linked-mazes or --task marble-maze to check reach.")
         return 0
     _, arm = select_robot(
-        task=task, urdf=path, base_link=base_link, ee_link=ee_link, home=home, pairing=pairing
+        task=task,
+        urdf=path,
+        base_link=base_link,
+        ee_link=ee_link,
+        home=home,
+        pairing=pairing,
+        passive_pitch=passive_pitch,
     )
     print(f"{arm['base_link']} → {arm['ee_link']}   {len(arm['home'])} moving joints per arm")
     moving = (j for j in arm["joints"] if j["type"] != "fixed")
@@ -43,7 +51,8 @@ def inspect_urdf(path, *, task=None, base_link=None, ee_link=None, home=None, pa
     spec = TASKS[task]
     layout = spec.cases("smoke", None)[0].layout
     if task == MARBLE:
-        print(f"Two arms, {pairing or 'mirrored'}")
+        wrist = "passive pitch hinges" if passive_pitch else "rigid wrists"
+        print(f"Two arms, {pairing or 'mirrored'}, {wrist}")
     with closing(make_trial(spec.default_track, layout, task=task, robot="urdf", arm=arm)) as trial:
         solve, targets, mounts = _probes(task, trial)
         for mount in mounts:

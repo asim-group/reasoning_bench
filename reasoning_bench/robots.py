@@ -50,7 +50,15 @@ def default_robot(task):
 
 
 def select_robot(
-    robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=None, home=None, pairing=None
+    robot=None,
+    *,
+    task=TASK,
+    urdf=None,
+    base_link=None,
+    ee_link=None,
+    home=None,
+    pairing=None,
+    passive_pitch=False,
 ):
     """Translate CLI flags into the robot name and optional custom arm for run()."""
     if robot is None:
@@ -61,6 +69,8 @@ def select_robot(
         robot != "urdf" or task != MARBLE or pairing not in ("identical", "mirrored")
     ):
         raise ValueError("--pairing requires --task marble-maze and --urdf PATH")
+    if passive_pitch and (robot != "urdf" or task != MARBLE):
+        raise ValueError("--passive-pitch requires --task marble-maze and --urdf PATH")
     if robot != "urdf":
         if any(value is not None for value in (urdf, base_link, ee_link, home)):
             raise ValueError("--urdf, --base-link, --ee-link and --home require a custom URDF")
@@ -80,6 +90,8 @@ def select_robot(
     # Keep the original, mirrored representation byte-for-byte replayable.
     if pairing == "identical":
         arm["pairing"] = pairing
+    if passive_pitch:
+        arm["passive_pitch"] = True
     return robot, arm
 
 
@@ -99,8 +111,8 @@ def robot_config(robot="carriage", arm=None, *, task=None):
         if not isinstance(arm, dict):
             raise ValueError("A custom robot requires a normalized arm")
         arm = validate_arm(deepcopy(arm))
-        if "pairing" in arm and task not in (None, MARBLE):
-            raise ValueError("Only Marble Maze supports a paired arm")
+        if {"pairing", "passive_pitch"}.intersection(arm) and task not in (None, MARBLE):
+            raise ValueError("Only Marble Maze supports a paired arm or passive pitch joint")
         # Match the numeric representation produced by parse_urdf for Python callers too.
         arm["home"] = list(map(float, arm["home"]))
         for joint in arm["joints"]:
