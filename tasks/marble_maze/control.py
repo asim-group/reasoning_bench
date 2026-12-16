@@ -14,6 +14,7 @@ from .scene import HALF_SPAN, WALL_HEIGHT
 GOAL_XY = np.array(xy(GOAL))
 MAX_TILT = 0.14
 LIFT = 0.064
+MAX_LIFT = 0.068
 BUDGET = 600
 
 
@@ -39,15 +40,17 @@ class MarbleTrial:
         self.stand = m.equality("stand").id
         self.deck = {i for i in range(m.ngeom) if m.geom(i).name.startswith("deck_")}
         if self.drive:
-            for check in (
-                [0.0, 0.0, 0.0],
-                [LIFT, 0.0, 0.0],
-                [LIFT, MAX_TILT, 0.0],
-                [LIFT, 0.0, MAX_TILT],
+            for label, check in (
+                ("pickup", [0.0, 0.0, 0.0]),
+                ("lift", [LIFT, 0.0, 0.0]),
+                ("roll", [LIFT, MAX_TILT, 0.0]),
+                ("pitch", [LIFT, 0.0, MAX_TILT]),
             ):
                 if self.drive.command(check) is None:
                     raise ValueError(
-                        "This arm cannot lift and tilt the tray. Check --home and the selected links"
+                        f"This arm cannot lift and tilt the tray (IK failed at {label}). "
+                        "Check --home and the selected links. Each wrist must match "
+                        "both the position and orientation of its rigid handle."
                     )
         initial = self._command()
         if initial is None:
@@ -197,7 +200,11 @@ class MarbleTrial:
         roll = tilt * MAX_TILT
         pitch = np.arcsin((lift_r - lift_l) * 0.045 / (2 * HALF_SPAN * np.cos(roll)))
         destination = np.array(
-            [min(0.068, (lift_l + lift_r + 2) * 0.0225), roll, np.clip(pitch, -MAX_TILT, MAX_TILT)]
+            [
+                min(MAX_LIFT, (lift_l + lift_r + 2) * 0.0225),
+                roll,
+                np.clip(pitch, -MAX_TILT, MAX_TILT),
+            ]
         )
         self.steps += 1
         touched = False

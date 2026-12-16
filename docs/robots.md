@@ -13,7 +13,7 @@ reasoning-bench run --task linked-mazes --urdf examples/cartesian.urdf --policy 
 | `g1` | Unitree right arm, default for Linked Mazes | Default. Fixed G1 torso, head, two seven-joint arms and grippers |
 | `taku` | Dyna right-arm chain | Two seven-joint arms and a simplified torso |
 | `panda` | Franka Panda arm, default for Blind Keys | Two independently mounted Panda arms |
-| `urdf` | Selected serial chain | A mirrored pair of the selected chain |
+| `urdf` | Selected serial chain | Mirrored by default, or two copies with `--pairing identical` |
 
 ## Bundled robot descriptions
 
@@ -69,7 +69,10 @@ Each cell counts episodes solved out of the same two smoke cases. Follow the lin
 
 ## A custom arm
 
+Start with `reasoning-bench inspect-urdf robot.urdf`. The [tested arm examples](../examples/arms/) include the I2RT YAM, Trossen WidowX 250 6DOF and SO-101, with reproducible commands, source descriptions and limits.
+
 ```bash
+reasoning-bench inspect-urdf robot.urdf --base-link torso --ee-link wrist
 reasoning-bench run --task linked-mazes --policy oracle --robot urdf \
   --urdf robot.urdf --base-link torso --ee-link wrist \
   --home=0,-0.5,0,1.2,0,0.2,0 --out runs/arm

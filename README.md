@@ -18,6 +18,8 @@ Each task has **20 dev and 60 test episodes**. Each pair changes a detail that m
 
 Every task supports **G1, Taku and Franka Panda**, plus compatible URDF chains. Use `--robot panda` for one arm configuration or `--robots g1 taku panda` to compare all three on the same cases.
 
+To try your own arm, start with `reasoning-bench inspect-urdf robot.urdf`. The [YAM, WidowX and SO-101 examples](examples/arms/) show how to choose the wrist, check reach and run one or two arms.
+
 ## Quick start
 
 ```bash

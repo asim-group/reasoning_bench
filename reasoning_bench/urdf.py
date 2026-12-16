@@ -28,8 +28,10 @@ def _number(value, label):
 
 def validate_arm(spec: dict) -> dict:
     """Validate an inline arm manifest before using it to construct a simulation."""
-    if type(spec) is not dict or set(spec) != _ARM_KEYS:
-        raise ValueError("Arm must contain exactly base_link, ee_link, joints and home")
+    if type(spec) is not dict or set(spec) - {"pairing"} != _ARM_KEYS:
+        raise ValueError("Arm requires base_link, ee_link, joints and home, with optional pairing")
+    if "pairing" in spec and spec["pairing"] != "identical":
+        raise ValueError("Only identical pairs need a pairing override")
     base = _name(spec["base_link"], "base_link")
     if _name(spec["ee_link"], "ee_link") == base:
         raise ValueError("base_link and ee_link must differ")
@@ -104,7 +106,7 @@ def _child(joint, tag):
     return matches[0] if matches else None
 
 
-def _chain(robot, base_link, ee_link):
+def _tree(robot, base_link):
     children = {}
     for link in robot.findall("link"):
         name = _name(link.get("name"), "link")
@@ -142,11 +144,36 @@ def _chain(robot, base_link, ee_link):
     base = root if base_link is None else _name(base_link, "base_link")
     if base not in children:
         raise ValueError(f"Unknown base_link {base}")
+    return base, children, incoming
+
+
+def describe_tree(path, base_link=None):
+    """List links and joints, including branches that need not be actuated."""
+    base, children, incoming = _tree(_read(path), base_link)
+    lines = [f"Base  {base}"]
+    stack = [(child, 1) for child in reversed(children[base])]
+    while stack:
+        child, depth = stack.pop()
+        _, joint = incoming[child]
+        kind = joint.get("type")
+        kind = kind if kind in _TYPES else "unsupported"
+        if joint.find("mimic") is not None:
+            kind += ", mimic"
+        lines.append(f"{'  ' * depth}{joint.get('name')} ({kind}) → {child}")
+        stack.extend((link, depth + 1) for link in reversed(children[child]))
+    return "\n".join(lines)
+
+
+def _chain(robot, base_link, ee_link):
+    base, children, incoming = _tree(robot, base_link)
     if ee_link is None:
         tip = base
         while children[tip]:
             if len(children[tip]) > 1:
-                raise ValueError("Branched chain. Specify ee_link to select one endpoint")
+                raise ValueError(
+                    f"Branched chain at {tip}. Select ee_link with --ee-link NAME "
+                    "or use inspect-urdf PATH to list links"
+                )
             tip = children[tip][0]
     else:
         tip = _name(ee_link, "ee_link")

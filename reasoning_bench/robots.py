@@ -49,12 +49,18 @@ def default_robot(task):
     return _DEFAULT_ROBOTS[task]
 
 
-def select_robot(robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=None, home=None):
+def select_robot(
+    robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=None, home=None, pairing=None
+):
     """Translate CLI flags into the robot name and optional custom arm for run()."""
     if robot is None:
         robot = "urdf" if urdf is not None else default_robot(task)
     if robot not in ROBOTS:
         raise ValueError(f"Unknown robot {robot!r}")
+    if pairing is not None and (
+        robot != "urdf" or task != MARBLE or pairing not in ("identical", "mirrored")
+    ):
+        raise ValueError("--pairing requires --task marble-maze and --urdf PATH")
     if robot != "urdf":
         if any(value is not None for value in (urdf, base_link, ee_link, home)):
             raise ValueError("--urdf, --base-link, --ee-link and --home require a custom URDF")
@@ -70,7 +76,11 @@ def select_robot(robot=None, *, task=TASK, urdf=None, base_link=None, ee_link=No
             raise ValueError("Use comma-separated joint values, e.g. --home=-0.1,0.2") from exc
         if not all(map(math.isfinite, home)):
             raise ValueError("All --home values must be finite")
-    return robot, parse_urdf(urdf, base_link=base_link, ee_link=ee_link, home=home)
+    arm = parse_urdf(urdf, base_link=base_link, ee_link=ee_link, home=home)
+    # Keep the original, mirrored representation byte-for-byte replayable.
+    if pairing == "identical":
+        arm["pairing"] = pairing
+    return robot, arm
 
 
 def canonical(value):
@@ -78,7 +88,7 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-def robot_config(robot="carriage", arm=None):
+def robot_config(robot="carriage", arm=None, *, task=None):
     """Build the complete, path-free robot record for a run."""
     if robot not in ROBOTS:
         raise ValueError(f"Unknown robot {robot!r}")
@@ -89,6 +99,8 @@ def robot_config(robot="carriage", arm=None):
         if not isinstance(arm, dict):
             raise ValueError("A custom robot requires a normalized arm")
         arm = validate_arm(deepcopy(arm))
+        if "pairing" in arm and task not in (None, MARBLE):
+            raise ValueError("Only Marble Maze supports a paired arm")
         # Match the numeric representation produced by parse_urdf for Python callers too.
         arm["home"] = list(map(float, arm["home"]))
         for joint in arm["joints"]:
@@ -124,6 +136,6 @@ def validate_robot(manifest):
     if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}
-    expected = robot_config(saved["robot"], saved["arm"])
+    expected = robot_config(saved["robot"], saved["arm"], task=manifest["task"])
     if canonical(saved) != canonical(expected):
         raise ValueError("Changed or noncanonical robot configuration")

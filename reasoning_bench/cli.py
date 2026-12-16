@@ -22,6 +22,20 @@ def _default_embodiment(task):
     return f"{default_robot(task)} {setup[task]}"
 
 
+def _chain_options(group):
+    group.add_argument("--base-link", help="Base link of the custom URDF chain (default root)")
+    group.add_argument("--ee-link", help="End-effector link before any moving fingers")
+    group.add_argument(
+        "--home",
+        help="Comma-separated URDF home values in moving joint order, e.g. --home=-0.1,0.2",
+    )
+    group.add_argument(
+        "--pairing",
+        choices=("mirrored", "identical"),
+        help="Custom Marble Maze arms. Mirror the chain (default) or use two identical copies.",
+    )
+
+
 def parser():
     cli = argparse.ArgumentParser(
         prog="reasoning-bench", description="Evaluate a robot policy in MuJoCo."
@@ -30,6 +44,10 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List tasks and standard splits")
     commands.add_parser("robots", help="List available robots and custom URDF options")
+    inspect = commands.add_parser("inspect-urdf", help="List URDF links or check maze IK reach")
+    inspect.add_argument("urdf", type=Path, metavar="PATH")
+    inspect.add_argument("--task", choices=(TASK, MARBLE), help="Probe this task without a policy")
+    _chain_options(inspect)
     describe = commands.add_parser(
         "describe", help="Print the goal, observations and action budgets"
     )
@@ -70,12 +88,7 @@ def parser():
     robot.add_argument(
         "--urdf", type=Path, metavar="PATH", help="Custom model, implies --robot urdf"
     )
-    robot.add_argument("--base-link", help="Base link of the custom URDF chain")
-    robot.add_argument("--ee-link", help="End-effector link of the custom URDF chain")
-    robot.add_argument(
-        "--home",
-        help="Comma-separated URDF home values in moving joint order, e.g. --home=-0.1,0.2",
-    )
+    _chain_options(robot)
     evaluate.add_argument(
         "--policy",
         required=True,
@@ -121,9 +134,12 @@ def parser():
 
 def _compare(args, folder, options):
     """Run each robot independently. Publish the comparison only when every run finishes."""
-    if any(v is not None for v in (args.robot, args.urdf, args.base_link, args.ee_link, args.home)):
+    if any(
+        v is not None
+        for v in (args.robot, args.urdf, args.base_link, args.ee_link, args.home, args.pairing)
+    ):
         raise ValueError(
-            "--robots cannot be combined with --robot, --urdf, --base-link, --ee-link or --home"
+            "--robots cannot be combined with --robot, --urdf, --base-link, --ee-link, --home or --pairing"
         )
     if len(set(args.robots)) != len(args.robots):
         raise ValueError("Choose each robot only once with --robots")
@@ -182,6 +198,17 @@ def _compare(args, folder, options):
 
 
 def dispatch(args):
+    if args.command == "inspect-urdf":
+        from .inspection import inspect_urdf
+
+        return inspect_urdf(
+            args.urdf,
+            task=args.task,
+            base_link=args.base_link,
+            ee_link=args.ee_link,
+            home=args.home,
+            pairing=args.pairing,
+        )
     if args.command == "robots":
         print("Default robots")
         for task, spec in TASKS.items():
@@ -196,6 +223,9 @@ def dispatch(args):
         print("carriage   Control fixture without robot arms")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
+        print(
+            "           Use inspect-urdf PATH to list links. For two copies add --pairing identical on Marble Maze."
+        )
         return 0
     if args.command == "list":
         for i, (name, spec) in enumerate(TASKS.items(), 1):
@@ -270,6 +300,7 @@ def dispatch(args):
             base_link=args.base_link,
             ee_link=args.ee_link,
             home=args.home,
+            pairing=args.pairing,
         )
         result = run(out=folder, robot=robot, arm=arm, **options)
     if args.json:

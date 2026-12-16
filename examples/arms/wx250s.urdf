@@ -1,0 +1,95 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="wx250s">
+  <!--Arm kinematics extracted from https://github.com/Interbotix/interbotix_ros_manipulators/blob/0bb2b0e6d0e619bff02cf74dbd5af5681dcf80c9/interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/wx250s.urdf.xacro
+    Upstream authors: Solomon Wiznitzer, Luke Schmitt and Matt Trossen.
+    Changes: resolved default arguments and numeric expressions, retained the chain
+    from wx250s/base_link to wx250s/ee_arm_link, omitted nonkinematic data,
+    the independent gripper drive and optional gripper links.
+
+BSD 3-Clause License
+
+Copyright (c) 2023, Trossen Robotics
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-->
+  <link name="wx250s/base_link" />
+  <link name="wx250s/shoulder_link" />
+  <joint name="waist" type="revolute">
+    <parent link="wx250s/base_link" />
+    <child link="wx250s/shoulder_link" />
+    <origin rpy="0 0 0" xyz="0 0 0.072" />
+    <axis xyz="0 0 1" />
+    <limit effort="10" lower="-3.141582653589793" upper="3.141582653589793" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/upper_arm_link" />
+  <joint name="shoulder" type="revolute">
+    <parent link="wx250s/shoulder_link" />
+    <child link="wx250s/upper_arm_link" />
+    <origin rpy="0 0 0" xyz="0 0 0.03865" />
+    <axis xyz="0 1 0" />
+    <limit effort="20" lower="-1.8849555921538759" upper="1.9896753472735358" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/upper_forearm_link" />
+  <joint name="elbow" type="revolute">
+    <parent link="wx250s/upper_arm_link" />
+    <child link="wx250s/upper_forearm_link" />
+    <origin rpy="0 0 0" xyz="0.04975 0 0.25" />
+    <axis xyz="0 1 0" />
+    <limit effort="15" lower="-2.1467549799530254" upper="1.6057029118347832" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/lower_forearm_link" />
+  <joint name="forearm_roll" type="revolute">
+    <parent link="wx250s/upper_forearm_link" />
+    <child link="wx250s/lower_forearm_link" />
+    <origin rpy="0 0 0" xyz="0.175 0 0" />
+    <axis xyz="1 0 0" />
+    <limit effort="2" lower="-3.141582653589793" upper="3.141582653589793" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/wrist_link" />
+  <joint name="wrist_angle" type="revolute">
+    <parent link="wx250s/lower_forearm_link" />
+    <child link="wx250s/wrist_link" />
+    <origin rpy="0 0 0" xyz="0.075 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="5" lower="-1.7453292519943295" upper="2.1467549799530254" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/gripper_link" />
+  <joint name="wrist_rotate" type="revolute">
+    <parent link="wx250s/wrist_link" />
+    <child link="wx250s/gripper_link" />
+    <origin rpy="0 0 0" xyz="0.065 0 0" />
+    <axis xyz="1 0 0" />
+    <limit effort="1" lower="-3.141582653589793" upper="3.141582653589793" velocity="3.141592653589793" />
+  </joint>
+  <link name="wx250s/ee_arm_link" />
+  <joint name="ee_arm" type="fixed">
+    <parent link="wx250s/gripper_link" />
+    <child link="wx250s/ee_arm_link" />
+    <origin rpy="0 0 0" xyz="0.043 0 0" />
+    <axis xyz="1 0 0" />
+  </joint>
+</robot>

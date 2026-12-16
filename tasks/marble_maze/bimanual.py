@@ -21,8 +21,10 @@ DARK = ".095 .11 .14 1"
 
 
 def _left(spec):
-    """Reflect the right chain in the sagittal plane, preserving URDF axis signs."""
+    """Use a second unmodified arm or reflect the chain in the sagittal plane."""
     left = deepcopy(spec)
+    if spec.get("pairing") == "identical":
+        return left
     if spec == PRESETS["panda"]:
         # Two standard Panda arms on separate bases. Both use the native axes.
         for j in left["joints"]:
@@ -117,8 +119,8 @@ def _arms(root, spec):
         tip = d.body(side + "_adapter")
         tool.set("quat", _vec(tip.xquat * [1, -1, -1, -1]))
         offsets.append(anchor - tip.xpos)
-    # Both shoulders belong to the same rigid torso. Custom chains mount as a
-    # mirrored pair of manipulators, centered individually at their home poses.
+    # Both shoulders belong to the same rigid torso. Independent bases are
+    # centered on their respective handles in the chosen home pose.
     origin = np.mean(offsets, axis=0)
     if spec == PRESETS["taku"]:
         origin += [0.0, -0.04, 0.12]
@@ -127,7 +129,10 @@ def _arms(root, spec):
     torso.set("pos", _vec(origin))
     if spec not in (PRESETS["g1"], PRESETS["taku"]):
         for offset, (base, _) in zip(offsets, parts):
-            base.set("pos", _vec([0, offset[0], 0]))
+            # Local Y is world X. An asymmetric unreflected arm may already
+            # have a lateral offset in the torso origin.
+            x = offset[0] - origin[0] if spec.get("pairing") == "identical" else offset[0]
+            base.set("pos", _vec([0, x, 0]))
     if spec == PRESETS["g1"]:
         asset = root.find("asset")
         mesh(asset, torso, "torso_link_rev_1_0", SILVER)

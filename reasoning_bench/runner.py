@@ -147,7 +147,7 @@ def run(
         raise ValueError("Provide a nonempty prompt")
     if robot is None:
         robot = "urdf" if arm is not None else default_robot(task)
-    config = robot_config(robot, arm)
+    config = robot_config(robot, arm, task=task)
     builtin = policy if policy in BUILTINS else None
     settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)
     suite = spec.cases(split, seeds)
