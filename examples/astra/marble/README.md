@@ -2,7 +2,7 @@
 
 [Watch both episodes](replay.mp4) · [First prompt](recording/first-prompt.txt) · [Model decisions](recording/decisions.json) · [Continuous actions](recording/episodes.jsonl) · [Task and scoring](../../../tasks/marble_maze/)
 
-**Astra chose the route. A scripted controller handled both arms.** Together they solved the two smoke layouts on the continuous track with the default SO-101 pair. This is one public pair. The 60 held-out test episodes remain unevaluated for this example.
+**Astra chose the route. A scripted controller handled both arms.** Together they solved the two smoke layouts with the default SO-101 pair. This [agentic evaluation](../) covers one public pair. The 60 held-out test episodes remain unevaluated for this example.
 
 | Layout | First roll | Calls | Control steps | Simulation | Time in model calls | Final error | Goal hold |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

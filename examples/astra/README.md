@@ -1,12 +1,19 @@
 # GPT-6.3 Astra on two maze tasks
 
-Run [Marble Maze with two SO-101 arms](marble/) using `sh examples/astra/run.sh --task marble-maze --robot so101 --live`. Both examples use the same local JSON worker. The motion commands and controllers differ by task.
+**Agentic evaluation is the only mode in this harness.** Astra sees a camera image, measurements and previous outcomes. It chooses up to five skills per call. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
+
+| Task | Astra chooses | Controller executes |
+| --- | --- | --- |
+| Linked Mazes | Move both pins horizontally or one pin vertically | One grid move at a time with the WidowX 250 |
+| [Marble Maze](marble/) | Pick up the tray or roll the ball one cell | Grip, lift, tilt and brake with two SO-101 arms at 20 Hz |
+
+Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and `continuous` for Marble Maze. Both runs score the agent and its controller together.
 
 ## Linked Mazes with a WidowX 250
 
 [Watch both episodes](replay.mp4) · [Task guide](../../tasks/linked_mazes/) · [Agent](worker.py) · [Model calls](recording/decisions.json) · [Executed moves](recording/episodes.jsonl)
 
-GPT-6.3 Astra solved both fully visible smoke layouts with the simulated Trossen WidowX 250. This is one development pair on the discrete track. The held-out test split has 30 pairs.
+GPT-6.3 Astra solved both fully visible smoke layouts with the simulated Trossen WidowX 250. This is one development pair. The held-out test split has 30 pairs.
 
 | Layout | Result | Moves | Blocked | Model calls | Time in simulation | Time in model calls |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -21,7 +28,8 @@ Complete the [benchmark installation](../../README.md#quick-start) and install t
 
 ```bash
 codex login status
-sh examples/astra/run.sh --live
+sh examples/astra/run.sh --task linked-mazes --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --live
 ```
 
 If needed, run `codex login` once. The launcher uses the local benchmark environment under `.venv` or falls back to `python3`. Each planning request uses your signed-in account and sends the task prompt, overhead image, measured tool state and move history to OpenAI. Usage limits or charges depend on your account. The smoke run above used 12 calls. A fresh run can choose different moves and use a different number of calls.

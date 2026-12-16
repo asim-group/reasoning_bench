@@ -64,7 +64,11 @@ def parser():
     evaluate.add_argument("--task", choices=TASKS, default=TASK, help=f"Task (default {TASK})")
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
-    evaluate.add_argument("--track", choices=tracks, help="Override the task's default track")
+    evaluate.add_argument(
+        "--track",
+        choices=tracks,
+        help="Simulator action format. The agentic maze harness uses each task's default.",
+    )
     evaluate.add_argument(
         "--occlusion",
         choices=OCCLUSIONS,

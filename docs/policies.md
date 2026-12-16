@@ -1,5 +1,18 @@
 # Run your own policy
 
+## Agentic maze harness
+
+The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The planner returns up to five skills per call. Both maze executors discard the rest of the plan after a blockage.
+
+| Task | Example planner reply | Execution |
+| --- | --- | --- |
+| [Linked Mazes](../examples/astra/) | `{"moves":["orange_up","both_right"]}` | The worker issues one pin move at a time. |
+| [Marble Maze](../examples/astra/marble/) | `{"moves":["pick_up","up","right"]}` | The [controller](../examples/astra/tray.py) translates skills into five motor commands at 20 Hz. |
+
+The simulator receives the executor's actions through the API below. The `track` field identifies their format. Leave it at the task default for the agentic harness.
+
+## Simulator API
+
 After installing the project, run either Linked Mazes example from the repository root.
 Both use the same controller on the two episodes in the smoke split.
 
@@ -16,8 +29,6 @@ The [Python example](../examples/python_policy.py) tries a different direction
 when it revisits a state. The [external example](../examples/stdio_policy.py)
 wraps it in a persistent process. Their purpose is to check integration.
 On the continuous track they only request a constant positive X velocity.
-
-The [GPT-6.3 Astra worker](../examples/astra/worker.py) sends a camera frame, measured state and recent outcomes to a planner. Each call returns up to five skills. On [Linked Mazes](../examples/astra/) the worker sends discrete pin moves. On [Marble Maze](../examples/astra/marble/) a feedback controller converts pickup and single-cell rolls into continuous actions at 20 Hz. Both drop queued moves after a blockage. The [SmolVLA example](../examples/smolvla/) projects joint predictions into task actions on both mazes. Each example includes recorded actions for offline replay.
 
 ## Python
 

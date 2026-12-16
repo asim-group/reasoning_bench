@@ -2,7 +2,7 @@
 
 [![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
-A MuJoCo benchmark for tabletop manipulation with robot arms. Evaluate a vision-language-action model or robotics agent from a language prompt, save the actions and replay them without loading the model.
+A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
 ## [Tasks](tasks/)
 
@@ -46,15 +46,17 @@ reasoning-bench run --task blind-keys --policy sense --out runs/keys
 reasoning-bench replay runs/smoke
 ```
 
-To [watch a policy live](docs/evaluation.md#watch-a-policy-live) on a desktop, run `reasoning-bench run --task linked-mazes --policy rgb-planner --live`. Press Space to pause or resume and Esc to hide the window.
+The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** per task. The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
-The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
+## Run an agent live
 
-Run GPT-6.3 Astra as a visual planner on [Linked Mazes](examples/astra/) or [Marble Maze](examples/astra/marble/). On Marble Maze, a feedback controller translates each planned move into commands for two SO-101 arms. [SmolVLA](examples/smolvla/) uses a separate adapter for joint predictions. Both examples include recorded actions for offline replay.
+The [Astra harness](examples/astra/) uses one agentic interface for both mazes. Astra chooses up to five skills per call. On Linked Mazes it moves the pins. On [Marble Maze](examples/astra/marble/) it requests pickup and single-cell rolls. The controller handles grasping, tilt and braking. Both examples include recorded actions for offline replay.
+
+With the [Codex CLI signed in](examples/astra/#launch-the-live-evaluation), run either command from the repository root.
 
 ```bash
-sh examples/astra/run.sh --live
+sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 ```
 
-The scripted smoke check runs headless. Expect **2/2 episodes and 1/1 pair**. [Connect your policy](docs/policies.md) with `--policy my_policy.py:Policy`, add `--rgb` for the camera and use `--split test` for a full evaluation. See [running and reporting](docs/evaluation.md) for prompts, video and result files.
+Press Space to pause or resume and Esc to hide the window. See the [policy API](docs/policies.md) to connect your own agent and the [evaluation guide](docs/evaluation.md) for prompts, splits, video and scoring.

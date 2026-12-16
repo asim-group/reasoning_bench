@@ -2,13 +2,24 @@
 
 Run the [quick start](../README.md) with Python 3.11 or 3.12. The CLI works as either `reasoning-bench` or `python -m reasoning_bench`. The built-in policies run locally without model downloads. Load trusted policies only.
 
-## Pick an evaluation
+## Agentic evaluation
+
+The [Astra harness](../examples/astra/) exposes a single skill interface. Choose a task and leave `--track` at its default. Each model call returns a short plan. The harness executes it, checks the outcome and requests a new plan when needed.
+
+```bash
+sh examples/astra/run.sh --task linked-mazes --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --live
+```
+
+In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. Report the agent and controller together when comparing results.
+
+## Connect a policy
 
 ```bash
 reasoning-bench list
 reasoning-bench describe linked-mazes
 reasoning-bench run --task linked-mazes --policy my_policy.py:Policy \
-  --robot wx250s --track continuous --rgb --split dev --name my-model-v1 --out runs/dev
+  --robot wx250s --rgb --split dev --name my-model-v1 --out runs/dev
 reasoning-bench report runs/dev --json
 reasoning-bench replay runs/dev
 ```

@@ -8,14 +8,16 @@ Each column shows the default tabletop setup and a close-up from the same simula
 | [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 joints |
 | ![WidowX gripper moving the orange and blue pins together](linked_mazes/detail.png) | ![SO-101 grippers tilting the maze under the orange marble](marble_maze/detail.png) | ![Panda probe on key 3 with the contact ring lit](blind_keys/detail.png) |
 | RGB, tool pose, move feedback | RGB, marble state, wrist loads | Force, synthesized audio or both |
-| Discrete or continuous | Continuous | Discrete |
+| Move the bar or one pin at a time. | Pick up the tray and roll the marble one cell at a time. | Tap a key to probe it or play it to commit. |
 | Plan both paths together and infer hidden walls. | Control the rolling marble with both wrists. | Rank six identical keys by force or sound. |
 
 ## Run the default arms
 
+The two maze commands use the [Astra agent](../examples/astra/) and require a signed-in Codex CLI. Blind Keys uses the local `sense` baseline.
+
 ```bash
-reasoning-bench run --task linked-mazes --policy oracle --live
-reasoning-bench run --task marble-maze --policy oracle --live
+sh examples/astra/run.sh --task linked-mazes --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --live
 reasoning-bench run --task blind-keys --policy sense --sensors both --live
 ```
 
