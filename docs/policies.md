@@ -17,6 +17,8 @@ when it revisits a state. The [external example](../examples/stdio_policy.py)
 wraps it in a persistent process. Their purpose is to check integration.
 On the continuous track they only request a constant positive X velocity.
 
+For a pretrained vision-language-action policy, the [SmolVLA example](../examples/smolvla/) runs a separate LeRobot worker on Marble Maze with two SO-101 arms. It includes the checkpoint revision, adapter, results and replayable actions.
+
 ## Python
 
 Pass `package.module:name` for an importable module or `path/to/file.py:name`

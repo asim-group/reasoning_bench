@@ -84,6 +84,8 @@ Free fall measured 9.81 m/s². Level drift stayed below 0.002 mm in one second. 
 
 ## Reference replay
 
+The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a steering-only variant with scripted pickup and the oracle on the same pair of SO-101 arms. All three recordings can be replayed without model weights.
+
 The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
 
 ![MuJoCo replay of both wrists and the matching overhead observation](marble-maze.png)
