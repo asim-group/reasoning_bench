@@ -39,6 +39,7 @@ python -m pip install -e '.[video]'
 
 reasoning-bench list
 reasoning-bench robots
+reasoning-bench check-physics
 reasoning-bench run --task linked-mazes --policy oracle --out runs/linked
 reasoning-bench run --task marble-maze --policy oracle --out runs/smoke
 reasoning-bench run --task blind-keys --policy sense --out runs/keys
@@ -46,5 +47,7 @@ reasoning-bench replay runs/smoke
 ```
 
 To [watch a policy live](docs/evaluation.md#watch-a-policy-live) on a desktop, run `reasoning-bench run --task linked-mazes --policy rgb-planner --live`. Press Space to pause or resume and Esc to hide the window.
+
+The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
 The scripted smoke check runs headless. Expect **2/2 episodes and 1/1 pair**. [Connect your policy](docs/policies.md) with `--policy my_policy.py:Policy`, add `--rgb` for the camera and use `--split test` for a full evaluation. See [running and reporting](docs/evaluation.md) for prompts, video and result files.

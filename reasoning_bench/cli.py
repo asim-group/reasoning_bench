@@ -50,6 +50,8 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List tasks and standard splits")
     commands.add_parser("robots", help="List available robots and custom URDF options")
+    physics = commands.add_parser("check-physics", help="Measure Marble Maze gravity and rolling")
+    physics.add_argument("--json", action="store_true", help="Print all measurements as JSON")
     inspect = commands.add_parser("inspect-urdf", help="List URDF links or check maze IK reach")
     inspect.add_argument("urdf", type=Path, metavar="PATH")
     inspect.add_argument("--task", choices=(TASK, MARBLE), help="Probe this task without a policy")
@@ -203,6 +205,12 @@ def _compare(args, folder, options):
 
 
 def dispatch(args):
+    if args.command == "check-physics":
+        from .physics_check import format_check, run_check
+
+        report = run_check()
+        print(json.dumps(report, indent=2, allow_nan=False) if args.json else format_check(report))
+        return int(not report["passed"])
     if args.command == "inspect-urdf":
         from .inspection import inspect_urdf
 

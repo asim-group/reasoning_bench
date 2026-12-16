@@ -68,6 +68,20 @@ Both tray and sphere are free bodies. The 180 g tray carries a 3 g marble with 6
 
 The [oracle](control.py) reads the maze, plans waypoints at turns and uses measured position and velocity to brake. It is a privileged scripted controller. The simulator uses idealized handle latches and simplified servos. Finger friction, arm collisions, walking and whole-body balance remain outside this task. The contact model has not been calibrated to a physical tray.
 
+### Check the marble's motion
+
+Run `reasoning-bench check-physics` or add `--json` for the [full measurements](../../docs/baselines/marble-physics.json). The [check](../../reasoning_bench/physics_check.py) uses the deck from `mm-0000-A` on its stand without a robot. It measures free fall, drift on a level deck and rolling from rest at three fixed inclines. It repeats each measurement at half the timestep. Exit code 1 indicates a failed tolerance.
+
+| Fixed incline | [Ideal rolling acceleration](https://openstax.org/books/university-physics-volume-1/pages/11-1-rolling-motion) | Measured acceleration | Travel in 300 ms |
+| --- | ---: | ---: | ---: |
+| 2.29° | 0.2802 m/s² | 0.2744 m/s² | 12.50 mm |
+| 4.81° | 0.5879 m/s² | 0.5773 m/s² | 26.25 mm |
+| 8.02° | 0.9778 m/s² | 0.9662 m/s² | 43.77 mm |
+
+Free fall measured 9.81 m/s². Level drift stayed below 0.002 mm in one second. Halving the timestep changed travel by at most 0.074 mm. The ideal calculation assumes a uniform sphere rolling without slip or energy loss. The simulation includes contact friction. Measuring a real tray at the same angles would help calibrate rolling resistance and bounce.
+
+**Why the marble slows down.** The oracle caps each tilt command at 4.81° and brakes before every corner. The first smoke route has nine turns. The G1 starts tilting at 0.90 s, reverses at 1.40 s and finishes at 8.038 s. With YAM, the same controller frequently requests a level tray to recover height when the tray dips below 60 mm. That run takes 19.361 s. Compare the two with `reasoning-bench run --task marble-maze --robots g1 yam --policy oracle --split smoke`. Use recorded video to judge speed in simulation time. Live rendering and policy inference can take longer.
+
 ## Reference replay
 
 The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
