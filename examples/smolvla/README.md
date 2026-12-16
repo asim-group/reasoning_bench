@@ -1,4 +1,10 @@
-# SmolVLA on Marble Maze
+# SmolVLA on Linked Mazes and Marble Maze
+
+[Watch Linked Mazes](recordings/linked/replay.mp4) · [Linked Mazes results and commands](recordings/linked/) · [Marble Maze results](#marble-maze) · [Install the worker](#run-the-pretrained-model)
+
+After setting up the worker below, use `sh examples/smolvla/linked.sh --limit-lead --live` for the continuous WidowX demo. This adapter limits how far the controller pushes ahead of the measured tool. Both recorded runs used all 500 actions.
+
+## Marble Maze
 
 We ran the pretrained [SmolVLA Base checkpoint](https://huggingface.co/lerobot/smolvla_base/tree/5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6) without fine-tuning. The task used [two SO-101 followers](../arms/) with passive pitch at the handles. Both variants of the smoke pair used the same prompt, robot, scoring rules and 30 s time budget.
 

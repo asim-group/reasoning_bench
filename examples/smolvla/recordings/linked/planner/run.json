@@ -1,0 +1,193 @@
+{
+  "version": "0.5.0",
+  "protocol": "linked-mazes-v1",
+  "task": "linked-mazes",
+  "occlusion": "none",
+  "sensors": "none",
+  "privileged": false,
+  "rgb": true,
+  "robot": "urdf",
+  "arm": {
+    "base_link": "wx250s/base_link",
+    "ee_link": "wx250s/ee_arm_link",
+    "home": [
+      0.0,
+      0.44,
+      0.1,
+      0.0,
+      1.0307963267948965,
+      0.0
+    ],
+    "joints": [
+      {
+        "name": "waist",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.072
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -3.141582653589793,
+        "upper": 3.141582653589793
+      },
+      {
+        "name": "shoulder",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.03865
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "lower": -1.8849555921538759,
+        "upper": 1.9896753472735358
+      },
+      {
+        "name": "elbow",
+        "type": "revolute",
+        "xyz": [
+          0.04975,
+          0.0,
+          0.25
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "lower": -2.1467549799530254,
+        "upper": 1.6057029118347832
+      },
+      {
+        "name": "forearm_roll",
+        "type": "revolute",
+        "xyz": [
+          0.175,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": -3.141582653589793,
+        "upper": 3.141582653589793
+      },
+      {
+        "name": "wrist_angle",
+        "type": "revolute",
+        "xyz": [
+          0.075,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "lower": -1.7453292519943295,
+        "upper": 2.1467549799530254
+      },
+      {
+        "name": "wrist_rotate",
+        "type": "revolute",
+        "xyz": [
+          0.065,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": -3.141582653589793,
+        "upper": 3.141582653589793
+      },
+      {
+        "name": "ee_arm",
+        "type": "fixed",
+        "xyz": [
+          0.043,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": 0.0,
+        "upper": 0.0
+      }
+    ],
+    "native": "wx250s",
+    "asset_sha256": "3e5ea703d3984e99df390262d97a3eb5e4ff766f33ce200b2ab458cae5d6da8e"
+  },
+  "robot_sha256": "5224792af0c704c68565b2c8dc2e71ab2dfac269643e0b9026d47a72549aedb2",
+  "track": "continuous",
+  "budget": 500,
+  "split": "smoke",
+  "seeds": null,
+  "case_ids": [
+    "lm-0000-A",
+    "lm-0000-B"
+  ],
+  "policy": "rgb-planner",
+  "builtin": "rgb-planner",
+  "prompt": "Guide the orange and blue pins through their separate mazes to the two green goals. The pins are joined by a rigid bar. Keep both pins inside the walls and hold them still on their goals together.",
+  "prompt_sha256": "de8fb94cfb333f1462d83aac9a8f6afb7895a005377ae51043fc35dc91d48feb",
+  "canonical_prompt": true,
+  "instructions": "Return three normalized velocities [x, y, yaw] in [-1, 1] at 20 Hz. Full scales are 0.08 m/s, 0.08 m/s and 0.65 rad/s. Positive x points right, positive y points up and positive yaw rotates counterclockwise. Proprioception gives [x, y, yaw, vx, vy, yaw_rate] in metres, radians and seconds. The target pose is [0.048, 0, 0]. Return stop to end the attempt.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

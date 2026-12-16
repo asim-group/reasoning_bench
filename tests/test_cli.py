@@ -53,6 +53,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(self.cli("report", folder, "--json")), result)
         return result
 
+    def test_contact_stop_explains_the_physical_limit_in_the_terminal(self):
+        run = URDF.parent / "smolvla/recordings/linked/wx250s-discrete"
+        output = self.cli("report", run)
+        self.assertIn("2 contact_limit", output)
+        self.assertIn("20 N normal force or 0.5 mm penetration", output)
+        self.assertIn("22.82 N", output)
+        self.assertEqual(json.loads(self.cli("report", run, "--json"))["score"], 0)
+
     def test_custom_urdf_is_embedded_and_replayable_after_source_removal(self):
         folder = self.root / "custom"
         with tempfile.TemporaryDirectory() as source:

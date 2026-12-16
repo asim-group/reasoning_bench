@@ -52,11 +52,15 @@ reasoning-bench run --policy my_policy.py:Policy --robot wx250s --occlusion part
 
 ## Actions and scoring
 
-In **discrete** control, return `>` or `<` to move both pins horizontally. Use `U` or `D` for the orange pin and `u` or `d` for the blue pin. A blocked move costs one of 48 attempts. The executor retracts and sets `moved` to false. The state is `[shared_column, orange_row, blue_row]`.
+In **discrete** control, return `>` or `<` to move both pins horizontally. Use `U` or `D` for the orange pin and `u` or `d` for the blue pin. A blocked move costs one of 48 attempts. The executor retracts and sets `moved` to false if contact stays within limits. A force above 20 N or penetration deeper than 0.5 mm ends the episode immediately with `contact_limit`. The state is `[shared_column, orange_row, blue_row]`.
 
 In **continuous** control, return normalized `[vx, vy, yaw_rate]` at 20 Hz for up to 25 simulated seconds. The policy must reverse away from a wall itself. See [control units](../../docs/control.md).
 
 Success requires both pins to stay within 1.5 mm of their goals and below the speed limits for 80 ms. [Detailed scoring rules](../../docs/scoring.md) cover contact, efficiency and the first decision.
+
+## Pretrained policy
+
+[Watch SmolVLA and the RGB planner](../../examples/smolvla/recordings/linked/replay.mp4) on the same WidowX. The video shows the first collisions in slow motion, then a full 25-second attempt at normal speed. The [run guide](../../examples/smolvla/recordings/linked/) includes the adapters, recorded actions and live commands for both layouts.
 
 ## Scripted reference results
 

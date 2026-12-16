@@ -280,3 +280,8 @@ def display(summary):
             f"Contact steps {summary['contact_steps']}    Peak normal force {summary['peak_force_n']} N"
         )
     print("Outcomes  " + ", ".join(f"{n} {reason}" for reason, n in summary["outcomes"].items()))
+    if summary.get("task") == TASK and summary["outcomes"].get("contact_limit"):
+        print(
+            "Contact stops an episode above 20 N normal force or 0.5 mm penetration. "
+            f"Peak force across this run was {summary['peak_force_n']:.2f} N."
+        )

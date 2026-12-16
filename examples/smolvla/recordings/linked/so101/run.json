@@ -1,0 +1,150 @@
+{
+  "version": "0.5.0",
+  "protocol": "linked-mazes-v1",
+  "task": "linked-mazes",
+  "occlusion": "none",
+  "sensors": "none",
+  "privileged": false,
+  "rgb": true,
+  "robot": "urdf",
+  "arm": {
+    "base_link": "base_link",
+    "ee_link": "gripper_link",
+    "home": [
+      0.0,
+      0.65,
+      0.15,
+      0.77080284,
+      1.61946949
+    ],
+    "joints": [
+      {
+        "name": "shoulder_pan",
+        "type": "revolute",
+        "xyz": [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        "rpy": [
+          3.14159,
+          4.18253e-17,
+          -3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.91986,
+        "upper": 1.91986
+      },
+      {
+        "name": "shoulder_lift",
+        "type": "revolute",
+        "xyz": [
+          -0.0303992,
+          -0.0182778,
+          -0.0542
+        ],
+        "rpy": [
+          -1.5708,
+          -1.5708,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.74533,
+        "upper": 1.74533
+      },
+      {
+        "name": "elbow_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.11257,
+          -0.028,
+          1.73763e-16
+        ],
+        "rpy": [
+          -3.63608e-16,
+          8.74301e-16,
+          1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.69,
+        "upper": 1.69
+      },
+      {
+        "name": "wrist_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.1349,
+          0.0052,
+          3.62355e-17
+        ],
+        "rpy": [
+          4.02456e-15,
+          8.67362e-16,
+          -1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.65806,
+        "upper": 1.65806
+      },
+      {
+        "name": "wrist_roll",
+        "type": "revolute",
+        "xyz": [
+          5.55112e-17,
+          -0.0611,
+          0.0181
+        ],
+        "rpy": [
+          1.5708,
+          0.0486795,
+          3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.74385,
+        "upper": 2.84121
+      }
+    ],
+    "native": "so101",
+    "asset_sha256": "3c487a93a51b321a9412fae379e1fef3d528e5e916a8878d36adee1b9b1dc42a"
+  },
+  "robot_sha256": "06b36fb245b66c75740cbe7b603b54663bf4c3d6ad092c2a35371a4e5aaf2887",
+  "track": "continuous",
+  "budget": 500,
+  "split": "smoke",
+  "seeds": null,
+  "case_ids": [
+    "lm-0000-A",
+    "lm-0000-B"
+  ],
+  "policy": "SmolVLA-so101-linked-zero-shot",
+  "builtin": null,
+  "prompt": "Guide the orange and blue pins through their separate mazes to the two green goals. The pins are joined by a rigid bar. Keep both pins inside the walls and hold them still on their goals together.",
+  "prompt_sha256": "de8fb94cfb333f1462d83aac9a8f6afb7895a005377ae51043fc35dc91d48feb",
+  "canonical_prompt": true,
+  "instructions": "Return three normalized velocities [x, y, yaw] in [-1, 1] at 20 Hz. Full scales are 0.08 m/s, 0.08 m/s and 0.65 rad/s. Positive x points right, positive y points up and positive yaw rotates counterclockwise. Proprioception gives [x, y, yaw, vx, vy, yaw_rate] in metres, radians and seconds. The target pose is [0.048, 0, 0]. Return stop to end the attempt.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

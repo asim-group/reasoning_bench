@@ -50,6 +50,6 @@ To [watch a policy live](docs/evaluation.md#watch-a-policy-live) on a desktop, r
 
 The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
-[Try a pretrained VLA](examples/smolvla/) on two SO-101 arms or replay the recorded SmolVLA actions without downloading the weights.
+[Try SmolVLA](examples/smolvla/) on the WidowX in Linked Mazes or two SO-101 arms in Marble Maze. [Watch the comparison](examples/smolvla/recordings/linked/replay.mp4) or replay recorded actions without downloading the weights.
 
 The scripted smoke check runs headless. Expect **2/2 episodes and 1/1 pair**. [Connect your policy](docs/policies.md) with `--policy my_policy.py:Policy`, add `--rgb` for the camera and use `--split test` for a full evaluation. See [running and reporting](docs/evaluation.md) for prompts, video and result files.
