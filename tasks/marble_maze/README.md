@@ -24,7 +24,7 @@
 
 **What the score can show.** Pair success measures whether the policy can steer and settle the marble on two routes. Explicit ball state allows feedback control without visual tracking. A successful rollout alone cannot establish that the policy learned a predictive physics model, tracked an occluded object or discovered a finger grasp.
 
-Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate swap changes the correct first corridor. The [generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
+Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate swap changes the correct first corridor. The [classic generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
 
 ```bash
 reasoning-bench describe marble-maze
@@ -33,9 +33,47 @@ reasoning-bench replay runs/marble --case mm-0000-A --video runs/marble.mp4
 reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:Policy
 ```
 
+## Precision turns
+
+![The two SO-101 arms brake the marble before a narrow side exit. Continuing straight leads to the red hole.](precision.png)
+
+[Watch the MuJoCo replay](precision.mp4) · [Layout generator](precision.py) · [Collision geometry](scene.py)
+
+In the picture the marble is moving right. It must brake and turn towards the top of the tray through the gap just above it. Continuing right leads into the hole. Each precision route has **five to seven** such side exits. The 12 mm ball has **3 mm of clearance per side** through each 18 mm opening. At the other junctions, overshooting takes the ball into a branch where it can recover.
+
+The wall tips are solid MuJoCo boxes. Gravity, friction, tilt limits, the 30 s budget and the goal hold are identical to classic. There is no penalty for a large tilt. Its effect depends on speed, direction and timing. The reference controller uses measured speed and adds a braking waypoint one cell before a narrow turn on a long approach.
+
+Run the scripted solution with the two SO-101 arms, or let Astra set tilt and duration after pickup.
+
+```bash
+reasoning-bench run --task marble-maze --maze precision --robot so101 --policy oracle --live
+sh examples/astra/run.sh --task marble-maze --maze precision --robot so101 --direct-tilt --live
+```
+
+The [direct tilt interface](../../examples/astra/marble/#direct-tilt) leaves braking and the final hold to the agent. Omitting `--direct-tilt` gives Astra the original one-cell skills with built-in feedback. A custom policy uses the same five continuous commands in either layout mode.
+
+Use `--maze classic` (default, IDs beginning with `mm-`) for the original runs. Precision uses `mp-` IDs and its own 10 dev pairs and 30 test pairs with 80 distinct solutions. Each route has 12 or 14 transitions. The smoke pair is part of dev. Both modes support the same covers and robot options. Compare scores within a mode.
+
+### Can fixed tilts solve the maze?
+
+We gave each controller the exact route on the two SO-101 arms. Each pulse schedule gets up to two seconds of feedback at the end to settle on the target. The table counts **completed episodes** including the 400 ms hold.
+
+| Controller | [Classic test](../../docs/baselines/marble-classic-test.csv) | [Precision test](../../docs/baselines/marble-precision-test.csv) |
+| --- | ---: | ---: |
+| Full tilt for 750 ms per straight corridor | 22/60 | 0/60 |
+| Full tilt with duration based on corridor length | 55/60 | 0/60 |
+| Reference controller with measured position and velocity | 60/60 | 60/60 |
+
+The timed schedule uses 50 ms plus 100 ms per cell before open turns and 750 ms elsewhere. Without final feedback, the two schedules reached the goal cell on 22 and 55 classic layouts respectively, and zero precision layouts. Neither satisfied the final hold on its own. These are engineering checks on two specific schedules. The reference initially missed one precision test turn and we used that failure to refine its braking. The results do not measure model performance.
+
+```bash
+python tools/check_marble_control.py --maze classic --split test --jobs 4
+python tools/check_marble_control.py --maze precision --split test --jobs 4
+```
+
 ## Visual covers
 
-Choose how much of the tray to hide with `--occlusion`. Omit the flag or pass `--occlusion none` for the full view. These are the opening camera frames from the same layout.
+Choose how much of the tray to hide with `--occlusion`. Omit the flag or pass `--occlusion none` for the full view. The images and counts below use classic layouts.
 
 | `simple` | `partial` | `medium` | `hard` |
 | --- | --- | --- | --- |

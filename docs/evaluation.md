@@ -4,11 +4,12 @@ Run the [quick start](../README.md) with Python 3.11 or 3.12. The CLI works as e
 
 ## Agentic evaluation
 
-The [Astra harness](../examples/astra/) exposes a single skill interface. Choose a task and leave `--track` at its default. Each model call returns a short plan. The harness executes it, checks the outcome and requests a new plan when needed.
+The [Astra harness](../examples/astra/) accepts short plans. Choose a task and leave `--track` at its default. The harness executes each plan, checks the outcome and requests a new one when needed.
 
 ```bash
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors touch --live
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors audio --live --live-audio
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
@@ -36,7 +37,7 @@ All three tasks support Python and [JSON Lines policies](policies.md). Each poli
 | `test` | 30 | 60 | Evaluate on disjoint families |
 | `--seeds 7 11 42` | 3 | 6 | Example custom suite, separate from named scores |
 
-Each task has 80 distinct dev and test episodes. The generator and case order are public. Use the supplied observations only, reset memory at every episode and freeze model choices before test. Report stochastic runs with their sampling seeds. Local execution cannot authenticate a model or enforce a hidden evaluation.
+Each task has 80 distinct dev and test episodes per layout mode. Marble Maze records `--maze classic` or `--maze precision` in the run, episode rows and summary. Earlier recordings without that field use classic. Report layout mode and [Astra control interface](../examples/astra/marble/#direct-tilt) alongside scores. The generator and case order are public. Use the supplied observations only, reset memory at every episode and freeze model choices before test. Report stochastic runs with their sampling seeds. Local execution cannot authenticate a model or enforce a hidden evaluation.
 
 ## Scoring and reproducibility
 

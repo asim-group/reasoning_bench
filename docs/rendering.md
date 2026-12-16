@@ -36,6 +36,18 @@ render_task_views keys 85
 
 [Export](../tools/export_studio.py) stores world poses in metres and unit quaternions, plus mesh geometry and key contacts. [Render](../tools/render_studio.py) uses a separate close-up camera for each task. The contact lamp on Blind Keys follows the recorded collision.
 
+### Precision turn close-up
+
+The [precision replay](../tasks/marble_maze/precision.mp4) shows both MuJoCo views at 25 frames per second. The [studio close-up](../tasks/marble_maze/precision.png) uses frame 149 just before the turn beside the pit.
+
+```bash
+reasoning-bench run --task marble-maze --maze precision --robot so101 --policy oracle --out runs/precision
+reasoning-bench replay runs/precision --case mp-0000-A --video runs/precision.mp4
+python tools/export_studio.py runs/precision --case mp-0000-A --out runs/precision.json
+blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
+  runs/precision.json --frame 149 --view detail --width 1152 --samples 48 --out runs/precision.png
+```
+
 ## Render a sequence
 
 The example uses a CPU. Add `--device METAL`, `--device CUDA` or another supported Cycles device to accelerate rendering. FFmpeg encodes the numbered PNG frames at 25 frames per second.

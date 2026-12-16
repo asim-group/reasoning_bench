@@ -14,7 +14,7 @@ A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent choose
 
 All policies receive a language prompt and proprioception. Add `--rgb` for camera images. On Blind Keys, select `--sensors touch`, `audio`, `both` or `none`. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
-Each task has **20 dev and 60 test episodes**. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants.
+Each task has **20 dev and 60 test episodes** per layout mode. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants. [Marble Maze precision](tasks/marble_maze/#precision-turns) adds narrow side exits where the marble can overshoot.
 
 ### Choosing a robot
 
@@ -50,13 +50,13 @@ The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** per 
 
 ## Run an agent live
 
-The [Astra harness](examples/astra/) runs all three tasks. On Linked Mazes the agent moves the pins. On [Marble Maze](examples/astra/marble/) it requests pickup and single-cell rolls. On [Blind Keys](examples/astra/blind_keys/) it probes keys and chooses their order from touch, sound or both, with the camera disabled. All examples include recorded actions for offline replay.
+The [Astra harness](examples/astra/) runs all three tasks. On Linked Mazes the agent moves the pins. On [Marble Maze](examples/astra/marble/) it can request single-cell rolls or set tilt and duration after pickup with `--direct-tilt`. On [Blind Keys](examples/astra/blind_keys/) it probes keys and chooses their order from touch, sound or both, with the camera disabled. The recorded Astra maze example uses classic layouts and single-cell rolls.
 
-With the [Codex CLI signed in](examples/astra/#launch-the-live-evaluation), run either command from the repository root.
+With the [Codex CLI signed in](examples/astra/#launch-the-live-evaluation), run a command from the repository root.
 
 ```bash
 sh examples/astra/run.sh --task linked-mazes --live
-sh examples/astra/run.sh --task marble-maze --robot so101 --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
 ```
 
