@@ -13,9 +13,15 @@ reasoning-bench run --task linked-mazes --urdf examples/cartesian.urdf --policy 
 | `g1` | Unitree right arm, default for Linked Mazes | Default. Fixed G1 torso, head, two seven-joint arms and grippers |
 | `taku` | Dyna right-arm chain | Two seven-joint arms and a simplified torso |
 | `panda` | Franka Panda arm, default for Blind Keys | Two independently mounted Panda arms |
+| `yam`, `wx250s` | Original arm and gripper on Linked Mazes | Two identical arms with original meshes and inertias |
+| `so101` | Original five-joint follower on Linked Mazes | Two followers, requires `--passive-pitch` to tilt both ways |
 | `urdf` | Selected serial chain | Mirrored by default, or two copies with `--pairing identical` |
 
-## Bundled robot descriptions
+## Manufacturer models for the two mazes
+
+The [native arm guide](../examples/arms/) shows the original meshes, pinned upstream files, controller assumptions and results. The three names are CLI shortcuts for bundled URDFs. The same files supplied via `--urdf` activate the same MuJoCo importer. Each uses the vendor link inertias, arm joint limits and gripper geometry. Finger openings stay fixed and task-specific latches provide the coupling. Blind Keys still requires its probe.
+
+## Default robot descriptions
 
 The [presets](../reasoning_bench/presets.py) read the default arms from the URDF files below. Both files ship with the Python package and resolve their visual meshes locally. They describe the benchmark's kinematics, with synthetic inertias and placeholder effort and speed limits. MuJoCo adds the task tools, contact shapes and actuators when the episode starts. Use the manufacturer descriptions for hardware deployment.
 
@@ -54,7 +60,7 @@ reasoning-bench replay runs/arms/taku
 
 The same command works with `linked-mazes` or `blind-keys`. Replace `oracle` with your own policy. The runner uses the same cases, order, track, prompt and observation settings for each preset. `comparison.json` contains separate metrics per robot. Each subfolder is a standalone run. Class-based policies and external workers start fresh for each robot. An imported function can retain module-level state, so use a class for a stateful policy.
 
-All three arm presets control seven joints on Linked Mazes and Blind Keys, or two groups of seven for Marble Maze. The policy operates in task coordinates. A controller maps these actions to joint targets. The two-handed task exposes each grip and lift separately. Blind Keys standardizes the pressing motion to isolate sensory inference. Linked Mazes requires rotating and translating a rigid tool. These experiments measure the interaction between planning and arm execution with fixed tools. They do not measure independently actuated fingers.
+G1, Taku and Panda each control seven joints on Linked Mazes and Blind Keys, or two groups of seven for Marble Maze. The policy operates in task coordinates. A controller maps these actions to joint targets. The two-handed task exposes each grip and lift separately. Blind Keys standardizes the pressing motion to isolate sensory inference. Linked Mazes requires rotating and translating a rigid tool. These experiments measure the interaction between planning and arm execution with fixed tools. They do not measure independently actuated fingers.
 
 ### Scripted checks
 
@@ -78,7 +84,7 @@ reasoning-bench run --task linked-mazes --policy oracle --robot urdf \
   --home=0,-0.5,0,1.2,0,0.2,0 --out runs/arm
 ```
 
-Supply an expanded URDF. The base defaults to the root. Specify an end-effector link for branching chains. The [reader](../reasoning_bench/urdf.py) accepts fixed, revolute, continuous and prismatic joints on the selected path. It skips unrelated branches and does not load external meshes or plugins. Mimic, planar and floating joints on the selected path are unsupported.
+For files outside the three verified models, supply an expanded URDF. The base defaults to the root. Specify an end-effector link for branching chains. The [reader](../reasoning_bench/urdf.py) accepts fixed, revolute, continuous and prismatic joints on the selected path. It skips unrelated branches and does not load external meshes or plugins. Mimic, planar and floating joints on the selected path are unsupported.
 
 Set one home value per moving joint from base to tip, in metres or radians. If omitted, the reader selects zero when there is at least 5% joint clearance on both sides, otherwise the midpoint. The home pose defines the mount and wrist orientation. Use a bent, nonsingular configuration with travel to spare. Continuous joints use a ±2π simulation range. Only the selected kinematic chain and its position limits are imported. The motors and physical parameters use benchmark defaults. The single-arm Panda configuration uses higher servo gains to settle its longer links within the same action period.
 

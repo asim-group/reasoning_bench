@@ -4,6 +4,7 @@ from functools import cache
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from . import native
 from .presets import PRESETS
 
 ARM_GROUP = 1
@@ -18,6 +19,8 @@ def _files(robot):
 
 
 def mesh_assets(spec):
+    if spec and "native" in spec:
+        return native.assets(spec["native"])
     for name in ("g1", "panda"):
         if spec == PRESETS[name]:
             return _files(name)
@@ -44,6 +47,8 @@ def mesh(asset, body, name, rgba, pos="0 0 0"):
 
 def arm_visuals(root, base, spec, prefix=""):
     """Match link frames to the right arm, or a named side for bimanual tasks."""
+    if "native" in spec:
+        return native.visuals(root, base, spec, prefix)
     if spec not in (PRESETS["panda"], PRESETS["g1"]):
         return
     asset = root.find("asset")

@@ -19,8 +19,8 @@ from reasoning_bench.urdf import validate_arm
 ARMS = Path(__file__).resolve().parents[1] / "examples" / "arms"
 CHAINS = {
     "yam": ("gripper", "0,1.875,1.1219,-0.8177,0,0"),
-    "wx250s": ("wx250s/ee_arm_link", "0,0.3,0.1,0,1.17,0"),
-    "so101": ("gripper_link", "0,0.65,0.15,0.77080284,0"),
+    "wx250s": ("wx250s/ee_arm_link", "0,0.44,0.1,0,1.0307963267948965,0"),
+    "so101": ("gripper_link", "0,0.65,0.15,0.77080284,1.61946949"),
 }
 
 

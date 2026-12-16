@@ -28,8 +28,13 @@ def _number(value, label):
 
 def validate_arm(spec: dict) -> dict:
     """Validate an inline arm manifest before using it to construct a simulation."""
-    if type(spec) is not dict or set(spec) - {"pairing", "passive_pitch"} != _ARM_KEYS:
+    if (
+        type(spec) is not dict
+        or set(spec) - {"pairing", "passive_pitch", "native", "asset_sha256"} != _ARM_KEYS
+    ):
         raise ValueError("Unexpected or missing arm fields")
+    if ("native" in spec) != ("asset_sha256" in spec):
+        raise ValueError("Incomplete native arm record")
     if "pairing" in spec and spec["pairing"] != "identical":
         raise ValueError("Only identical pairs need a pairing override")
     if "passive_pitch" in spec and spec["passive_pitch"] is not True:
@@ -79,6 +84,10 @@ def validate_arm(spec: dict) -> dict:
     for value, (name, lo, hi) in zip(home, bounds, strict=True):
         if not lo <= _number(value, f"{name} home") <= hi:
             raise ValueError(f"Home position for {name} is outside [{lo}, {hi}]")
+    if "native" in spec:
+        from .native import validate_native
+
+        validate_native(spec)
     return spec
 
 

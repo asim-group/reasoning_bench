@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 import mujoco as mj
 import numpy as np
 
+from . import native
 from .meshes import ARM_GROUP, arm_visuals
 from .presets import PRESETS
 
@@ -36,6 +37,8 @@ def _visual(body, kind, size, rgba, **attributes):
 
 
 def _chain(world, motors, spec, prefix="", *, taku=False):
+    if "native" in spec:
+        return native.chain(world, motors, spec, prefix)
     base = body = ET.SubElement(world, "body", name=prefix + "mount")
     for i, j in enumerate(spec["joints"]):
         origin = _vec(j["xyz"])
@@ -140,6 +143,9 @@ def arm_scene(source, spec):
     tool.set("quat", _vec(end.xquat * [1, -1, -1, -1]))
     square = root.get("model") == "Blind Keys"
     points = home.xpos[model.body("mount").id :] + offset
+    if "native" in spec:
+        # The elbow housings extend beyond the joint origins.
+        points = np.vstack((points, points + [0, 0, 0.092]))
     if spec == PRESETS["panda"]:
         points = np.vstack((points, offset - [0.105, 0, 0]))
     _camera(world, points, square)
@@ -172,8 +178,9 @@ def arm_scene(source, spec):
         torquescale=".12",
         active="true",
     )
-    _visual(tool, "cylinder", 0.010, _DARK, fromto="0 0 0 0 0 -.086")
-    _visual(tool, "cylinder", 0.014, _TRIM, fromto="0 0 -.067 0 0 -.08")
+    if "native" not in spec:
+        _visual(tool, "cylinder", 0.010, _DARK, fromto="0 0 0 0 0 -.086")
+        _visual(tool, "cylinder", 0.014, _TRIM, fromto="0 0 -.067 0 0 -.08")
     return ET.tostring(root, encoding="unicode")
 
 

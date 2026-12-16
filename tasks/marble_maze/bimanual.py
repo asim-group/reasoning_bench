@@ -133,7 +133,10 @@ def _arms(root, spec):
             # have a lateral offset in the torso origin.
             x = offset[0] - origin[0] if spec.get("pairing") == "identical" else offset[0]
             base.set("pos", _vec([0, x, 0]))
-    if spec == PRESETS["g1"]:
+    if "native" in spec:
+        for side, (base, _) in zip(SIDES, parts):
+            arm_visuals(root, base, spec, side + "_")
+    elif spec == PRESETS["g1"]:
         asset = root.find("asset")
         mesh(asset, torso, "torso_link_rev_1_0", SILVER)
         mesh(asset, torso, "head_link", DARK, ".0039635 0 -.044")
@@ -209,8 +212,13 @@ def scene(layout, spec):
                 range="-.35 .35",
                 damping=".002",
             )
-            _visual(tool, "cylinder", 0.012, SILVER, fromto="0 -.024 0 0 .024 0")
-        _gripper(tool)
+            if "native" in spec:
+                # Pivot at the round handle while the original jaw stays on the wrist.
+                tool.find("joint").set("pos", "0 0 -.07")
+            else:
+                _visual(tool, "cylinder", 0.012, SILVER, fromto="0 -.024 0 0 .024 0")
+        if not spec or "native" not in spec:
+            _gripper(tool)
         ET.SubElement(
             eq,
             "weld",
@@ -228,6 +236,9 @@ def scene(layout, spec):
     )
     look_at = np.array([0.0, 0.14, 0.3 if spec == PRESETS["taku"] else 0.222])
     eye = np.array([0.32, -0.975, 0.818])
+    if spec and "native" in spec:
+        eye = np.array([0.68, -0.805, 0.69])
+        look_at = np.array([0.0, 0.155, 0.163])
     if spec == PRESETS["panda"]:
         eye = np.array([0.48, -1.32, 0.91])
         look_at = np.array([0.0, 0.23, 0.28])

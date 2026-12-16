@@ -41,9 +41,10 @@ class LiveViewer:
         if robot == "URDF":
             arm = manifest["arm"]
             count = len(arm["home"])
-            robot = f"URDF {count} joints"
+            model = arm.get("native", "URDF").upper()
+            robot = f"{model} {count} joints"
             if self.task == MARBLE:
-                robot = f"URDF 2x{count} {arm.get('pairing', 'mirrored')}"
+                robot = f"{model} 2x{count} {arm.get('pairing', 'mirrored')}"
                 if arm.get("passive_pitch"):
                     robot += " + passive pitch"
         policy = _label(manifest["policy"])

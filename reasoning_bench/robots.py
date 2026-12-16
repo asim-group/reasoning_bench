@@ -8,6 +8,7 @@ from copy import deepcopy
 from reasoning_bench.presets import PRESETS
 from reasoning_bench.urdf import parse_urdf, validate_arm
 
+from . import native
 from .protocol import BLIND, MARBLE, TASK
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
@@ -61,6 +62,11 @@ def select_robot(
     passive_pitch=False,
 ):
     """Translate CLI flags into the robot name and optional custom arm for run()."""
+    if robot in native.MODELS:
+        if urdf is not None or base_link is not None or ee_link is not None:
+            raise ValueError("Choose either a bundled robot name or your own URDF path and links")
+        urdf = native.path_for(robot)
+        robot = "urdf"
     if robot is None:
         robot = "urdf" if urdf is not None else default_robot(task)
     if robot not in ROBOTS:
@@ -86,7 +92,26 @@ def select_robot(
             raise ValueError("Use comma-separated joint values, e.g. --home=-0.1,0.2") from exc
         if not all(map(math.isfinite, home)):
             raise ValueError("All --home values must be finite")
+    model = native.identify(urdf)
+    if model is not None:
+        if task == BLIND:
+            raise ValueError(
+                "The bundled grippers support the two mazes. Blind Keys needs a probe."
+            )
+        tip, angles = native.MODELS[model]
+        ee_link = ee_link or tip
+        if ee_link != tip:
+            raise ValueError(f"The native {model} gripper requires --ee-link {tip}")
+        if home is None:
+            home = list(angles)
+        if task == MARBLE:
+            if pairing == "mirrored":
+                raise ValueError("For original manufacturer arms use --pairing identical")
+            pairing = "identical"
     arm = parse_urdf(urdf, base_link=base_link, ee_link=ee_link, home=home)
+    if model is not None:
+        arm.update(native=model, asset_sha256=native.digest(model))
+        validate_arm(arm)
     # Keep the original, mirrored representation byte-for-byte replayable.
     if pairing == "identical":
         arm["pairing"] = pairing
@@ -111,6 +136,8 @@ def robot_config(robot="carriage", arm=None, *, task=None):
         if not isinstance(arm, dict):
             raise ValueError("A custom robot requires a normalized arm")
         arm = validate_arm(deepcopy(arm))
+        if "native" in arm and (task == BLIND or (task == MARBLE and "pairing" not in arm)):
+            raise ValueError("Invalid task or pairing for manufacturer arm")
         if {"pairing", "passive_pitch"}.intersection(arm) and task not in (None, MARBLE):
             raise ValueError("Only Marble Maze supports a paired arm or passive pitch joint")
         # Match the numeric representation produced by parse_urdf for Python callers too.

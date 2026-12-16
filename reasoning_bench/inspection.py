@@ -38,6 +38,8 @@ def inspect_urdf(
         pairing=pairing,
         passive_pitch=passive_pitch,
     )
+    if "native" in arm:
+        print(f"Manufacturer URDF and meshes   {arm['native']}   {arm['asset_sha256']}")
     print(f"{arm['base_link']} → {arm['ee_link']}   {len(arm['home'])} moving joints per arm")
     moving = (j for j in arm["joints"] if j["type"] != "fixed")
     for i, (joint, value) in enumerate(zip(moving, arm["home"], strict=True), 1):
@@ -52,7 +54,7 @@ def inspect_urdf(
     layout = spec.cases("smoke", None)[0].layout
     if task == MARBLE:
         wrist = "passive pitch hinges" if passive_pitch else "rigid wrists"
-        print(f"Two arms, {pairing or 'mirrored'}, {wrist}")
+        print(f"Two arms, {arm.get('pairing', 'mirrored')}, {wrist}")
     with closing(make_trial(spec.default_track, layout, task=task, robot="urdf", arm=arm)) as trial:
         solve, targets, mounts = _probes(task, trial)
         for mount in mounts:

@@ -9,6 +9,7 @@ from pathlib import Path
 from reasoning_bench.presets import PRESETS
 
 from . import __version__
+from .native import MODELS
 from .policies import PolicyError
 from .protocol import BLIND, MARBLE, TASK, TASKS
 from .replay import replay
@@ -80,14 +81,14 @@ def parser():
     )
     robot.add_argument(
         "--robot",
-        choices=ROBOTS,
+        choices=(*ROBOTS, *MODELS),
         help=f"Defaults are {defaults}. Select carriage for the control fixture.",
     )
     robot.add_argument(
         "--robots",
         nargs="+",
         action="extend",
-        choices=(*sorted(PRESETS), "carriage"),
+        choices=(*sorted(PRESETS), *MODELS, "carriage"),
         help="Compare presets on the same cases. Each robot gets its own run under --out.",
     )
     robot.add_argument(
@@ -155,8 +156,9 @@ def _compare(args, folder, options):
     for robot in args.robots:
         if not args.json:
             print(f"Robot   {robot}", file=sys.stderr)
-        summary = run(out=folder / robot, robot=robot, **options)
-        preset = PRESETS.get(robot)
+        selector, arm = select_robot(robot, task=args.task)
+        summary = run(out=folder / robot, robot=selector, arm=arm, **options)
+        preset = arm or PRESETS.get(robot)
         results[robot] = {
             **summary,
             "arm_count": arms if preset else 0,
@@ -224,6 +226,8 @@ def dispatch(args):
                 f"{name:10} {joints} joints, 2 x {joints} joints on Marble Maze   "
                 f"{arm['base_link']} → {arm['ee_link']}"
             )
+        for name, (tip, home) in MODELS.items():
+            print(f"{name:10} {len(home)} joints, manufacturer URDF and meshes, {tip} (mazes)")
         print("carriage   Control fixture without robot arms")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
@@ -307,6 +311,14 @@ def dispatch(args):
             pairing=args.pairing,
             passive_pitch=args.passive_pitch,
         )
+        if arm and not args.json:
+            if "native" in arm:
+                print(
+                    f"Manufacturer URDF   {arm['native']}   {arm['asset_sha256'][:12]}",
+                    file=sys.stderr,
+                )
+            else:
+                print("Custom URDF chain with benchmark visuals and dynamics", file=sys.stderr)
         result = run(out=folder, robot=robot, arm=arm, **options)
     if args.json:
         print(json.dumps(result, indent=2, allow_nan=False))
