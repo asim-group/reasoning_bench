@@ -4,6 +4,7 @@ import hashlib
 import json
 import platform
 import sys
+from functools import partial
 from pathlib import Path
 
 import mujoco
@@ -194,6 +195,8 @@ def run(
                 if agent:
                     agent.reset()
                     act = agent.act
+                    if viewer is not None and policy.startswith("exec:"):
+                        act = partial(act, on_wait=viewer.waiting)
                 else:
                     act = _baseline(policy, case, track, task)
                 row = episode(

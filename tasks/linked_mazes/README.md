@@ -58,7 +58,9 @@ In **continuous** control, return normalized `[vx, vy, yaw_rate]` at 20 Hz for u
 
 Success requires both pins to stay within 1.5 mm of their goals and below the speed limits for 80 ms. [Detailed scoring rules](../../docs/scoring.md) cover contact, efficiency and the first decision.
 
-## Pretrained policy
+## Model evaluations
+
+[Run GPT-6.3 Astra](../../examples/astra/) on the default WidowX with `sh examples/astra/run.sh --live`. The model chooses short sequences of grid moves from the overhead camera and measured state. The executor discards the rest of the sequence after a blocked move and asks for a new plan. [Watch both episodes](../../examples/astra/replay.mp4).
 
 [Watch SmolVLA and the RGB planner](../../examples/smolvla/recordings/linked/replay.mp4) on the same WidowX. The video shows the first collisions in slow motion, then a full 25-second attempt at normal speed. The [run guide](../../examples/smolvla/recordings/linked/) includes the adapters, recorded actions and live commands for both layouts.
 

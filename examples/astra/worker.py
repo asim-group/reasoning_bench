@@ -1,0 +1,210 @@
+"""A short-horizon vision agent for Linked Mazes using the signed-in Codex CLI."""
+
+import base64
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+MODEL = "gpt-6.3-astra"
+HORIZON = 5
+NAMES = {
+    "both_right": ">",
+    "both_left": "<",
+    "orange_up": "U",
+    "orange_down": "D",
+    "blue_up": "u",
+    "blue_down": "d",
+}
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "moves": {
+            "type": "array",
+            "items": {"type": "string", "enum": list(NAMES)},
+            "maxItems": HORIZON,
+        }
+    },
+    "required": ["moves"],
+    "additionalProperties": False,
+}
+
+
+def decode_plan(data):
+    """Allow only the six named motor primitives and an empty plan to stop."""
+    if not isinstance(data, dict) or set(data) != {"moves"}:
+        raise ValueError("Expected one moves array")
+    moves = data["moves"]
+    if not isinstance(moves, list) or len(moves) > HORIZON:
+        raise ValueError(f"Expected up to {HORIZON} moves")
+    if any(not isinstance(move, str) or move not in NAMES for move in moves):
+        raise ValueError("Unknown robot action")
+    return "".join(NAMES[move] for move in moves)
+
+
+def instructions(obs, history):
+    return f"""You operate a simulated tabletop robot through six motion primitives.
+Use only the attached overhead RGB and the measurements below. Do not use any tools,
+files, code, web, or external knowledge of a benchmark. Return only the moves object.
+
+Goal: {obs["prompt"]}
+Robot interface: {obs["instructions"]}
+Allowed names and their command codes: {json.dumps(NAMES)}
+Observation: {json.dumps({k: obs[k] for k in ("state", "step", "remaining", "moved", "proprio")})}
+Executed commands with measured outcomes this episode: {json.dumps(history)}
+
+The orange pin is on the left board, the blue pin on the right. Dark thin walls
+separate ivory cells. Dots mark cell centres. The silver bar is the moving tool.
+Measured state is [common column, orange row, blue row]. Rows increase UP.
+Use the geometry of both boards. Horizontal moves require both passages to be open.
+An individual vertical move leaves the other pin in its cell. A collision can end
+the episode immediately. Backtracking is allowed. Check each proposed move from
+the state AFTER the preceding move. Plan to reach both goals, then send only the
+next 1 to {min(HORIZON, obs["remaining"])} moves in order. A fresh image and feedback
+will follow. Return an empty moves array only to end this attempt."""
+
+
+def decide(obs, history):
+    """One fresh model call. Only public observations and action history cross the boundary."""
+    frame = base64.b64decode(obs["rgb"], validate=True)
+    prompt = instructions(obs, history)
+    start = time.monotonic()
+    print(
+        f"{MODEL}  /  planning from {obs['state']} after {obs['step']} moves",
+        file=sys.stderr,
+        flush=True,
+    )
+    with TemporaryDirectory(prefix="linked-robot-") as tmp:
+        folder = Path(tmp)
+        image = folder / "camera.png"
+        image.write_bytes(frame)
+        schema = folder / "moves.json"
+        schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
+        cmd = [
+            "codex",
+            "exec",
+            "--ephemeral",
+            "--ignore-user-config",
+            "--skip-git-repo-check",
+            "--sandbox",
+            "read-only",
+            "--color",
+            "never",
+            "--model",
+            MODEL,
+            "-c",
+            'model_reasoning_effort="medium"',
+            "-c",
+            'web_search="disabled"',
+        ]
+        for feature in (
+            "shell_tool",
+            "unified_exec",
+            "apps",
+            "plugins",
+            "multi_agent",
+            "browser_use",
+            "computer_use",
+            "image_generation",
+        ):
+            cmd.extend(["--disable", feature])
+        cmd.extend(["--output-schema", str(schema), "--image", str(image), "-"])
+        proc = subprocess.run(
+            cmd, check=False, input=prompt, text=True, capture_output=True, cwd=folder, timeout=165
+        )
+    if proc.returncode:
+        # Keep raw CLI logs, account information and credentials out of the benchmark.
+        category = next(
+            (
+                s
+                for s in (
+                    "usage limit",
+                    "rate limit",
+                    "not logged in",
+                    "unauthorized",
+                    "unsupported",
+                    "not supported",
+                    "invalid schema",
+                    "connection",
+                    "model not found",
+                    "unknown feature",
+                )
+                if s in proc.stderr.lower()
+            ),
+            "check codex login status and CLI compatibility",
+        )
+        raise RuntimeError(f"Codex failed ({proc.returncode}): {category}")
+    reported = re.search(r"^model:\s+(\S+)", proc.stderr, re.MULTILINE)
+    if not reported or reported[1] != MODEL:
+        raise RuntimeError("The Codex CLI did not confirm the requested model")
+    if re.search(r"^(?:exec$|tool |web search|apply patch)", proc.stderr, re.MULTILINE):
+        raise RuntimeError("Tool use is outside this evaluation")
+    plan = json.loads(proc.stdout)
+    moves = decode_plan(plan)
+    event = {
+        "model": reported[1],
+        "step": obs["step"],
+        "state": obs["state"],
+        "moves": moves,
+        "seconds": round(time.monotonic() - start, 3),
+        "camera_png_sha256": hashlib.sha256(frame).hexdigest(),
+        "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+    }
+    if os.environ.get("ASTRA_TRACE") == "1":
+        print(json.dumps(event), file=sys.stderr, flush=True)
+    else:
+        labels = "  /  ".join(name.replace("_", " ") for name in plan["moves"])
+        print(f"Plan in {event['seconds']} s   {labels or 'stop'}", file=sys.stderr, flush=True)
+    return moves
+
+
+class Agent:
+    def __init__(self, decide):
+        self.decide = decide
+        self.reset()
+
+    def reset(self):
+        self.history = []
+        self.pending = ""
+        self.last = None
+
+    def act(self, obs):
+        if obs["task"] != "linked-mazes" or obs["track"] != "discrete" or not obs.get("rgb"):
+            raise ValueError("Use --task linked-mazes --track discrete --rgb")
+        if self.last is not None:
+            self.history.append({"move": self.last, "moved": obs["moved"], "state": obs["state"]})
+            if not obs["moved"]:
+                print("Move blocked. Requesting a new plan.", file=sys.stderr, flush=True)
+                self.pending = ""
+        if not self.pending:
+            self.pending = self.decide(obs, self.history)
+            if not self.pending:
+                return "stop"
+        self.last, self.pending = self.pending[0], self.pending[1:]
+        return self.last
+
+
+def main():
+    agent = Agent(decide)
+    for line in sys.stdin:
+        request = json.loads(line)
+        try:
+            if request["op"] == "reset":
+                agent.reset()
+                reply = {"ok": True}
+            elif request["op"] == "act":
+                reply = {"action": agent.act(request["obs"])}
+            else:
+                reply = {"error": "Unsupported operation"}
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            reply = {"error": str(exc)}
+        print(json.dumps(reply, allow_nan=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

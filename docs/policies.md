@@ -17,7 +17,7 @@ when it revisits a state. The [external example](../examples/stdio_policy.py)
 wraps it in a persistent process. Their purpose is to check integration.
 On the continuous track they only request a constant positive X velocity.
 
-For a pretrained vision-language-action policy, the [SmolVLA example](../examples/smolvla/) runs a separate LeRobot worker on Marble Maze with two SO-101 arms. It includes the checkpoint revision, adapter, results and replayable actions.
+The [GPT-6.3 Astra example](../examples/astra/) sends a camera frame, measured state and recent outcomes to a planner. It accepts up to five discrete commands per call and discards the remaining commands after a blocked move. The [SmolVLA example](../examples/smolvla/) projects joint predictions into task actions on both mazes. Each example includes recorded actions for offline replay.
 
 ## Python
 

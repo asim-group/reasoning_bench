@@ -14,6 +14,7 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -121,17 +122,35 @@ class _Worker:
                         raise PolicyError("Worker exited or closed stdout before replying")
                     if len(line) > 65536 or not line.endswith(b"\n"):
                         raise PolicyError("Expected a newline-terminated reply of at most 64 KiB")
-                    self.responses.put(line)
+                    self.responses.put((time.monotonic(), line))
         except (OSError, PolicyError) as exc:
-            self.responses.put(exc)
+            self.responses.put((time.monotonic(), exc))
 
-    def _request(self, op, **fields):
+    def _reply(self, on_wait):
+        if on_wait is None:
+            return self.responses.get(timeout=self.timeout)[1]
+        deadline = time.monotonic() + self.timeout
+        while True:
+            remaining = max(0, deadline - time.monotonic())
+            try:
+                received, line = self.responses.get(timeout=min(0.1, remaining))
+            except queue.Empty:
+                if time.monotonic() >= deadline:
+                    raise
+                on_wait()
+                continue
+            # A redraw may span the deadline. Judge the arrival, not the redraw.
+            if received > deadline:
+                raise queue.Empty
+            return line
+
+    def _request(self, op, *, on_wait=None, **fields):
         if self.closed:
             raise PolicyError("Policy is closed")
         data = json.dumps({"op": op, **fields}, allow_nan=False).encode() + b"\n"
         self.requests.put(data)
         try:
-            line = self.responses.get(timeout=self.timeout)
+            line = self._reply(on_wait)
         except queue.Empty:
             self.proc.kill()
             self.close()
@@ -153,8 +172,8 @@ class _Worker:
         if self._request("reset").get("ok") is not True:
             raise PolicyError('Expected {"ok": true} in reply to reset')
 
-    def act(self, obs: dict):
-        reply = self._request("act", obs=_wire_obs(obs))
+    def act(self, obs: dict, *, on_wait=None):
+        reply = self._request("act", obs=_wire_obs(obs), on_wait=on_wait)
         if "action" not in reply:
             raise PolicyError('Expected an "action" in reply to act')
         return reply["action"]

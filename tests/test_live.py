@@ -2,13 +2,17 @@
 
 import io
 import json
+import shlex
+import sys
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 from reasoning_bench.cli import main
+from reasoning_bench.live import LiveViewer
 
 
 def short_policy(obs):
@@ -34,7 +38,7 @@ class LiveTests(unittest.TestCase):
             "--robot",
             "carriage",
             "--policy",
-            f"{__name__}:{policy.__name__}",
+            policy if isinstance(policy, str) else f"{__name__}:{policy.__name__}",
             "--out",
             str(folder),
             "--json",
@@ -95,9 +99,54 @@ class LiveTests(unittest.TestCase):
         viewer_cls.return_value.close.assert_called_once_with()
         self.assertFalse((self.root / "summary.json").exists())
 
+    def test_slow_worker_keeps_viewer_on_main_thread_without_advancing(self, viewer_cls):
+        code = """
+import json, sys, time
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["op"] == "reset":
+        print('{"ok":true}')
+    else:
+        assert set(request) == {"op", "obs"}
+        time.sleep(0.25)
+        print('{"action":"stop"}')
+"""
+        viewer = viewer_cls.return_value
+        waiting = []
+
+        def check_wait():
+            trial = viewer.begin.call_args.args[2]
+            self.assertIs(threading.current_thread(), threading.main_thread())
+            waiting.append(trial.data.time)
+
+        viewer.waiting.side_effect = check_wait
+        policy = "exec:" + shlex.join([sys.executable, "-u", "-c", code])
+        self.evaluate(self.root, "--live", policy=policy)
+        self.assertGreaterEqual(len(waiting), 2)
+        self.assertEqual(set(waiting), {0.0})
+        viewer.frame.assert_not_called()
+        viewer.action.assert_not_called()
+
     def test_frame_error_closes_viewer(self, viewer_cls):
         viewer_cls.return_value.frame.side_effect = RuntimeError("frame failed")
         err = self.evaluate(self.root, "--live", expected=2)
         self.assertIn("frame failed", err)
         viewer_cls.return_value.close.assert_called_once_with()
         self.assertFalse((self.root / "summary.json").exists())
+
+
+class WaitingTests(unittest.TestCase):
+    @patch("reasoning_bench.live.glfw")
+    def test_wait_redraws_without_blocking_while_paused_and_honors_close(self, glfw):
+        viewer = LiveViewer.__new__(LiveViewer)
+        viewer.window, viewer.trial = object(), object()
+        viewer.paused, viewer.context = True, None
+        viewer._draw = Mock()
+        glfw.window_should_close.side_effect = [False, True]
+        viewer.waiting()
+        viewer._draw.assert_called_once_with(viewer.trial, command="Waiting for policy")
+        viewer.waiting()
+        viewer.waiting()
+        self.assertIsNone(viewer.window)
+        self.assertEqual(glfw.poll_events.call_count, 2)
+        glfw.wait_events_timeout.assert_not_called()

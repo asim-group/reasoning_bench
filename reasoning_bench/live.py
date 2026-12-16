@@ -75,6 +75,7 @@ class LiveViewer:
     def begin(self, case_id, index, trial):
         if self.window is None:
             return
+        self.trial = trial
         glfw.make_context_current(self.window)
         self.case = f"Episode {index}/{self.total}    {case_id}"
         self.step = 0
@@ -92,7 +93,19 @@ class LiveViewer:
         self.deadline = time.monotonic()
         self.frame(trial)
 
+    def waiting(self):
+        """Pump window events without blocking the worker deadline or stepping physics."""
+        if self.window is None:
+            return
+        glfw.poll_events()
+        if glfw.window_should_close(self.window):
+            self.close()
+        else:
+            self._draw(self.trial, command="Waiting for policy")
+
     def action(self, step, action):
+        if self.window is not None and self.paused:
+            self._wait(self.trial, time.monotonic())
         self.step = step
         if isinstance(action, str):
             self.command = _label(action)
@@ -112,7 +125,7 @@ class LiveViewer:
             prepare_overview(self.scene, trial.data, trial.drive)
         mj.mjr_render(rect, self.scene, self.context)
 
-    def _draw(self, trial):
+    def _draw(self, trial, *, command=None):
         # The policy may have just rendered RGB in a different GL context.
         glfw.make_context_current(self.window)
         width, height = glfw.get_framebuffer_size(self.window)
@@ -150,7 +163,11 @@ class LiveViewer:
         limit = f"/{self.budget}" if self.budget is not None else "    Untimed"
         metrics = f"{state}    {trial.data.time:.2f} s    Step {self.step}{limit}"
         close_key = "hide" if self.budget is not None else "stop"
-        labels(0, f"{metrics}    {self.command}", f"Space  pause / resume      Esc  {close_key}")
+        labels(
+            0,
+            f"{metrics}    {command or self.command}",
+            f"Space  pause / resume      Esc  {close_key}",
+        )
         glfw.swap_buffers(self.window)
 
     def _wait(self, trial, deadline):
@@ -190,6 +207,7 @@ class LiveViewer:
             self._release()
 
     def _release(self):
+        self.trial = None
         if self.context is not None:
             glfw.make_context_current(self.window)
             self.context.free()

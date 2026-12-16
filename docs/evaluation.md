@@ -60,7 +60,7 @@ The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged
 reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live
 ```
 
-The window shows the robot, the overhead scene, the current action, elapsed simulation time, episode progress and the number solved. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
+The window shows the robot, the overhead scene, the current action, elapsed simulation time, episode progress and the number solved. During a slow external worker call, **Waiting for policy** means the viewer is processing window events while simulation time is paused. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
 
 Live mode requires a local desktop and OpenGL. The viewer targets real time and samples the actual simulation at 25 Hz. Slow inference or rendering can make playback slower. The window is silent. Blind Keys audio remains available to the policy when enabled and to the [MP4 replay](#replay-video). The spectator window alone never enables additional inputs for the policy. Use `--rgb` to request camera observations for a custom policy.
 

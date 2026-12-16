@@ -2,11 +2,13 @@
 
 import base64
 import io
+import queue
 import shlex
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
@@ -119,6 +121,24 @@ class PolicyTests(unittest.TestCase):
                     proc.act({"prompt": "x" * size})
                 with self.assertRaisesRegex(PolicyError, "closed"):
                     proc.reset()
+
+    def test_worker_deadline_uses_reply_time_during_slow_redraw(self):
+        for received in (0.9, 1.1):
+            with self.subTest(received=received), patch("reasoning_bench.policies.time") as clock:
+                proc = self.open(worker("input()"), timeout=1)
+                clock.monotonic.return_value = 0.0
+
+                def redraw():
+                    clock.monotonic.return_value = 1.2
+
+                replies = [queue.Empty, (received, b'{"action":"U"}\n')]
+                with patch.object(proc.responses, "get", side_effect=replies) as get:
+                    if received < 1:
+                        self.assertEqual(proc.act({}, on_wait=redraw), "U")
+                    else:
+                        with self.assertRaisesRegex(PolicyError, "timed out"):
+                            proc.act({}, on_wait=redraw)
+                    get.assert_called_with(timeout=0)
 
 
 if __name__ == "__main__":
