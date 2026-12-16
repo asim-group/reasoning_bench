@@ -41,6 +41,27 @@ The runner saves normalized kinematics from a custom URDF. Review them, the prom
 
 `report` checks the logs and recomputes metrics. A full `replay` re-simulates every accepted action, checks the outcomes and compares the saved summary. Keep the software environment and benchmark revision fixed for exact replay. A rejected action has no physical motion to replay.
 
+## Watch a policy live
+
+From the repository root, activate your environment and choose a command. Each runs the two smoke episodes and writes to a new timestamped directory under `runs/`. The terminal prints the path and the final score.
+
+```bash
+source .venv/bin/activate
+reasoning-bench run --task linked-mazes --policy rgb-planner --live
+reasoning-bench run --task marble-maze --policy oracle --live
+reasoning-bench run --task blind-keys --policy sense --sensors touch --live
+```
+
+The G1 RGB planner reads the visible mazes. The two-handed G1 oracle has privileged access to the board layout. The Panda senses the normal force of each press. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
+
+```bash
+reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live
+```
+
+The window shows the robot, the overhead scene, the current action, elapsed simulation time, episode progress and the number solved. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
+
+Live mode requires a local desktop and OpenGL. The viewer targets real time and samples the actual simulation at 25 Hz. Slow inference or rendering can make playback slower. The window is silent. Blind Keys audio remains available to the policy when enabled and to the [MP4 replay](#replay-video). The spectator window alone never enables additional inputs for the policy. Use `--rgb` to request camera observations for a custom policy.
+
 ## Replay video
 
 ```bash

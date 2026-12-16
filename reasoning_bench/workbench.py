@@ -86,7 +86,8 @@ class Cameras:
         if drive is None:
             self.replay.update_scene(data, camera="detail")
         else:
-            _arm_camera(self.replay, data)
+            self.replay.update_scene(data, camera="arm")
+            light_arm(self.replay.scene)
         return self.replay.render()
 
     def close(self):
@@ -96,10 +97,8 @@ class Cameras:
         self.top = self.replay = None
 
 
-def _arm_camera(renderer, data):
+def light_arm(scene):
     """Widen the fixture lights for replay. The policy sees the original top view."""
-    renderer.update_scene(data, camera="arm")
-    scene = renderer.scene
     for light in scene.lights[: scene.nlight]:
         if light.headlight:
             light.ambient[:] = (0.32, 0.33, 0.35)

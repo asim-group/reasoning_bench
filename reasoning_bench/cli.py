@@ -98,6 +98,11 @@ def parser():
         "--rgb", action="store_true", help="Send the task's RGB observation to the policy"
     )
     evaluate.add_argument(
+        "--live",
+        action="store_true",
+        help="Watch the evaluation in a local window at simulation speed. Space pauses, Esc hides.",
+    )
+    evaluate.add_argument(
         "--timeout", type=float, default=60, help="Seconds per external worker request (default 60)"
     )
     evaluate.add_argument(
@@ -251,6 +256,7 @@ def dispatch(args):
             "track": args.track,
             "prompt": prompt,
             "rgb": args.rgb,
+            "live": args.live,
             "timeout": args.timeout,
             "name": args.name,
             "progress": not args.json,

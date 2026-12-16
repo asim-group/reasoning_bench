@@ -33,4 +33,6 @@ reasoning-bench run --task marble-maze --policy oracle --out runs/smoke
 reasoning-bench replay runs/smoke
 ```
 
+To [watch a policy live](docs/evaluation.md#watch-a-policy-live) on a desktop, run `reasoning-bench run --task linked-mazes --policy rgb-planner --live`. Press Space to pause or resume and Esc to hide the window.
+
 The scripted smoke check runs headless. Expect **2/2 episodes and 1/1 pair**. [Connect your policy](docs/policies.md) with `--policy my_policy.py:Policy`, add `--rgb` for the camera and use `--split test` for a full evaluation. See [running and reporting](docs/evaluation.md) for prompts, video and result files.

@@ -8,7 +8,6 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
-
 from linked_mazes.baselines import detect, greedy
 from linked_mazes.control import ContinuousReference
 from linked_mazes.layout import solve
@@ -67,17 +66,30 @@ def episode(
     arm=None,
     occlusion="none",
     sensors="none",
+    viewer=None,
+    index=1,
 ):
     trial = make_trial(
-        track, case.layout, task=task, robot=robot, arm=arm, occlusion=occlusion, sensors=sensors
+        track,
+        case.layout,
+        on_frame=viewer.frame if viewer is not None else None,
+        task=task,
+        robot=robot,
+        arm=arm,
+        occlusion=occlusion,
+        sensors=sensors,
     )
     actions, moved = [], None
     try:
+        if viewer is not None:
+            viewer.begin(case.id, index, trial)
         while not trial.done:
             obs = observation(trial, track, prompt, len(actions), moved, rgb, task=task)
             action = act(obs)
             if isinstance(action, str) and action == "stop":
                 break
+            if viewer is not None:
+                viewer.action(len(actions) + 1, action)
             try:
                 value, moved = apply(trial, track, action, task=task)
             except (TypeError, ValueError, OverflowError) as exc:
@@ -85,7 +97,10 @@ def episode(
                 print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
                 break
             actions.append(value)
-        return finish(case, trial, track, actions, task=task)
+        row = finish(case, trial, track, actions, task=task)
+        if viewer is not None:
+            viewer.end(trial, row)
+        return row
     finally:
         trial.close()
 
@@ -118,6 +133,7 @@ def run(
     timeout=60,
     name=None,
     progress=True,
+    live=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -164,7 +180,12 @@ def run(
         },
     }
     rows = []
+    viewer = None
     try:
+        if live:
+            from .live import LiveViewer
+
+            viewer = LiveViewer(manifest)
         (out / "run.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with (out / "episodes.jsonl").open("x", encoding="utf-8") as log:
             for i, case in enumerate(suite, 1):
@@ -184,6 +205,8 @@ def run(
                     arm=config["arm"],
                     occlusion=occlusion,
                     sensors=settings["sensors"],
+                    viewer=viewer,
+                    index=i,
                 )
                 row.update(episode_identity(manifest))
                 rows.append(row)
@@ -196,8 +219,12 @@ def run(
                         file=sys.stderr,
                     )
     finally:
-        if agent:
-            agent.close()
+        try:
+            if viewer is not None:
+                viewer.close()
+        finally:
+            if agent:
+                agent.close()
     summary = summarize(manifest, rows)
     write_report(out, summary, rows)
     return summary
