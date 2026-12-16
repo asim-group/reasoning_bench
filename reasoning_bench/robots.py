@@ -14,7 +14,7 @@ from .protocol import BLIND, MARBLE, TASK
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
 _DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BLIND: "panda"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
-CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors"}
+CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze"}
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
 TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS, BLIND: ("none",)}
 SENSORS = ("touch", "audio", "both", "none")
@@ -162,10 +162,10 @@ def robot_config(robot="carriage", arm=None, *, task=None):
 
 
 def episode_identity(manifest):
-    """Keep the tested robot and sensor conditions attached to each episode."""
+    """Keep the robot, layout and sensor conditions attached to each episode."""
     if "robot" not in manifest:
         manifest = {**robot_config(), "occlusion": "none"}  # Original carriage-only runs.
-    keys = ("robot", "robot_sha256", "occlusion", "sensors")
+    keys = ("robot", "robot_sha256", "occlusion", "sensors", "maze")
     return {key: manifest[key] for key in keys if key in manifest}
 
 
@@ -174,9 +174,12 @@ def validate_robot(manifest):
     fields = CONDITION_FIELDS.intersection(manifest)
     if manifest["version"] == "0.1.0" and not fields:
         return
-    required = (
-        CONDITION_FIELDS - {"sensors"} if manifest["version"] == "0.2.0" else CONDITION_FIELDS
-    )
+    required = ROBOT_FIELDS | {"occlusion"}
+    if manifest["version"] != "0.2.0":
+        required.add("sensors")
+    # Older Marble Maze logs omit this field and use the original layouts.
+    if manifest["task"] == MARBLE and "maze" in manifest:
+        required.add("maze")
     if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}

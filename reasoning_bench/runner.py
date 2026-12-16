@@ -15,7 +15,7 @@ from linked_mazes.layout import solve
 
 from . import __version__
 from .policies import load_policy
-from .protocol import BLIND, MARBLE, TASK, TASKS, apply, finish, make_trial, observation
+from .protocol import BLIND, MARBLE, TASK, TASKS, apply, finish, make_trial, observation, task_cases
 from .report import summarize, write_report
 from .robots import BUILTINS, access, episode_identity, robot_config, select_robot
 
@@ -126,6 +126,7 @@ def run(
     task=TASK,
     robot=None,
     arm=None,
+    maze="classic",
     occlusion="none",
     sensors=None,
     split="smoke",
@@ -158,7 +159,9 @@ def run(
     settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)
     if live_audio and (not live or task != BLIND or settings["sensors"] not in ("audio", "both")):
         raise ValueError("--live-audio requires --live --task blind-keys --sensors audio or both")
-    suite = spec.cases(split, seeds)
+    suite = task_cases(task, split, seeds, maze=maze)
+    if task == MARBLE:
+        settings["maze"] = maze
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):

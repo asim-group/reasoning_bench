@@ -70,6 +70,12 @@ def parser():
         help="Simulator action format. The agentic harness uses each task's default.",
     )
     evaluate.add_argument(
+        "--maze",
+        choices=("classic", "precision"),
+        default="classic",
+        help="Marble Maze layouts. Choose precision for side turns that require braking.",
+    )
+    evaluate.add_argument(
         "--occlusion",
         choices=OCCLUSIONS,
         default="none",
@@ -190,6 +196,8 @@ def _compare(args, folder, options):
         "sensors",
     )
     comparison = {key: results[args.robots[0]][key] for key in shared}
+    if args.task == MARBLE:
+        comparison["maze"] = args.maze
     comparison.update(seeds=args.seeds, robots=results)
     text = json.dumps(comparison, indent=2, allow_nan=False)
     with (folder / "comparison.json").open("x", encoding="utf-8") as file:
@@ -197,7 +205,10 @@ def _compare(args, folder, options):
     if args.json:
         print(text)
     else:
-        print("   /   ".join(comparison[k] for k in ("task", "track", "split", "policy")))
+        labels = [comparison[k] for k in ("task", "track", "split", "policy")]
+        if "maze" in comparison:
+            labels.append(f"maze {comparison['maze']}")
+        print("   /   ".join(labels))
         access = "privileged" if comparison["privileged"] else "policy observations"
         print(
             f"{access}   /   occlusion {comparison['occlusion']}   /   sensors {comparison['sensors']}"
@@ -295,6 +306,8 @@ def dispatch(args):
             )
         elif args.task == MARBLE:
             print(
+                "\nUse --maze classic (default) or --maze precision for more side turns "
+                "where the marble can overshoot the opening."
                 "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
                 "Marble position and velocity remain available."
@@ -315,6 +328,7 @@ def dispatch(args):
         options = {
             "policy": args.policy,
             "task": args.task,
+            "maze": args.maze,
             "occlusion": args.occlusion,
             "sensors": args.sensors,
             "split": args.split,

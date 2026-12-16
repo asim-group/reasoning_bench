@@ -98,6 +98,16 @@ TASKS = {
 }
 
 
+def task_cases(task, split, seeds, *, maze="classic"):
+    """Resolve the same layout suite for new evaluations and saved runs."""
+    spec = TASKS[task]
+    if task == MARBLE:
+        return spec.cases(split, seeds, maze=maze)
+    if maze != "classic":
+        raise ValueError("--maze precision requires --task marble-maze")
+    return spec.cases(split, seeds)
+
+
 def make_trial(
     track,
     layout,

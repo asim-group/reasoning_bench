@@ -11,7 +11,7 @@ from statistics import mean
 from linked_mazes.layout import MOVES
 
 from . import __version__
-from .protocol import BLIND, MARBLE, TASK, TASKS
+from .protocol import BLIND, MARBLE, TASK, TASKS, task_cases
 from .robots import CONDITION_FIELDS, access, canonical, episode_identity, validate_robot
 
 _FIELDS = {
@@ -226,7 +226,9 @@ def read_run(folder):
         manifest["seeds"] is not None and not isinstance(manifest["seeds"], list)
     ):
         raise ValueError("Custom seeds require a custom run")
-    suite = spec.cases(manifest["split"], manifest["seeds"])
+    suite = task_cases(
+        task, manifest["split"], manifest["seeds"], maze=manifest.get("maze", "classic")
+    )
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
         raise ValueError("Incomplete run or mismatched suite")
     for case, row in zip(suite, rows, strict=True):
@@ -254,7 +256,8 @@ def read_run(folder):
 def display(summary):
     visibility = "privileged" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
     prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
-    print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}")
+    maze = f"  /  maze {summary['maze']}" if "maze" in summary else ""
+    print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}{maze}")
     print(
         f"Robot {summary['robot']}  /  occlusion {summary['occlusion']}"
         f"  /  sensors {summary.get('sensors', 'none')}"

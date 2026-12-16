@@ -9,6 +9,7 @@ RADIUS = 0.006
 PIT_HALF = 0.012
 WALL_HEIGHT = 0.015
 WALL = 0.003
+SLOT_WIDTH = 0.018
 HALF_SPAN = 0.145
 _HALF = N * PITCH / 2
 _COVER_CELLS = {"simple": (2, 1), "partial": (2, 2), "medium": (3, 3)}
@@ -164,6 +165,20 @@ def walls(edges):
                 yield (x, y + PITCH / 2, h), (PITCH / 2 + w, w, h)
 
 
+def slot_walls(slots):
+    """Extend the two wall tips into each side exit, leaving a centred gap."""
+    h, w = WALL_HEIGHT / 2, WALL / 2
+    length = (PITCH + WALL - SLOT_WIDTH) / 2
+    offset = (SLOT_WIDTH + length) / 2
+    for a, b in sorted(slots):
+        x, y = xy(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+        for sign in (-1, 1):
+            if a[0] == b[0]:
+                yield (x + sign * offset, y, h), (length / 2, w, h)
+            else:
+                yield (x, y + sign * offset, h), (w, length / 2, h)
+
+
 def _frame(tray):
     # Dark perimeter with a fine metal reveal and four recessed screw heads.
     for sign in (-1, 1):
@@ -316,6 +331,8 @@ def xml(layout, occlusion="none"):
     _deck(tray, layout.pit)
     for i, (pos, size) in enumerate(walls(layout.edges)):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
+    for i, (pos, size) in enumerate(slot_walls(layout.slots)):
+        _geom(tray, "box", pos, size, "ink", solid=True, name=f"slot_{i}")
     _frame(tray)
     _handles(tray)
     _covers(tray, occlusion)

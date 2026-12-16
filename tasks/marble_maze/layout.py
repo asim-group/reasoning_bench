@@ -20,6 +20,7 @@ Edge = tuple[Cell, Cell]
 class Layout:
     edges: frozenset[Edge]
     pit: Cell | None = None
+    slots: frozenset[Edge] = frozenset()
 
 
 def xy(cell: Cell) -> tuple[float, float]:
@@ -88,8 +89,14 @@ def _routes():
     return pairs
 
 
-def pair(seed: int) -> tuple[Layout, Layout]:
+def pair(seed: int, *, maze: str = "classic") -> tuple[Layout, Layout]:
     """Each partner breaks a different side of a single cycle, creating a tree."""
+    if maze == "precision":
+        from .precision import precision_pair
+
+        return precision_pair(seed)
+    if maze != "classic":
+        raise ValueError(f"Unknown maze {maze!r}. Choose classic or precision")
     rng = Random(seed)
     north, east = rng.choice(_routes()[rng.choice((12, 14, 16))])
     edges = {_edge(a, b) for path in (north, east) for a, b in pairwise(path)}
@@ -159,18 +166,27 @@ class Case:
     variant: str
     layout: Layout
     family: str
+    maze: str = "classic"
 
     @property
     def id(self) -> str:
-        return f"mm-{self.seed:04d}-{self.variant}"
+        prefix = "mp" if self.maze == "precision" else "mm"
+        return f"{prefix}-{self.seed:04d}-{self.variant}"
 
 
-def cases(split: str = "smoke", seeds: tuple[int, ...] | None = None) -> list[Case]:
+def cases(
+    split: str = "smoke", seeds: tuple[int, ...] | None = None, *, maze: str = "classic"
+) -> list[Case]:
     """Return both variants. A family is the sorted pair of route turn counts."""
+    suites = SUITES
+    if maze == "precision":
+        from .precision import PRECISION_SUITES
+
+        suites = PRECISION_SUITES
     if seeds is None:
-        if split not in SUITES:
-            raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(SUITES)}")
-        seeds = SUITES[split]
+        if split not in suites:
+            raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(suites)}")
+        seeds = suites[split]
     if not seeds:
         raise ValueError("Provide at least one seed")
     if any(type(seed) is not int or seed < 0 for seed in seeds):
@@ -179,8 +195,8 @@ def cases(split: str = "smoke", seeds: tuple[int, ...] | None = None) -> list[Ca
         raise ValueError("Duplicate seeds would repeat case IDs")
     episodes = []
     for seed in seeds:
-        layouts = pair(seed)
+        layouts = pair(seed, maze=maze)
         low, high = sorted(_turns(solve(layout)) for layout in layouts)
         for variant, layout in zip("AB", layouts, strict=True):
-            episodes.append(Case(seed, variant, layout, f"{low}-{high}"))
+            episodes.append(Case(seed, variant, layout, f"{low}-{high}", maze))
     return sorted(episodes, key=lambda case: sha256(f"marble:{case.id}".encode()).digest())

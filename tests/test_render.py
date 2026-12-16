@@ -59,6 +59,11 @@ class RenderTests(unittest.TestCase):
                         self.marble_board(a, "hard"), self.marble_board(b, "hard")
                     )
 
+    def test_precision_cover_hides_the_swapped_gate(self):
+        a, b = marble_pair(0, maze="precision")
+        self.assertFalse(np.array_equal(self.marble_board(a, "none"), self.marble_board(b, "none")))
+        np.testing.assert_array_equal(self.marble_board(a, "hard"), self.marble_board(b, "hard"))
+
     def test_marble_cover_levels_hide_progressively_more_of_the_smoke_images(self):
         for layout in marble_pair(MARBLE_SUITES["smoke"][0]):
             clear = self.marble_board(layout, "none")

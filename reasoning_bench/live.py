@@ -31,6 +31,8 @@ class LiveViewer:
     def __init__(self, manifest):
         self.task = manifest["task"]
         self.title = TASKS[self.task].title
+        if manifest.get("maze") == "precision":
+            self.title += " (precision)"
         self.total = len(manifest["case_ids"])
         self.budget = manifest["budget"]
         self.solved = 0

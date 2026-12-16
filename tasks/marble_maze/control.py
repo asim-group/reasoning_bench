@@ -8,7 +8,7 @@ import numpy as np
 from reasoning_bench.workbench import Cameras
 
 from .bimanual import ANCHORS, HEIGHT, SIDES, TwoArms, scene
-from .layout import GOAL, solve, xy
+from .layout import GOAL, _edge, solve, xy
 from .scene import HALF_SPAN, WALL_HEIGHT
 
 GOAL_XY = np.array(xy(GOAL))
@@ -242,8 +242,15 @@ class MarbleReference:
 
     def __init__(self, layout):
         path = solve(layout)
-        corners = [b for a, b, c in zip(path, path[1:], path[2:]) if a[0] != c[0] and a[1] != c[1]]
-        self.points = [np.array(xy(cell)) for cell in corners + [GOAL]]
+        waypoints = [path[0]]
+        for a, b, c in zip(path, path[1:], path[2:]):
+            if a[0] == c[0] or a[1] == c[1]:
+                continue
+            # Bleed off speed one cell before a narrow turn on a long approach.
+            if _edge(b, c) in layout.slots and waypoints[-1] != a:
+                waypoints.append(a)
+            waypoints.append(b)
+        self.points = [np.array(xy(cell)) for cell in waypoints[1:] + [GOAL]]
         self.index = 0
 
     def act(self, obs):
