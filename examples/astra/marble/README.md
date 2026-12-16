@@ -24,7 +24,25 @@ Each planning call sends an image, the task instructions, sensor measurements an
 
 The terminal shows each plan and current skill. **Waiting for policy** pauses simulation time while the model responds. The standard 600-step budget allows 30 simulated seconds per episode. Space pauses or resumes the viewer and Esc hides it. The video omits inference waits.
 
-## What Astra sees and sends
+## Direct tilt
+
+To evaluate control of the ball through the [narrow side exits](../../../tasks/marble_maze/#precision-turns), give Astra control of each tilt after scripted pickup.
+
+```bash
+sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
+```
+
+The [worker](../tilt.py) takes one to three pulses per reply. For example, this pulse requests a 2.5° upward tilt and a 1° rightward tilt for 150 ms.
+
+```json
+{"moves":[{"roll_deg":-2.5,"pitch_deg":1,"ticks":3}]}
+```
+
+Angles are absolute targets in degrees from −8 to +8 on each axis. A pulse lasts 1–5 ticks of 50 ms. The batch runs for 50–750 ms before the next observation. Both grips stay engaged at a requested tray height of 64 mm. The controller converts angles to handle targets and the simulator runs IK, joint servos and physics. The agent chooses when to brake, correct an overshoot and hold the goal. It receives overhead RGB, numeric marble position and velocity, proprioception, wrist loads and up to 12 recent pulses with measured outcomes.
+
+The launcher records these runs as `GPT-6.3-Astra-Direct-Tilt`. Expect more model calls than with one-cell moves. The `--maze` option selects geometry independently of the agent interface. Direct tilt also works on classic layouts. The published Astra scores and recordings above use classic layouts with one-cell moves.
+
+## What Astra sees and sends with one-cell moves
 
 The opening [text prompt](recording/first-prompt.txt) was identical on both layouts. The overhead images differed. Each image below matches the SHA-256 digest recorded at the first call. The wider arm view in the video is for the viewer only.
 

@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Linked Mazes | Move both pins horizontally or one pin vertically | One grid move at a time with the WidowX 250 |
 | [Marble Maze](marble/) | Pick up the tray or roll the ball one cell | Grip, lift, tilt and brake with two SO-101 arms at 20 Hz |
+| [Marble Maze with direct tilt](marble/#direct-tilt) | Choose roll, pitch and duration, including braking and goal hold | Pick up the tray and track the requested tilt with both arms |
 | [Blind Keys](blind_keys/) | Probe keys and play them from softest to stiffest | Press with a Panda and return force, synthesized sound or both |
 
 Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and Blind Keys and `continuous` for Marble Maze. All runs score the agent and its controller together.
@@ -31,6 +32,7 @@ Complete the [benchmark installation](../../README.md#quick-start) and install t
 codex login status
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors touch --live
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors audio --live --live-audio
 sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio

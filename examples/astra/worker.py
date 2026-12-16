@@ -1,5 +1,6 @@
 """A short-horizon robotics agent using the signed-in Codex CLI."""
 
+import argparse
 import base64
 import hashlib
 import json
@@ -8,13 +9,15 @@ import re
 import subprocess
 import sys
 import time
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
-    from . import keys, tray
+    from . import keys, tilt, tray
 else:
     import keys
+    import tilt
     import tray
 
 MODEL = "gpt-6.3-astra"
@@ -75,8 +78,10 @@ next 1 to {min(HORIZON, obs["remaining"])} moves in order. A fresh image and fee
 will follow. Return an empty moves array only to end this attempt."""
 
 
-def decide(obs, history):
+def decide(obs, history, *, direct_tilt=False):
     """One fresh model call. Only public observations and action history cross the boundary."""
+    if direct_tilt and obs["task"] != "marble-maze":
+        raise ValueError("--direct-tilt requires --task marble-maze")
     if obs["task"] == "blind-keys":
         frame = None
         prompt = keys.instructions(obs, history)
@@ -84,10 +89,15 @@ def decide(obs, history):
         schema_data, decode = keys.SCHEMA, keys.decode_plan
     else:
         frame = base64.b64decode(obs["rgb"], validate=True)
-        marble = obs["task"] == "marble-maze"
-        prompt = tray.instructions(obs, history) if marble else instructions(obs, history)
-        state = list(tray.cell(obs)) if marble else obs["state"]
-        schema_data, decode = (tray.SCHEMA, tray.decode_plan) if marble else (SCHEMA, decode_plan)
+        if obs["task"] == "marble-maze":
+            interface = tilt if direct_tilt else tray
+            prompt = interface.instructions(obs, history)
+            state = list(tray.cell(obs))
+            schema_data, decode = interface.SCHEMA, interface.decode_plan
+        else:
+            prompt = instructions(obs, history)
+            state = obs["state"]
+            schema_data, decode = SCHEMA, decode_plan
     start = time.monotonic()
     print(
         f"{MODEL}  /  planning from {state} at step {obs['step']}",
@@ -179,7 +189,13 @@ def decide(obs, history):
     if os.environ.get("ASTRA_TRACE") == "1":
         print(json.dumps(event), file=sys.stderr, flush=True)
     else:
-        labels = "  /  ".join(name.replace("_", " ") for name in plan["moves"])
+        if direct_tilt:
+            labels = "  /  ".join(
+                f"roll {p['roll_deg']}° pitch {p['pitch_deg']}° for {50 * p['ticks']} ms"
+                for p in moves
+            )
+        else:
+            labels = "  /  ".join(name.replace("_", " ") for name in plan["moves"])
         print(f"Plan in {event['seconds']} s   {labels or 'stop'}", file=sys.stderr, flush=True)
     return moves
 
@@ -210,7 +226,7 @@ class Agent:
         return self.last
 
 
-def main():
+def main(*, direct_tilt=False):
     agent = None
     for line in sys.stdin:
         request = json.loads(line)
@@ -219,7 +235,9 @@ def main():
                 agent = None
                 reply = {"ok": True}
             elif request["op"] == "act":
-                if agent is None:
+                if agent is None and direct_tilt:
+                    agent = tilt.TiltAgent(partial(decide, direct_tilt=True))
+                elif agent is None:
                     agents = {"blind-keys": keys.KeyAgent, "marble-maze": tray.TrayAgent}
                     agent = agents.get(request["obs"]["task"], Agent)(decide)
                 reply = {"action": agent.act(request["obs"])}
@@ -231,4 +249,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--direct-tilt", action="store_true", help="Control Marble Maze tilt pulses"
+    )
+    main(**vars(parser.parse_args()))
