@@ -10,7 +10,8 @@
 
 | Setting | Evaluation setup |
 | --- | --- |
-| Default embodiment | [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf). A seven-joint arm carries a single probe. The controller executes a standardized press. |
+| Default embodiment | Franka Panda (`--robot panda`). A seven-joint arm carries a single probe. The controller executes a standardized press. |
+| Default URDF | [panda.urdf](../../reasoning_bench/assets/panda/panda.urdf) · `link0` to `hand`. The [benchmark adaptation](../../reasoning_bench/assets/panda/) uses the MuJoCo Menagerie model. |
 | Intended modalities | Language and either normal contact force (`--sensors touch`), synthesized audio (`audio`) or both (`both`, the default). Use `none` for the control. |
 | Other observations | Rounded resting tool state. Optional overhead RGB (`--rgb`) between presses. The policy receives no raw arm joint traces during a press. |
 | Alternatives | `--robot g1`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |

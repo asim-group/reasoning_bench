@@ -6,19 +6,27 @@ A MuJoCo benchmark for vision-language-action models and robotics agents. Run yo
 
 ## [Tasks](tasks/)
 
-| Task | Intended modalities | Default embodiment and URDF | What the task tests |
+| Task | Default embodiment | Default URDF | Policy inputs and reasoning |
 | --- | --- | --- | --- |
-| 01 · [Linked Mazes](tasks/linked_mazes/) | Overhead RGB, tool pose and motion feedback | [Unitree G1](reasoning_bench/assets/g1/g1.urdf) · right arm, 7 joints | [Spatial planning](https://lavalle.pl/planning/ch4.pdf) for two linked pins, inferring hidden passages |
-| 02 · [Marble Maze](tasks/marble_maze/) | Overhead RGB, ball state, wrist loads and proprioception | [Unitree G1](reasoning_bench/assets/g1/g1.urdf) · fixed torso, 2 × 7 joints | [Bimanual coordination](https://pubmed.ncbi.nlm.nih.gov/39143119/) and physical reasoning about gravity, momentum and braking |
-| 03 · [Blind Keys](tasks/blind_keys/) | Contact force, synthesized sound or both | [Franka Panda](reasoning_bench/assets/panda/panda.urdf) · 7 joints and a probe | [Active touch](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full), stiffness discrimination, memory and ordering |
+| 01 · [Linked Mazes](tasks/linked_mazes/) · `linked-mazes` | Unitree G1 · **right arm only** (7 joints) moves both pins through a rigid bar | [g1.urdf](reasoning_bench/assets/g1/g1.urdf) · `--robot g1` | RGB, tool pose and movement feedback for [planning two coupled paths](https://lavalle.pl/planning/ch4.pdf) and inferring hidden walls |
+| 02 · [Marble Maze](tasks/marble_maze/) · `marble-maze` | Unitree G1 · **two arms** (2 × 7 joints) on a fixed torso, one handle per wrist | [g1.urdf](reasoning_bench/assets/g1/g1.urdf) · `--robot g1` | RGB, marble motion and wrist loads for [bimanual control](https://pubmed.ncbi.nlm.nih.gov/39143119/), gravity and braking |
+| 03 · [Blind Keys](tasks/blind_keys/) · `blind-keys` | Franka Panda · **one arm** (7 joints) with a pressing probe | [panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Force, synthesized sound or both for [active touch](https://www.frontiersin.org/journals/neurorobotics/articles/10.3389/fnbot.2012.00007/full), stiffness ranking and memory |
 
 All policies receive a language prompt and proprioception. Add `--rgb` for camera images. On Blind Keys, select `--sensors touch`, `audio`, `both` or `none`. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
 Each task has **20 dev and 60 test episodes**. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants.
 
-Every task supports **G1, Taku and Franka Panda**, plus compatible URDF chains. Use `--robot panda` for one arm configuration or `--robots g1 taku panda` to compare all three on the same cases.
+### Choosing a robot
 
-Both mazes also include [manufacturer URDFs and meshes for YAM, WidowX and SO-101](examples/arms/). Try `reasoning-bench run --task marble-maze --robot wx250s --policy oracle --live`. For your own arm, start with `reasoning-bench inspect-urdf robot.urdf`.
+Omit `--robot` to use the table defaults. The bundled [G1](reasoning_bench/assets/g1/) and [Panda](reasoning_bench/assets/panda/) URDFs are benchmark adaptations with simplified inertias and task-specific tools. All three tasks support `--robots g1 taku panda` for a comparison on identical cases, or [your own URDF](docs/robots.md#a-custom-arm).
+
+Both mazes also support [manufacturer models and meshes](examples/arms/). Linked Mazes mounts one arm. Marble Maze mounts two copies.
+
+| Arm and URDF | Linked Mazes | Marble Maze |
+| --- | --- | --- |
+| [I2RT YAM v1](reasoning_bench/assets/yam/yam.urdf) | `--robot yam` | `--robot yam` |
+| [Trossen WidowX 250 6DOF](reasoning_bench/assets/wx250s/wx250s.urdf) | `--robot wx250s` | `--robot wx250s` |
+| [SO-101 follower](reasoning_bench/assets/so101/so101.urdf) | `--robot so101` | `--robot so101 --passive-pitch` adds a free pivot at each handle |
 
 ## Quick start
 
@@ -31,7 +39,9 @@ python -m pip install -e '.[video]'
 
 reasoning-bench list
 reasoning-bench robots
+reasoning-bench run --task linked-mazes --policy oracle --out runs/linked
 reasoning-bench run --task marble-maze --policy oracle --out runs/smoke
+reasoning-bench run --task blind-keys --policy sense --out runs/keys
 reasoning-bench replay runs/smoke
 ```
 

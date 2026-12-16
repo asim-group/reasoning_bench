@@ -10,10 +10,11 @@
 
 | Setting | Evaluation setup |
 | --- | --- |
-| Default embodiment | [Unitree G1 URDF](../../reasoning_bench/assets/g1/g1.urdf). A fixed humanoid torso carries two seven-joint arms. Each wrist holds a different side handle. |
+| Default embodiment | Unitree G1 (`--robot g1`). A fixed humanoid torso carries two seven-joint arms. Each wrist holds a different side handle. |
+| Default URDF | [g1.urdf](../../reasoning_bench/assets/g1/g1.urdf) · `torso_link` to `left_hand_palm_link` and `right_hand_palm_link`. The [benchmark adaptation](../../reasoning_bench/assets/g1/) mirrors the right chain for the left arm. |
 | Intended modalities | Language, overhead RGB (`--rgb`), arm and tray proprioception, grip states and simulated wrist loads. |
 | Additional state | Every step supplies the marble's tray-relative position and velocity, even with RGB enabled. |
-| Alternatives | `--robot taku`, two mounted arms with `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
+| Alternatives | [Paired YAM, WidowX or SO-101 arms](../../examples/arms/) (SO-101 requires `--passive-pitch`), `--robot taku`, paired Pandas with `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
 
 ## What it tests
 

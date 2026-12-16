@@ -10,7 +10,8 @@
 
 | Setting | Evaluation setup |
 | --- | --- |
-| Default embodiment | [Unitree G1 URDF](../../reasoning_bench/assets/g1/g1.urdf). The seven-joint right arm drives a rigid bar from its centre. Both pins move with one wrist. |
+| Default embodiment | Unitree G1 (`--robot g1`). The seven-joint right arm drives a rigid bar from its centre. Both pins move with one wrist. |
+| Default URDF | [g1.urdf](../../reasoning_bench/assets/g1/g1.urdf) · `torso_link` to `right_hand_palm_link`. The [benchmark adaptation](../../reasoning_bench/assets/g1/) fixes the torso. |
 | Intended modalities | Language, overhead RGB (`--rgb`), tool pose and velocity, arm joint positions and velocities. Covered runs enable RGB automatically for custom policies. |
 | Feedback | The discrete track adds exact grid state and whether the last move worked. Continuous control gives pose and velocity at 20 Hz. |
 | Alternatives | [YAM, WidowX and SO-101 with manufacturer meshes](../../examples/arms/), `--robot panda`, `--robot taku`, `--robot carriage` or a [custom chain](../../docs/robots.md#a-custom-arm). |
