@@ -19,6 +19,39 @@ def observe(trial):
 
 
 class MarbleControlTests(unittest.TestCase):
+    def test_only_untimed_demo_can_cross_600_actions(self):
+        layout = pair(0)[1]
+        scored = MarbleTrial(layout)
+        demo = MarbleTrial(layout, step_limit=None)
+        self.addCleanup(scored.close)
+        self.addCleanup(demo.close)
+        for _ in range(BUDGET):
+            for trial in (scored, demo):
+                trial.step([0, 0, -1, -1, 0])
+        self.assertEqual(scored.reason, "control_budget")
+        self.assertEqual(scored.result()["time_s"], 30.0)
+        self.assertFalse(demo.done)
+        np.testing.assert_array_equal(scored.data.qpos, demo.data.qpos)
+        reference = MarbleReference(layout)
+        for _ in range(BUDGET):
+            demo.step(reference.act(observe(demo)))
+            if demo.done:
+                break
+        self.assertEqual(demo.reason, "success")
+        self.assertEqual(demo.dwell, 400)
+        self.assertGreater(demo.data.time, 30)
+
+    def test_untimed_demo_still_ends_on_release(self):
+        demo = MarbleTrial(pair(0)[0], step_limit=None)
+        self.addCleanup(demo.close)
+        for _ in range(12):
+            demo.step(PICK_UP)
+            if demo.grasped:
+                break
+        self.assertTrue(demo.grasped)
+        demo.step([-1, 1, -1, -1, 0])
+        self.assertEqual(demo.reason, "released")
+
     def raised_trial(self, layout):
         trial = MarbleTrial(layout)
         self.addCleanup(trial.close)

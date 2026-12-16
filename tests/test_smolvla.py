@@ -1,13 +1,16 @@
 """Exercise the SmolVLA adapter against the paired SO-101 without model downloads."""
 
+import io
+import json
 import unittest
 from collections import deque
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 from marble_maze.control import MarbleTrial
 from marble_maze.layout import cases
 
+from examples.smolvla.untimed import watch
 from examples.smolvla.worker import Projector, Worker, tilt_only
 from reasoning_bench.robots import select_robot
 
@@ -42,6 +45,27 @@ class SmolVLATests(unittest.TestCase):
         self.obs["robot"]["joint_names"].reverse()
         with self.assertRaisesRegex(ValueError, "so101"):
             Projector().calibrate(self.obs)
+
+    def test_untimed_viewer_stop_preserves_last_action_without_a_score(self):
+        trial = self.trial
+        trial.robot = "urdf"
+        trial.step_limit = None
+        trial.steps = 600
+        viewer, agent = Mock(), Mock()
+        agent.act.return_value = [1, 1, -1, -1, 0]
+        log = io.StringIO()
+
+        def close_window(_):
+            viewer.window = None
+
+        trial.on_frame = close_window
+        with patch.object(trial, "image", return_value=np.zeros((1, 1, 3), dtype=np.uint8)):
+            watch(trial, viewer, agent, log)
+        agent.act.assert_called_once()
+        self.assertIsNone(agent.act.call_args.args[0]["remaining"])
+        self.assertEqual(json.loads(log.getvalue())["step"], 601)
+        self.assertEqual(trial.result()["reason"], "stopped")
+        self.assertFalse(trial.result()["success"])
 
     def test_steering_only_preserves_roll_and_limits_differential_lift(self):
         for left, right in [(0.1, 0.3), (-1, 1), (1, -1)]:

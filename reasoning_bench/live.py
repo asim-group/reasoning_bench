@@ -147,8 +147,10 @@ class LiveViewer:
 
         state = "PAUSED" if self.paused else self.result or "LIVE"
         labels(height - bar, self.heading, f"{self.case}    /    {self.solved} solved")
-        metrics = f"{state}    {trial.data.time:.2f} s    Step {self.step}/{self.budget}"
-        labels(0, f"{metrics}    {self.command}", "Space  pause / resume      Esc  hide")
+        limit = f"/{self.budget}" if self.budget is not None else "    Untimed"
+        metrics = f"{state}    {trial.data.time:.2f} s    Step {self.step}{limit}"
+        close_key = "hide" if self.budget is not None else "stop"
+        labels(0, f"{metrics}    {self.command}", f"Space  pause / resume      Esc  {close_key}")
         glfw.swap_buffers(self.window)
 
     def _wait(self, trial, deadline):

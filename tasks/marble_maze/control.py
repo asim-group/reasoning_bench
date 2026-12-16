@@ -27,7 +27,9 @@ def handles(z, roll=0.0, pitch=0.0):
 class MarbleTrial:
     """A prealigned pickup. The tray stays on its stand until the tool reaches the handle."""
 
-    def __init__(self, layout, *, arm=None, on_frame=None):
+    def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET):
+        # Only unscored demonstrations opt out of the action budget.
+        self.step_limit = step_limit
         source, self.model = scene(layout, arm)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         m = self.model
@@ -216,7 +218,7 @@ class MarbleTrial:
             if self.done:
                 break
         self.contact_steps += int(touched)
-        if not self.done and self.steps >= BUDGET:
+        if not self.done and self.step_limit is not None and self.steps >= self.step_limit:
             self.reason = "control_budget"
 
     def result(self):

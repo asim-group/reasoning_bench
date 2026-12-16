@@ -49,6 +49,19 @@ reasoning-bench run --task marble-maze --robot so101 --passive-pitch \
 
 Add `--live` to a run to watch it on a desktop. The recorded CPU runs took about 0.9 s per inference for 0.5 s of simulated actions. Inference pauses the simulator. Use a video replay to see the ball at 1× speed.
 
+## Watch an untimed attempt
+
+After installing the worker and fetching the model, run one live attempt on a desktop. The first command gives SmolVLA all five controls. The second keeps the tray raised while the model steers.
+
+```bash
+python examples/smolvla/untimed.py --case mm-0000-B
+python examples/smolvla/untimed.py --case mm-0000-B --tilt-only
+```
+
+The simulation runs until the marble settles on the goal or a physical failure ends the attempt. Dropping below 35 mm after lifting or releasing a handle can end a run within seconds. A policy that never reaches a terminal state can run indefinitely. Press Space to pause or resume. Esc, closing the window or Ctrl+C stops the demo.
+
+The demo writes its setup, action history and outcome to a separate directory under `runs/`. It has no benchmark score. Standard `reasoning-bench run` evaluations keep the 600-action limit. The worker timeout applies to an individual inference request.
+
 ## How the adapter works
 
 * **Observation.** Each arm receives the same overhead RGB frame, the task prompt prefixed with its side, its five joint angles and a grip state. Only the first camera input is populated. The adapter uses the initial wrist heights for calibration. It ignores the numeric marble state, wrist loads and layout. The assisted variant also reads the grasp flag and tray height during pickup.
