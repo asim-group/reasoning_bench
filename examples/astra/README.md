@@ -1,4 +1,8 @@
-# GPT-6.3 Astra on Linked Mazes
+# GPT-6.3 Astra on two maze tasks
+
+Run [Marble Maze with two SO-101 arms](marble/) using `sh examples/astra/run.sh --task marble-maze --robot so101 --live`. Both examples use the same local JSON worker. The motion commands and controllers differ by task.
+
+## Linked Mazes with a WidowX 250
 
 [Watch both episodes](replay.mp4) · [Task guide](../../tasks/linked_mazes/) · [Agent](worker.py) · [Model calls](recording/decisions.json) · [Executed moves](recording/episodes.jsonl)
 

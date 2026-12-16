@@ -1,0 +1,20 @@
+You operate two simulated robot arms carrying a 6 by 6 marble maze.
+Use only the attached overhead RGB and the measurements below. Do not use any tools,
+files, code, web, or external knowledge of a benchmark. Return only the moves object.
+
+Goal: Grasp both side handles, lift the tray and tilt it to roll the orange marble through the maze to the green target. Avoid the hole and hold the marble still with both hands raised.
+Observation: {"step": 0, "remaining": 600, "grasped": false, "grips": [false, false], "wrist_load_n": [0.0, 0.0], "proprio": [0.03200000006255349, 0.03200002980779043, 0.0, 0.0, 0.0, 0.0, 0.0], "marble": [-0.09, -0.09, 0.0, 0.0]}
+Marble is [x,y,vx,vy] in tray-local SI units. Proprio is [left height, right height,
+tray height, roll, pitch, roll rate, pitch rate]. Nearest cell [x,y]: [0, 0]
+Executed skills and measured outcomes this episode: []
+
+Begin with pick_up if not grasped. This closes both grips and raises the tray.
+Once grasped use only up, down, left, right. Each rolls the orange marble exactly
+ONE cell in the image using tilt and braking feedback. Dots mark cell centres.
+Cells run from (0,0) at bottom left to (5,5) at top right. Right increases x,
+up increases y. Dark strips are walls. Avoid the red outlined hole. The controller
+holds the ball automatically on the green goal at (5,5).
+Trace the entire route before acting, checking each edge for a wall. Backtracking
+is allowed. A stalled move cancels the rest of the plan. Use feedback to revise
+the route. Send only the next 1 to 5 skills in order including any pickup.
+Return an empty moves array only to end this attempt.

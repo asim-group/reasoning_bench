@@ -86,6 +86,12 @@ Free fall measured 9.81 m/s². Level drift stayed below 0.002 mm in one second. 
 
 ## Reference replay
 
+The [GPT-6.3 Astra example](../../examples/astra/marble/) shows what the planner sees, its six replies and how a scripted controller turns pickup and single-cell rolls into 373 continuous actions. [Watch both SO-101 episodes](../../examples/astra/marble/replay.mp4) or launch a new evaluation with a signed-in Codex CLI.
+
+```bash
+sh examples/astra/run.sh --task marble-maze --robot so101 --live
+```
+
 The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a steering-only variant with scripted pickup and the oracle on the same pair of SO-101 arms. All three recordings can be replayed without model weights.
 
 With the default SO-101 pair and exact maps, the [scripted controller](../../docs/baselines/marble-so101-test.json) solved 60/60 test episodes and 30/30 pairs. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --split test`.

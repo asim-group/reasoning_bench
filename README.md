@@ -50,6 +50,11 @@ To [watch a policy live](docs/evaluation.md#watch-a-policy-live) on a desktop, r
 
 The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
-[Run GPT-6.3 Astra](examples/astra/) as a visual planner on Linked Mazes with `sh examples/astra/run.sh --live`. [Try SmolVLA](examples/smolvla/) on the WidowX or two SO-101 arms. Both examples include recorded actions for offline replay.
+Run GPT-6.3 Astra as a visual planner on [Linked Mazes](examples/astra/) or [Marble Maze](examples/astra/marble/). On Marble Maze, a feedback controller translates each planned move into commands for two SO-101 arms. [SmolVLA](examples/smolvla/) uses a separate adapter for joint predictions. Both examples include recorded actions for offline replay.
+
+```bash
+sh examples/astra/run.sh --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --live
+```
 
 The scripted smoke check runs headless. Expect **2/2 episodes and 1/1 pair**. [Connect your policy](docs/policies.md) with `--policy my_policy.py:Policy`, add `--rgb` for the camera and use `--split test` for a full evaluation. See [running and reporting](docs/evaluation.md) for prompts, video and result files.

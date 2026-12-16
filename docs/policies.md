@@ -17,7 +17,7 @@ when it revisits a state. The [external example](../examples/stdio_policy.py)
 wraps it in a persistent process. Their purpose is to check integration.
 On the continuous track they only request a constant positive X velocity.
 
-The [GPT-6.3 Astra example](../examples/astra/) sends a camera frame, measured state and recent outcomes to a planner. It accepts up to five discrete commands per call and discards the remaining commands after a blocked move. The [SmolVLA example](../examples/smolvla/) projects joint predictions into task actions on both mazes. Each example includes recorded actions for offline replay.
+The [GPT-6.3 Astra worker](../examples/astra/worker.py) sends a camera frame, measured state and recent outcomes to a planner. Each call returns up to five skills. On [Linked Mazes](../examples/astra/) the worker sends discrete pin moves. On [Marble Maze](../examples/astra/marble/) a feedback controller converts pickup and single-cell rolls into continuous actions at 20 Hz. Both drop queued moves after a blockage. The [SmolVLA example](../examples/smolvla/) projects joint predictions into task actions on both mazes. Each example includes recorded actions for offline replay.
 
 ## Python
 

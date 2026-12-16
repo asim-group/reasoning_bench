@@ -1,4 +1,4 @@
-"""A short-horizon vision agent for Linked Mazes using the signed-in Codex CLI."""
+"""A short-horizon vision agent for both maze tasks using the signed-in Codex CLI."""
 
 import base64
 import hashlib
@@ -10,6 +10,11 @@ import sys
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+if __package__:
+    from . import tray
+else:
+    import tray
 
 MODEL = "gpt-6.3-astra"
 HORIZON = 5
@@ -72,19 +77,21 @@ will follow. Return an empty moves array only to end this attempt."""
 def decide(obs, history):
     """One fresh model call. Only public observations and action history cross the boundary."""
     frame = base64.b64decode(obs["rgb"], validate=True)
-    prompt = instructions(obs, history)
+    marble = obs["task"] == "marble-maze"
+    prompt = tray.instructions(obs, history) if marble else instructions(obs, history)
+    state = list(tray.cell(obs)) if marble else obs["state"]
     start = time.monotonic()
     print(
-        f"{MODEL}  /  planning from {obs['state']} after {obs['step']} moves",
+        f"{MODEL}  /  planning from {state} at step {obs['step']}",
         file=sys.stderr,
         flush=True,
     )
-    with TemporaryDirectory(prefix="linked-robot-") as tmp:
+    with TemporaryDirectory(prefix="maze-robot-") as tmp:
         folder = Path(tmp)
         image = folder / "camera.png"
         image.write_bytes(frame)
         schema = folder / "moves.json"
-        schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
+        schema.write_text(json.dumps(tray.SCHEMA if marble else SCHEMA), encoding="utf-8")
         cmd = [
             "codex",
             "exec",
@@ -145,11 +152,11 @@ def decide(obs, history):
     if re.search(r"^(?:exec$|tool |web search|apply patch)", proc.stderr, re.MULTILINE):
         raise RuntimeError("Tool use is outside this evaluation")
     plan = json.loads(proc.stdout)
-    moves = decode_plan(plan)
+    moves = tray.decode_plan(plan) if marble else decode_plan(plan)
     event = {
         "model": reported[1],
         "step": obs["step"],
-        "state": obs["state"],
+        "state": state,
         "moves": moves,
         "seconds": round(time.monotonic() - start, 3),
         "camera_png_sha256": hashlib.sha256(frame).hexdigest(),
@@ -190,14 +197,20 @@ class Agent:
 
 
 def main():
-    agent = Agent(decide)
+    agent = None
     for line in sys.stdin:
         request = json.loads(line)
         try:
             if request["op"] == "reset":
-                agent.reset()
+                agent = None
                 reply = {"ok": True}
             elif request["op"] == "act":
+                if agent is None:
+                    agent = (
+                        tray.TrayAgent(decide)
+                        if request["obs"]["task"] == "marble-maze"
+                        else Agent(decide)
+                    )
                 reply = {"action": agent.act(request["obs"])}
             else:
                 reply = {"error": "Unsupported operation"}
