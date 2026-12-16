@@ -4,6 +4,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
     runs/studio.json --frame 50 --out runs/studio.png
 
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
+Use --view arms or --view detail for the two task directory views.
 The default still selects frame 50 for Linked Mazes and 10 for Blind Keys.
 The G1 has an illustrative LiDAR housing. Use --no-housing to omit this detail.
 """
@@ -17,12 +18,15 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 SENSOR_FINISHES = {"sensor_" + name: name for name in ("graphite", "visor", "steel")}
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
+    "interbotix_black": ((0.024, 0.026, 0.029), 0.28, 0.31, 0.11),
+    "so101_polymer": ((1.0, 0.638, 0.013), 0.0, 0.39, 0.08),
+    "so101_servo": ((0.010, 0.010, 0.010), 0.08, 0.34, 0.12),
     "shell": ((0.52, 0.58, 0.63), 0.45, 0.27, 0.18),
     "visor": ((0.007, 0.010, 0.015), 0.34, 0.15, 0.52),
     "graphite": ((0.020, 0.024, 0.031), 0.28, 0.35, 0.09),
@@ -86,6 +90,11 @@ def finish(item):
         return SENSOR_FINISHES[item["name"]]
     if item["material"]:
         return item["material"]
+    mesh = item["mesh"] or ""
+    if mesh.startswith("sts3215"):
+        return "so101_servo"
+    if "so101" in mesh:
+        return "so101_polymer"
     if item["mesh"] == "head_link":
         return "visor"
     r, g, _, _ = item["rgba"]
@@ -115,7 +124,15 @@ def material(name):
         bsdf.inputs["IOR"].default_value = 1.49
     if name in ("worktop", "ceramic", "case", "anodized"):
         surface_texture(tree, bsdf, name)
-    elif name in ("oak", "shell", "graphite", "rubber", "backdrop"):
+    elif name in (
+        "oak",
+        "shell",
+        "graphite",
+        "rubber",
+        "backdrop",
+        "so101_polymer",
+        "interbotix_black",
+    ):
         coords = tree.nodes.new("ShaderNodeTexCoord")
         noise = tree.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = 1500
@@ -196,7 +213,7 @@ def geometry(item, *, prototypes=None):
     data = bpy.data.meshes.new(item["name"])
     if kind == "plane":
         # A zero half-extent means an unbounded plane in MuJoCo.
-        a, b = a or 2, b or 2
+        a, b = a or 8, b or 8
         data.from_pydata([(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0)], [], [(0, 1, 2, 3)])
     elif kind == "mesh":
         data.from_pydata(item["vertices"], [], item["faces"])
@@ -273,7 +290,68 @@ def tabletop(scene, task):
     camera.dof.focus_distance = scene.camera.location.length
 
 
-def studio(samples, width, fps, task):
+def mounts(replay):
+    """Support the fixed arm bases at their recorded heights above the worktop."""
+    parts = {}
+    surface = None
+    for item, pose in zip(replay["objects"], replay["frames"][0], strict=True):
+        if item["material"] == "oak":
+            surface = pose[2] + (item["size"][2] if item["kind"] == "box" else 0)
+        if item["body"] in {"mount", "left_mount", "right_mount"} and item["mesh"]:
+            origin, rotation = Vector(pose[:3]), Quaternion(pose[3:])
+            parts.setdefault(item["body"], []).extend(
+                origin + rotation @ Vector(v) for v in item["vertices"]
+            )
+    if surface is None:
+        return
+    for name, points in parts.items():
+        top = min(p.z for p in points)
+        if top <= surface:
+            continue
+        x, y = ((min(p[i] for p in points) + max(p[i] for p in points)) / 2 for i in (0, 1))
+        # A broad shoe on the table and a machined riser under elevated mounts.
+        for label, radius, low, high, finish_name in (
+            ("foot", 0.074, surface, min(top, surface + 0.009), "graphite"),
+            ("post", 0.045, surface + 0.009, top - 0.009, "shell"),
+            ("flange", 0.068, max(surface + 0.009, top - 0.009), top, "graphite"),
+        ):
+            if high > low:
+                obj = geometry(
+                    {
+                        "kind": "cylinder",
+                        "size": (radius, (high - low) / 2, 0),
+                        "material": finish_name,
+                        "name": f"{name}_{label}",
+                    }
+                )
+                obj.location = (x, y, (high + low) / 2)
+
+
+def arm_view(scene, task, detail=False):
+    """A wider three-quarter view of each tabletop arm and its task."""
+    eye, target, lens = {
+        "linked-mazes": ((0.36, -0.9, 0.85), (-0.127, 0, 0.116), 57),
+        "marble-maze": ((0.195, -0.84, 0.84), (0, 0.058, 0.115), 51),
+        "blind-keys": ((0.64, -1.23, 1.08), (-0.225, 0, 0.255), 52),
+    }[task]
+    if task == "marble-maze":
+        scene.view_settings.exposure = -0.45
+    if detail:
+        eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
+    softbox("Window", (-0.62, -0.46, 1.07), (0.54, 0.82), 34, (1, 0.9, 0.8), target)
+    softbox("Fill", (0.74, -0.31, 0.73), (0.4, 0.7), 12, (0.77, 0.88, 1), target)
+    softbox("Strip", (-0.1, 0.54, 0.82), (0.8, 0.14), 13, (0.89, 0.94, 1), target)
+    camera = bpy.data.cameras.new("Workstation")
+    scene.camera = bpy.data.objects.new("Camera", camera)
+    bpy.context.collection.objects.link(scene.camera)
+    aim(scene.camera, eye, target)
+    camera.lens = lens
+    camera.dof.use_dof = True
+    camera.dof.aperture_fstop = 16
+    camera.dof.focus_distance = (scene.camera.location - Vector((0, 0, 0.07))).length
+
+
+def studio(samples, width, fps, task, view="studio"):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -289,6 +367,9 @@ def studio(samples, width, fps, task):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world = bpy.data.worlds.new("Ambient")
     scene.world.color = (0.11, 0.13, 0.15)
+    if view == "arms" or (task == "marble-maze" and view == "detail"):
+        arm_view(scene, task, detail=view == "detail")
+        return scene
     if task in ("linked-mazes", "blind-keys"):
         tabletop(scene, task)
         return scene
@@ -315,6 +396,12 @@ def main(argv):
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument("--no-housing", action="store_true")
     parser.add_argument(
+        "--view",
+        choices=("studio", "arms", "detail"),
+        default="studio",
+        help="Default replay camera, tabletop arms, or close-up of the task",
+    )
+    parser.add_argument(
         "--device", default="CPU", choices=("CPU", "METAL", "CUDA", "OPTIX", "HIP", "ONEAPI")
     )
     args = parser.parse_args(argv)
@@ -333,7 +420,9 @@ def main(argv):
         parser.error("Use a positive sample count and a width of at least 16 pixels")
     path = args.out.resolve()
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
-    scene = studio(args.samples, args.width, replay["fps"], task)
+    scene = studio(args.samples, args.width, replay["fps"], task, args.view)
+    if args.view != "studio":
+        mounts(replay)
     if args.device != "CPU":
         prefs = bpy.context.preferences.addons["cycles"].preferences
         prefs.compute_device_type = args.device

@@ -2,9 +2,9 @@
 
 > Grasp both side handles, lift the tray and tilt it to roll the orange marble through the maze to the green target. Avoid the hole and hold the marble still with both hands raised.
 
-![The G1 lifting the tray by its two handles while the marble rolls](studio.png)
+![Two SO-101 arms lifting opposite handles while the marble rolls](studio.png)
 
-[Watch the two-handed solution (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[SO-101 close-up](detail.png) · [Render the pictured arms](../../docs/rendering.md#reproduce-the-task-images) · [Watch the G1 replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
 
 ## Modalities and embodiment
 
@@ -88,6 +88,6 @@ The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a st
 
 The feedback controller solved [60/60 G1 test episodes](../../docs/baselines/marble-g1-test.json) with exact maps. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --robot g1 --split test`.
 
-![MuJoCo replay of both wrists and the matching overhead observation](marble-maze.png)
+![Two SO-101 arms holding the tray beside the matching overhead observation](marble-maze.png)
 
-The right panel shows the camera available to the policy. In the left panel the G1 head includes an illustrative sensor housing. It has no effect on contacts or observations.
+The left panel shows the two SO-101 arms with passive handle pivots. The right panel shows the synchronized overhead image available to the policy with `--rgb`.

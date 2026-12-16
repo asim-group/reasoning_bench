@@ -1,21 +1,24 @@
 # Task directory
 
-Each folder contains the task guide, generator, MuJoCo scene, control logic and visual examples. Open a guide for the observation format, action limits, variations and scoring rules.
+Each column shows a tabletop arm setup and a close-up from the same simulated instant. Open a task for its prompt, variations, controls and scoring rules.
 
 | [01 · Linked Mazes](linked_mazes/) | [02 · Marble Maze](marble_maze/) | [03 · Blind Keys](blind_keys/) |
 | --- | --- | --- |
-| [![G1 guiding two linked followers](linked_mazes/studio.png)](linked_mazes/) | [![G1 tilting a tray with both hands](marble_maze/studio.png)](marble_maze/) | [![Panda pressing a spring-loaded key](blind_keys/studio.png)](blind_keys/) |
-| `linked-mazes` | `marble-maze` | `blind-keys` |
-| Default · G1 right arm (7 joints), one bar | Default · G1 fixed torso and two arms (2 × 7 joints), two handles | Default · Panda arm (7 joints), one probe |
-| `--robot g1` · [g1.urdf](../reasoning_bench/assets/g1/g1.urdf) | `--robot g1` · [g1.urdf](../reasoning_bench/assets/g1/g1.urdf) | `--robot panda` · [panda.urdf](../reasoning_bench/assets/panda/panda.urdf) |
+| [![Trossen WidowX arm guiding the bar across both mazes](linked_mazes/studio.png)](linked_mazes/) | [![Two yellow SO-101 arms holding opposite tray handles](marble_maze/studio.png)](marble_maze/) | [![Franka Panda reaching the six-key board with a probe](blind_keys/studio.png)](blind_keys/) |
+| [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 joints |
+| ![WidowX gripper moving the orange and blue pins together](linked_mazes/detail.png) | ![SO-101 grippers tilting the maze under the orange marble](marble_maze/detail.png) | ![Panda probe on key 3 with the contact ring lit](blind_keys/detail.png) |
 | RGB, tool pose, move feedback | RGB, marble state, wrist loads | Force, synthesized audio or both |
 | Discrete or continuous | Continuous | Discrete |
 | Plan both paths together and infer hidden walls. | Control the rolling marble with both wrists. | Rank six identical keys by force or sound. |
 
-Each guide links the reasoning skills to published work and explains what a successful episode can establish. All tasks also receive the prompt and proprioception. Use `--rgb` for camera observations.
+## Run the pictured arms
 
-The [default URDFs](../docs/robots.md#default-robot-descriptions) are benchmark adaptations. The mazes also support [YAM, WidowX and SO-101](../examples/arms/) with manufacturer meshes. Use `--passive-pitch` for the two-handed SO-101 setup.
+```bash
+reasoning-bench run --task linked-mazes --robot wx250s --policy oracle --live
+reasoning-bench run --task marble-maze --robot so101 --passive-pitch --policy oracle --live
+reasoning-bench run --task blind-keys --robot panda --policy sense --sensors both --live
+```
 
-The [rendering guide](../docs/rendering.md) shows how to reproduce the three studio images from recorded episodes.
+Omitting `--robot` selects the [task default](../docs/robots.md#default-robot-descriptions). The [SO-101 setup](../examples/arms/) adds a passive pivot at each handle. All policies receive a prompt and proprioception. Add `--rgb` for camera observations.
 
-The [shared runner](../reasoning_bench/) defines the [policy interface](../docs/policies.md), verifies action logs and reports [paired scores](../docs/evaluation.md). Each task has its own seeds, episode IDs and protocol version.
+[Reproduce the images](../docs/rendering.md#reproduce-the-task-images) · [Connect a policy](../docs/policies.md) · [Evaluation and paired scores](../docs/evaluation.md)

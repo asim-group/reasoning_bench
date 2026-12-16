@@ -2,9 +2,9 @@
 
 > Guide the orange and blue pins through their separate mazes to the two green goals. The pins are joined by a rigid bar. Keep both pins inside the walls and hold them still on their goals together.
 
-![A G1 wrist driving the two pins through a rigid bridge](studio.png)
+![Trossen WidowX 250 driving both pins through a rigid bridge](studio.png)
 
-[Watch the linked pins reach both goals (MP4)](replay.mp4) · [Render this G1 replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[WidowX 250 close-up](detail.png) · [Render the pictured arm](../../docs/rendering.md#reproduce-the-task-images) · [Watch the G1 replay (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
 
 ## Modalities and embodiment
 

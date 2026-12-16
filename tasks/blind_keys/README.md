@@ -2,9 +2,9 @@
 
 > Play all six keys from softest to stiffest. Test them first by touch or sound.
 
-![A Panda wrist pressing key 0 with its contact indicator lit](studio.png)
+![Franka Panda pressing key 3 with the contact indicator lit](studio.png)
 
-[Watch and hear the twelve presses (MP4)](replay.mp4) · [Render this Panda replay](../../docs/rendering.md) · [Compare arm presets](../../docs/robots.md#compare-embodiments)
+[Panda close-up](detail.png) · [Render the pictured arm](../../docs/rendering.md#reproduce-the-task-images) · [Watch and hear the twelve presses (MP4)](replay.mp4) · [Compare arms](../../docs/robots.md#compare-embodiments)
 
 ## Modalities and embodiment
 
@@ -48,7 +48,7 @@ Use any ID from 0 to 5. The discrete track allows **12 actions**. Each press tak
 
 ## Observations
 
-![The reference probe pressing key 2 in MuJoCo, with its overhead view on the right](probe.png)
+![The Panda probe pressing key 3 in MuJoCo, with its overhead view on the right](probe.png)
 
 The orange ring marks contact during replay. With `--rgb`, the policy gets an overhead image between presses, after the probe returns to its neutral position.
 
