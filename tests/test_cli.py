@@ -143,7 +143,9 @@ class CliTests(unittest.TestCase):
     def test_occlusion_enables_rgb_and_cannot_be_relabeled(self):
         for task, mode, camera in (
             ("linked-mazes", "hard", "linked_mazes.sim.Trial.image"),
+            ("marble-maze", "simple", "marble_maze.control.MarbleTrial.image"),
             ("marble-maze", "partial", "marble_maze.control.MarbleTrial.image"),
+            ("marble-maze", "medium", "marble_maze.control.MarbleTrial.image"),
             ("marble-maze", "hard", "marble_maze.control.MarbleTrial.image"),
         ):
             with self.subTest(task=task, mode=mode):
@@ -201,6 +203,10 @@ class CliTests(unittest.TestCase):
             ("--urdf", URDF, "--home=nan,0,0"),
             ("--urdf", URDF, "--home=0,0"),
             ("--task", "marble-maze", "--track", "discrete"),
+            ("--task", "linked-mazes", "--occlusion", "simple"),
+            ("--task", "linked-mazes", "--occlusion", "medium"),
+            ("--task", "blind-keys", "--occlusion", "simple"),
+            ("--task", "blind-keys", "--occlusion", "medium"),
             ("--task", "blind-keys", "--occlusion", "hard"),
             ("--task", "blind-keys", "--track", "continuous"),
             ("--sensors", "audio"),

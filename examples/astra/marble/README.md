@@ -18,7 +18,7 @@ codex login status
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 ```
 
-Add `--occlusion partial` to hide the four middle cells or `--occlusion hard` to hide the gates that distinguish the pair. [Compare the two overhead views](../../../tasks/marble_maze/#visual-covers). The agent still receives numeric marble position and velocity. The published run used the full view.
+Add `--occlusion simple` for two covered cells, `--occlusion partial` for four, `--occlusion medium` for nine or `--occlusion hard` to hide the gates that distinguish every pair. [Compare the camera views](../../../tasks/marble_maze/#visual-covers). The agent still receives numeric marble position and velocity. The published run used the full view.
 
 Each planning call sends an image, the task instructions, sensor measurements and skill history to OpenAI through your signed-in account. Usage depends on your plan. The recorded evaluation used Codex CLI 0.174.0 with medium reasoning effort. Fresh runs can differ.
 

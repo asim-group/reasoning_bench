@@ -35,19 +35,24 @@ reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:
 
 ## Visual covers
 
-Use `--occlusion partial` to cover the four middle cells. Use `--occlusion hard` to hide the gates that distinguish paired routes. Omit the flag or pass `--occlusion none` for the full view.
+Choose how much of the tray to hide with `--occlusion`. Omit the flag or pass `--occlusion none` for the full view. These are the opening camera frames from the same layout.
 
-| `partial` | `hard` |
-| --- | --- |
-| ![Central plate over four cells](occlusion-partial.png) | ![Stepped plate over the gates with the goal left visible](occlusion-hard.png) |
+| `simple` | `partial` | `medium` | `hard` |
+| --- | --- | --- | --- |
+| ![Two cells near the centre](occlusion-simple.png) | ![Central plate over four cells](occlusion-partial.png) | ![Nine cells extending towards the goal](occlusion-medium.png) | ![Stepped plate over the gates with the goal left visible](occlusion-hard.png) |
+| 2 × 1 strip | 2 × 2 square | 3 × 3 square | All distinguishing gates |
+| 0/40 identical pairs | 0/40 identical pairs | 14/40 identical pairs | 40/40 identical pairs |
+
+The counts compare the initial overhead images of both variants in each dev and test pair using the SO-101 arms. On `medium`, the smoke pair is one of the 14 where the first image alone cannot distinguish the two routes.
 
 Run the [Astra agent](../../examples/astra/marble/) with two SO-101 arms and a signed-in Codex CLI.
 
 ```bash
-sh examples/astra/run.sh --task marble-maze --robot so101 --occlusion partial --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --occlusion simple --live
+sh examples/astra/run.sh --task marble-maze --robot so101 --occlusion medium --live
 ```
 
-The plates follow the tray and appear in the policy camera, live viewer and replay. Their placement is independent of the maze layout. With `hard`, both variants of each of the 40 dev and test pairs produced identical initial overhead images on the SO-101 setup.
+The plates follow the tray and appear in the policy camera, live viewer and replay. Their placement is independent of the maze layout.
 
 **Only visibility changes.** The plates add no mass or collisions. A plate can hide the ball or the pit, but the policy still receives numeric marble position and velocity. This setting tests route inference under partial visibility. The oracle keeps its map access.
 

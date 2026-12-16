@@ -11,6 +11,7 @@ WALL_HEIGHT = 0.015
 WALL = 0.003
 HALF_SPAN = 0.145
 _HALF = N * PITCH / 2
+_COVER_CELLS = {"simple": (2, 1), "partial": (2, 2), "medium": (3, 3)}
 _MATERIALS = {
     "deck": (".86 .816 .70", 0.04),
     "dot": (".62 .576 .47", 0.03),
@@ -216,10 +217,11 @@ def _covers(tray, mode):
     if mode == "none":
         return
     pad = 0.004
-    if mode == "partial":
-        # Cover the central four cells, including their boundary walls.
-        h = PITCH + pad
-        panels = [(-h, -h, h, h)]
+    if mode in _COVER_CELLS:
+        # Nested rectangles start at cell (2, 2). The margin hides boundary walls.
+        width, height = _COVER_CELLS[mode]
+        low = -PITCH - pad
+        panels = [(low, low, (width - 1) * PITCH + pad, (height - 1) * PITCH + pad)]
     elif mode == "hard":
         # All switchable gates join cells with x + y >= 5. Mask this fixed
         # staircase on every layout, leaving a viewing window over the goal.

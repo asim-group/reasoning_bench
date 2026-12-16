@@ -73,8 +73,8 @@ def parser():
         "--occlusion",
         choices=OCCLUSIONS,
         default="none",
-        help="Visual covers for Linked Mazes and Marble Maze. Covers enable RGB for custom policies. "
-        "Oracle and greedy retain map access. Probe is a blind discrete baseline.",
+        help="Both mazes support partial and hard. Marble Maze also supports simple and medium. "
+        "Covers enable RGB for custom policies. Oracle and greedy retain map access.",
     )
     evaluate.add_argument(
         "--sensors",
@@ -289,8 +289,9 @@ def dispatch(args):
             )
         elif args.task == MARBLE:
             print(
-                "\nUse --occlusion none (default), partial (central four cells) or hard "
-                "(hidden gates). Covers obscure RGB only. Marble position and velocity remain available."
+                "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
+                "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
+                "Marble position and velocity remain available."
             )
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0

@@ -15,7 +15,8 @@ ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
 _DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BLIND: "panda"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors"}
-OCCLUSIONS = ("none", "partial", "hard")
+OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
+TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS, BLIND: ("none",)}
 SENSORS = ("touch", "audio", "both", "none")
 BASELINES = {
     (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
@@ -31,8 +32,8 @@ def access(task, track, builtin, *, rgb, occlusion, sensors):
     allowed = BASELINES[task, track]
     if builtin is not None and builtin not in allowed:
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
-    if occlusion not in OCCLUSIONS or (task not in (TASK, MARBLE) and occlusion != "none"):
-        raise ValueError("Visual covers are available only for Linked Mazes and Marble Maze")
+    if occlusion not in TASK_OCCLUSIONS[task]:
+        raise ValueError(f"For {task} choose --occlusion from {', '.join(TASK_OCCLUSIONS[task])}")
     if sensors is None:
         sensors = "both" if task == BLIND else "none"
     if sensors not in SENSORS or (task != BLIND and sensors != "none"):

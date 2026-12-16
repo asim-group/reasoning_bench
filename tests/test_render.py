@@ -59,11 +59,16 @@ class RenderTests(unittest.TestCase):
                         self.marble_board(a, "hard"), self.marble_board(b, "hard")
                     )
 
-    def test_marble_partial_cover_changes_the_smoke_images(self):
+    def test_marble_cover_levels_hide_progressively_more_of_the_smoke_images(self):
         for layout in marble_pair(MARBLE_SUITES["smoke"][0]):
-            partial = self.marble_board(layout, "partial")
-            self.assertFalse(np.array_equal(partial, self.marble_board(layout, "none")))
-            self.assertFalse(np.array_equal(partial, self.marble_board(layout, "hard")))
+            clear = self.marble_board(layout, "none")
+            previous = 0
+            for mode in ("simple", "partial", "medium", "hard"):
+                with self.subTest(mode=mode):
+                    frame = self.marble_board(layout, mode)
+                    changed = np.count_nonzero(np.any(frame != clear, axis=2))
+                    self.assertGreater(changed, previous)
+                    previous = changed
 
     def test_blind_keys_hide_stiffness_before_and_after_a_tap(self):
         samples = []
