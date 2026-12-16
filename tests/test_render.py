@@ -11,6 +11,7 @@ from linked_mazes.layout import pair
 from linked_mazes.sim import Trial
 from linked_mazes.suites import SUITES
 from marble_maze.control import MarbleTrial
+from marble_maze.layout import SUITES as MARBLE_SUITES
 from marble_maze.layout import pair as marble_pair
 
 from reasoning_bench.presets import PRESETS
@@ -40,6 +41,29 @@ class RenderTests(unittest.TestCase):
             self.assertFalse(
                 np.array_equal(self.board(layout, "none"), self.board(layout, "partial"))
             )
+
+    def marble_board(self, layout, mode):
+        with closing(MarbleTrial(layout, occlusion=mode)) as trial:
+            frame = trial.image()
+            self.assertEqual(frame.shape, (640, 640, 3))
+            self.assertEqual(frame.dtype, np.uint8)
+            self.assertGreater(frame.max(), frame.min())
+            return frame
+
+    def test_marble_hard_cover_conceals_every_paired_gate(self):
+        for split in ("dev", "test"):
+            for seed in MARBLE_SUITES[split]:
+                with self.subTest(split=split, seed=seed):
+                    a, b = marble_pair(seed)
+                    np.testing.assert_array_equal(
+                        self.marble_board(a, "hard"), self.marble_board(b, "hard")
+                    )
+
+    def test_marble_partial_cover_changes_the_smoke_images(self):
+        for layout in marble_pair(MARBLE_SUITES["smoke"][0]):
+            partial = self.marble_board(layout, "partial")
+            self.assertFalse(np.array_equal(partial, self.marble_board(layout, "none")))
+            self.assertFalse(np.array_equal(partial, self.marble_board(layout, "hard")))
 
     def test_blind_keys_hide_stiffness_before_and_after_a_tap(self):
         samples = []

@@ -73,7 +73,7 @@ def parser():
         "--occlusion",
         choices=OCCLUSIONS,
         default="none",
-        help="Linked Mazes visual covers. Covers enable RGB for custom policies. "
+        help="Visual covers for Linked Mazes and Marble Maze. Covers enable RGB for custom policies. "
         "Oracle and greedy retain map access. Probe is a blind discrete baseline.",
     )
     evaluate.add_argument(
@@ -286,6 +286,11 @@ def dispatch(args):
             print(
                 "\nUse --occlusion none (default), partial or hard. "
                 "Probe uses move feedback without looking at the board."
+            )
+        elif args.task == MARBLE:
+            print(
+                "\nUse --occlusion none (default), partial (central four cells) or hard "
+                "(hidden gates). Covers obscure RGB only. Marble position and velocity remain available."
             )
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0

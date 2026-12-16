@@ -141,16 +141,30 @@ class CliTests(unittest.TestCase):
                     self.assertEqual(rows(folder), rows(explicit))
 
     def test_occlusion_enables_rgb_and_cannot_be_relabeled(self):
-        folder = self.root / "covered"
-        with patch("linked_mazes.sim.Trial.image", autospec=True) as image:
-            result = self.evaluate(folder, "--occlusion", "hard")
-            image.assert_called()
-        self.assertTrue(result["rgb"])
-        self.assertEqual(result["occlusion"], "hard")
-        self.cli("replay", folder)
-        log = folder / "episodes.jsonl"
-        log.write_text(log.read_text().replace('"hard"', '"none"'))
-        self.cli("report", folder, expected=2)
+        for task, mode, camera in (
+            ("linked-mazes", "hard", "linked_mazes.sim.Trial.image"),
+            ("marble-maze", "partial", "marble_maze.control.MarbleTrial.image"),
+            ("marble-maze", "hard", "marble_maze.control.MarbleTrial.image"),
+        ):
+            with self.subTest(task=task, mode=mode):
+                folder = self.root / task / mode
+                with patch(camera, autospec=True) as image:
+                    result = self.evaluate(folder, "--task", task, "--occlusion", mode)
+                    image.assert_called()
+                self.assertTrue(result["rgb"])
+                self.assertEqual(result["occlusion"], mode)
+                self.assertEqual(result["mean_actions"], 1)
+                self.cli("replay", folder)
+                log = folder / "episodes.jsonl"
+                log.write_text(log.read_text().replace(f'"{mode}"', '"none"'))
+                self.cli("report", folder, expected=2)
+                # Even consistent labels cannot change the recorded scene hash.
+                for name in ("run.json", "summary.json"):
+                    path = folder / name
+                    data = json.loads(path.read_text())
+                    data["occlusion"] = "none"
+                    path.write_text(json.dumps(data))
+                self.cli("replay", folder, expected=2)
 
     def test_blind_keys_channels_and_scores(self):
         self.assertIn("--sensors", self.cli("describe", "blind-keys"))
@@ -187,7 +201,7 @@ class CliTests(unittest.TestCase):
             ("--urdf", URDF, "--home=nan,0,0"),
             ("--urdf", URDF, "--home=0,0"),
             ("--task", "marble-maze", "--track", "discrete"),
-            ("--task", "marble-maze", "--occlusion", "hard"),
+            ("--task", "blind-keys", "--occlusion", "hard"),
             ("--task", "blind-keys", "--track", "continuous"),
             ("--sensors", "audio"),
         ):

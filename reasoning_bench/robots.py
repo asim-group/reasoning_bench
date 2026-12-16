@@ -31,8 +31,8 @@ def access(task, track, builtin, *, rgb, occlusion, sensors):
     allowed = BASELINES[task, track]
     if builtin is not None and builtin not in allowed:
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
-    if occlusion not in OCCLUSIONS or (task != TASK and occlusion != "none"):
-        raise ValueError("Visual covers are available only for Linked Mazes")
+    if occlusion not in OCCLUSIONS or (task not in (TASK, MARBLE) and occlusion != "none"):
+        raise ValueError("Visual covers are available only for Linked Mazes and Marble Maze")
     if sensors is None:
         sensors = "both" if task == BLIND else "none"
     if sensors not in SENSORS or (task != BLIND and sensors != "none"):

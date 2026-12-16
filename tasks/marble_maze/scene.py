@@ -211,7 +211,43 @@ def _handles(tray):
         )
 
 
-def xml(layout):
+def _covers(tray, mode):
+    """Opaque plates follow the tray without adding mass or collision surfaces."""
+    if mode == "none":
+        return
+    pad = 0.004
+    if mode == "partial":
+        # Cover the central four cells, including their boundary walls.
+        h = PITCH + pad
+        panels = [(-h, -h, h, h)]
+    elif mode == "hard":
+        # All switchable gates join cells with x + y >= 5. Mask this fixed
+        # staircase on every layout, leaving a viewing window over the goal.
+        edge = _HALF + pad
+        panels = []
+        for row in range(N - 1):
+            bottom = -edge + row * PITCH
+            left = -edge + (N - 1 - row) * PITCH
+            panels.append((left, bottom, edge, bottom + PITCH))
+        window = xy(GOAL)[0] - 0.013
+        panels.extend(
+            [(-edge, -edge + (N - 1) * PITCH, edge, window), (-edge, window, window, edge)]
+        )
+    else:
+        raise ValueError(f"Unknown occlusion mode {mode!r}")
+
+    for i, (x0, y0, x1, y1) in enumerate(panels):
+        _geom(
+            tray,
+            "box",
+            ((x0 + x1) / 2, (y0 + y1) / 2, WALL_HEIGHT + 0.0015),
+            ((x1 - x0) / 2, (y1 - y0) / 2, 0.001),
+            "slate",
+            name=f"cover_{i}",
+        )
+
+
+def xml(layout, occlusion="none"):
     """The tray and the sphere both have six free degrees of freedom."""
     root = ET.fromstring("""
     <mujoco model="Marble Maze">
@@ -280,6 +316,7 @@ def xml(layout):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
     _frame(tray)
     _handles(tray)
+    _covers(tray, occlusion)
     ball = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
     ET.SubElement(ball, "freejoint", name="marble")
     ET.SubElement(

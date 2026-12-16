@@ -20,6 +20,32 @@ def observe(trial):
 
 
 class MarbleControlTests(unittest.TestCase):
+    def test_visual_covers_leave_physics_unchanged(self):
+        layout = pair(0)[0]
+        reference = MarbleReference(layout)
+        clear, partial, hard = trials = [
+            MarbleTrial(layout, occlusion=mode) for mode in ("none", "partial", "hard")
+        ]
+        for trial in trials:
+            self.addCleanup(trial.close)
+        self.assertEqual(len({t.scene_hash for t in trials}), 3)
+        for covered in (partial, hard):
+            plate = covered.model.geom("cover_0")
+            self.assertEqual(plate.bodyid[0], covered.board)
+            self.assertEqual(plate.contype[0], 0)
+            self.assertEqual(plate.conaffinity[0], 0)
+        while not clear.done:
+            action = reference.act(observe(clear))
+            for trial in trials:
+                trial.step(action)
+            for covered in (partial, hard):
+                np.testing.assert_array_equal(covered.data.qpos, clear.data.qpos)
+                np.testing.assert_array_equal(covered.data.qvel, clear.data.qvel)
+        self.assertEqual(clear.reason, "success")
+        for covered in (partial, hard):
+            expected = {**clear.result(), "scene_sha256": covered.scene_hash}
+            self.assertEqual(covered.result(), expected)
+
     def test_only_untimed_demo_can_cross_600_actions(self):
         layout = pair(0)[1]
         scored = MarbleTrial(layout)

@@ -27,10 +27,10 @@ def handles(z, roll=0.0, pitch=0.0):
 class MarbleTrial:
     """A prealigned pickup. The tray stays on its stand until the tool reaches the handle."""
 
-    def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET):
+    def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET, occlusion="none"):
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
-        source, self.model = scene(layout, arm)
+        source, self.model = scene(layout, arm, occlusion=occlusion)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         m = self.model
         self.data = d = mj.MjData(m)

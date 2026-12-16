@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-
 from blind_keys import layout as keys
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
@@ -117,7 +116,7 @@ def make_trial(
     elif task == MARBLE:
         from marble_maze.control import MarbleTrial
 
-        trial = MarbleTrial(layout, arm=arm, on_frame=on_frame)
+        trial = MarbleTrial(layout, arm=arm, on_frame=on_frame, occlusion=occlusion)
     else:
         factory = {"discrete": Trial, "continuous": ContinuousTrial}[track]
         trial = factory(layout, on_frame=on_frame, arm=arm, occlusion=occlusion)

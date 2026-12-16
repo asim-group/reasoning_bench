@@ -145,8 +145,8 @@ def _arms(root, spec):
     return [tool for _, tool in parts]
 
 
-def scene(layout, spec):
-    root = ET.fromstring(xml(layout))
+def scene(layout, spec, *, occlusion="none"):
+    root = ET.fromstring(xml(layout, occlusion=occlusion))
     world = root.find("worldbody")
     tools = (
         _arms(root, spec)

@@ -33,6 +33,24 @@ reasoning-bench replay runs/marble --case mm-0000-A --video runs/marble.mp4
 reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:Policy
 ```
 
+## Visual covers
+
+Use `--occlusion partial` to cover the four middle cells. Use `--occlusion hard` to hide the gates that distinguish paired routes. Omit the flag or pass `--occlusion none` for the full view.
+
+| `partial` | `hard` |
+| --- | --- |
+| ![Central plate over four cells](occlusion-partial.png) | ![Stepped plate over the gates with the goal left visible](occlusion-hard.png) |
+
+Run the [Astra agent](../../examples/astra/marble/) with two SO-101 arms and a signed-in Codex CLI.
+
+```bash
+sh examples/astra/run.sh --task marble-maze --robot so101 --occlusion partial --live
+```
+
+The plates follow the tray and appear in the policy camera, live viewer and replay. Their placement is independent of the maze layout. With `hard`, both variants of each of the 40 dev and test pairs produced identical initial overhead images on the SO-101 setup.
+
+**Only visibility changes.** The plates add no mass or collisions. A plate can hide the ball or the pit, but the policy still receives numeric marble position and velocity. This setting tests route inference under partial visibility. The oracle keeps its map access.
+
 ## Two-arm control
 
 Each SO-101 wrist starts 32 mm above its handle. The grippers have separate grasp commands. A positive command within 1 mm of the handle engages a latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.
