@@ -1,6 +1,6 @@
 {
   "task": "marble-maze",
-  "protocol": "marble-maze-v2",
+  "protocol": "marble-maze-v3",
   "track": "continuous",
   "split": "smoke",
   "policy": "oracle",
@@ -9,11 +9,11 @@
   "privileged": true,
   "rgb": false,
   "occlusion": "none",
-  "sensors": "none",
+  "maze": "classic",
   "seeds": null,
   "robots": {
     "wx250s": {
-      "protocol": "marble-maze-v2",
+      "protocol": "marble-maze-v3",
       "track": "continuous",
       "split": "smoke",
       "policy": "oracle",
@@ -24,7 +24,7 @@
       "robot": "urdf",
       "robot_sha256": "a73239a95f60d49c0b61e244db3099396a9bf4cfc54826ae04ead64aecd49f19",
       "occlusion": "none",
-      "sensors": "none",
+      "maze": "classic",
       "task": "marble-maze",
       "episodes": 2,
       "successes": 2,
@@ -34,85 +34,9 @@
       "outcomes": {
         "success": 2
       },
-      "mean_actions": 167,
-      "mean_sim_seconds": 8.3025,
-      "peak_force_n": 0.2783,
-      "families": {
-        "9-9": {
-          "episodes": 2,
-          "successes": 2,
-          "pairs": 1,
-          "pairs_solved": 1,
-          "score": 100.0
-        }
-      },
-      "contact_steps": 3,
-      "arm_count": 2,
-      "joints_per_arm": 6
-    },
-    "so101": {
-      "protocol": "marble-maze-v2",
-      "track": "continuous",
-      "split": "smoke",
-      "policy": "oracle",
-      "privileged": true,
-      "rgb": false,
-      "canonical_prompt": true,
-      "prompt_sha256": "af4f50dc77af3f8631fb46af23eec2ec5f45dea45e9d13b255ec05244f941582",
-      "robot": "urdf",
-      "robot_sha256": "8dc767f8db2be0454d228f68dc68b6034f5bb01b4b2d7e28ab34b7cb5ec2f792",
-      "occlusion": "none",
-      "sensors": "none",
-      "task": "marble-maze",
-      "episodes": 2,
-      "successes": 2,
-      "pairs": 1,
-      "pairs_solved": 1,
-      "score": 100.0,
-      "outcomes": {
-        "success": 2
-      },
-      "mean_actions": 167,
-      "mean_sim_seconds": 8.3125,
-      "peak_force_n": 0.2,
-      "families": {
-        "9-9": {
-          "episodes": 2,
-          "successes": 2,
-          "pairs": 1,
-          "pairs_solved": 1,
-          "score": 100.0
-        }
-      },
-      "contact_steps": 5,
-      "arm_count": 2,
-      "joints_per_arm": 5
-    },
-    "panda": {
-      "protocol": "marble-maze-v2",
-      "track": "continuous",
-      "split": "smoke",
-      "policy": "oracle",
-      "privileged": true,
-      "rgb": false,
-      "canonical_prompt": true,
-      "prompt_sha256": "af4f50dc77af3f8631fb46af23eec2ec5f45dea45e9d13b255ec05244f941582",
-      "robot": "panda",
-      "robot_sha256": "b00d480c1b9841a37e494bd32dea796f6736038961330a69d0ea815cef010ffe",
-      "occlusion": "none",
-      "sensors": "none",
-      "task": "marble-maze",
-      "episodes": 2,
-      "successes": 2,
-      "pairs": 1,
-      "pairs_solved": 1,
-      "score": 100.0,
-      "outcomes": {
-        "success": 2
-      },
-      "mean_actions": 176,
-      "mean_sim_seconds": 8.758,
-      "peak_force_n": 0.4234,
+      "mean_actions": 160,
+      "mean_sim_seconds": 7.969,
+      "peak_force_n": 0.2731,
       "families": {
         "9-9": {
           "episodes": 2,
@@ -124,10 +48,86 @@
       },
       "contact_steps": 2,
       "arm_count": 2,
+      "joints_per_arm": 6
+    },
+    "so101": {
+      "protocol": "marble-maze-v3",
+      "track": "continuous",
+      "split": "smoke",
+      "policy": "oracle",
+      "privileged": true,
+      "rgb": false,
+      "canonical_prompt": true,
+      "prompt_sha256": "af4f50dc77af3f8631fb46af23eec2ec5f45dea45e9d13b255ec05244f941582",
+      "robot": "urdf",
+      "robot_sha256": "8dc767f8db2be0454d228f68dc68b6034f5bb01b4b2d7e28ab34b7cb5ec2f792",
+      "occlusion": "none",
+      "maze": "classic",
+      "task": "marble-maze",
+      "episodes": 2,
+      "successes": 2,
+      "pairs": 1,
+      "pairs_solved": 1,
+      "score": 100.0,
+      "outcomes": {
+        "success": 2
+      },
+      "mean_actions": 164,
+      "mean_sim_seconds": 8.171,
+      "peak_force_n": 0.2311,
+      "families": {
+        "9-9": {
+          "episodes": 2,
+          "successes": 2,
+          "pairs": 1,
+          "pairs_solved": 1,
+          "score": 100.0
+        }
+      },
+      "contact_steps": 2,
+      "arm_count": 2,
+      "joints_per_arm": 5
+    },
+    "panda": {
+      "protocol": "marble-maze-v3",
+      "track": "continuous",
+      "split": "smoke",
+      "policy": "oracle",
+      "privileged": true,
+      "rgb": false,
+      "canonical_prompt": true,
+      "prompt_sha256": "af4f50dc77af3f8631fb46af23eec2ec5f45dea45e9d13b255ec05244f941582",
+      "robot": "panda",
+      "robot_sha256": "a3f0082e135f06d74dacc6bb7700bf719d6eb0d6d780f0019d23ec78971143e0",
+      "occlusion": "none",
+      "maze": "classic",
+      "task": "marble-maze",
+      "episodes": 2,
+      "successes": 2,
+      "pairs": 1,
+      "pairs_solved": 1,
+      "score": 100.0,
+      "outcomes": {
+        "success": 2
+      },
+      "mean_actions": 177,
+      "mean_sim_seconds": 8.819,
+      "peak_force_n": 0.5466,
+      "families": {
+        "9-9": {
+          "episodes": 2,
+          "successes": 2,
+          "pairs": 1,
+          "pairs_solved": 1,
+          "score": 100.0
+        }
+      },
+      "contact_steps": 3,
+      "arm_count": 2,
       "joints_per_arm": 7
     },
     "taku": {
-      "protocol": "marble-maze-v2",
+      "protocol": "marble-maze-v3",
       "track": "continuous",
       "split": "smoke",
       "policy": "oracle",
@@ -138,7 +138,7 @@
       "robot": "taku",
       "robot_sha256": "24971e75395f129aed7bb782dd1ed2541253b7c4d28c2558a55f354507ec0286",
       "occlusion": "none",
-      "sensors": "none",
+      "maze": "classic",
       "task": "marble-maze",
       "episodes": 2,
       "successes": 2,
@@ -148,9 +148,9 @@
       "outcomes": {
         "success": 2
       },
-      "mean_actions": 171,
-      "mean_sim_seconds": 8.5145,
-      "peak_force_n": 0.5184,
+      "mean_actions": 169,
+      "mean_sim_seconds": 8.417,
+      "peak_force_n": 0.3007,
       "families": {
         "9-9": {
           "episodes": 2,

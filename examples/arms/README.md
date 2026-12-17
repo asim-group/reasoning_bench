@@ -53,13 +53,13 @@ The SO-101's separate jaw joint cannot pitch the wrist. With rigid attachments t
 
 Add `--split dev` to repeat these [recorded evaluations](../../docs/baselines/native-arms-dev.json). Counts are solved episodes out of 20. Both episodes in a pair must succeed to earn credit. Smoke cases are included in dev. These are integration checks on familiar layouts with the privileged oracle.
 
-| Model | Linked Mazes, discrete | Marble Maze, continuous |
-| --- | ---: | ---: |
-| I2RT YAM | 20/20 | 17/20, 8/10 pairs |
-| Trossen WidowX 250 | 20/20 | 20/20 |
-| SO-101 | 20/20 | Rigid pitch unreachable. With the passive adapter, 20/20 |
+| Model | Linked Mazes, discrete | Marble Maze, continuous | Mean simulated time in Marble Maze |
+| --- | ---: | ---: | ---: |
+| I2RT YAM | 20/20 | 20/20 | 11.091 s |
+| Trossen WidowX 250 | 20/20 | 20/20 | 7.968 s |
+| SO-101 with passive pitch on the tray | 20/20 | 20/20 | 8.253 s |
 
-On YAM, the marble fell through the pit twice and one run reached the action budget. The exported URDF limits each joint to 1 N·m. The earlier [chain-only measurements](../../docs/baselines/custom-arms-dev.json) used synthetic inertias and generic grippers. They describe the previous model and have different hashes.
+Marble Maze v3 compensates for the tray load at the wrists. If the measured tray height deviates by more than 4 mm during steering, the [oracle](../../tasks/marble_maze/control.py) switches to gentler tilts. This helps the YAM arms stay in control under the URDF's 1 N·m joint limits. The earlier [chain-only measurements](../../docs/baselines/custom-arms-dev.json) used synthetic inertias and generic grippers. They describe the previous model and have different hashes.
 
 ## Fit another URDF
 

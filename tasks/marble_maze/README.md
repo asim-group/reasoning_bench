@@ -56,15 +56,17 @@ Use `--maze classic` (default, IDs beginning with `mm-`) for the original runs. 
 
 ### Can fixed tilts solve the maze?
 
-We gave each controller the exact route on the two SO-101 arms. Each pulse schedule gets up to two seconds of feedback at the end to settle on the target. The table counts **completed episodes** including the 400 ms hold.
+We gave each controller the exact route and the same two SO-101 arms in Marble Maze v3. After the last pulse, each schedule gets up to two seconds of feedback to settle on the target. The table counts **completed episodes** including the 400 ms hold.
 
 | Controller | [Classic test](../../docs/baselines/marble-classic-test.csv) | [Precision test](../../docs/baselines/marble-precision-test.csv) |
 | --- | ---: | ---: |
 | Full tilt for 750 ms per straight corridor | 22/60 | 0/60 |
-| Full tilt with duration based on corridor length | 55/60 | 0/60 |
+| Full tilt with duration based on corridor length | 51/60 | 0/60 |
 | Reference controller with measured position and velocity | 60/60 | 60/60 |
 
-The timed schedule uses 50 ms plus 100 ms per cell before open turns and 750 ms elsewhere. Without final feedback, the two schedules reached the goal cell on 22 and 55 classic layouts respectively, and zero precision layouts. Neither satisfied the final hold on its own. These are engineering checks on two specific schedules. The reference initially missed one precision test turn and we used that failure to refine its braking. The results do not measure model performance.
+The timed schedule uses 50 ms plus 100 ms per cell before open turns and 750 ms elsewhere. At the end of the pulses, the marble was in the goal cell on 22 classic layouts with fixed durations and 50 with timed pulses. Final feedback brought it into the goal cell on one more timed run (`mm-7350-A`). Neither schedule reached the goal cell on precision layouts or completed the hold on its own.
+
+These are engineering checks on two specific schedules. We used an early failure on a precision test turn to refine the reference controller's braking. The results do not measure model performance.
 
 ```bash
 python tools/check_marble_control.py --maze classic --split test --jobs 4
@@ -143,7 +145,19 @@ Run `reasoning-bench check-physics` or add `--json` for the [full measurements](
 
 Free fall measured 9.81 m/s². Level drift stayed below 0.002 mm in one second. Halving the timestep changed travel by at most 0.074 mm. The ideal calculation assumes a uniform sphere rolling without slip or energy loss. The simulation includes contact friction. Measuring a real tray at the same angles would help calibrate rolling resistance and bounce.
 
-**Why the marble slows down.** The oracle caps each tilt command at 4.81° and brakes before every corner. The first smoke route has nine turns. With two SO-101 arms it first commands a tilt at 0.95 s, reverses at 1.45 s and finishes at 8.072 s. With YAM, the same controller frequently requests a level tray to recover height when the tray dips below 60 mm. That run takes 19.361 s. Compare the two with `reasoning-bench run --task marble-maze --robots so101 yam --policy oracle --split smoke`. Use recorded video to judge speed in simulation time. Live rendering and policy inference can take longer.
+**Slow tilts and wall contact.** The check also measures a sphere beside a rail, a coasting sphere and two loaded SO-101 trays. Prior to Marble Maze v3 and Four Marbles v2, the weight of the board could cancel a small command. The new controller estimates the load per wrist, applies motor compensation and corrects residual angle error using tray proprioception. All four balls remain passive. Spin friction at the hard rails uses a 10 µm contact length, down from 50 µm. This is a hard-contact estimate. The soft corner inserts retain their own friction.
+
+| Same SO-101 smoke experiment | 0.8.0 | 0.9.0 |
+| --- | ---: | ---: |
+| Marble Maze roll after a level pickup | +0.14577° | +0.00003° |
+| Marble Maze travel in 0.8 s at −0.15° commanded roll | 0.84 mm | 5.27 mm |
+| Four Marbles maximum displacement after level pickup | 33.96 mm | 0.14 mm |
+| Four Marbles actual roll with −0.15° requested | +0.03066° | −0.15080° |
+| Fixed tray, 0.1° along a rail with 5° cross slope, 0.75 s | 1.11 mm | 2.44 mm |
+
+The last row isolates friction on the stand, without the arms. An unobstructed ball rolls 3.34 mm over the same time and incline. A ball on level ground slows from 40 to 36.65 mm/s in 0.75 s. These results test the simulated mechanics. The contact coefficients still need measurements on a real tray.
+
+**Reading the live viewer.** While the agent chooses a new action, the physics clock pauses and the display shows PAUSED. During playback, read actual roll, pitch and tray-relative speed in the lower bar. The oracle brakes before corners. If a wrist loses height it switches to gentler steering. Launch `reasoning-bench run --task marble-maze --robots so101 yam --policy oracle --split smoke` to compare arm responses.
 
 ## Reference replay
 
@@ -153,7 +167,7 @@ The [GPT-6.3 Astra example](../../examples/astra/marble/) shows what the planner
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 ```
 
-The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a steering-only variant with scripted pickup and the oracle on the same pair of SO-101 arms. All three recordings can be replayed without model weights.
+The [SmolVLA example](../../examples/smolvla/) compares a pretrained model, a steering-only variant with scripted pickup and the oracle on the same pair of SO-101 arms. The Astra and SmolVLA recordings use the previous physics protocol. Replay them with [the 0.8.0 checkout](https://github.com/asim-group/reasoning_bench/tree/71494477803b61813043d6626b68c3986cc770db).
 
 With the default SO-101 pair and exact maps, the [scripted controller](../../docs/baselines/marble-so101-test.json) solved 60/60 test episodes and 30/30 pairs. Reproduce this with `reasoning-bench run --task marble-maze --policy oracle --split test`.
 

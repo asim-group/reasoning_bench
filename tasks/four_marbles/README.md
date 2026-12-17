@@ -6,9 +6,9 @@
 
 | [Two SO-101 arms](replay.mp4) | [The last approach](detail.png) |
 | --- | --- |
-| ![Two yellow SO-101 arms holding a tray with four orange marbles](studio.png) | ![Three marbles inside corner pockets and one rolling right along the top edge](detail.png) |
+| ![Two yellow SO-101 arms holding a tray with four orange marbles](studio.png) | ![Three marbles inside corner pockets and one rolling down the left edge](detail.png) |
 
-**How many marbles are settled here?** At 7.00 s in [the replay](replay.mp4), three marbles appear to be in place. Only **two** count. The upper-left marble is still moving at 29 mm/s inside its pocket, above the 15 mm/s limit. The fourth is rolling right at 128 mm/s. The controller reverses the tilt to brake it. By 8.00 s its rightward speed is down to 23 mm/s.
+**How many marbles are settled here?** At 7.00 s in [the replay](replay.mp4), three marbles appear to be in place. Only **two** count. The upper-left marble is moving at 38 mm/s inside its pocket, above the 15 mm/s limit. The fourth is rolling toward the lower-left pocket at 128.4 mm/s. By 7.75 s its speed is down to 32.8 mm/s and the upper-left marble has settled.
 
 ## Run it
 
@@ -56,6 +56,8 @@ Return `[left_grip, right_grip, left_lift, right_lift, roll]` in `[-1, 1]` at **
 
 [MuJoCo](scene.py) integrates the 180 g tray and four free 3 g spheres of 12 mm diameter at 1 ms intervals under gravity of 9.81 m/s². Four sloping faces form each 18 mm square recess. The round brass rims are visual markers. Gravity, contact and friction keep marbles in place. A collision or a steep tilt can eject them. The [physics tests](../../tests/test_four_marbles_physics.py) check momentum transfer, settling and escape.
 
+Four Marbles v2 compensates for the tray load at both wrists and corrects tilt errors using measured tray angles. In the [SO-101 check](../../docs/baselines/marble-physics.json), the largest displacement across the four marbles was 0.14 mm after a level pickup. A −0.15° roll command over the next 0.8 s moved the marbles 5.64–5.73 mm toward positive Y. Run `reasoning-bench check-physics` to repeat these measurements. The [Marble Maze comparison](../marble_maze/#check-the-marbles-motion) shows how the shared tray controller changed.
+
 The [generator](layout.py) mirrors the starting cluster between paired episodes. Compact pairs share 1.10 mm deep pockets. In spread pairs, A has 0.95–0.98 mm deep pockets. B moves their centres 2 mm inward on each axis and reduces the depth by another 0.05 mm. The public observation provides the centres and omits the depths.
 
 **Success** requires both grips engaged and the tray at least 40 mm high. For **400 consecutive milliseconds**, every pocket must contain a marble within 4.5 mm of the pocket centre and moving below 15 mm/s in the plane. Each marble must also sit more than 0.3 mm below its normal rolling height. Losing a marble, releasing a handle after pickup or lowering the lifted tray below 35 mm ends the attempt. The budget is 1,200 actions, or 60 simulated seconds.
@@ -68,13 +70,13 @@ The [precision controller](predict.py) selects the nearest available marble and 
 
 | Controller | Solved | Actions per episode | Best simultaneous count | Count at end |
 | --- | ---: | ---: | ---: | ---: |
-| Precision | 2/2 | 211 | 4 | 4 |
-| Replace marble velocities with zero | 0/2 | 1,200 | 1 | 1 |
+| Precision | 2/2 | 201 in A, 199 in B | 4 | 4 |
+| Replace marble velocities with zero | 0/2 | 1,200 | 1 | 0 |
 | Scale every nonzero tilt to 0.14 rad in its chosen direction | 0/2 | 1,200 | 1 | 0 |
 
 The [full smoke measurements](../../docs/baselines/four-marbles-controls.json) cover one pair. The [comparison script](../../tools/check_four_marbles.py) keeps the occupancy flags available in all three conditions.
 
-On the separate test split, the unmodified controller solved **60/60 episodes and 30/30 pairs** in a mean of 10.206 simulated seconds per episode. See the [test results](../../docs/baselines/four-marbles-test.json).
+On the separate test split, the unmodified controller solved **60/60 episodes and 30/30 pairs** in a mean of 10.203 simulated seconds per episode. See the [test results](../../docs/baselines/four-marbles-test.json).
 
 ```bash
 python tools/check_four_marbles.py --split smoke --jobs 4
