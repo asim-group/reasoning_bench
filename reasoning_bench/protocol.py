@@ -78,7 +78,7 @@ TASKS = {
     ),
     BALANCE: Task(
         "Balance",
-        "balance-v1",
+        "balance-v2",
         balance.PROMPT,
         {"discrete": balance.INSTRUCTIONS},
         {"discrete": balance.BUDGET},

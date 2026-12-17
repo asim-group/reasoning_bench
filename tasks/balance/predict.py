@@ -2,6 +2,11 @@
 
 import numpy as np
 
+# Fixed public properties of the workshop yoke in the robot mount. The
+# inertia is about the pivot, including the parallel-axis contribution.
+YOKE_INERTIA = 0.001876204  # kg m²
+YOKE_MOMENT = 0.004367998  # kg m
+
 
 def _response(params, distance, seconds):
     """Small-angle step response before the beam reaches a rubber stop (SI units)."""
@@ -10,6 +15,7 @@ def _response(params, distance, seconds):
     cube_inertia = height**2 + 0.05**2 / 6
     inertia = (
         0.35 * (0.60**2 + 0.015**2) / 12
+        + YOKE_INERTIA
         + pendulum * (0.06**2 + 0.025**2 / 2)
         + 0.04 * trim_x**2
         + 2e-6
@@ -17,7 +23,7 @@ def _response(params, distance, seconds):
         + mass * (distance**2 + cube_inertia)
     )
     torque = 9.81 * (mass * distance + 0.04 * trim_x - 0.10 * 0.24)
-    stiffness = 9.81 * (0.06 * pendulum - height * (mass + 0.10))
+    stiffness = 9.81 * (0.06 * pendulum + YOKE_MOMENT - height * (mass + 0.10))
     decay = damping / (2 * inertia)
     frequency = np.sqrt(stiffness / inertia - decay**2 + 0j)
     transient = (

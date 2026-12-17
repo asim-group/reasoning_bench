@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 import mujoco as mj
 import numpy as np
 from balance.layout import Layout
+from balance.predict import YOKE_INERTIA, YOKE_MOMENT
 from balance.scene import bumper_torque, xml
 
 
@@ -44,7 +45,14 @@ class BalancePhysicsTests(unittest.TestCase):
         pivot = d.joint("pivot")
         pivot.qpos[0] = radians(8)
         mj.mj_forward(m, d)
-        restoring = 0.45 * 9.81 * 0.06 * sin(radians(8))
+        yoke = m.body("yoke")
+        drop = -(yoke.pos[2] + yoke.ipos[2])
+        self.assertAlmostEqual(yoke.mass[0] * drop, YOKE_MOMENT)
+        rotation = np.empty(9)
+        mj.mju_quat2Mat(rotation, yoke.iquat)
+        inertia = (rotation.reshape(3, 3)[1] ** 2 @ yoke.inertia) + yoke.mass[0] * drop**2
+        self.assertAlmostEqual(inertia, YOKE_INERTIA)
+        restoring = 9.81 * (0.45 * 0.06 + YOKE_MOMENT) * sin(radians(8))
         self.assertAlmostEqual(d.qfrc_bias[m.joint("pivot").dofadr[0]], restoring)
         mj.mj_step(m, d, nstep=2000)
         self.assertAlmostEqual(degrees(pivot.qpos[0]), 0, delta=0.01)
@@ -58,7 +66,7 @@ class BalancePhysicsTests(unittest.TestCase):
                 d.joint("free0").qpos[:3] = x, 0.10, 0.2135
                 mj.mj_step(m, d, nstep=2500)
                 # Both cubes sit 33.5 mm above the axis and reduce the restoring moment.
-                angle = atan2(0.1 * (x - 0.24), 0.45 * 0.06 - 0.2 * 0.0335)
+                angle = atan2(0.1 * (x - 0.24), 0.45 * 0.06 + YOKE_MOMENT - 0.2 * 0.0335)
                 self.assertAlmostEqual(
                     degrees(d.joint("pivot").qpos[0]), degrees(angle), delta=0.05
                 )

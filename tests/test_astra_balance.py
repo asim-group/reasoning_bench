@@ -15,7 +15,7 @@ from balance.layout import Layout, pair
 from examples.astra import balance, worker
 from reasoning_bench.policies import _wire_obs
 from reasoning_bench.protocol import BALANCE, TASKS, make_trial, observation
-from reasoning_bench.robots import select_robot
+from reasoning_bench.robots import robot_config, select_robot
 
 
 def move(op="probe", cube=0, mm=80):
@@ -64,6 +64,7 @@ class AstraBalanceTests(unittest.TestCase):
 
     def test_numeric_history_and_camera_recall_in_separate_episodes(self):
         robot, arm = select_robot(task=BALANCE)
+        arm = robot_config(robot, arm, task=BALANCE)["arm"]
         layout = Layout(level=1, masses=(0.3, 0.1, 0.2))
         trial = make_trial("discrete", layout, task=BALANCE, robot=robot, arm=arm)
         self.addCleanup(trial.close)

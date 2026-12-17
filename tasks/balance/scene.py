@@ -1,6 +1,7 @@
 """A pendulum balance, a captive reference and three free, unmarked cubes."""
 
 from math import cos, pi, radians, sin, tan
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from reasoning_bench.workbench import worktop
@@ -63,14 +64,49 @@ def _part(body, material, pos, size, *, kind="box", mass=0, contact=(0, 0), **at
     )
 
 
+def _workshop(root):
+    """Mount the workshop balance's drilled column and both moving cheeks.
+
+    The 600 mm deck replaces the suspended pans. Widen the gap between the
+    two plates for the pendulum, preserving each plate's original profile.
+    """
+    lab = ET.parse(Path(__file__).with_name("assets") / "workshop.xml")
+    asset = root.find("asset")
+    for part in lab.find("asset"):
+        if part.get("name") != "pan_shell":
+            asset.append(part)
+    world = root.find("worldbody")
+    column = lab.find(".//body[@name='standard']")
+    column.set("pos", "0 .148 .025")
+    world.append(column)
+    # Keep the actual mass and inertia of the moving wood and hardware. Their
+    # contacts are shielded by the deck. Only the mat and rails touch cubes.
+    yoke = lab.find(".//body[@name='yoke']")
+    yoke.set("pos", "0 0 -.020")
+    for part in list(yoke):
+        name = part.get("name")
+        if part.tag != "geom" or name == "knife":
+            yoke.remove(part)
+            continue
+        part.set("contype", "0")
+        part.set("conaffinity", "0")
+        if name.startswith("plate_"):
+            part.set("pos", "0 -.027 0" if name == "plate_left" else "0 .027 0")
+        if name.startswith("spacer_"):
+            part.set("size", ".0125 .0245 .0125")
+        if name.startswith("pin_"):
+            part.set("size", ".003 .031")
+            part.set("material", "steel")
+    world.find("body[@name='beam']").append(yoke)
+
+
 def _stand(world):
     # The plinth and the support behind the rotating parts are fixed to the world.
     _part(world, "ink", (0, 0.1, 0.01), (0.18, 0.09, 0.01), name="base", contact=_SURFACE)
     _part(world, "slate", (0, 0.1, 0.018), (0.178, 0.088, 0.0021))
     _part(world, "steel", (0, 0.01, 0.006), (0.172, 0.0002, 0.0007))
-    _part(world, "slate", (0, 0.161, 0.10), (0.021, 0.016, 0.08), name="pillar")
-    _part(world, "steel", (0, 0.16, 0.025), (0.032, 0.025, 0.005))
-    _part(world, "ink", (0, 0.161, 0.18), (0.022, 0.017), kind="cylinder", euler=f"{pi / 2} 0 0")
+    _part(world, "steel", (0, 0.148, 0.0225), (0.04, 0.04, 0.0025))
+    _part(world, "ink", (0, 0.151, 0.18), (0.014, 0.013), kind="cylinder", euler=f"{pi / 2} 0 0")
 
     # The top of each compliant pad is tangent to the underside at the travel limit.
     for sign in (-1, 1):
@@ -78,7 +114,7 @@ def _stand(world):
             x = sign * 0.163
             _part(world, "steel", (x, y, 0.0206), (0.005, 0.0006), kind="cylinder")
             _part(world, "ink", (x, y, 0.0213), (0.0031, 0.00055, 0.0001), euler="0 0 .7")
-        x = sign * 0.146
+        x = sign * 0.164
         top = PIVOT[2] - abs(x) * tan(LIMIT) - 0.0075 / cos(LIMIT)
         z = top - 0.003 / cos(LIMIT)
         _part(world, "slate", (x, 0.1, z / 2), (0.010, z / 2), kind="cylinder")
@@ -266,6 +302,7 @@ def xml(layout):
     world = root.find("worldbody")
     _stand(world)
     _balance(world, layout)
+    _workshop(root)
     for i, (pos, mass) in enumerate(zip(HOME, layout.masses, strict=True)):
         cube = ET.SubElement(world, "body", name=f"cube{i}", pos=_vec(pos))
         ET.SubElement(cube, "freejoint", name=f"free{i}")

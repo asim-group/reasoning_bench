@@ -21,6 +21,9 @@ from mathutils import Quaternion, Vector
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
+    "walnut": ((0.29, 0.106, 0.035), 0.00, 0.45, 0.10),
+    "gunmetal": ((0.134, 0.18, 0.218), 0.6, 0.32, 0.10),
+    "copper": ((0.91, 0.39, 0.16), 0.86, 0.23, 0.08),
     "cube": ((0.38, 0.38, 0.38), 0.0, 0.68, 0.00),
     "interbotix_black": ((0.024, 0.026, 0.029), 0.28, 0.31, 0.11),
     "so101_polymer": ((1.0, 0.638, 0.013), 0.0, 0.39, 0.08),
