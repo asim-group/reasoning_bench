@@ -1,14 +1,15 @@
-# GPT-6.3 Astra on Linked Mazes and Marble Maze
+# GPT-6.3 Astra on Reasoning Bench
 
-Astra receives an overhead image and motion feedback. Each call selects up to five maze moves or three direct tilt pulses. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
+Astra receives camera images and action feedback. Each call selects up to five maze moves, three direct tilt pulses or one Balance action. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
 
 | Task | Astra chooses | Controller executes |
 | --- | --- | --- |
 | Linked Mazes | Move both pins horizontally or one pin vertically | One grid move at a time with the WidowX 250 |
 | [Marble Maze](marble/) | Pick up the tray or roll the ball one cell | Grip, lift, tilt and brake with two SO-101 arms at 20 Hz |
 | [Marble Maze with direct tilt](marble/#direct-tilt) | Choose roll, pitch and duration, including braking and goal hold | Pick up the tray and track the requested tilt with both arms |
+| [Balance](../../tasks/balance/) | Choose a cube, a lever arm in millimetres and whether to probe or commit | A Panda transports the cube and releases the beam. The next call receives the outcome of that probe. |
 
-Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and `continuous` for Marble Maze. All runs score the agent and its controller together.
+Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and Balance, and `continuous` for Marble Maze. All runs score the agent and its controller together.
 
 ## Linked Mazes with a WidowX 250
 
@@ -32,6 +33,8 @@ codex login status
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
+sh examples/astra/run.sh --task balance --level 4 --live
+sh examples/astra/run.sh --task balance --level 4 --camera-only --live
 ```
 
 If needed, run `codex login` once. The launcher uses the local benchmark environment under `.venv` or falls back to `python3`. Each request sends the task prompt, camera image, measurements and move history to OpenAI through your signed-in account. Usage limits or charges depend on your account. The Linked Mazes smoke run used 12 calls. A fresh run can choose different moves and use a different number of calls.
@@ -46,7 +49,13 @@ sh examples/astra/run.sh --occlusion hard --live
 sh examples/astra/run.sh --split dev --out runs/astra-dev
 ```
 
-## Verify the published run offline
+## Balance with a Panda
+
+The [Balance adapter](balance.py) requests one `probe` or `place` action. Each decision specifies a cube index and a distance in millimetres. By default Astra gets the current frame and the history of earlier probes with their numeric needle traces. With `--camera-only` it receives labelled probe images in order and no angle samples. It receives the final reference position in both modes. The worker clears its history between episodes.
+
+Use `--level 1` for the marked positions or `--level 4` for the shifted reference and hidden ballast. The [published Balance results](../../tasks/balance/#measured-results) use a separate local predictor. The Astra adapter has offline interface tests.
+
+## Verify the published Linked Mazes run offline
 
 These commands use the saved actions and require no model calls. The video command needs OpenGL and the benchmark video extra.
 
@@ -57,7 +66,7 @@ reasoning-bench replay examples/astra/recording
 reasoning-bench replay examples/astra/recording --case lm-0000-B --video runs/astra-B.mp4
 ```
 
-## How the robot receives commands
+## How the Linked Mazes robot receives commands
 
 The [worker](worker.py) uses a feedback loop inspired by [Inner Monologue](https://innermonologue.github.io/). The model selects short sequences of skills. The benchmark executes each skill with inverse kinematics and MuJoCo joint servos.
 

@@ -6,11 +6,13 @@ if [ ! -x "$python" ]; then python=python3; fi
 task=linked-mazes
 previous=
 worker_flag=
+balance_mode=RGB-Needle
 # Forward benchmark arguments verbatim, keeping the worker-only flag local.
 for arg in "$@"; do
     shift
     case "$arg" in
         --direct-tilt) worker_flag=" --direct-tilt"; continue ;;
+        --camera-only) balance_mode=RGB ;;
         --task=*) task=${arg#--task=} ;;
         *) if [ "$previous" = --task ]; then task=$arg; fi ;;
     esac
@@ -24,6 +26,8 @@ if [ -n "$worker_flag" ]; then
         exit 2
     fi
     name=GPT-6.3-Astra-Direct-Tilt
+elif [ "$task" = balance ]; then
+    name=GPT-6.3-Astra-Balance-$balance_mode
 fi
 exec "$python" -m reasoning_bench run --split smoke --timeout 190 --name "$name" \
     --policy "exec:\"$python\" -u examples/astra/worker.py$worker_flag" --rgb "$@"

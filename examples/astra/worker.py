@@ -14,8 +14,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
-    from . import tilt, tray
+    from . import balance, tilt, tray
 else:
+    import balance
     import tilt
     import tray
 
@@ -82,7 +83,16 @@ def decide(obs, history, *, direct_tilt=False):
     if direct_tilt and obs["task"] != "marble-maze":
         raise ValueError("--direct-tilt requires --task marble-maze")
     frame = base64.b64decode(obs["rgb"], validate=True)
-    if obs["task"] == "marble-maze":
+    previous_frames = []
+    if obs["task"] == "balance":
+        prompt = balance.instructions(obs, history)
+        state = f"level {obs['level']}, {obs['probes_left']} probes left"
+        schema_data = balance.schema(obs)
+        decode = partial(balance.decode_plan, obs=obs)
+        if "needle_deg" not in obs:
+            # The last recorded probe produced the current image.
+            previous_frames = [base64.b64decode(h["rgb"], validate=True) for h in history[:-1]]
+    elif obs["task"] == "marble-maze":
         interface = tilt if direct_tilt else tray
         prompt = interface.instructions(obs, history)
         state = list(tray.cell(obs))
@@ -129,9 +139,12 @@ def decide(obs, history, *, direct_tilt=False):
             "image_generation",
         ):
             cmd.extend(["--disable", feature])
-        image = folder / "camera.png"
-        image.write_bytes(frame)
-        cmd.extend(["--output-schema", str(schema), "--image", str(image), "-"])
+        cmd.extend(["--output-schema", str(schema)])
+        for index, png in enumerate([*previous_frames, frame], start=1):
+            image = folder / f"camera-{index}.png"
+            image.write_bytes(png)
+            cmd.extend(["--image", str(image)])
+        cmd.append("-")
         proc = subprocess.run(
             cmd, check=False, input=prompt, text=True, capture_output=True, cwd=folder, timeout=165
         )
@@ -173,10 +186,16 @@ def decide(obs, history, *, direct_tilt=False):
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "camera_png_sha256": hashlib.sha256(frame).hexdigest(),
     }
+    if previous_frames:
+        event["previous_camera_png_sha256"] = [
+            hashlib.sha256(p).hexdigest() for p in previous_frames
+        ]
     if os.environ.get("ASTRA_TRACE") == "1":
         print(json.dumps(event), file=sys.stderr, flush=True)
     else:
-        if direct_tilt:
+        if obs["task"] == "balance":
+            labels = moves
+        elif direct_tilt:
             labels = "  /  ".join(
                 f"roll {p['roll_deg']}° pitch {p['pitch_deg']}° for {50 * p['ticks']} ms"
                 for p in moves
@@ -225,7 +244,10 @@ def main(*, direct_tilt=False):
                 if agent is None and direct_tilt:
                     agent = tilt.TiltAgent(partial(decide, direct_tilt=True))
                 elif agent is None:
-                    factory = tray.TrayAgent if request["obs"]["task"] == "marble-maze" else Agent
+                    factory = {
+                        "marble-maze": tray.TrayAgent,
+                        "balance": balance.BalanceAgent,
+                    }.get(request["obs"]["task"], Agent)
                     agent = factory(decide)
                 reply = {"action": agent.act(request["obs"])}
             else:
