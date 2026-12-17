@@ -10,11 +10,13 @@ All example videos play at 25 frames per second. [Linked Mazes](../tasks/linked_
 
 [Marble Maze](../tasks/marble_maze/replay.mp4) and [Precision turns](../tasks/marble_maze/precision.mp4) show the two native MuJoCo views. The left camera follows the arm setup and the right camera shows the overhead policy view. Both videos show the scripted controller solving one SO-101 smoke episode with map access.
 
-The [Balance replay](../tasks/balance/replay.mp4) and [Four Marbles replay](../tasks/four_marbles/replay.mp4) pair two native MuJoCo views at 25 Hz. Balance shows a level 1 probe and placement using the public needle trace. In Four Marbles, the `precision` controller steers the SO-101 arms using the four measured positions and velocities. At 7.00 s the upper-left marble is still moving inside its pocket. This is frame 175 in the [gallery](../tasks/four_marbles/).
+The [Balance replay](../tasks/balance/replay.mp4) and [Four Marbles replay](../tasks/four_marbles/replay.mp4) pair two native MuJoCo views at 25 Hz. Balance shows two level 1 probes and a final placement using the public needle trace. In Four Marbles, the `precision` controller steers the SO-101 arms using the four measured positions and velocities. At 7.00 s the upper-left marble is still moving inside its pocket. This is frame 175 in the [gallery](../tasks/four_marbles/).
 
 ## Reproduce the task images
 
 Run from the repository root with the [video extra](../README.md#quick-start) installed and Blender 5.2 on your path. The WidowX holds the bridge, the Panda handles the cubes and the paired SO-101 arms lift both types of tray. The images and videos use the same default arms. Choose unused output paths when repeating these commands.
+
+The Balance stills were captured on [0.9.0](https://github.com/asim-group/reasoning_bench/tree/1e87b7a0e149e84566f835126adc314e94eb678e) at frames 182 and 281. The [updated brake timing](../tasks/balance/#when-the-beam-starts-moving) brings the free swing forward. Frame 220 now shows the corresponding part of the first probe.
 
 The Marble Maze stills use [0.8.0](https://github.com/asim-group/reasoning_bench/tree/71494477803b61813043d6626b68c3986cc770db) at frame 101 for classic and 149 for precision. The updated wrist controller changes the timing slightly. The commands below use the nearest marble positions in the new replays, at frames 100 and 146 respectively.
 
@@ -25,7 +27,7 @@ reasoning-bench run --task balance --level 1 --policy predict --out runs/gallery
 reasoning-bench run --task four-marbles --robot so101 --policy precision --out runs/gallery/four
 
 reasoning-bench replay runs/gallery/marble --case mm-0000-A --video runs/gallery/marble.mp4
-reasoning-bench replay runs/gallery/balance --case bal1-0000-A --video runs/gallery/balance.mp4
+reasoning-bench replay runs/gallery/balance --case bal1-0000-B --video runs/gallery/balance.mp4
 reasoning-bench replay runs/gallery/four --case fm-0000-A --video runs/gallery/four.mp4
 
 python tools/export_studio.py runs/gallery/linked --case lm-0000-A --out runs/gallery/linked.json
@@ -42,7 +44,7 @@ render_task_view linked 93 detail 1056 48
 render_task_view marble 100 arms 1440 48
 render_task_view marble 100 detail 1056 48
 render_task_view balance 182 arms 1440 40
-render_task_view balance 281 detail 1440 40
+render_task_view balance 220 detail 1440 40
 render_task_view four 175 arms 1280 32
 render_task_view four 175 detail 1056 32
 ```
