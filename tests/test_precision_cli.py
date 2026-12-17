@@ -80,12 +80,15 @@ class PrecisionCliTests(unittest.TestCase):
                 if name.endswith(".jsonl")
                 else [json.loads(path.read_text())]
             )
+            if name == "run.json":
+                records[0]["version"] = "0.5.0"
             for record in records:
                 del record["maze"]
+                record["sensors"] = "none"
             path.write_text("".join(json.dumps(record) + "\n" for record in records))
         self.cli("replay", folder)
 
-    def test_custom_comparison_and_unsupported_tasks(self):
+    def test_custom_comparison(self):
         folder = self.root / "compare"
         result = self.evaluate(
             folder, "--maze", "precision", "--seeds", 7, "--robots", "carriage", "taku"
@@ -95,17 +98,19 @@ class PrecisionCliTests(unittest.TestCase):
         for robot, summary in result["robots"].items():
             self.assertEqual(summary["maze"], "precision")
             self.cli("replay", folder / robot, "--case", "mp-0007-A")
-        for task in ("linked-mazes", "blind-keys"):
-            self.cli(
-                "run",
-                "--task",
-                task,
-                "--policy",
-                "oracle",
-                "--maze",
-                "precision",
-                "--out",
-                self.root / task,
-                expected=2,
-            )
-            self.assertFalse((self.root / task).exists())
+
+    def test_precision_requires_marble_maze(self):
+        folder = self.root / "linked-mazes"
+        self.cli(
+            "run",
+            "--task",
+            "linked-mazes",
+            "--policy",
+            "oracle",
+            "--maze",
+            "precision",
+            "--out",
+            folder,
+            expected=2,
+        )
+        self.assertFalse(folder.exists())

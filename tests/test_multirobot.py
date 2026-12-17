@@ -26,7 +26,6 @@ class OneStep:
             return "stop"
         return {
             "linked-mazes": "U",
-            "blind-keys": "tap 0",
             "marble-maze": [1, 1, -1, -1, 0],
         }[obs["task"]]
 
@@ -53,7 +52,6 @@ class MultiRobotTest(unittest.TestCase):
     def test_same_cases_fresh_policy_and_individual_scores(self):
         for task, metric, manufacturer in (
             ("linked-mazes", "blocked_actions", {"wx250s": 6}),
-            ("blind-keys", "mean_probes", {}),
             ("marble-maze", "contact_steps", {"so101": 5}),
         ):
             with self.subTest(task=task):
@@ -145,12 +143,7 @@ class MultiRobotTest(unittest.TestCase):
         self.assertIn("2 x 7 joints", listing)
         linked = self.cli("describe", "linked-mazes")
         marble = self.cli("describe", "marble-maze")
-        blind = self.cli("describe", "blind-keys")
         for robot, count in (("taku", 7), ("panda", 7), ("wx250s", 6), ("yam", 6), ("so101", 5)):
             self.assertIn(robot, listing)
             self.assertIn(f"{robot} (2 x {count} joints)", marble)
             self.assertIn(f"{robot} ({count} joints)", linked)
-            if robot in PRESETS:
-                self.assertIn(f"{robot} ({count} joints)", blind)
-            else:
-                self.assertNotIn(robot, blind)

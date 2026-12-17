@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from blind_keys import layout as keys
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
 from linked_mazes.sim import BUDGET, Trial
@@ -50,7 +49,6 @@ class Task:
 
 
 MARBLE = "marble-maze"
-BLIND = "blind-keys"
 TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
@@ -76,25 +74,6 @@ TASKS = {
         marble.cases,
         marble.SUITES,
     ),
-    BLIND: Task(
-        "Blind Keys",
-        "blind-keys-v1",
-        "Play all six keys from softest to stiffest. Test them first by touch or sound.",
-        {
-            "discrete": (
-                "The near row is numbered 0, 1, 2 and the far row 3, 4, 5 from left to right. "
-                "Return 'tap 0' to probe key 0 or 'play 0' to commit it to your answer. "
-                "Use the same commands for keys 1 through 5. Up to six taps are allowed. "
-                "Stiffer keys require more force and ring at higher frequencies. "
-                "Touch is measured in newtons at 1 kHz. Audio is mono at 8 kHz. "
-                "The first incorrect play ends the trial. Return stop to finish."
-            )
-        },
-        {"discrete": 12},
-        "discrete",
-        keys.cases,
-        keys.SUITES,
-    ),
 }
 
 
@@ -117,13 +96,8 @@ def make_trial(
     robot="carriage",
     arm=None,
     occlusion="none",
-    sensors="none",
 ):
-    if task == BLIND:
-        from blind_keys.control import KeyTrial
-
-        trial = KeyTrial(layout, arm=arm, sensors=sensors, on_frame=on_frame)
-    elif task == MARBLE:
+    if task == MARBLE:
         from marble_maze.control import MarbleTrial
 
         trial = MarbleTrial(layout, arm=arm, on_frame=on_frame, occlusion=occlusion)
@@ -145,9 +119,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
         "remaining": TASKS[task].budgets[track] - step,
         "proprio": trial.proprio(),
     }
-    if task == BLIND:
-        obs.update(trial.readings())
-    elif trial.drive:
+    if trial.drive:
         obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
     if task == MARBLE:
         obs.update(
@@ -170,7 +142,7 @@ def apply(trial, track, action, *, task=TASK):
             raise ValueError(f"Expected one character from {MOVES} or stop")
         return str(action), trial.move(action)
     trial.step(action)
-    return (action if task == BLIND else np.asarray(action).tolist()), None
+    return np.asarray(action).tolist(), None
 
 
 def finish(case, trial, track, actions, *, task=TASK):

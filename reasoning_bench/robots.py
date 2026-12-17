@@ -1,4 +1,4 @@
-"""Resolve the robot, sensor channels and baseline access for each evaluation."""
+"""Resolve the robot, visibility and baseline access for each evaluation."""
 
 import hashlib
 import json
@@ -9,38 +9,31 @@ from reasoning_bench.presets import PRESETS
 from reasoning_bench.urdf import parse_urdf, validate_arm
 
 from . import native
-from .protocol import BLIND, MARBLE, TASK
+from .protocol import MARBLE, TASK
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
-_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BLIND: "panda"}
+_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze"}
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
-TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS, BLIND: ("none",)}
-SENSORS = ("touch", "audio", "both", "none")
+TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS}
 BASELINES = {
     (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
     (TASK, "continuous"): ("oracle", "rgb-planner"),
     (MARBLE, "continuous"): ("oracle",),
-    (BLIND, "discrete"): ("oracle", "sense"),
 }
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def access(task, track, builtin, *, rgb, occlusion, sensors):
+def access(task, track, builtin, *, rgb, occlusion):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
     if builtin is not None and builtin not in allowed:
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
     if occlusion not in TASK_OCCLUSIONS[task]:
         raise ValueError(f"For {task} choose --occlusion from {', '.join(TASK_OCCLUSIONS[task])}")
-    if sensors is None:
-        sensors = "both" if task == BLIND else "none"
-    if sensors not in SENSORS or (task != BLIND and sensors != "none"):
-        raise ValueError("Touch and audio are available only for Blind Keys")
     return {
         "occlusion": occlusion,
-        "sensors": sensors,
         "privileged": builtin in ("oracle", "greedy"),
         "rgb": bool(rgb or builtin == "rgb-planner" or (occlusion != "none" and builtin is None)),
     }
@@ -99,10 +92,6 @@ def select_robot(
             raise ValueError("All --home values must be finite")
     model = native.identify(urdf)
     if model is not None:
-        if task == BLIND:
-            raise ValueError(
-                "The bundled grippers support the two mazes. Blind Keys needs a probe."
-            )
         tip, angles = native.MODELS[model]
         ee_link = ee_link or tip
         if ee_link != tip:
@@ -141,7 +130,7 @@ def robot_config(robot="carriage", arm=None, *, task=None):
         if not isinstance(arm, dict):
             raise ValueError("A custom robot requires a normalized arm")
         arm = validate_arm(deepcopy(arm))
-        if "native" in arm and (task == BLIND or (task == MARBLE and "pairing" not in arm)):
+        if "native" in arm and task == MARBLE and "pairing" not in arm:
             raise ValueError("Invalid task or pairing for manufacturer arm")
         if {"pairing", "passive_pitch"}.intersection(arm) and task not in (None, MARBLE):
             raise ValueError("Only Marble Maze supports a paired arm or passive pitch joint")
@@ -162,7 +151,7 @@ def robot_config(robot="carriage", arm=None, *, task=None):
 
 
 def episode_identity(manifest):
-    """Keep the robot, layout and sensor conditions attached to each episode."""
+    """Keep robot and layout information, including fields from older recordings."""
     if "robot" not in manifest:
         manifest = {**robot_config(), "occlusion": "none"}  # Original carriage-only runs.
     keys = ("robot", "robot_sha256", "occlusion", "sensors", "maze")
@@ -175,8 +164,11 @@ def validate_robot(manifest):
     if manifest["version"] == "0.1.0" and not fields:
         return
     required = ROBOT_FIELDS | {"occlusion"}
-    if manifest["version"] != "0.2.0":
+    # The v0.3–v0.5 formats recorded an unused sensor setting on both mazes.
+    if manifest["version"] in ("0.3.0", "0.4.0", "0.5.0"):
         required.add("sensors")
+        if manifest.get("sensors") != "none":
+            raise ValueError("Invalid legacy sensor setting")
     # Older Marble Maze logs omit this field and use the original layouts.
     if manifest["task"] == MARBLE and "maze" in manifest:
         required.add("maze")

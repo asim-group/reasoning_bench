@@ -14,9 +14,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 if __package__:
-    from . import keys, tilt, tray
+    from . import tilt, tray
 else:
-    import keys
     import tilt
     import tray
 
@@ -82,22 +81,16 @@ def decide(obs, history, *, direct_tilt=False):
     """One fresh model call. Only public observations and action history cross the boundary."""
     if direct_tilt and obs["task"] != "marble-maze":
         raise ValueError("--direct-tilt requires --task marble-maze")
-    if obs["task"] == "blind-keys":
-        frame = None
-        prompt = keys.instructions(obs, history)
-        state = keys.channels(obs)
-        schema_data, decode = keys.SCHEMA, keys.decode_plan
+    frame = base64.b64decode(obs["rgb"], validate=True)
+    if obs["task"] == "marble-maze":
+        interface = tilt if direct_tilt else tray
+        prompt = interface.instructions(obs, history)
+        state = list(tray.cell(obs))
+        schema_data, decode = interface.SCHEMA, interface.decode_plan
     else:
-        frame = base64.b64decode(obs["rgb"], validate=True)
-        if obs["task"] == "marble-maze":
-            interface = tilt if direct_tilt else tray
-            prompt = interface.instructions(obs, history)
-            state = list(tray.cell(obs))
-            schema_data, decode = interface.SCHEMA, interface.decode_plan
-        else:
-            prompt = instructions(obs, history)
-            state = obs["state"]
-            schema_data, decode = SCHEMA, decode_plan
+        prompt = instructions(obs, history)
+        state = obs["state"]
+        schema_data, decode = SCHEMA, decode_plan
     start = time.monotonic()
     print(
         f"{MODEL}  /  planning from {state} at step {obs['step']}",
@@ -136,12 +129,9 @@ def decide(obs, history, *, direct_tilt=False):
             "image_generation",
         ):
             cmd.extend(["--disable", feature])
-        cmd.extend(["--output-schema", str(schema)])
-        if frame is not None:
-            image = folder / "camera.png"
-            image.write_bytes(frame)
-            cmd.extend(["--image", str(image)])
-        cmd.append("-")
+        image = folder / "camera.png"
+        image.write_bytes(frame)
+        cmd.extend(["--output-schema", str(schema), "--image", str(image), "-"])
         proc = subprocess.run(
             cmd, check=False, input=prompt, text=True, capture_output=True, cwd=folder, timeout=165
         )
@@ -181,11 +171,8 @@ def decide(obs, history, *, direct_tilt=False):
         "moves": moves,
         "seconds": round(time.monotonic() - start, 3),
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        "camera_png_sha256": hashlib.sha256(frame).hexdigest(),
     }
-    if frame is not None:
-        event["camera_png_sha256"] = hashlib.sha256(frame).hexdigest()
-    else:
-        event["history"] = history
     if os.environ.get("ASTRA_TRACE") == "1":
         print(json.dumps(event), file=sys.stderr, flush=True)
     else:
@@ -238,8 +225,8 @@ def main(*, direct_tilt=False):
                 if agent is None and direct_tilt:
                     agent = tilt.TiltAgent(partial(decide, direct_tilt=True))
                 elif agent is None:
-                    agents = {"blind-keys": keys.KeyAgent, "marble-maze": tray.TrayAgent}
-                    agent = agents.get(request["obs"]["task"], Agent)(decide)
+                    factory = tray.TrayAgent if request["obs"]["task"] == "marble-maze" else Agent
+                    agent = factory(decide)
                 reply = {"action": agent.act(request["obs"])}
             else:
                 reply = {"error": "Unsupported operation"}

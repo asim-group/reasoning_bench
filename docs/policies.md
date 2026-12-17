@@ -2,13 +2,13 @@
 
 ## Agentic harness
 
-For the mazes, the [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The planner returns up to five skills per call. Both maze executors discard the rest of the plan after a blockage. For Blind Keys, the worker sends the selected sensor measurements without RGB. Each call returns up to six taps or plays.
+The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The default interfaces accept up to five moves per call and cancel remaining moves after a blockage. With `--direct-tilt`, the worker executes up to three tilt pulses before requesting the next decision.
 
 | Task | Example planner reply | Execution |
 | --- | --- | --- |
 | [Linked Mazes](../examples/astra/) | `{"moves":["orange_up","both_right"]}` | The worker issues one pin move at a time. |
 | [Marble Maze](../examples/astra/marble/) | `{"moves":["pick_up","up","right"]}` | The [controller](../examples/astra/tray.py) translates skills into five motor commands at 20 Hz. |
-| [Blind Keys](../examples/astra/blind_keys/) | `{"moves":["tap 0","tap 1"]}` | Each command performs a standard press. The [worker](../examples/astra/keys.py) retains force windows or audio spectra for the next call. |
+| [Marble Maze with direct tilt](../examples/astra/marble/#direct-tilt) | `{"moves":[{"roll_deg":-2.5,"pitch_deg":1,"ticks":3}]}` | The [worker](../examples/astra/tilt.py) holds each tilt target for 1–5 ticks of 50 ms. The agent controls braking and stabilization. |
 
 The simulator receives the executor's actions through the API below. The `track` field identifies their format. Leave it at the task default for the agentic harness.
 
@@ -59,9 +59,8 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | A grid move or three rates | Discrete state and outcome, optional robot joints |
 | [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Marble position and velocity, grip states, wrist loads and optional robot joints |
-| [Blind Keys](../tasks/blind_keys/) | A probe or play command | Selected force and audio channels after each press |
 
-When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. Blind Keys exposes rounded resting tool state to avoid revealing stiffness through joint tracking residuals. Every task accepts `"stop"`.
+When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. Both tasks accept `"stop"`.
 
 ## Linked Mazes example
 

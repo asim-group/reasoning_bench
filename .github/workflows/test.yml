@@ -31,24 +31,19 @@ jobs:
           reasoning-bench run --policy oracle --track continuous --out continuous
           reasoning-bench run --task linked-mazes --policy oracle --urdf "$GITHUB_WORKSPACE/examples/cartesian.urdf" --out urdf
           reasoning-bench run --task marble-maze --policy oracle --out marble
-          for channel in touch audio; do
-            reasoning-bench run --task blind-keys --policy sense --sensors "$channel" --out "$channel"
-          done
-          for folder in discrete continuous urdf marble touch audio; do
+          reasoning-bench run --task marble-maze --maze precision --policy oracle --out precision
+          for folder in discrete continuous urdf marble precision; do
             reasoning-bench replay "$folder"
           done
           python - <<'PY'
           import json, pathlib
-          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'touch', 'audio'):
+          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'precision'):
               result = json.loads((pathlib.Path(folder) / 'summary.json').read_text())
               assert result['score'] == 100 and result['episodes'] == 2, result
-              if folder in ('touch', 'audio'):
-                  assert result['sensors'] == folder and not result['privileged'], result
-                  assert result['robot'] == 'panda', result
-                  continue
               assert result['robot'] == 'urdf', result
               arm = json.loads((pathlib.Path(folder) / 'run.json').read_text())['arm']
-              if folder == 'marble':
+              if folder in ('marble', 'precision'):
+                  assert result['maze'] == ('classic' if folder == 'marble' else 'precision'), result
                   assert arm['native'] == 'so101' and arm['pairing'] == 'identical', arm
                   assert arm['passive_pitch'] is True, arm
               elif folder == 'urdf':
@@ -56,7 +51,7 @@ jobs:
               else:
                   assert arm['native'] == 'wx250s' and len(arm['home']) == 6, arm
           PY
-      - name: Verify sensor isolation and RGB planning with software OpenGL
+      - name: Verify maze occlusion and RGB planning with software OpenGL
         if: matrix.python == '3.12'
         env:
           MUJOCO_GL: egl

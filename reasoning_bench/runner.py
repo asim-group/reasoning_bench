@@ -15,17 +15,13 @@ from linked_mazes.layout import solve
 
 from . import __version__
 from .policies import load_policy
-from .protocol import BLIND, MARBLE, TASK, TASKS, apply, finish, make_trial, observation, task_cases
+from .protocol import MARBLE, TASK, TASKS, apply, finish, make_trial, observation, task_cases
 from .report import summarize, write_report
 from .robots import BUILTINS, access, episode_identity, robot_config, select_robot
 
 
 def _baseline(policy, case, track, task):
     """Build fresh per-episode state. Only map baselines receive ground truth."""
-    if task == BLIND:
-        from blind_keys.control import KeyOracle, Sense
-
-        return KeyOracle(case.layout).act if policy == "oracle" else Sense().act
     if task == MARBLE:
         from marble_maze.control import MarbleReference
 
@@ -66,7 +62,6 @@ def episode(
     robot="carriage",
     arm=None,
     occlusion="none",
-    sensors="none",
     viewer=None,
     index=1,
 ):
@@ -78,7 +73,6 @@ def episode(
         robot=robot,
         arm=arm,
         occlusion=occlusion,
-        sensors=sensors,
     )
     actions, moved = [], None
     try:
@@ -98,8 +92,6 @@ def episode(
                 print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
                 break
             actions.append(value)
-            if task == BLIND and viewer is not None:
-                viewer.after_press(trial)
         row = finish(case, trial, track, actions, task=task)
         if viewer is not None:
             viewer.end(trial, row)
@@ -128,7 +120,6 @@ def run(
     arm=None,
     maze="classic",
     occlusion="none",
-    sensors=None,
     split="smoke",
     seeds=None,
     track=None,
@@ -138,7 +129,6 @@ def run(
     name=None,
     progress=True,
     live=False,
-    live_audio=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -156,9 +146,7 @@ def run(
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
     builtin = policy if policy in BUILTINS else None
-    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, sensors=sensors)
-    if live_audio and (not live or task != BLIND or settings["sensors"] not in ("audio", "both")):
-        raise ValueError("--live-audio requires --live --task blind-keys --sensors audio or both")
+    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion)
     suite = task_cases(task, split, seeds, maze=maze)
     if task == MARBLE:
         settings["maze"] = maze
@@ -197,8 +185,6 @@ def run(
             from .live import LiveViewer
 
             viewer = LiveViewer(manifest)
-            if live_audio:
-                viewer.enable_audio()
         (out / "run.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         with (out / "episodes.jsonl").open("x", encoding="utf-8") as log:
             for i, case in enumerate(suite, 1):
@@ -219,7 +205,6 @@ def run(
                     robot=robot,
                     arm=config["arm"],
                     occlusion=occlusion,
-                    sensors=settings["sensors"],
                     viewer=viewer,
                     index=i,
                 )

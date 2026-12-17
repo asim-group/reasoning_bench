@@ -8,7 +8,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from reasoning_bench.protocol import BLIND, apply, finish, make_trial
+from reasoning_bench.protocol import apply, finish, make_trial
 from reasoning_bench.report import read_run
 from reasoning_bench.robots import canonical, episode_identity
 
@@ -48,13 +48,9 @@ def export(folder, case_id, out):
     index = manifest["case_ids"].index(case_id) if case_id is not None else 0
     case, row = cases[index], rows[index]
     frames = []
-    active_keys = []
 
     def frame(trial):
         d = trial.data
-        if task == BLIND:
-            contacts = set(d.contact.geom.flatten())
-            active_keys.append(next((i for i, g in enumerate(trial.keys) if g in contacts), None))
         transforms = np.empty((trial.model.ngeom, 7))
         transforms[:, :3] = d.geom_xpos
         for quat, mat in zip(transforms[:, 3:], d.geom_xmat):
@@ -71,7 +67,6 @@ def export(folder, case_id, out):
             robot=manifest.get("robot", "carriage"),
             arm=manifest.get("arm"),
             occlusion=manifest.get("occlusion", "none"),
-            sensors=manifest.get("sensors", "none"),
         )
     ) as trial:
         frame(trial)
@@ -97,7 +92,6 @@ def export(folder, case_id, out):
                     "objects": geometry(trial.model),
                     "frames": frames,
                     "fps": 25,
-                    "active_keys": active_keys,
                 },
                 stream,
                 allow_nan=False,

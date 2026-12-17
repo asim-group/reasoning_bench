@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from .meshes import ARM_GROUP
-from .protocol import BLIND, MARBLE, TASK, TASKS
+from .protocol import MARBLE, TASK, TASKS
 from .workbench import prepare_overview
 
 
@@ -25,8 +25,6 @@ def _camera(model, name):
 
 class LiveViewer:
     """One desktop window per run. Each episode has its own model and GL resources."""
-
-    speaker = None
 
     def __init__(self, manifest):
         self.task = manifest["task"]
@@ -121,21 +119,6 @@ class LiveViewer:
         else:
             self.command = "Action"
 
-    def enable_audio(self):
-        from .live_audio import KeySpeaker
-
-        self.speaker = KeySpeaker()
-
-    def after_press(self, trial):
-        if self.speaker is None:
-            return
-        # A failed or interrupted stroke can leave the previous reading latched.
-        if trial.reason not in ("", "success", "wrong_key", "action_budget"):
-            return
-        samples = trial.readings().get("audio")
-        if samples:
-            self.speaker.play(samples)
-
     def _render(self, trial, camera, options, rect):
         mj.mjv_updateScene(
             trial.model, trial.data, options, None, camera, mj.mjtCatBit.mjCAT_ALL, self.scene
@@ -150,10 +133,6 @@ class LiveViewer:
         width, height = glfw.get_framebuffer_size(self.window)
         if not width or not height:
             return
-        if self.task == BLIND:
-            from blind_keys.scene import highlight
-
-            highlight(trial.model, trial.data)
         bar = round(44 * height / max(1, glfw.get_window_size(self.window)[1]))
         available = max(1, height - 2 * bar)
         rect = mj.MjrRect
@@ -233,9 +212,6 @@ class LiveViewer:
             self.context = None
 
     def close(self):
-        if self.speaker is not None:
-            self.speaker.close()
-            self.speaker = None
         if self.window is not None:
             self._release()
             glfw.destroy_window(self.window)

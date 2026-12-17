@@ -5,8 +5,6 @@ import unittest
 from contextlib import closing
 
 import numpy as np
-from blind_keys.control import KeyTrial
-from blind_keys.layout import pair as key_pair
 from linked_mazes.layout import pair
 from linked_mazes.sim import Trial
 from linked_mazes.suites import SUITES
@@ -75,19 +73,6 @@ class RenderTests(unittest.TestCase):
                     self.assertGreater(changed, previous)
                     previous = changed
 
-    def test_blind_keys_hide_stiffness_before_and_after_a_tap(self):
-        samples = []
-        for layout in key_pair(0):
-            with closing(KeyTrial(layout)) as trial:
-                before = trial.image().copy()
-                trial.step("tap 0")
-                self.assertFalse(trial.done)
-                samples.append((before, trial.image(), trial.readings()))
-        a, b = samples
-        self.assertNotEqual(a[2], b[2])
-        np.testing.assert_array_equal(a[0], b[0])
-        np.testing.assert_array_equal(a[1], b[1])
-
     def test_so101_marble_camera_and_replay_frame(self):
         _, arm = select_robot("so101", task="marble-maze")
         with closing(MarbleTrial(marble_pair(0)[0], arm=arm)) as trial:
@@ -105,9 +90,7 @@ class RenderTests(unittest.TestCase):
     def test_arm_lighting_stays_out_of_the_policy_view(self):
         for task, spec in TASKS.items():
             layout = spec.cases("smoke")[0].layout
-            arms = list(PRESETS.items())
-            if task != "blind-keys":
-                arms.append(select_robot(task=task))
+            arms = [*PRESETS.items(), select_robot(task=task)]
             for name, arm in arms:
                 with (
                     self.subTest(task=task, robot=name),

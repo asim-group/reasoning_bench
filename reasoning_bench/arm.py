@@ -98,14 +98,14 @@ def _chain(world, motors, spec, prefix="", *, taku=False):
     return base, tool
 
 
-def _camera(world, points, square):
+def _camera(world, points):
     # Frame the home pose and both mazes, allowing for wrist travel.
     right = np.array([1.0, 0.0, 0.0])
     up = np.array([0.0, 0.6, 0.8])
     direction = np.cross(right, up)
     points = np.vstack((points, [-0.19, -0.055, -0.012], [0.19, 0.055, 0.03]))
     x, y = points @ right, points @ up
-    height = max((np.ptp(x) + 0.23) / (1 if square else 3), np.ptp(y) + 0.16)
+    height = max((np.ptp(x) + 0.23) / 3, np.ptp(y) + 0.16)
     origin = (right * (max(x) + min(x)) + up * (max(y) + min(y))) / 2
     pos = origin + direction * (max(points @ direction) + 2 * height)
     ET.SubElement(
@@ -129,7 +129,7 @@ def arm_scene(source, spec):
     base, tool = _chain(world, motors, spec, taku=spec == PRESETS["taku"])
     if spec == PRESETS["panda"]:
         # The longer Panda links need more damping to settle the single-tool
-        # carriage within a press or a grid move. Keep the same torque limits.
+        # carriage within a grid move. Keep the same torque limits.
         for motor in motors:
             motor.set("kp", "300")
             motor.set("kv", "4")
@@ -141,14 +141,13 @@ def arm_scene(source, spec):
     offset = anchor - end.xpos
     base.set("pos", _vec(offset))
     tool.set("quat", _vec(end.xquat * [1, -1, -1, -1]))
-    square = root.get("model") == "Blind Keys"
     points = home.xpos[model.body("mount").id :] + offset
     if "native" in spec:
         # The elbow housings extend beyond the joint origins.
         points = np.vstack((points, points + [0, 0, 0.092]))
     if spec == PRESETS["panda"]:
         points = np.vstack((points, offset - [0.105, 0, 0]))
-    _camera(world, points, square)
+    _camera(world, points)
     arm_visuals(root, base, spec)
     surface = float(world.find("geom[@type='plane']").get("pos").split()[2])
     if spec == PRESETS["taku"]:

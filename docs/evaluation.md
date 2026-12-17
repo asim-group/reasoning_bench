@@ -10,12 +10,9 @@ The [Astra harness](../examples/astra/) accepts short plans. Choose a task and l
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors touch --live
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors audio --live --live-audio
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
 ```
 
-In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. The [Blind Keys executor](../examples/astra/blind_keys/) performs discrete presses. Report the agent, sensor preprocessing and controller together when comparing results.
+In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. Report the agent, sensor preprocessing and controller together when comparing results.
 
 ## Connect a policy
 
@@ -28,7 +25,7 @@ reasoning-bench report runs/dev --json
 reasoning-bench replay runs/dev
 ```
 
-All three tasks support Python and [JSON Lines policies](policies.md). Each policy receives the prompt, control instructions and observations. Use `--prompt "your wording"` or `--prompt-file goal.txt` to replace the language input. The physical scene and evaluator stay fixed. Scripted references ignore the wording.
+Both tasks support Python and [JSON Lines policies](policies.md). Each policy receives the prompt, control instructions and observations. Use `--prompt "your wording"` or `--prompt-file goal.txt` to replace the language input. The physical scene and evaluator stay fixed. Scripted references ignore the wording.
 
 | Split | Pairs per task | Episodes | Use |
 | --- | ---: | ---: | --- |
@@ -41,7 +38,7 @@ Each task has 80 distinct dev and test episodes per layout mode. Marble Maze rec
 
 ## Scoring and reproducibility
 
-**Score = 100 × pairs solved on both variants / pairs attempted.** Solving one partner of every pair yields 50% episode success and a pair score of zero. Compare like configurations across task version, split, robot hash, action track, visibility, sensors, prompt and access to privileged state. Report the model and checkpoint alongside individual and paired success. Each [task guide](../tasks/) specifies its termination conditions.
+**Score = 100 × pairs solved on both variants / pairs attempted.** Solving one partner of every pair yields 50% episode success and a pair score of zero. Compare like configurations across task version, split, robot hash, action track, visibility, layout mode, prompt and access to privileged state. Report the model and checkpoint alongside individual and paired success. Each [task guide](../tasks/) specifies its termination conditions.
 
 Each run uses a new or empty folder. Without `--out` the path is `runs/<UTC timestamp>`.
 
@@ -66,10 +63,9 @@ From the repository root, activate your environment and choose a command. Each r
 source .venv/bin/activate
 reasoning-bench run --task linked-mazes --policy rgb-planner --live
 reasoning-bench run --task marble-maze --policy oracle --live
-reasoning-bench run --task blind-keys --policy sense --sensors touch --live
 ```
 
-The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. The Panda senses the normal force of each press. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
+The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live
@@ -78,8 +74,6 @@ reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Polic
 The window shows the robot, the overhead scene, the current action, elapsed simulation time, episode progress and the number solved. During a slow external worker call, **Waiting for policy** means the viewer is processing window events while simulation time is paused. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
 
 Live mode requires a local desktop and OpenGL. The viewer targets real time and samples the actual simulation at 25 Hz. Slow inference or rendering can make playback slower. The spectator window alone never enables additional inputs for the policy. Use `--rgb` to request camera observations for a custom policy.
-
-The viewer is silent by default. On Blind Keys with `--sensors audio` or `--sensors both`, add `--live-audio` to play each synthesized tone as the press finishes. This requires `afplay` on macOS or `aplay` on Linux. Muting the viewer leaves the sensor channel and [MP4 replay](#replay-video) unchanged.
 
 For a single SmolVLA attempt without the Marble Maze time limit, use the [untimed live example](../examples/smolvla/#watch-an-untimed-attempt). That unscored session ends when you close the window or the task reaches a physical outcome.
 
@@ -104,4 +98,4 @@ ruff check .
 ruff format --check .
 ```
 
-Tests verify physical limits, gravity, sensor isolation, policy adapters, scoring and replay. The [task registry](../reasoning_bench/protocol.py) specifies prompts and budgets. Use a new protocol identifier for changes to action semantics, suites or success conditions.
+Tests verify physical limits, gravity, visual covers, policy adapters, scoring and replay. The [task registry](../reasoning_bench/protocol.py) specifies prompts and budgets. Use a new protocol identifier for changes to action semantics, suites or success conditions.

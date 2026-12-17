@@ -137,8 +137,11 @@ class DirectTiltTests(unittest.TestCase):
             "worker.py --direct-tilt --rgb --task marble-maze --maze precision --live",
             direct.stdout,
         )
-        self.assertNotIn("--direct-tilt", launch("--task=marble-maze").stdout)
-        for task in ("linked-mazes", "blind-keys"):
-            error = launch(f"--task={task}", "--direct-tilt")
-            self.assertEqual(error.returncode, 2)
-            self.assertIn("--direct-tilt requires --task marble-maze", error.stderr)
+        for task in ("linked-mazes", "marble-maze"):
+            regular = launch(f"--task={task}")
+            self.assertEqual(regular.returncode, 0, regular.stderr)
+            self.assertIn("--rgb", regular.stdout)
+            self.assertNotIn("--direct-tilt", regular.stdout)
+        error = launch("--task=linked-mazes", "--direct-tilt")
+        self.assertEqual(error.returncode, 2)
+        self.assertIn("--direct-tilt requires --task marble-maze", error.stderr)

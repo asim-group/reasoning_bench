@@ -1,15 +1,14 @@
-# GPT-6.3 Astra on three manipulation tasks
+# GPT-6.3 Astra on Linked Mazes and Marble Maze
 
-**Agentic evaluation is the only mode in this harness.** Astra receives a camera image and feedback on the mazes, or numeric sensor readings without vision on Blind Keys. Each call selects up to five maze skills or six key presses. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
+Astra receives an overhead image and motion feedback. Each call selects up to five maze moves or three direct tilt pulses. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
 
 | Task | Astra chooses | Controller executes |
 | --- | --- | --- |
 | Linked Mazes | Move both pins horizontally or one pin vertically | One grid move at a time with the WidowX 250 |
 | [Marble Maze](marble/) | Pick up the tray or roll the ball one cell | Grip, lift, tilt and brake with two SO-101 arms at 20 Hz |
 | [Marble Maze with direct tilt](marble/#direct-tilt) | Choose roll, pitch and duration, including braking and goal hold | Pick up the tray and track the requested tilt with both arms |
-| [Blind Keys](blind_keys/) | Probe keys and play them from softest to stiffest | Press with a Panda and return force, synthesized sound or both |
 
-Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and Blind Keys and `continuous` for Marble Maze. All runs score the agent and its controller together.
+Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and `continuous` for Marble Maze. All runs score the agent and its controller together.
 
 ## Linked Mazes with a WidowX 250
 
@@ -33,12 +32,9 @@ codex login status
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors touch --live
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors audio --live --live-audio
-sh examples/astra/run.sh --task blind-keys --robot panda --sensors both --live --live-audio
 ```
 
-If needed, run `codex login` once. The launcher uses the local benchmark environment under `.venv` or falls back to `python3`. Each request sends the task prompt, sensor observations and move history to OpenAI through your signed-in account. Only the mazes use camera images. Usage limits or charges depend on your account. The Linked Mazes smoke run used 12 calls. A fresh run can choose different moves and use a different number of calls.
+If needed, run `codex login` once. The launcher uses the local benchmark environment under `.venv` or falls back to `python3`. Each request sends the task prompt, camera image, measurements and move history to OpenAI through your signed-in account. Usage limits or charges depend on your account. The Linked Mazes smoke run used 12 calls. A fresh run can choose different moves and use a different number of calls.
 
 While the window says **Waiting for policy**, physics is paused. The terminal prints each proposed sequence. Press Space to pause or resume and Esc to hide the viewer. Omit `--live` for headless evaluation with OpenGL. The terminal prints a fresh output directory for each run.
 

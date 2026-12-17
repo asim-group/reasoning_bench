@@ -5,7 +5,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
 
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
 Use --view arms or --view detail for the two task directory views.
-The default still selects frame 50 for Linked Mazes and 10 for Blind Keys.
+The default still selects frame 50 for Linked Mazes and frame 0 for Marble Maze.
 """
 
 import argparse
@@ -25,7 +25,6 @@ FINISHES = {
     "so101_polymer": ((1.0, 0.638, 0.013), 0.0, 0.39, 0.08),
     "so101_servo": ((0.010, 0.010, 0.010), 0.08, 0.34, 0.12),
     "shell": ((0.52, 0.58, 0.63), 0.45, 0.27, 0.18),
-    "visor": ((0.007, 0.010, 0.015), 0.34, 0.15, 0.52),
     "graphite": ((0.020, 0.024, 0.031), 0.28, 0.35, 0.09),
     "steel": ((0.59, 0.65, 0.71), 0.92, 0.24, 0.06),
     "brass": ((0.92, 0.56, 0.17), 0.93, 0.25, 0.06),
@@ -47,7 +46,6 @@ FINISHES = {
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
     "worktop": ((0.32, 0.16, 0.07), 0.00, 0.46, 0.05),
-    "indicator": ((1, 0.16, 0.012), 0.04, 0.24, 0.35),
 }
 
 
@@ -55,14 +53,10 @@ def fixture_finish(item):
     """Named fixture surfaces and the unlabelled colours used by earlier replays."""
     if item["kind"] == "plane" or item["material"] == "oak":
         return "worktop"
-    if item["name"].startswith("ring_"):
-        return "teal"
-    if item["name"].startswith("lamp_"):
-        return "visor"
     if item["material"]:
         name = item["material"]
         return {"deck": "ceramic", "slate": "case", "ink": "anodized"}.get(name, name)
-    if item["body"] not in ("world", "carriage") and not item["body"].startswith("key_"):
+    if item["body"] not in ("world", "carriage"):
         return finish(item)
     r, g, b, alpha = item["rgba"]
     if alpha < 0.9:
@@ -109,10 +103,7 @@ def material(name):
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Coat Weight"].default_value = coat
     bsdf.inputs["Coat Roughness"].default_value = 0.16
-    if name == "indicator":
-        bsdf.inputs["Emission Color"].default_value = (*color, 1)
-        bsdf.inputs["Emission Strength"].default_value = 2.8
-    elif name == "acrylic":
+    if name == "acrylic":
         bsdf.inputs["Transmission Weight"].default_value = 0.70
         bsdf.inputs["IOR"].default_value = 1.49
     if name in ("worktop", "ceramic", "case", "anodized"):
@@ -262,7 +253,7 @@ def softbox(name, eye, size, power, color, center=(0, 0.13, 0.23)):
     aim(obj, eye, center)
 
 
-def tabletop(scene, task):
+def tabletop(scene):
     """Focus on the work surface while keeping the tool's approach visible."""
     center = (0, 0, 0)
     softbox("Key", (-0.38, -0.43, 0.68), (0.4, 0.66), 12, (1, 0.88, 0.75), center)
@@ -271,14 +262,9 @@ def tabletop(scene, task):
     camera = bpy.data.cameras.new("Macro")
     scene.camera = bpy.data.objects.new("Camera", camera)
     bpy.context.collection.objects.link(scene.camera)
-    if task == "blind-keys":
-        aim(scene.camera, (0.135, -0.148, 0.349), (0, 0, -0.012))
-        camera.lens = 64
-        camera.dof.aperture_fstop = 16
-    else:
-        aim(scene.camera, (0.236, -0.50, 0.709), (0, 0.001, 0.028))
-        camera.lens = 73
-        camera.dof.aperture_fstop = 11
+    aim(scene.camera, (0.236, -0.50, 0.709), (0, 0.001, 0.028))
+    camera.lens = 73
+    camera.dof.aperture_fstop = 11
     camera.dof.use_dof = True
     camera.dof.focus_distance = scene.camera.location.length
 
@@ -325,7 +311,6 @@ def arm_view(scene, task, detail=False):
     eye, target, lens = {
         "linked-mazes": ((0.36, -0.9, 0.85), (-0.127, 0, 0.116), 57),
         "marble-maze": ((0.195, -0.84, 0.84), (0, 0.058, 0.115), 51),
-        "blind-keys": ((0.64, -1.23, 1.08), (-0.225, 0, 0.255), 52),
     }[task]
     if task == "marble-maze":
         scene.view_settings.exposure = -0.45
@@ -363,8 +348,8 @@ def studio(samples, width, fps, task, view="studio"):
     if view == "arms" or (task == "marble-maze" and view == "detail"):
         arm_view(scene, task, detail=view == "detail")
         return scene
-    if task in ("linked-mazes", "blind-keys"):
-        tabletop(scene, task)
+    if task == "linked-mazes":
+        tabletop(scene)
         return scene
     softbox("Window", (-0.84, -0.44, 1.14), (0.60, 0.94), 41, (1, 0.88, 0.74))
     softbox("Fill", (0.98, -0.28, 0.68), (0.33, 0.86), 8, (0.76, 0.87, 1))
@@ -401,8 +386,10 @@ def main(argv):
         replay = json.load(file)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")
+    if task not in ("linked-mazes", "marble-maze"):
+        parser.error(f"Unsupported task {task!r}")
     if args.frame is None:
-        preferred = {"linked-mazes": 50, "blind-keys": 10}.get(task, 0)
+        preferred = 50 if task == "linked-mazes" else 0
         args.frame = str(min(preferred, len(frames) - 1))
     sequence = args.frame == "all"
     indices = range(len(frames)) if sequence else [int(args.frame)]
@@ -426,28 +413,18 @@ def main(argv):
         scene.cycles.device = "GPU"
     scene.render.use_persistent_data = sequence
     objects = []
-    lamps = []
-    prototypes = {} if task in ("linked-mazes", "blind-keys") else None
+    prototypes = {} if task == "linked-mazes" else None
     for item in replay["objects"]:
         if item["rgba"][3] == 0:
             objects.append(None)
             continue
-        obj = geometry(item, prototypes=prototypes)
-        objects.append(obj)
-        if task == "blind-keys" and item["name"].startswith(("lamp_", "ring_")):
-            slot = obj.material_slots[0]
-            idle = slot.material
-            slot.link = "OBJECT"
-            lamps.append((slot, int(item["name"].split("_")[1]), idle))
+        objects.append(geometry(item, prototypes=prototypes))
     for i in indices:
         for obj, pose in zip(objects, frames[i], strict=True):
             if obj is None:
                 continue
             obj.location = pose[:3]
             obj.rotation_quaternion = pose[3:]
-        if lamps and replay.get("active_keys"):
-            for slot, key, idle in lamps:
-                slot.material = material("indicator") if replay["active_keys"][i] == key else idle
         scene.render.filepath = str(path / f"{i:04d}.png" if sequence else path)
         bpy.ops.render.render(write_still=True)
 

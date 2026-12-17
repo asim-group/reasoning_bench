@@ -26,8 +26,6 @@ def short_policy(obs):
         return "stop"
     if obs["task"] == "marble-maze":
         return [1.0, 1.0, -1.0, -1.0, 0.0]
-    if obs["task"] == "blind-keys":
-        return "tap 0"
     return "U"
 
 
@@ -88,22 +86,25 @@ class CliTests(unittest.TestCase):
         (folder / "run.json").write_text(json.dumps(changed))
         self.cli("replay", folder, expected=2)
 
+    def test_task_list(self):
+        lines = self.cli("list").splitlines()
+        names = [line.split()[1] for line in lines if line[:2].isdigit()]
+        self.assertEqual(names, ["linked-mazes", "marble-maze"])
+
     def test_task_specific_defaults_and_preset_validation(self):
         listing = self.cli("robots")
         for task, setup in (
             ("linked-mazes", "wx250s arm"),
             ("marble-maze", "so101 pair with passive pitch"),
-            ("blind-keys", "panda arm"),
         ):
             self.assertIn(setup, listing)
             self.assertIn(f"with {setup}", self.cli("describe", task))
         self.assertEqual(episode_identity({"version": "0.1.0"})["robot"], "carriage")
-        self.assertIn("marble-maze", self.cli("list"))
         folder = self.root / "marble"
         result = self.evaluate(folder, "--task", "marble-maze")
         self.assertEqual((result["robot"], result["track"]), ("urdf", "continuous"))
         self.assertEqual(result["mean_actions"], 1)
-        self.assertEqual(result["sensors"], "none")
+        self.assertNotIn("sensors", result)
         self.cli("replay", folder)
         manifest = folder / "run.json"
         config = json.loads(manifest.read_text())
@@ -120,7 +121,6 @@ class CliTests(unittest.TestCase):
         for task, name in (
             ("linked-mazes", "wx250s"),
             ("marble-maze", "so101"),
-            ("blind-keys", "panda"),
         ):
             with self.subTest(task=task):
                 explicit = self.root / name
@@ -168,60 +168,32 @@ class CliTests(unittest.TestCase):
                     path.write_text(json.dumps(data))
                 self.cli("replay", folder, expected=2)
 
-    def test_blind_keys_channels_and_scores(self):
-        self.assertIn("--sensors", self.cli("describe", "blind-keys"))
-        folder = self.root / "sense"
-        result = self.evaluate(folder, "--task", "blind-keys", policy="sense")
-        self.assertEqual(result["robot"], "panda")
-        self.assertEqual(result["sensors"], "both")
-        self.assertFalse(result["privileged"])
-        self.assertEqual(result["mean_probes"], 6)
-        self.assertEqual(
-            result["mean_correct_prefix"], sum(r["correct_prefix"] for r in rows(folder)) / 2
-        )
-        self.assertNotIn("blocked_actions", result)
-        self.cli("replay", folder)
-        for channel in ("audio", "touch", "none"):
-            result = self.evaluate(
-                self.root / channel, "--task", "blind-keys", "--sensors", channel
-            )
-            self.assertEqual(result["sensors"], channel)
-            self.assertEqual(result["mean_probes"], 1)
-        manifest = folder / "run.json"
-        data = json.loads(manifest.read_text())
-        data["sensors"] = "none"
-        manifest.write_text(json.dumps(data))
-        self.cli("replay", folder, expected=2)
-
     def test_incompatible_settings_fail_before_running(self):
         for flags in (
             ("--robot", "urdf"),
             ("--robot", "carriage", "--urdf", URDF),
             ("--robot", "panda", "--home=0,0"),
-            ("--robot", "wx250s", "--task", "blind-keys"),
             ("--ee-link", "tip"),
             ("--urdf", URDF, "--home=nan,0,0"),
             ("--urdf", URDF, "--home=0,0"),
             ("--task", "marble-maze", "--track", "discrete"),
             ("--task", "linked-mazes", "--occlusion", "simple"),
             ("--task", "linked-mazes", "--occlusion", "medium"),
-            ("--task", "blind-keys", "--occlusion", "simple"),
-            ("--task", "blind-keys", "--occlusion", "medium"),
-            ("--task", "blind-keys", "--occlusion", "hard"),
-            ("--task", "blind-keys", "--track", "continuous"),
-            ("--sensors", "audio"),
         ):
             with self.subTest(flags=flags):
                 self.cli(
                     "run", "--policy", "oracle", *flags, "--out", self.root / "bad", expected=2
                 )
-        for task, policy in (
-            ("linked-mazes", "sense"),
-            ("blind-keys", "probe"),
-            ("marble-maze", "greedy"),
-        ):
+        for policy in ("probe", "greedy"):
             self.cli(
-                "run", "--task", task, "--policy", policy, "--out", self.root / "bad", expected=2
+                "run",
+                "--task",
+                "marble-maze",
+                "--policy",
+                policy,
+                "--out",
+                self.root / "bad",
+                expected=2,
             )
         self.assertFalse((self.root / "bad" / "episodes.jsonl").exists())
 

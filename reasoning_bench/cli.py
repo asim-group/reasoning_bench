@@ -11,15 +11,15 @@ from reasoning_bench.presets import PRESETS
 from . import __version__
 from .native import MODELS
 from .policies import PolicyError
-from .protocol import BLIND, MARBLE, TASK, TASKS
+from .protocol import MARBLE, TASK, TASKS
 from .replay import replay
 from .report import display, read_run, summarize
-from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, SENSORS, default_robot, select_robot
+from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, default_robot, select_robot
 from .runner import run
 
 
 def _default_embodiment(task):
-    setup = {TASK: "arm", MARBLE: "pair with passive pitch", BLIND: "arm"}
+    setup = {TASK: "arm", MARBLE: "pair with passive pitch"}
     return f"{default_robot(task)} {setup[task]}"
 
 
@@ -82,11 +82,6 @@ def parser():
         help="Both mazes support partial and hard. Marble Maze also supports simple and medium. "
         "Covers enable RGB for custom policies. Oracle and greedy retain map access.",
     )
-    evaluate.add_argument(
-        "--sensors",
-        choices=SENSORS,
-        help="Blind Keys feedback channels (default both for Blind Keys, none elsewhere)",
-    )
     robot = evaluate.add_argument_group("robot")
     defaults = ", ".join(
         f"{_default_embodiment(task)} for {spec.title}" for task, spec in TASKS.items()
@@ -132,12 +127,6 @@ def parser():
         "--live",
         action="store_true",
         help="Watch the evaluation in a local window at simulation speed. Space pauses, Esc hides.",
-    )
-    evaluate.add_argument(
-        "--live-audio",
-        action="store_true",
-        help="Play each Blind Keys tone after the press. Requires --live, audio or both sensors "
-        "and afplay (macOS) or aplay (Linux).",
     )
     evaluate.add_argument(
         "--timeout", type=float, default=60, help="Seconds per external worker request (default 60)"
@@ -193,7 +182,6 @@ def _compare(args, folder, options):
         "privileged",
         "rgb",
         "occlusion",
-        "sensors",
     )
     comparison = {key: results[args.robots[0]][key] for key in shared}
     if args.task == MARBLE:
@@ -210,9 +198,7 @@ def _compare(args, folder, options):
             labels.append(f"maze {comparison['maze']}")
         print("   /   ".join(labels))
         access = "privileged" if comparison["privileged"] else "policy observations"
-        print(
-            f"{access}   /   occlusion {comparison['occlusion']}   /   sensors {comparison['sensors']}"
-        )
+        print(f"{access}   /   occlusion {comparison['occlusion']}")
         print("Robot        Joints       Score     Pairs solved   Episodes solved   Peak force (N)")
         for robot, row in results.items():
             joints = f"{row['arm_count']} x {row['joints_per_arm']}" if row["arm_count"] else "-"
@@ -281,8 +267,7 @@ def dispatch(args):
         )
         copies = "2 x " if args.task == MARBLE else ""
         choices = {name: len(arm["home"]) for name, arm in PRESETS.items()}
-        if args.task != BLIND:
-            choices.update({name: len(home) for name, (_, home) in MODELS.items()})
+        choices.update({name: len(home) for name, (_, home) in MODELS.items()})
         arms = ", ".join(f"{name} ({copies}{n} joints)" for name, n in sorted(choices.items()))
         print(f"\nUse --robot for one preset or --robots to compare {arms}.")
         print("Use --robot carriage for the control fixture or --urdf PATH for a custom chain.")
@@ -293,13 +278,7 @@ def dispatch(args):
         for track, budget in spec.budgets.items():
             print(f"\n{track}   /   {budget} actions\n{spec.instructions[track]}")
             print(f"Built-in policies   {', '.join(BASELINES[args.task, track])}")
-        if args.task == BLIND:
-            print(
-                "\nUse --sensors touch, audio, both (default) or none. "
-                "The sense baseline uses policy observations. The oracle receives the key order."
-                "\nThe report includes mean probes and the mean length of the correct prefix."
-            )
-        elif args.task == TASK:
+        if args.task == TASK:
             print(
                 "\nUse --occlusion none (default), partial or hard. "
                 "Probe uses move feedback without looking at the board."
@@ -330,14 +309,12 @@ def dispatch(args):
             "task": args.task,
             "maze": args.maze,
             "occlusion": args.occlusion,
-            "sensors": args.sensors,
             "split": args.split,
             "seeds": tuple(args.seeds) if args.seeds else None,
             "track": args.track,
             "prompt": prompt,
             "rgb": args.rgb,
             "live": args.live,
-            "live_audio": args.live_audio,
             "timeout": args.timeout,
             "name": args.name,
             "progress": not args.json,

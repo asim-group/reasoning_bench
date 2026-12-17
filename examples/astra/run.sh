@@ -17,12 +17,7 @@ for arg in "$@"; do
     previous=$arg
     set -- "$@" "$arg"
 done
-if [ "$task" = blind-keys ]; then
-    name=GPT-6.3-Astra-Blind-Keys
-else
-    name=GPT-6.3-Astra-RGB
-    set -- --rgb "$@"
-fi
+name=GPT-6.3-Astra-RGB
 if [ -n "$worker_flag" ]; then
     if [ "$task" != marble-maze ]; then
         echo "--direct-tilt requires --task marble-maze" >&2
@@ -31,4 +26,4 @@ if [ -n "$worker_flag" ]; then
     name=GPT-6.3-Astra-Direct-Tilt
 fi
 exec "$python" -m reasoning_bench run --split smoke --timeout 190 --name "$name" \
-    --policy "exec:\"$python\" -u examples/astra/worker.py$worker_flag" "$@"
+    --policy "exec:\"$python\" -u examples/astra/worker.py$worker_flag" --rgb "$@"
