@@ -4,6 +4,10 @@ Run the [quick start](../README.md) with Python 3.11 or 3.12. The CLI works as e
 
 ## Agentic evaluation
 
+Use the [API agent](agents.md) with `--models` to hold the task, cases, robot, prompt, observation mode and motion limits fixed across providers. Run `reasoning-bench transcript runs/compare/model-01` to inspect calls and results. Report the model identifier, camera setting, call limit and interface version from `agent.json` with the score. Scores from the separate Codex example below use different action batching.
+
+### Codex CLI example
+
 The [Astra harness](../examples/astra/) accepts short plans. Choose a task and leave `--track` at its default. The harness executes each plan, checks the outcome and requests a new one when needed.
 
 ```bash

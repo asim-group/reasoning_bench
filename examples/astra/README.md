@@ -1,5 +1,7 @@
 # GPT-6.3 Astra on Reasoning Bench
 
+This example uses the Codex CLI. To evaluate Astra alongside other models with the same per-decision limits, use the [API harness](../../docs/agents.md) and select an available Astra model ID with `--model`.
+
 Astra receives camera images and action feedback. Each call selects up to five maze moves, three direct tilt pulses or one Balance action. The [worker](worker.py) executes the plan and requests a new one when the queue is empty or a move stalls.
 
 | Task | Astra chooses | Controller executes |

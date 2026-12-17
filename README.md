@@ -1,6 +1,6 @@
 # Reasoning Bench
 
-[![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
+[![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [LLM agents](docs/agents.md) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
 A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
@@ -13,7 +13,7 @@ A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent choose
 | 03 · [Balance](tasks/balance/) · `balance` | **Franka Panda** · seven joints and two driven fingers lift matching weights | [Franka ROS panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Needle motion or RGB for [active physical identification](https://arxiv.org/abs/2612.07122), object memory and predicting balance after a load moves |
 | 04 · [Four Marbles](tasks/four_marbles/) · `four-marbles` | **Two SO-101 followers** · five joints per arm tilt one open tray | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, four positions and velocities, pocket occupancy and wrist loads for [controlling several objects together](https://erikdemaine.org/papers/Tilt_ALGOSENSORS2013/) and braking without dislodging seated marbles |
 
-All policies receive a language prompt and proprioception. Add `--rgb` for camera images. The [task guides](tasks/) explain each test, its limits and the supporting research.
+All policies receive a language prompt and proprioception. API agents also receive RGB by default. For other policies, add `--rgb` for camera images. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
 Each task has **20 dev and 60 test episodes** per layout mode or difficulty level. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants. [Marble Maze precision](tasks/marble_maze/#precision-turns) adds narrow side exits where the marble can overshoot.
 
@@ -51,6 +51,23 @@ reasoning-bench run --task four-marbles --policy precision --out runs/four
 The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** per task. The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
 ## Run an agent live
+
+Choose a model with vision and tool calling. The [API harness](docs/agents.md) sends the goal, public measurements and a camera frame, executes one tool call, then returns the measured result. A single `OPENROUTER_API_KEY` works across supported providers. API calls may incur charges.
+
+```bash
+reasoning-bench models
+reasoning-bench run --task balance --level 1 --live \
+  --model openrouter/anthropic/claude-sonnet-5.5
+
+reasoning-bench run --task marble-maze --maze precision --live \
+  --models openrouter/anthropic/claude-sonnet-5.5 openrouter/google/gemini-3.6-flash \
+  --out runs/compare
+reasoning-bench transcript runs/compare/model-01
+```
+
+See [key setup, direct APIs, model comparisons and robot tools](docs/agents.md). The default smoke split runs two episodes per model. The simulator pauses during inference.
+
+### Astra through the Codex CLI
 
 The [Astra harness](examples/astra/) runs all four tasks. The agent moves the pins in Linked Mazes and chooses probes and placements on [Balance](tasks/balance/). On [Marble Maze](examples/astra/marble/) it can request single-cell rolls or set tilt and duration after pickup with `--direct-tilt`. [Four Marbles](tasks/four_marbles/) automatically uses direct tilt.
 

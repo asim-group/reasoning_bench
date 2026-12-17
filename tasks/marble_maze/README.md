@@ -35,6 +35,13 @@ reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:
 
 ## Precision turns
 
+The [API agent](../../docs/agents.md) chooses pickup and every timed tilt. Each decision receives the measured tray pose and marble motion. The controller leaves turning and braking to the model.
+
+```bash
+reasoning-bench run --task marble-maze --maze precision --robot so101 --live \
+  --model openrouter/google/gemini-3.6-flash
+```
+
 ![The two SO-101 arms brake the marble before a narrow side exit. Continuing straight leads to the red hole.](precision.png)
 
 [Watch the MuJoCo replay](precision.mp4) · [Layout generator](precision.py) · [Collision geometry](scene.py)

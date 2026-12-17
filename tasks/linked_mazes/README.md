@@ -60,6 +60,13 @@ Success requires both pins to stay within 1.5 mm of their goals and below the sp
 
 ## Model evaluations
 
+The [API agent](../../docs/agents.md) chooses one move from the current image and pin state, then sees whether the arm moved. With `--images on-demand`, the model decides when to request a frame.
+
+```bash
+reasoning-bench run --task linked-mazes --occlusion partial --live \
+  --model openrouter/google/gemini-3.6-flash --images on-demand
+```
+
 [Run GPT-6.3 Astra](../../examples/astra/) on the default WidowX with `sh examples/astra/run.sh --live`. The model chooses short sequences of grid moves from the overhead camera and measured state. The executor discards the rest of the sequence after a blocked move and asks for a new plan. [Watch both episodes](../../examples/astra/replay.mp4).
 
 [Watch SmolVLA and the RGB planner](../../examples/smolvla/recordings/linked/replay.mp4) on the same WidowX. The video shows the first collisions in slow motion, then a full 25-second attempt at normal speed. The [run guide](../../examples/smolvla/recordings/linked/) includes the adapters, recorded actions and live commands for both layouts.

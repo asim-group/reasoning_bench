@@ -2,6 +2,10 @@
 
 ## Agentic harness
 
+Use [the API agent](agents.md) to compare models on the same tools. `--model PROVIDER/MODEL` enables `--policy agent` and sends one observation per decision. Each reply selects one robot operation. The controller expands it into ordinary simulator actions, which can be replayed offline. See [the tool definitions](../reasoning_bench/robot_tools.py) and [the observation loop](../reasoning_bench/agent.py).
+
+### Astra example using the Codex CLI
+
 The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The maze interfaces accept up to five moves per call and cancel remaining moves after a blockage. The direct tilt interface executes up to three tilt pulses before requesting the next decision. Four Marbles selects it automatically. Marble Maze enables it with `--direct-tilt`.
 
 | Task | Example planner reply | Execution |

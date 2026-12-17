@@ -12,7 +12,13 @@
 
 ## Run it
 
-After [installation](../../README.md#quick-start), run the local feedback controller or launch a live evaluation with a signed-in Codex CLI.
+After [installation](../../README.md#quick-start), the [API agent](../../docs/agents.md) can pick up the tray, set a tilt and see all four velocities and pocket occupancies after each pulse.
+
+```bash
+reasoning-bench run --task four-marbles --live --model openrouter/google/gemini-3.6-flash
+```
+
+The local feedback controller and the signed-in Codex CLI example are also available.
 
 ```bash
 source .venv/bin/activate

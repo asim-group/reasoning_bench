@@ -12,7 +12,14 @@
 
 ## Run it
 
-From the repository root after [installation](../../README.md#quick-start), use the local physics predictor or the [Astra agent](../../examples/astra/#balance-with-a-panda).
+After [installation](../../README.md#quick-start), use the [API agent](../../docs/agents.md) to compare models on the same weights. The model picks a weight and distance for each probe and the final placement. Add `--camera-only` to hide the numerical needle readings.
+
+```bash
+reasoning-bench run --task balance --level 1 --live \
+  --models openrouter/anthropic/claude-sonnet-5.5 openrouter/google/gemini-3.6-flash
+```
+
+The local physics predictor and [Astra through the Codex CLI](../../examples/astra/#balance-with-a-panda) are also available.
 
 ```bash
 source .venv/bin/activate
