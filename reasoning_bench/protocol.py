@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
+from balance import layout as balance
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
 from linked_mazes.sim import BUDGET, Trial
@@ -49,6 +50,7 @@ class Task:
 
 
 MARBLE = "marble-maze"
+BALANCE = "balance"
 TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
@@ -74,16 +76,39 @@ TASKS = {
         marble.cases,
         marble.SUITES,
     ),
+    BALANCE: Task(
+        "Balance",
+        "balance-v1",
+        balance.PROMPT,
+        {"discrete": balance.INSTRUCTIONS},
+        {"discrete": balance.BUDGET},
+        "discrete",
+        balance.cases,
+        balance.SUITES,
+    ),
 }
 
 
-def task_cases(task, split, seeds, *, maze="classic"):
+def action_budget(task, track, level=None):
+    """Reserve one final placement after the level-specific probe allowance."""
+    if task == BALANCE:
+        if type(level) is not int or level not in range(1, len(balance.PROBES) + 1):
+            raise ValueError("Choose a Balance level from 1 to 4")
+        return balance.PROBES[level - 1] + 1
+    return TASKS[task].budgets[track]
+
+
+def task_cases(task, split, seeds, *, maze="classic", level=None):
     """Resolve the same layout suite for new evaluations and saved runs."""
     spec = TASKS[task]
+    if level is not None and task != BALANCE:
+        raise ValueError("--level requires --task balance")
     if task == MARBLE:
         return spec.cases(split, seeds, maze=maze)
     if maze != "classic":
         raise ValueError("--maze precision requires --task marble-maze")
+    if task == BALANCE:
+        return spec.cases(split, seeds, level=1 if level is None else level)
     return spec.cases(split, seeds)
 
 
@@ -97,7 +122,11 @@ def make_trial(
     arm=None,
     occlusion="none",
 ):
-    if task == MARBLE:
+    if task == BALANCE:
+        from balance.control import BalanceTrial
+
+        trial = BalanceTrial(layout, arm=arm, on_frame=on_frame)
+    elif task == MARBLE:
         from marble_maze.control import MarbleTrial
 
         trial = MarbleTrial(layout, arm=arm, on_frame=on_frame, occlusion=occlusion)
@@ -108,19 +137,24 @@ def make_trial(
     return trial
 
 
-def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
+def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_only=False):
     """Build fresh containers. The policy never receives a layout, simulator or case ID."""
+    readings = trial.readings() if task == BALANCE else {}
     obs = {
         "task": task,
         "track": track,
         "prompt": prompt,
         "instructions": TASKS[task].instructions[track],
         "step": step,
-        "remaining": TASKS[task].budgets[track] - step,
+        "remaining": action_budget(task, track, readings.get("level")) - step,
         "proprio": trial.proprio(),
     }
     if trial.drive:
         obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
+    if task == BALANCE:
+        obs.update(readings)
+        if camera_only:
+            obs.pop("needle_deg", None)
     if task == MARBLE:
         obs.update(
             marble=trial.marble(),
@@ -130,7 +164,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK):
         )
     if task == TASK and track == "discrete":
         obs.update(state=list(trial.state), moved=moved)
-    if rgb:
+    if rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs
 
@@ -142,6 +176,8 @@ def apply(trial, track, action, *, task=TASK):
             raise ValueError(f"Expected one character from {MOVES} or stop")
         return str(action), trial.move(action)
     trial.step(action)
+    if task == BALANCE:
+        return action, None
     return np.asarray(action).tolist(), None
 
 

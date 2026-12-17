@@ -7,18 +7,33 @@ from linked_mazes.layout import H, W
 from linked_mazes.scene import pose
 from marble_maze.control import LIFT, MAX_LIFT, MAX_TILT
 
-from .protocol import MARBLE, TASKS, make_trial
+from .protocol import BALANCE, MARBLE, TASKS, make_trial
 from .robots import select_robot
 from .urdf import describe_tree
 
 
 def _probes(task, trial):
+    if task == BALANCE:
+        from balance.arm import TOOL
+        from balance.control import CLEAR, release_position
+        from balance.scene import HOME
+
+        # Handovers take place with the beam level. Check the overhead approach
+        # and the actual grasp or release for every allowed millimetre.
+        points = [*HOME, *(release_position(mm) for mm in range(50, 251))]
+        targets = [(x, y, h) for x, y, z in points for h in (CLEAR, z)]
+
+        def solve(position):
+            x, y, z = position
+            return trial.drive.ik.solve_pose((x, y, z + TOOL), trial.drive.down)
+
+        return solve, targets, ("mount",), [trial.drive.ik]
     if task == MARBLE:
         angles = (-MAX_TILT, 0.0, MAX_TILT)
         targets = [(0, 0, 0), (0.032, 0, 0), *product((0.04, LIFT, MAX_LIFT), angles, angles)]
-        return trial.drive.command, targets, ("left_mount", "right_mount")
+        return trial.drive.command, targets, ("left_mount", "right_mount"), trial.drive.arms
     targets = [pose(state) for state in product(range(W), range(H), range(H))]
-    return trial.drive.solve, targets, ("mount",)
+    return trial.drive.solve, targets, ("mount",), [trial.drive]
 
 
 def inspect_urdf(
@@ -27,7 +42,7 @@ def inspect_urdf(
     if not passive_pitch and all(arg is None for arg in (task, ee_link, home, pairing)):
         print(describe_tree(path, base_link))
         print("Select a wrist or tool before the fingers with --ee-link NAME.")
-        print("Add --task linked-mazes or --task marble-maze to check reach.")
+        print("Add --task linked-mazes, --task marble-maze or --task balance to check reach.")
         return 0
     _, arm = select_robot(
         task=task,
@@ -56,12 +71,11 @@ def inspect_urdf(
         wrist = "passive pitch hinges" if passive_pitch else "rigid wrists"
         print(f"Two arms, {arm.get('pairing', 'mirrored')}, {wrist}")
     with closing(make_trial(spec.default_track, layout, task=task, robot="urdf", arm=arm)) as trial:
-        solve, targets, mounts = _probes(task, trial)
+        solve, targets, mounts, drives = _probes(task, trial)
         for mount in mounts:
             print(f"{mount} XYZ (m)  " + " ".join(f"{n:.4f}" for n in trial.data.body(mount).xpos))
         # A failed solve can leave the scratch arm against a joint limit.
         # Probe each target independently from the actual initial configuration.
-        drives = trial.drive.arms if task == MARBLE else [trial.drive]
         failures = []
         for target in targets:
             for drive in drives:
@@ -70,7 +84,7 @@ def inspect_urdf(
                 failures.append(target)
     print(f"{spec.title}   IK reached {len(targets) - len(failures)}/{len(targets)} sample poses.")
     if failures:
-        units = "lift, roll, pitch" if task == MARBLE else "x, y, yaw"
+        units = {MARBLE: "lift, roll, pitch", BALANCE: "x, y, z"}.get(task, "x, y, yaw")
         values = ", ".join(f"{v:.6g}" for v in failures[0])
         print(f"First failed target ({units}) = ({values}). Check --home and --ee-link.")
     print("This checks kinematics only. Use run --policy oracle to test the physics.")

@@ -89,13 +89,14 @@ class CliTests(unittest.TestCase):
     def test_task_list(self):
         lines = self.cli("list").splitlines()
         names = [line.split()[1] for line in lines if line[:2].isdigit()]
-        self.assertEqual(names, ["linked-mazes", "marble-maze"])
+        self.assertEqual(names, ["linked-mazes", "marble-maze", "balance"])
 
     def test_task_specific_defaults_and_preset_validation(self):
         listing = self.cli("robots")
         for task, setup in (
             ("linked-mazes", "wx250s arm"),
             ("marble-maze", "so101 pair with passive pitch"),
+            ("balance", "panda arm"),
         ):
             self.assertIn(setup, listing)
             self.assertIn(f"with {setup}", self.cli("describe", task))

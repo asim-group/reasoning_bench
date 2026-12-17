@@ -9,39 +9,58 @@ from reasoning_bench.presets import PRESETS
 from reasoning_bench.urdf import parse_urdf, validate_arm
 
 from . import native
-from .protocol import MARBLE, TASK
+from .protocol import BALANCE, MARBLE, TASK
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
-_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101"}
+_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BALANCE: "panda"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
-CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze"}
+CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze", "level", "camera_only"}
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
-TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS}
+TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS, BALANCE: ("none",)}
 BASELINES = {
     (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
     (TASK, "continuous"): ("oracle", "rgb-planner"),
     (MARBLE, "continuous"): ("oracle",),
+    (BALANCE, "discrete"): ("oracle", "predict"),
 }
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def access(task, track, builtin, *, rgb, occlusion):
+def access(task, track, builtin, *, rgb, occlusion, camera_only=False):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
     if builtin is not None and builtin not in allowed:
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
     if occlusion not in TASK_OCCLUSIONS[task]:
         raise ValueError(f"For {task} choose --occlusion from {', '.join(TASK_OCCLUSIONS[task])}")
-    return {
+    if type(camera_only) is not bool or (camera_only and task != BALANCE):
+        raise ValueError("--camera-only requires --task balance")
+    if camera_only and builtin == "predict":
+        raise ValueError("The predict policy requires numeric needle readings. Omit --camera-only.")
+    settings = {
         "occlusion": occlusion,
         "privileged": builtin in ("oracle", "greedy"),
-        "rgb": bool(rgb or builtin == "rgb-planner" or (occlusion != "none" and builtin is None)),
+        "rgb": bool(
+            rgb
+            or camera_only
+            or builtin == "rgb-planner"
+            or (occlusion != "none" and builtin is None)
+        ),
     }
+    if task == BALANCE:
+        settings["camera_only"] = camera_only
+    return settings
 
 
 def default_robot(task):
     """Choose an embodiment for a new evaluation. Replays use the recorded robot."""
     return _DEFAULT_ROBOTS[task]
+
+
+def _check_balance_arm(arm):
+    from balance.arm import validate_balance_arm
+
+    validate_balance_arm(arm)
 
 
 def select_robot(
@@ -58,6 +77,8 @@ def select_robot(
     """Translate CLI flags into the robot name and optional custom arm for run()."""
     if robot is None:
         robot = "urdf" if urdf is not None else default_robot(task)
+    if task == BALANCE and robot in PRESETS:
+        _check_balance_arm(PRESETS[robot])
     if robot in native.MODELS:
         if urdf is not None or base_link is not None or ee_link is not None:
             raise ValueError("Choose either a bundled robot name or your own URDF path and links")
@@ -92,6 +113,10 @@ def select_robot(
             raise ValueError("All --home values must be finite")
     model = native.identify(urdf)
     if model is not None:
+        if task == BALANCE:
+            raise ValueError(
+                "The bundled maze grippers cannot operate the balance. Use --robot panda."
+            )
         tip, angles = native.MODELS[model]
         ee_link = ee_link or tip
         if ee_link != tip:
@@ -103,6 +128,8 @@ def select_robot(
                 raise ValueError("For original manufacturer arms use --pairing identical")
             pairing = "identical"
     arm = parse_urdf(urdf, base_link=base_link, ee_link=ee_link, home=home)
+    if task == BALANCE:
+        _check_balance_arm(arm)
     if model is not None:
         arm.update(native=model, asset_sha256=native.digest(model))
         validate_arm(arm)
@@ -145,6 +172,8 @@ def robot_config(robot="carriage", arm=None, *, task=None):
         if arm is not None and canonical(arm) != canonical(PRESETS[robot]):
             raise ValueError(f"Arm differs from the {robot} preset")
         arm = validate_arm(deepcopy(PRESETS[robot]))
+    if task == BALANCE and arm:
+        _check_balance_arm(arm)
     record = {"robot": robot, "arm": arm}
     record["robot_sha256"] = hashlib.sha256(canonical(record).encode()).hexdigest()
     return record
@@ -154,7 +183,7 @@ def episode_identity(manifest):
     """Keep robot and layout information, including fields from older recordings."""
     if "robot" not in manifest:
         manifest = {**robot_config(), "occlusion": "none"}  # Original carriage-only runs.
-    keys = ("robot", "robot_sha256", "occlusion", "sensors", "maze")
+    keys = ("robot", "robot_sha256", "occlusion", "sensors", "maze", "level", "camera_only")
     return {key: manifest[key] for key in keys if key in manifest}
 
 
@@ -172,6 +201,8 @@ def validate_robot(manifest):
     # Older Marble Maze logs omit this field and use the original layouts.
     if manifest["task"] == MARBLE and "maze" in manifest:
         required.add("maze")
+    if manifest["task"] == BALANCE:
+        required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}

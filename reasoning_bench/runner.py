@@ -15,13 +15,29 @@ from linked_mazes.layout import solve
 
 from . import __version__
 from .policies import load_policy
-from .protocol import MARBLE, TASK, TASKS, apply, finish, make_trial, observation, task_cases
+from .protocol import (
+    BALANCE,
+    MARBLE,
+    TASK,
+    TASKS,
+    action_budget,
+    apply,
+    finish,
+    make_trial,
+    observation,
+    task_cases,
+)
 from .report import summarize, write_report
 from .robots import BUILTINS, access, episode_identity, robot_config, select_robot
 
 
 def _baseline(policy, case, track, task):
-    """Build fresh per-episode state. Only map baselines receive ground truth."""
+    """Build fresh per-episode state. Only privileged baselines receive ground truth."""
+    if task == BALANCE:
+        from balance.control import BalanceOracle
+        from balance.predict import BalancePolicy
+
+        return BalanceOracle(case.layout).act if policy == "oracle" else BalancePolicy().act
     if task == MARBLE:
         from marble_maze.control import MarbleReference
 
@@ -62,6 +78,7 @@ def episode(
     robot="carriage",
     arm=None,
     occlusion="none",
+    camera_only=False,
     viewer=None,
     index=1,
 ):
@@ -79,7 +96,9 @@ def episode(
         if viewer is not None:
             viewer.begin(case.id, index, trial)
         while not trial.done:
-            obs = observation(trial, track, prompt, len(actions), moved, rgb, task=task)
+            obs = observation(
+                trial, track, prompt, len(actions), moved, rgb, task=task, camera_only=camera_only
+            )
             action = act(obs)
             if isinstance(action, str) and action == "stop":
                 break
@@ -119,6 +138,8 @@ def run(
     robot=None,
     arm=None,
     maze="classic",
+    level=None,
+    camera_only=False,
     occlusion="none",
     split="smoke",
     seeds=None,
@@ -146,10 +167,14 @@ def run(
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
     builtin = policy if policy in BUILTINS else None
-    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion)
-    suite = task_cases(task, split, seeds, maze=maze)
+    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, camera_only=camera_only)
+    if task == BALANCE and level is None:
+        level = 1
+    suite = task_cases(task, split, seeds, maze=maze, level=level)
     if task == MARBLE:
         settings["maze"] = maze
+    if task == BALANCE:
+        settings["level"] = level
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
@@ -162,7 +187,7 @@ def run(
         **settings,
         **config,
         "track": track,
-        "budget": spec.budgets[track],
+        "budget": action_budget(task, track, level),
         "split": split if seeds is None else "custom",
         "seeds": list(seeds) if seeds is not None else None,
         "case_ids": [c.id for c in suite],
@@ -205,6 +230,7 @@ def run(
                     robot=robot,
                     arm=config["arm"],
                     occlusion=occlusion,
+                    camera_only=camera_only,
                     viewer=viewer,
                     index=i,
                 )

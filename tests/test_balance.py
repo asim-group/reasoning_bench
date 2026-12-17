@@ -1,0 +1,92 @@
+"""Public feedback, paired interventions and the physical win condition."""
+
+import os
+import unittest
+from contextlib import closing
+
+import numpy as np
+from balance.control import BalanceOracle, BalanceTrial
+from balance.layout import HOLD_MS, Layout, cases, pair
+from balance.predict import BalancePolicy
+
+from reasoning_bench.presets import PRESETS
+
+
+class BalanceTests(unittest.TestCase):
+    def test_pairs_require_different_answers(self):
+        for level in range(1, 5):
+            dev, test = (cases(s, level=level) for s in ("dev", "test"))
+            self.assertEqual(len(dev), 20)
+            self.assertEqual(len(test), 60)
+            self.assertEqual(len({case.id for case in dev + test}), 80)
+            for seed in {c.seed for c in dev + test}:
+                a, b = pair(seed, level=level)
+                self.assertEqual(a.public(), b.public())
+                ra, rb = (BalanceOracle(item).act({}).split() for item in (a, b))
+                if level < 4:
+                    self.assertNotEqual(ra[1], rb[1])
+                else:
+                    self.assertEqual(a.masses, b.masses)
+                    self.assertEqual(a.trim_x, -b.trim_x)
+                    self.assertGreater(abs(int(ra[2]) - int(rb[2])), 10)
+
+    def test_wrong_cube_fails_even_when_level(self):
+        with closing(BalanceTrial(Layout(1, (0.1, 0.2, 0.3)))) as trial:
+            trial.step("place 0 240")
+            self.assertEqual(trial.dwell, HOLD_MS)
+            self.assertEqual(trial.reason, "wrong_cube")
+            self.assertFalse(any(trial.data.eq_active))
+            with self.assertRaises(RuntimeError):
+                trial.step("place 2 80")
+
+    def test_extreme_probe_return_is_graspable_before_reference_moves(self):
+        layout = pair(128, level=4)[0]
+        with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
+            trial.step("probe 0 250")
+            self.assertAlmostEqual(trial.data.joint("reference_slide").qpos[0], 0, delta=0.0001)
+            self.assertEqual(len(trial.readings()["needle_deg"]), 8)
+            trial.step(BalanceOracle(layout).act({}))
+            self.assertEqual(trial.reason, "success")
+            self.assertAlmostEqual(
+                trial.data.joint("reference_slide").qpos[0],
+                (240 - layout.final_reference_mm) / 1000,
+                delta=0.0001,
+            )
+
+    def test_measurements_are_the_only_numeric_evidence(self):
+        results = []
+        for layout in pair(0, level=4):
+            with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
+                for step in ("probe 0 90", "probe 1 90"):
+                    trial.step(step)
+                results.append((trial.drive.joint_state(trial.data), trial.readings()))
+        (joints_a, a), (joints_b, b) = results
+        self.assertEqual(joints_a, joints_b)
+        self.assertNotEqual(a.pop("needle_deg"), b.pop("needle_deg"))
+        self.assertEqual(a, b)
+
+    def test_predict_from_public_readings(self):
+        for level in range(1, 5):
+            for case in cases(level=level):
+                with self.subTest(case=case.id), closing(BalanceTrial(case.layout)) as trial:
+                    policy = BalancePolicy()
+                    while not trial.done:
+                        trial.step(policy.act(trial.readings()))
+                    self.assertEqual(trial.reason, "success")
+                    self.assertIsNone(trial.brake)
+                    self.assertGreater(trial.probes, 0)
+                    self.assertLessEqual(trial.probes, case.layout.probe_limit)
+
+    @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Requires OpenGL")
+    def test_identical_initial_rgb_different_physical_response(self):
+        for level in range(1, 5):
+            a, b = pair(0, level=level)
+            cube = a.masses.index(max(a.masses))
+            frames = []
+            for layout in (a, b):
+                with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
+                    before = trial.image()
+                    trial.step(f"probe {cube} 80")
+                    frames.append((before, trial.image()))
+            np.testing.assert_array_equal(frames[0][0], frames[1][0])
+            self.assertFalse(np.array_equal(frames[0][1], frames[1][1]))

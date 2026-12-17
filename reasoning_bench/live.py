@@ -31,6 +31,9 @@ class LiveViewer:
         self.title = TASKS[self.task].title
         if manifest.get("maze") == "precision":
             self.title += " (precision)"
+        if "level" in manifest:
+            mode = "camera-only" if manifest["camera_only"] else "numeric needle"
+            self.title += f" (level {manifest['level']}, {mode})"
         self.total = len(manifest["case_ids"])
         self.budget = manifest["budget"]
         self.solved = 0

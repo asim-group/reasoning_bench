@@ -32,14 +32,19 @@ jobs:
           reasoning-bench run --task linked-mazes --policy oracle --urdf "$GITHUB_WORKSPACE/examples/cartesian.urdf" --out urdf
           reasoning-bench run --task marble-maze --policy oracle --out marble
           reasoning-bench run --task marble-maze --maze precision --policy oracle --out precision
-          for folder in discrete continuous urdf marble precision; do
+          reasoning-bench run --task balance --level 4 --policy predict --out balance
+          for folder in discrete continuous urdf marble precision balance; do
             reasoning-bench replay "$folder"
           done
           python - <<'PY'
           import json, pathlib
-          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'precision'):
+          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'precision', 'balance'):
               result = json.loads((pathlib.Path(folder) / 'summary.json').read_text())
               assert result['score'] == 100 and result['episodes'] == 2, result
+              if folder == 'balance':
+                  assert result['robot'] == 'panda' and result['level'] == 4, result
+                  assert not result['privileged'] and result['mean_probes'] > 0, result
+                  continue
               assert result['robot'] == 'urdf', result
               arm = json.loads((pathlib.Path(folder) / 'run.json').read_text())['arm']
               if folder in ('marble', 'precision'):
@@ -60,6 +65,6 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
-          python -m unittest -v tests.test_render
+          python -m unittest -v tests.test_render tests.test_balance.BalanceTests.test_identical_initial_rgb_different_physical_response
           reasoning-bench run --policy rgb-planner --out runs/vision
           python -c "import json; assert json.load(open('runs/vision/summary.json'))['score'] == 100"

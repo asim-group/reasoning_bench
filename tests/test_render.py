@@ -13,7 +13,7 @@ from marble_maze.layout import SUITES as MARBLE_SUITES
 from marble_maze.layout import pair as marble_pair
 
 from reasoning_bench.presets import PRESETS
-from reasoning_bench.protocol import TASKS, make_trial
+from reasoning_bench.protocol import BALANCE, TASKS, make_trial
 from reasoning_bench.robots import select_robot
 
 
@@ -90,7 +90,11 @@ class RenderTests(unittest.TestCase):
     def test_arm_lighting_stays_out_of_the_policy_view(self):
         for task, spec in TASKS.items():
             layout = spec.cases("smoke")[0].layout
-            arms = [*PRESETS.items(), select_robot(task=task)]
+            arms = (
+                [*PRESETS.items(), select_robot(task=task)]
+                if task != BALANCE
+                else [("panda", PRESETS["panda"])]
+            )
             for name, arm in arms:
                 with (
                     self.subTest(task=task, robot=name),

@@ -8,10 +8,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from balance import layout as balance
 from linked_mazes.layout import MOVES
 
 from . import __version__
-from .protocol import MARBLE, TASK, TASKS, task_cases
+from .protocol import BALANCE, MARBLE, TASK, TASKS, action_budget, task_cases
 from .robots import CONDITION_FIELDS, access, canonical, episode_identity, validate_robot
 
 _FIELDS = {
@@ -81,7 +82,10 @@ def summarize(manifest, rows):
         name: _metrics([r for r in rows if r["family"] == name])
         for name in sorted({r["family"] for r in rows})
     }
-    if result["track"] == "discrete":
+    if manifest["task"] == BALANCE:
+        result["mean_probes"] = round(mean(r["probes"] for r in rows), 3)
+        result["mean_abs_final_angle_deg"] = round(mean(abs(r["final_angle_deg"]) for r in rows), 4)
+    elif result["track"] == "discrete":
         result.update(
             blocked_actions=sum(r["blocked"] for r in rows),
             optimal_successes=sum(r["success"] and r["steps"] == r["optimal_steps"] for r in rows),
@@ -128,6 +132,25 @@ def _valid_measurements(row, task, track):
         if type(row[key]) not in (int, float) or row[key] < 0:
             return False
     actions = row["actions"]
+    if task == BALANCE:
+        return (
+            all(balance.valid_action(a) for a in actions)
+            and (row["level"] != 1 or all(int(a.split()[2]) in balance.MARKS for a in actions))
+            and all(a.startswith("probe ") for a in actions[:-1])
+            and (not row["success"] or bool(actions and actions[-1].startswith("place ")))
+            and type(row["probes"]) is int
+            and row["probes"] == sum(a.startswith("probe ") for a in actions)
+            and type(row["dwell_ms"]) is int
+            and 0 <= row["dwell_ms"] <= balance.HOLD_MS
+            and type(row["final_angle_deg"]) in (int, float)
+            and (
+                not row["success"]
+                or (
+                    row["dwell_ms"] == balance.HOLD_MS
+                    and abs(row["final_angle_deg"]) <= balance.ANGLE_DEG
+                )
+            )
+        )
     if track == "continuous":
         width = 5 if task == MARBLE else 3
         return (
@@ -162,12 +185,13 @@ def read_run(folder):
     folder = Path(folder)
     manifest = read_record((folder / "run.json").read_text(encoding="utf-8"))
     if (
-        manifest.get("version") not in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", __version__)
+        manifest.get("version")
+        not in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", __version__)
         or set(manifest) - CONDITION_FIELDS != _FIELDS
     ):
         raise ValueError("Incomplete or unsupported run manifest")
     validate_robot(manifest)
-    identity = episode_identity(manifest) if "robot" in manifest else {}
+    identity = canonical(episode_identity(manifest) if "robot" in manifest else {})
     rows = [
         read_record(line)
         for line in (folder / "episodes.jsonl").read_text(encoding="utf-8").splitlines()
@@ -181,7 +205,7 @@ def read_run(folder):
         or track not in spec.budgets
         or manifest["instructions"] != spec.instructions[track]
         or type(manifest["budget"]) is not int
-        or manifest["budget"] != spec.budgets[track]
+        or manifest["budget"] != action_budget(task, track, manifest.get("level"))
         or not isinstance(manifest["prompt"], str)
         or not manifest["prompt"].strip()
         or manifest["canonical_prompt"] is not (manifest["prompt"] == spec.prompt)
@@ -197,6 +221,7 @@ def read_run(folder):
         builtin,
         rgb=manifest["rgb"],
         occlusion=manifest.get("occlusion", "none"),
+        camera_only=manifest.get("camera_only", False),
     )
     actual = {k: manifest.get(k, "none") for k in settings}
     if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
@@ -206,7 +231,11 @@ def read_run(folder):
     ):
         raise ValueError("Custom seeds require a custom run")
     suite = task_cases(
-        task, manifest["split"], manifest["seeds"], maze=manifest.get("maze", "classic")
+        task,
+        manifest["split"],
+        manifest["seeds"],
+        maze=manifest.get("maze", "classic"),
+        level=manifest.get("level"),
     )
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
         raise ValueError("Incomplete run or mismatched suite")
@@ -214,7 +243,7 @@ def read_run(folder):
         if (
             row["id"] != case.id
             or row["family"] != case.family
-            or {k: row[k] for k in CONDITION_FIELDS.intersection(row)} != identity
+            or canonical({k: row[k] for k in CONDITION_FIELDS.intersection(row)}) != identity
             or type(row["seed"]) is not int
             or row["seed"] != case.seed
             or row["variant"] != case.variant
@@ -225,18 +254,25 @@ def read_run(folder):
             or type(row["steps"]) is not int
             or not isinstance(row["actions"], list)
             or row["steps"] != len(row["actions"])
-            or row["steps"] > spec.budgets[track]
+            or row["steps"] > manifest["budget"]
             or not _valid_measurements(row, task, track)
         ):
             raise ValueError(f"Inconsistent episode {case.id}")
+        if task == BALANCE and row["success"]:
+            cube = int(row["actions"][-1].split()[1])
+            if case.layout.masses[cube] != max(case.layout.masses):
+                raise ValueError(f"Incorrect cube in successful episode {case.id}")
     return manifest, rows, suite
 
 
 def display(summary):
     visibility = "privileged" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
     prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
-    maze = f"  /  maze {summary['maze']}" if "maze" in summary else ""
-    print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}{maze}")
+    condition = f"  /  maze {summary['maze']}" if "maze" in summary else ""
+    if "level" in summary:
+        mode = "camera-only" if summary["camera_only"] else "numeric needle"
+        condition = f"  /  level {summary['level']}  /  {mode}"
+    print(f"{summary['protocol']}  /  {summary['track']}  /  {summary['split']}{condition}")
     print(f"Robot {summary['robot']}  /  occlusion {summary['occlusion']}")
     print(f"Robot SHA-256 {summary['robot_sha256']}")
     print(f"{summary['policy']}  /  {visibility}  /  {prompt}")
@@ -244,7 +280,12 @@ def display(summary):
         f"Score {summary['score']:g}/100    Both solved {summary['pairs_solved']}/{summary['pairs']}"
         f"    Episodes solved {summary['successes']}/{summary['episodes']}"
     )
-    if summary["track"] == "discrete":
+    if summary.get("task") == BALANCE:
+        print(
+            f"Mean probes {summary['mean_probes']:g}    "
+            f"Mean absolute final angle {summary['mean_abs_final_angle_deg']:g} deg"
+        )
+    elif summary["track"] == "discrete":
         print(
             f"Optimal {summary['optimal_successes']}/{summary['episodes']}    "
             f"Efficiency {summary['efficiency']:.1%}    Blocked moves {summary['blocked_actions']}"

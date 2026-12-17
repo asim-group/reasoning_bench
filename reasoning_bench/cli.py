@@ -11,7 +11,7 @@ from reasoning_bench.presets import PRESETS
 from . import __version__
 from .native import MODELS
 from .policies import PolicyError
-from .protocol import MARBLE, TASK, TASKS
+from .protocol import BALANCE, MARBLE, TASK, TASKS
 from .replay import replay
 from .report import display, read_run, summarize
 from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, default_robot, select_robot
@@ -19,7 +19,7 @@ from .runner import run
 
 
 def _default_embodiment(task):
-    setup = {TASK: "arm", MARBLE: "pair with passive pitch"}
+    setup = {TASK: "arm", MARBLE: "pair with passive pitch", BALANCE: "arm"}
     return f"{default_robot(task)} {setup[task]}"
 
 
@@ -52,9 +52,9 @@ def parser():
     commands.add_parser("robots", help="List available robots and custom URDF options")
     physics = commands.add_parser("check-physics", help="Measure Marble Maze gravity and rolling")
     physics.add_argument("--json", action="store_true", help="Print all measurements as JSON")
-    inspect = commands.add_parser("inspect-urdf", help="List URDF links or check maze IK reach")
+    inspect = commands.add_parser("inspect-urdf", help="List URDF links or check task IK reach")
     inspect.add_argument("urdf", type=Path, metavar="PATH")
-    inspect.add_argument("--task", choices=(TASK, MARBLE), help="Probe this task without a policy")
+    inspect.add_argument("--task", choices=TASKS, help="Probe this task without a policy")
     _chain_options(inspect)
     describe = commands.add_parser(
         "describe", help="Print the goal, observations and action budgets"
@@ -74,6 +74,17 @@ def parser():
         choices=("classic", "precision"),
         default="classic",
         help="Marble Maze layouts. Choose precision for side turns that require braking.",
+    )
+    evaluate.add_argument(
+        "--level",
+        type=int,
+        choices=(1, 2, 3, 4),
+        help="Balance difficulty level (default 1).",
+    )
+    evaluate.add_argument(
+        "--camera-only",
+        action="store_true",
+        help="Read the Balance needle from RGB. Omits numeric angles and keeps proprioception.",
     )
     evaluate.add_argument(
         "--occlusion",
@@ -186,6 +197,9 @@ def _compare(args, folder, options):
     comparison = {key: results[args.robots[0]][key] for key in shared}
     if args.task == MARBLE:
         comparison["maze"] = args.maze
+    if args.task == BALANCE:
+        comparison["level"] = results[args.robots[0]]["level"]
+        comparison["camera_only"] = args.camera_only
     comparison.update(seeds=args.seeds, robots=results)
     text = json.dumps(comparison, indent=2, allow_nan=False)
     with (folder / "comparison.json").open("x", encoding="utf-8") as file:
@@ -196,6 +210,9 @@ def _compare(args, folder, options):
         labels = [comparison[k] for k in ("task", "track", "split", "policy")]
         if "maze" in comparison:
             labels.append(f"maze {comparison['maze']}")
+        if "level" in comparison:
+            labels.append(f"level {comparison['level']}")
+            labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
         print("   /   ".join(labels))
         access = "privileged" if comparison["privileged"] else "policy observations"
         print(f"{access}   /   occlusion {comparison['occlusion']}")
@@ -265,18 +282,24 @@ def dispatch(args):
             f"{spec.title}   /   {spec.protocol}   /   default {spec.default_track} "
             f"with {_default_embodiment(args.task)}\n\n{spec.prompt}"
         )
-        copies = "2 x " if args.task == MARBLE else ""
-        choices = {name: len(arm["home"]) for name, arm in PRESETS.items()}
-        choices.update({name: len(home) for name, (_, home) in MODELS.items()})
-        arms = ", ".join(f"{name} ({copies}{n} joints)" for name, n in sorted(choices.items()))
-        print(f"\nUse --robot for one preset or --robots to compare {arms}.")
+        if args.task == BALANCE:
+            print(
+                "\nUse --robot panda (7 joints). Custom arms need 6+ joints and the Panda workspace."
+            )
+        else:
+            copies = "2 x " if args.task == MARBLE else ""
+            choices = {name: len(arm["home"]) for name, arm in PRESETS.items()}
+            choices.update({name: len(home) for name, (_, home) in MODELS.items()})
+            arms = ", ".join(f"{name} ({copies}{n} joints)" for name, n in sorted(choices.items()))
+            print(f"\nUse --robot for one preset or --robots to compare {arms}.")
         print("Use --robot carriage for the control fixture or --urdf PATH for a custom chain.")
         print(
             "\nObservations include the prompt, instructions and proprioception. "
             "Add --rgb for images."
         )
         for track, budget in spec.budgets.items():
-            print(f"\n{track}   /   {budget} actions\n{spec.instructions[track]}")
+            count = f"up to {budget}" if args.task == BALANCE else str(budget)
+            print(f"\n{track}   /   {count} actions\n{spec.instructions[track]}")
             print(f"Built-in policies   {', '.join(BASELINES[args.task, track])}")
         if args.task == TASK:
             print(
@@ -290,6 +313,13 @@ def dispatch(args):
                 "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
                 "Marble position and velocity remain available."
+            )
+        elif args.task == BALANCE:
+            print(
+                "\nUse --level 1 (default), 2, 3 or 4 for 3, 4, 5 or 6 probes and one placement. "
+                "The predict baseline uses public needle readings. "
+                "The oracle can read the hidden rig and cube masses."
+                "\nUse --camera-only to enable RGB and withhold numeric needle readings."
             )
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0
@@ -308,6 +338,8 @@ def dispatch(args):
             "policy": args.policy,
             "task": args.task,
             "maze": args.maze,
+            "level": args.level,
+            "camera_only": args.camera_only,
             "occlusion": args.occlusion,
             "split": args.split,
             "seeds": tuple(args.seeds) if args.seeds else None,
