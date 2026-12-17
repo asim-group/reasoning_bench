@@ -5,7 +5,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
 
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
 Use --view arms or --view detail for the two task directory views.
-The default still selects frame 50 for Linked Mazes and frame 0 for Marble Maze.
+The default still selects frame 50 for Linked Mazes and frame 0 for other tasks.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from mathutils import Quaternion, Vector
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
+    "cube": ((0.38, 0.38, 0.38), 0.0, 0.68, 0.00),
     "interbotix_black": ((0.024, 0.026, 0.029), 0.28, 0.31, 0.11),
     "so101_polymer": ((1.0, 0.638, 0.013), 0.0, 0.39, 0.08),
     "so101_servo": ((0.010, 0.010, 0.010), 0.08, 0.34, 0.12),
@@ -51,6 +52,8 @@ FINISHES = {
 
 def fixture_finish(item):
     """Named fixture surfaces and the unlabelled colours used by earlier replays."""
+    if item["material"] == "shell" and item["body"] in ("cube0", "cube1", "cube2", "reference"):
+        return "cube"
     if item["kind"] == "plane" or item["material"] == "oak":
         return "worktop"
     if item["material"]:
@@ -311,10 +314,13 @@ def arm_view(scene, task, detail=False):
     eye, target, lens = {
         "linked-mazes": ((0.36, -0.9, 0.85), (-0.127, 0, 0.116), 57),
         "marble-maze": ((0.195, -0.84, 0.84), (0, 0.058, 0.115), 51),
+        "balance": ((0.72, -1.54, 0.98), (0.035, 0.12, 0.335), 49),
     }[task]
     if task == "marble-maze":
         scene.view_settings.exposure = -0.45
-    if detail:
+    if detail and task == "balance":
+        eye, target, lens = (0.165, -1.02, 0.63), (0, 0.04, 0.167), 53
+    elif detail:
         eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
     softbox("Window", (-0.62, -0.46, 1.07), (0.54, 0.82), 34, (1, 0.9, 0.8), target)
     softbox("Fill", (0.74, -0.31, 0.73), (0.4, 0.7), 12, (0.77, 0.88, 1), target)
@@ -345,7 +351,7 @@ def studio(samples, width, fps, task, view="studio"):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world = bpy.data.worlds.new("Ambient")
     scene.world.color = (0.11, 0.13, 0.15)
-    if view == "arms" or (task == "marble-maze" and view == "detail"):
+    if task == "balance" or view == "arms" or (task == "marble-maze" and view == "detail"):
         arm_view(scene, task, detail=view == "detail")
         return scene
     if task == "linked-mazes":
@@ -386,7 +392,7 @@ def main(argv):
         replay = json.load(file)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")
-    if task not in ("linked-mazes", "marble-maze"):
+    if task not in ("linked-mazes", "marble-maze", "balance"):
         parser.error(f"Unsupported task {task!r}")
     if args.frame is None:
         preferred = 50 if task == "linked-mazes" else 0
@@ -413,7 +419,7 @@ def main(argv):
         scene.cycles.device = "GPU"
     scene.render.use_persistent_data = sequence
     objects = []
-    prototypes = {} if task == "linked-mazes" else None
+    prototypes = {} if task in ("linked-mazes", "balance") else None
     for item in replay["objects"]:
         if item["rgba"][3] == 0:
             objects.append(None)

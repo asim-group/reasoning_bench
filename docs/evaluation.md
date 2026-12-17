@@ -10,9 +10,10 @@ The [Astra harness](../examples/astra/) accepts short plans. Choose a task and l
 sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
+sh examples/astra/run.sh --task balance --level 4 --camera-only --live
 ```
 
-In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. Report the agent, sensor preprocessing and controller together when comparing results.
+In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. Balance executes a single probe or final placement per decision. Report the agent, sensor preprocessing and controller together when comparing results.
 
 ## Connect a policy
 
@@ -25,16 +26,16 @@ reasoning-bench report runs/dev --json
 reasoning-bench replay runs/dev
 ```
 
-Both tasks support Python and [JSON Lines policies](policies.md). Each policy receives the prompt, control instructions and observations. Use `--prompt "your wording"` or `--prompt-file goal.txt` to replace the language input. The physical scene and evaluator stay fixed. Scripted references ignore the wording.
+All tasks support Python and [JSON Lines policies](policies.md). Each policy receives the prompt, control instructions and observations. Use `--prompt "your wording"` or `--prompt-file goal.txt` to replace the language input. The physical scene and evaluator stay fixed. Scripted references ignore the wording.
 
 | Split | Pairs per task | Episodes | Use |
 | --- | ---: | ---: | --- |
 | `smoke` | 1 | 2 | Check a policy on the first dev pair |
 | `dev` | 10 | 20 | Develop the policy and choose prompts |
-| `test` | 30 | 60 | Evaluate on disjoint families |
+| `test` | 30 | 60 | Evaluate on separate seeds |
 | `--seeds 7 11 42` | 3 | 6 | Example custom suite, separate from named scores |
 
-Each task has 80 distinct dev and test episodes per layout mode. Marble Maze records `--maze classic` or `--maze precision` in the run, episode rows and summary. Earlier recordings without that field use classic. Report layout mode and [Astra control interface](../examples/astra/marble/#direct-tilt) alongside scores. The generator and case order are public. Use the supplied observations only, reset memory at every episode and freeze model choices before test. Report stochastic runs with their sampling seeds. Local execution cannot authenticate a model or enforce a hidden evaluation.
+Each task has 80 dev and test episodes per layout mode or difficulty level. Compare [Balance](../tasks/balance/) scores at the same `--level` and with the same feedback. Adding `--rgb` keeps the needle trace. Using `--camera-only` enables RGB and removes the trace. Marble Maze records `--maze classic` or `--maze precision` in the run, episode rows and summary. Earlier recordings without that field use classic. Report layout mode and [Astra control interface](../examples/astra/marble/#direct-tilt) alongside scores. The generator and case order are public. Use the supplied observations only, reset memory at every episode and freeze model choices before test. Report stochastic runs with their sampling seeds. Local execution cannot authenticate a model or enforce a hidden evaluation.
 
 ## Scoring and reproducibility
 
@@ -63,15 +64,16 @@ From the repository root, activate your environment and choose a command. Each r
 source .venv/bin/activate
 reasoning-bench run --task linked-mazes --policy rgb-planner --live
 reasoning-bench run --task marble-maze --policy oracle --live
+reasoning-bench run --task balance --level 4 --policy predict --live
 ```
 
-The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
+The Balance predictor estimates physical parameters from the needle trace. The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live
 ```
 
-The window shows the robot, the overhead scene, the current action, elapsed simulation time, episode progress and the number solved. During a slow external worker call, **Waiting for policy** means the viewer is processing window events while simulation time is paused. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
+The window shows the robot, the policy camera view, the current action, elapsed simulation time, episode progress and the number solved. During a slow external worker call, **Waiting for policy** means the viewer is processing window events while simulation time is paused. **Space** pauses or resumes simulation. **Esc** or closing the window continues the run headlessly. **Ctrl+C** in the terminal interrupts the run and leaves partial results.
 
 Live mode requires a local desktop and OpenGL. The viewer targets real time and samples the actual simulation at 25 Hz. Slow inference or rendering can make playback slower. The spectator window alone never enables additional inputs for the policy. Use `--rgb` to request camera observations for a custom policy.
 

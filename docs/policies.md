@@ -2,13 +2,14 @@
 
 ## Agentic harness
 
-The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The default interfaces accept up to five moves per call and cancel remaining moves after a blockage. With `--direct-tilt`, the worker executes up to three tilt pulses before requesting the next decision.
+The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The maze interfaces accept up to five moves per call and cancel remaining moves after a blockage. With `--direct-tilt`, the worker executes up to three tilt pulses before requesting the next decision.
 
 | Task | Example planner reply | Execution |
 | --- | --- | --- |
 | [Linked Mazes](../examples/astra/) | `{"moves":["orange_up","both_right"]}` | The worker issues one pin move at a time. |
 | [Marble Maze](../examples/astra/marble/) | `{"moves":["pick_up","up","right"]}` | The [controller](../examples/astra/tray.py) translates skills into five motor commands at 20 Hz. |
 | [Marble Maze with direct tilt](../examples/astra/marble/#direct-tilt) | `{"moves":[{"roll_deg":-2.5,"pitch_deg":1,"ticks":3}]}` | The [worker](../examples/astra/tilt.py) holds each tilt target for 1–5 ticks of 50 ms. The agent controls braking and stabilization. |
+| [Balance](../tasks/balance/) | `{"moves":[{"operation":"probe","cube":1,"distance_mm":90}]}` | The [worker](../examples/astra/balance.py) executes one test and returns its result before the next decision. |
 
 The simulator receives the executor's actions through the API below. The `track` field identifies their format. Leave it at the task default for the agentic harness.
 
@@ -59,8 +60,15 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | A grid move or three rates | Discrete state and outcome, optional robot joints |
 | [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Marble position and velocity, grip states, wrist loads and optional robot joints |
+| [Balance](../tasks/balance/) | A string such as `"probe 0 80"` or `"place 2 80"` | Probe budget, legal distances, scheduled reference position, optional needle trace and robot joints |
 
-When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. Both tasks accept `"stop"`.
+When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. All tasks accept `"stop"`.
+
+## Balance
+
+Use `--task balance --level 1` through `--level 4`. Cube indices follow the original table order from left to right. A probe temporarily places one cube. Only the latest probe appears in the next observation. Save previous actions and measurements in your policy, and clear them on reset. A placement is final.
+
+`obs["needle_deg"]` starts empty and then contains one angle in degrees per 40 ms, positive for right side down. `--rgb` adds a 640 × 640 oblique view at the decision point. `--camera-only` removes the numeric samples and supplies the same view. See the [complete field list and scoring](../tasks/balance/#policy-interface) and [example controller](../tasks/balance/predict.py).
 
 ## Linked Mazes example
 

@@ -1,6 +1,6 @@
 # Rendering recorded episodes
 
-The [task directory](../tasks/) pairs a wide shot and a close-up of each arm setup. Blender Cycles renders both views from the same frame of a solved MuJoCo episode. The lighting, finishes, small edge bevels and supports under fixed arm bases are for presentation. MuJoCo determines the motion and contacts. With `--rgb`, the policy receives the overhead MuJoCo image.
+The [task directory](../tasks/) pairs a wide shot and a close-up of each arm setup. Blender Cycles renders both views from the same frame of a solved MuJoCo episode. The lighting, finishes, small edge bevels and supports under fixed arm bases are for presentation. MuJoCo determines the motion and contacts. With `--rgb`, the policy receives the MuJoCo policy image. Balance uses an oblique view to expose the dial.
 
 The [native replay command](evaluation.md#replay-video) produces a video directly from MuJoCo and requires OpenGL. The optional exporter below runs headlessly and checks the recorded actions, final metrics and scene hash before it writes a file. Use the same checkout that recorded the episode. Version 0.4.0 changed the scene geometry and lighting. For runs from an older checkout, use that revision for exact replay.
 
@@ -8,7 +8,9 @@ The [native replay command](evaluation.md#replay-video) produces a video directl
 
 The [Linked Mazes](../tasks/linked_mazes/replay.mp4) and [Marble Maze](../tasks/marble_maze/replay.mp4) videos pair a studio shot with the synchronized overhead observation. Each shows one solved smoke episode. Both controllers have access to the maps.
 
-All MP4s play at 25 frames per second. Each studio view uses every second recorded pose, held for two frames. Both overhead feeds use the full recorded frame rate. The studio camera can hide a wall behind the wrist, so use the overhead feed to follow the pins.
+The [Balance replay](../tasks/balance/replay.mp4) pairs two native MuJoCo views at 25 Hz. It shows a level 1 probe and placement using the public needle trace.
+
+Both maze MP4s play at 25 frames per second. Each studio view uses every second recorded pose, held for two frames. Both overhead feeds use the full recorded frame rate. The studio camera can hide a wall behind the wrist, so use the overhead feed to follow the pins.
 
 ## Reproduce the task images
 
@@ -18,6 +20,9 @@ Run from the repository root with the package installed and Blender 5.2 on your 
 reasoning-bench run --task linked-mazes --robot wx250s --policy oracle --out runs/gallery/linked
 reasoning-bench run --task marble-maze --robot so101 --policy oracle --out runs/gallery/marble
 
+reasoning-bench run --task balance --level 1 --policy predict --out runs/gallery/balance
+reasoning-bench replay runs/gallery/balance --case bal1-0000-B --video runs/gallery/balance.mp4
+python tools/export_studio.py runs/gallery/balance --case bal1-0000-B --out runs/gallery/balance.json
 python tools/export_studio.py runs/gallery/linked --case lm-0000-A --out runs/gallery/linked.json
 python tools/export_studio.py runs/gallery/marble --case mm-0000-A --out runs/gallery/marble.json
 
@@ -29,6 +34,13 @@ render_task_views() {
 }
 render_task_views linked 93
 render_task_views marble 101
+render_task_views balance 108
+```
+
+The [level 4 comparison](../tasks/balance/pair.mp4) shows two synchronized Balance simulations. It omits handovers and slows the free swings to one fifth speed. The angle labels come from MuJoCo. Reproduce it with the video extra installed and an OpenGL context.
+
+```bash
+python tools/render_balance_pair.py --out runs/gallery/pair.mp4
 ```
 
 [Export](../tools/export_studio.py) stores world poses in metres and unit quaternions, plus mesh geometry. [Render](../tools/render_studio.py) uses a separate close-up camera for each task.

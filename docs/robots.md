@@ -8,12 +8,14 @@ Run `reasoning-bench robots` to see the defaults and available arms. Omit `--rob
 | --- | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | `wx250s/base_link` | `wx250s/ee_arm_link` |
 | [Marble Maze](../tasks/marble_maze/) | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | `base_link` | `gripper_link` on each arm |
+| [Balance](../tasks/balance/) | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 joints | `link0` | `hand` with a benchmark gripper |
 
-Both default URDFs and their visual meshes ship in the Python package. These explicit selections reproduce the defaults.
+All default URDFs and their visual meshes ship in the Python package. These explicit selections reproduce the defaults.
 
 ```bash
 reasoning-bench run --task linked-mazes --robot wx250s --policy oracle
 reasoning-bench run --task marble-maze --robot so101 --policy oracle
+reasoning-bench run --task balance --robot panda --policy predict --level 4
 ```
 
 | Selector | Linked Mazes | Marble Maze |
@@ -25,6 +27,17 @@ reasoning-bench run --task marble-maze --robot so101 --policy oracle
 | `taku` | Dyna arm | Two arms on a shared fixed mount |
 | `carriage` | Directly driven guide | Two ideal tool stages |
 | `--urdf PATH` | Selected chain | Mirrored chain or two copies with `--pairing identical` |
+
+## Balance reach and grasp
+
+The seven-joint [Panda adaptation](../reasoning_bench/assets/panda/) follows a top-down hand using inverse kinematics. `--robot carriage` runs the same hand without a visible arm. A compatible custom chain needs at least six moving joints and must reach the table and both ends of the placement range. The built-in maze arms have different mounts or tools and are unavailable on Balance.
+
+```bash
+reasoning-bench inspect-urdf reasoning_bench/assets/panda/panda.urdf --task balance
+reasoning-bench run --task balance --urdf reasoning_bench/assets/panda/panda.urdf --policy predict
+```
+
+The reach check samples 408 pickup, placement and clearance poses. It checks endpoint reachability. [The controller](../tasks/balance/control.py) attaches a cube during transfer and releases it onto the beam before measuring the angle. The hand pose is prescribed, so the task excludes finger slip during transport, wrist load estimation and arm torque limits.
 
 ## Manufacturer models for the two mazes
 
@@ -41,7 +54,7 @@ The runner records these arms as `robot: urdf`. In `run.json`, `arm.native` iden
 
 ## Control model
 
-The policy acts in task coordinates. A damped least-squares IK solver drives joint position servos in MuJoCo. Linked Mazes requires rotating and translating a rigid tool. Marble Maze exposes each grip and lift separately.
+The policy acts in task coordinates. On the two mazes a damped least-squares IK solver drives joint position servos in MuJoCo. Linked Mazes requires rotating and translating a rigid tool. Marble Maze exposes each grip and lift separately.
 
 Only the task fixtures and tools participate in scored contacts. The [Panda and Taku presets](../reasoning_bench/presets.py) use simplified dynamics and benchmark-specific tools. The Panda uses an [adapted URDF](../reasoning_bench/assets/panda/panda.urdf) and Taku uses joint measurements from its MJCF. All arms use fixed bases. The simulation omits arm self-collision and dexterous finger contact.
 
