@@ -172,7 +172,8 @@ def instructions(obs):
         )
     if task == BALANCE:
         readout = (
-            "needle_deg samples the last probe every 40 ms. Positive means right side down."
+            "needle_deg samples the last probe every 40 ms from first loaded contact. "
+            "Positive means right side down."
             if "needle_deg" in obs
             else "Read the needle from the image after each probe."
         )
@@ -182,8 +183,8 @@ def instructions(obs):
                 "Weights 0, 1, 2 start left to right. Choose a weight and its distance in mm "
                 "to the right of the pivot. The arm returns each tested weight before the "
                 "next operation. The 100 g reference is 240 mm left during probes and moves "
-                "to final_reference_mm for the final placement. The beam starts level at each "
-                "release. Place the heaviest weight and hold within 1.5 degrees at under "
+                "to final_reference_mm for the final placement. The level beam swings as soon "
+                "as the cube loads the mat. Place the heaviest weight and hold within 1.5 degrees at under "
                 "1 degree/s for 600 ms. Proprio is [x, y, z, jaw opening] in metres. "
             )
             + readout

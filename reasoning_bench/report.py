@@ -207,7 +207,18 @@ def read_run(folder):
     manifest = read_record((folder / "run.json").read_text(encoding="utf-8"))
     if (
         manifest.get("version")
-        not in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", __version__)
+        not in (
+            "0.1.0",
+            "0.2.0",
+            "0.3.0",
+            "0.4.0",
+            "0.5.0",
+            "0.6.0",
+            "0.7.0",
+            "0.8.0",
+            "0.9.0",
+            __version__,
+        )
         or set(manifest) - CONDITION_FIELDS != _FIELDS
     ):
         raise ValueError("Incomplete or unsupported run manifest")
@@ -221,6 +232,8 @@ def read_run(folder):
     if task not in TASKS or ("robot" not in manifest and task != TASK):
         raise ValueError("Unsupported task for this run format")
     spec = TASKS[task]
+    if task == BALANCE and manifest["protocol"] == "balance-v3":
+        raise ValueError("Balance v3 used a delayed loading brake. Replay with version 0.9.0.")
     if (
         manifest["protocol"] != spec.protocol
         or track not in spec.budgets

@@ -30,8 +30,12 @@ def _response(params, distance, seconds):
         np.exp(-decay * seconds)
         * (np.cos(frequency * seconds) + decay * np.sin(frequency * seconds) / frequency).real
     )
-    initial = torque / (500 + stiffness)  # finite stiffness of the loading brake
-    return np.degrees(initial * transient + torque / stiffness * (1 - transient))
+    # Before contact the loading brake carries only the reference and trim.
+    # The impact also gives the beam an unknown initial angular velocity.
+    initial = 9.81 * (0.04 * trim_x - 0.10 * 0.24) / (500 + stiffness)
+    position = initial * transient + torque / stiffness * (1 - transient)
+    impulse = np.exp(-decay * seconds) * (np.sin(frequency * seconds) / frequency).real
+    return np.degrees(position), impulse
 
 
 def _identify(level, measurements):
@@ -48,7 +52,14 @@ def _identify(level, measurements):
     active = {2: [0], 3: [0, 2, 3], 4: [0, 1, 2, 3]}[level]
 
     def residual(p):
-        error = _response(p, distance, time) - observed
+        response, impulse = _response(p, distance, time)
+        error = response - observed
+        # Fit a separate release velocity for each drop by least squares.
+        # Its time dependence differs from that of a constant load torque.
+        for lever in np.unique(distance):
+            mask = distance == lever
+            basis = impulse[mask]
+            error[mask] -= basis * (basis @ error[mask]) / (basis @ basis)
         return np.append(error, [(p[2] - 0.06) * 0.4, (p[3] - 0.45) * 0.12])
 
     for _ in range(8):

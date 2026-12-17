@@ -104,7 +104,10 @@ def compare(output):
             final = op == "place"
             title = "Final placement after the reference shifts" if final else f"Probe {step}"
             reference = trials[0].layout.final_reference_mm if final else 240
-            for views in zip(*cameras, strict=True):
+            # Impact and settling times vary. Hold the final measured frame
+            # of the earlier finisher while the other beam settles.
+            for i in range(max(map(len, cameras))):
+                views = [images[min(i, len(images) - 1)] for images in cameras]
                 hold(frame(title, reference, labels, views), 5)
             if final and any(t.reason != "success" for t in trials):
                 raise ValueError("The controller did not solve this pair")

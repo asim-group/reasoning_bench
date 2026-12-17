@@ -19,6 +19,8 @@ PARK = np.array((-0.08, -0.02, 0.375))
 OPEN = 0.070
 CLOSED = 0.044  # each spring closes an extra 3 mm to establish ~12 N of normal force
 CLEAR = 0.335
+RELEASE_GAP = 0.079
+OPEN_MS = 170
 
 
 def release_position(mm):
@@ -62,6 +64,8 @@ class BalanceTrial:
         self._force = np.zeros(6)
         self.axis = self.model.joint("pivot").dofadr[0]
         self.brake = 0.0
+        self.contact_tick = None
+        self.withdrawal = None
         mj.mj_forward(self.model, d)
 
     @property
@@ -79,6 +83,7 @@ class BalanceTrial:
         return np.hstack((self.cameras.overview(self.data, self.drive), self.image()))
 
     def close(self):
+        self.withdrawal = None
         self.cameras.close()
 
     def proprio(self):
@@ -106,6 +111,11 @@ class BalanceTrial:
             self.on_frame(self)
 
     def _move(self, destination, ms, gap=OPEN):
+        for _ in self._stroke(destination, ms, gap):
+            self._tick()
+
+    def _stroke(self, destination, ms, gap=OPEN):
+        """Set the actuator targets for one physics step at each iteration."""
         # Minimum-jerk Cartesian stroke. Solve IK at 100 Hz and interpolate
         # joint references at 500 Hz. Each step integrates the actuators.
         start, opening = self.position, self.opening
@@ -126,7 +136,7 @@ class BalanceTrial:
                 self.data.ctrl[-2:] = (
                     self.opening + (new_gap - self.opening) * (sample + 1) / 5
                 ) / 2
-                self._tick()
+                yield
             self.opening, prev = new_gap, next_q
         hand.target = prev
 
@@ -167,15 +177,27 @@ class BalanceTrial:
         if not self._gripped(cube):
             self.reason = "dropped"
             return
-        dock = (*destination[:2], destination[2] + 0.001)
+        dock = (*destination[:2], destination[2] + (0.001 if destination[2] < 0.1 else 0.00035))
         self._move((*destination[:2], dock[2] + 0.035), 1300 if dock[2] < 0.1 else 610, CLOSED)
         self._move(dock, 550, CLOSED)
         if not self._gripped(cube):
             self.reason = "dropped"
             return
-        self._move(dock, 300)
-        self._move((*destination[:2], CLEAR), 1480 if dock[2] < 0.1 else 760)
-        self._move(PARK, 1490)
+        # Return trips finish on the table. On the beam, _measure opens
+        # the hand so that the initial load transfer is part of the trial.
+        if dock[2] < 0.1:
+            self._move(dock, 300)
+            self._move((*destination[:2], CLEAR), 1480)
+            self._move(PARK, 1490)
+
+    def _withdraw(self):
+        # A short probe may finish during this stroke. Resume it with the
+        # exact same actuator trajectory as the brake levels the beam.
+        dock = self.position
+        yield from self._stroke(dock, OPEN_MS, RELEASE_GAP)
+        # A weight riding the rising right side arcs back toward the pivot.
+        # Bias the withdrawal inward to clear its upper left corner.
+        yield from self._stroke((dock[0] - 0.010, dock[1], CLEAR), 360, RELEASE_GAP)
 
     def _unload(self):
         # Match the beam's velocity at handover so a short experiment cannot
@@ -187,38 +209,60 @@ class BalanceTrial:
             u = (i + 1) / 400
             self.brake = start * (1 - (3 - 2 * u) * u * u)
             self.brake += speed * (0.01 + 0.8 * u) * max(0, 1 - 2 * u) ** 3
+            next(self.withdrawal, None)
             self._tick()
+        self.withdrawal = None
         for _ in range(80):
             self._tick()
         cube = self.loaded
         self._carry(cube, self.station, scene.HOME[cube])
         self.loaded = None
 
+    def _supported(self, cube):
+        geom = self.cube_ids[cube]
+        supported = False
+        for index, contact in enumerate(self.data.contact):
+            a, b = contact.geom
+            if (a == geom and b == self.mat) or (a == self.mat and b == geom):
+                mj.mj_contactForce(self.model, self.data, index, self._force)
+                self.peak = max(self.peak, float(self._force[0]))
+                supported |= self._force[0] > 0
+        return supported
+
     def _measure(self, final):
         cube = self.loaded
-        geom = self.cube_ids[cube]
         self.trace = []
-        self.brake = None
+        self.contact_tick = None
         steps = (5000 if final else self.layout.window_ms) // 2
-        for i in range(1, steps + 1):
+
+        self.withdrawal = self._withdraw()
+        start = self.ticks
+        while True:
+            next(self.withdrawal, None)
             self._tick()
-            supported = False
-            for index, contact in enumerate(self.data.contact):
-                a, b = contact.geom
-                if (a == geom and b == self.mat) or (a == self.mat and b == geom):
-                    mj.mj_contactForce(self.model, self.data, index, self._force)
-                    self.peak = max(self.peak, float(self._force[0]))
-                    supported = True
-            if i % 20 == 0:
+            supported = self._supported(cube)
+            if self.contact_tick is None:
+                # The brake holds the reference only until the mat actually
+                # takes load. The very next integration step is passive.
+                if supported:
+                    self.contact_tick = self.ticks
+                    self.brake = None
+                elif self.ticks - start >= OPEN_MS // 2:  # fingers fully open, no load
+                    self.reason = "dropped"
+                    return
+                continue
+            elapsed = self.ticks - self.contact_tick
+            if elapsed % 20 == 0:
                 self.trace.append(round(self.angle, 2))
             if self.cubes[cube].xpos[2] < 0.075:
                 self.reason = "dropped"
                 return
             if final:
                 level = abs(self.angle) <= ANGLE_DEG and abs(degrees(self.pivot.qvel[0])) < 1
-                self.dwell = self.dwell + 2 if level and supported else 0
-                if self.dwell >= HOLD_MS:
-                    break
+                clear = not any(self.pad_forces())
+                self.dwell = self.dwell + 2 if level and supported and clear else 0
+            if elapsed >= steps or self.dwell >= HOLD_MS:
+                break
         if final:
             if self.layout.masses[cube] != max(self.layout.masses):
                 self.reason = "wrong_cube"
