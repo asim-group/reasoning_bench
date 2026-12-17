@@ -13,7 +13,7 @@ from marble_maze.layout import SUITES as MARBLE_SUITES
 from marble_maze.layout import pair as marble_pair
 
 from reasoning_bench.presets import PRESETS
-from reasoning_bench.protocol import BALANCE, TASKS, make_trial
+from reasoning_bench.protocol import BALANCE, TASKS, TRAY_TASKS, make_trial
 from reasoning_bench.robots import select_robot
 
 
@@ -74,18 +74,23 @@ class RenderTests(unittest.TestCase):
                     previous = changed
 
     def test_so101_marble_camera_and_replay_frame(self):
-        _, arm = select_robot("so101", task="marble-maze")
-        with closing(MarbleTrial(marble_pair(0)[0], arm=arm)) as trial:
-            observation = trial.image()
-            video = trial.video_frame()
-            self.assertEqual(observation.shape, (640, 640, 3))
-            self.assertEqual(video.shape, (640, 1280, 3))
-            self.assertEqual(observation.dtype, np.uint8)
-            self.assertEqual(video.dtype, np.uint8)
-            # Repeated draws can round antialiased edge pixels differently.
-            board = observation.astype(float)
-            self.assertLess(np.abs(video[:, 640:] - board).mean(), 0.1)
-            self.assertGreater(np.abs(video[:, :640] - board).mean(), 1)
+        for task in TRAY_TASKS:
+            robot, arm = select_robot("so101", task=task)
+            layout = TASKS[task].cases("smoke")[0].layout
+            with (
+                self.subTest(task=task),
+                closing(make_trial("continuous", layout, task=task, robot=robot, arm=arm)) as trial,
+            ):
+                observation = trial.image()
+                video = trial.video_frame()
+                self.assertEqual(observation.shape, (640, 640, 3))
+                self.assertEqual(video.shape, (640, 1280, 3))
+                self.assertEqual(observation.dtype, np.uint8)
+                self.assertEqual(video.dtype, np.uint8)
+                # Repeated draws can round antialiased edge pixels differently.
+                board = observation.astype(float)
+                self.assertLess(np.abs(video[:, 640:] - board).mean(), 0.1)
+                self.assertGreater(np.abs(video[:, :640] - board).mean(), 1)
 
     def test_arm_lighting_stays_out_of_the_policy_view(self):
         for task, spec in TASKS.items():

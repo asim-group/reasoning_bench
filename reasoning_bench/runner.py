@@ -17,6 +17,7 @@ from . import __version__
 from .policies import load_policy
 from .protocol import (
     BALANCE,
+    FOUR_MARBLES,
     MARBLE,
     TASK,
     TASKS,
@@ -33,6 +34,10 @@ from .robots import BUILTINS, access, episode_identity, robot_config, select_rob
 
 def _baseline(policy, case, track, task):
     """Build fresh per-episode state. Only privileged baselines receive ground truth."""
+    if task == FOUR_MARBLES:
+        from four_marbles.predict import FourMarblesPolicy
+
+        return FourMarblesPolicy().act
     if task == BALANCE:
         from balance.control import BalanceOracle
         from balance.predict import BalancePolicy

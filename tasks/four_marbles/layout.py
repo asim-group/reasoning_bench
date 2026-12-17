@@ -1,0 +1,85 @@
+"""Paired starting clusters and four corner sockets, in tray-local metres."""
+
+from dataclasses import dataclass
+from hashlib import sha256
+from math import cos, sin
+from random import Random
+
+BUDGET = 1200
+SEAT_RADIUS = 0.0045
+SPEED_LIMIT = 0.015
+DWELL_MS = 400
+DEPTH = 0.0011
+SUITES = {"smoke": (0,), "dev": tuple(range(10)), "test": tuple(range(100, 130))}
+CORNERS = ((-1, -1), (-1, 1), (1, 1), (1, -1))
+Point = tuple[float, float]
+
+
+@dataclass(frozen=True)
+class Layout:
+    marbles: tuple[Point, ...]
+    pockets: tuple[Point, ...]
+    depth: float = DEPTH
+
+
+@dataclass(frozen=True)
+class Case:
+    seed: int
+    variant: str
+    layout: Layout
+    family: str
+
+    @property
+    def id(self):
+        return f"fm-{self.seed:04d}-{self.variant}"
+
+
+def pair(seed: int) -> tuple[Layout, Layout]:
+    """Mirror the cluster and move the seats inward on harder, shallow pairs."""
+    rng = Random(f"four-marbles:{seed}")
+    pockets = tuple(
+        (sx * rng.uniform(0.091, 0.093), sy * rng.uniform(0.091, 0.093)) for sx, sy in CORNERS
+    )
+    x0, y0 = rng.uniform(-0.009, 0.009), rng.uniform(-0.009, 0.009)
+    angle = rng.uniform(-0.5, 0.5)
+    span = rng.uniform(0.011, 0.015) if seed % 2 == 0 else rng.uniform(0.016, 0.022)
+    marbles = []
+    for sx, sy in CORNERS:
+        # Even the closest neighbours have 18 mm separation for 12 mm marbles.
+        x = sx * span + rng.uniform(-0.002, 0.002)
+        y = sy * span + rng.uniform(-0.002, 0.002)
+        marbles.append((x0 + x * cos(angle) - y * sin(angle), y0 + x * sin(angle) + y * cos(angle)))
+    mirror = tuple((-x, y) for x, y in reversed(marbles))
+    if seed % 2:
+
+        def inset(amount):
+            return tuple(
+                (x - sx * amount, y - sy * amount)
+                for (x, y), (sx, sy) in zip(pockets, CORNERS, strict=True)
+            )
+
+        depth = rng.uniform(0.00095, 0.00098)
+        return (
+            Layout(tuple(marbles), inset(0.001), depth),
+            Layout(mirror, inset(0.003), depth - 0.00005),
+        )
+    return Layout(tuple(marbles), pockets), Layout(mirror, pockets)
+
+
+def cases(split="smoke", seeds=None):
+    if seeds is None:
+        if split not in SUITES:
+            raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(SUITES)}")
+        seeds = SUITES[split]
+    if (
+        not seeds
+        or any(type(s) is not int or s < 0 for s in seeds)
+        or len(set(seeds)) != len(seeds)
+    ):
+        raise ValueError("Provide unique non-negative integer seeds")
+    episodes = []
+    for seed in seeds:
+        family = "compact" if seed % 2 == 0 else "spread"
+        for variant, layout in zip("AB", pair(seed), strict=True):
+            episodes.append(Case(seed, variant, layout, family))
+    return sorted(episodes, key=lambda case: sha256(case.id.encode()).digest())

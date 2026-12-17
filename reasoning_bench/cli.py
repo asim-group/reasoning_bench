@@ -11,7 +11,7 @@ from reasoning_bench.presets import PRESETS
 from . import __version__
 from .native import MODELS
 from .policies import PolicyError
-from .protocol import BALANCE, MARBLE, TASK, TASKS
+from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS, TRAY_TASKS
 from .replay import replay
 from .report import display, read_run, summarize
 from .robots import BASELINES, BUILTINS, OCCLUSIONS, ROBOTS, default_robot, select_robot
@@ -19,8 +19,8 @@ from .runner import run
 
 
 def _default_embodiment(task):
-    setup = {TASK: "arm", MARBLE: "pair with passive pitch", BALANCE: "arm"}
-    return f"{default_robot(task)} {setup[task]}"
+    setup = "pair with passive pitch" if task in TRAY_TASKS else "arm"
+    return f"{default_robot(task)} {setup}"
 
 
 def _chain_options(group):
@@ -33,12 +33,12 @@ def _chain_options(group):
     group.add_argument(
         "--pairing",
         choices=("mirrored", "identical"),
-        help="Custom Marble Maze arms. Mirror the chain (default) or use two identical copies.",
+        help="Custom arms on Marble Maze and Four Marbles. Mirror the chain (default) or use two identical copies.",
     )
     group.add_argument(
         "--passive-pitch",
         action="store_true",
-        help="Add a passive hinge at each Marble Maze handle. Included with --robot so101.",
+        help="Add a passive hinge at each tray handle. Included with --robot so101.",
     )
 
 
@@ -169,7 +169,7 @@ def _compare(args, folder, options):
     if any(folder.iterdir()):
         raise ValueError(f"Choose an empty output directory. {folder} contains existing files")
 
-    arms = 2 if args.task == MARBLE else 1
+    arms = 2 if args.task in TRAY_TASKS else 1
     results = {}
     for robot in args.robots:
         if not args.json:
@@ -255,19 +255,19 @@ def dispatch(args):
         for name, arm in sorted(PRESETS.items()):
             joints = len(arm["home"])
             print(
-                f"{name:10} {joints} joints, 2 x {joints} joints on Marble Maze   "
+                f"{name:10} {joints} joints, 2 x {joints} joints on Marble Maze and Four Marbles   "
                 f"{arm['base_link']} → {arm['ee_link']}"
             )
         for name, (tip, home) in MODELS.items():
-            extra = " (includes passive pitch on Marble Maze)" if name == "so101" else ""
+            extra = " (passive pitch on both tray tasks)" if name == "so101" else ""
             print(
-                f"{name:10} {len(home)} joints, manufacturer URDF and meshes, {tip} (mazes){extra}"
+                f"{name:10} {len(home)} joints, manufacturer URDF and meshes, {tip} (mazes and Four Marbles){extra}"
             )
         print("carriage   Control fixture without robot arms")
         print("urdf       Custom chain selected with --urdf PATH")
         print("           Optional --base-link NAME --ee-link NAME --home=q1,q2,...")
         print(
-            "           Use inspect-urdf PATH to list links. For two copies add --pairing identical on Marble Maze."
+            "           Use inspect-urdf PATH to list links. For two copies add --pairing identical on tray tasks."
         )
         return 0
     if args.command == "list":
@@ -287,7 +287,7 @@ def dispatch(args):
                 "\nUse --robot panda (7 joints). Custom arms need 6+ joints and the Panda workspace."
             )
         else:
-            copies = "2 x " if args.task == MARBLE else ""
+            copies = "2 x " if args.task in TRAY_TASKS else ""
             choices = {name: len(arm["home"]) for name, arm in PRESETS.items()}
             choices.update({name: len(home) for name, (_, home) in MODELS.items()})
             arms = ", ".join(f"{name} ({copies}{n} joints)" for name, n in sorted(choices.items()))
@@ -320,6 +320,11 @@ def dispatch(args):
                 "The predict baseline uses public needle readings. "
                 "The oracle can read the hidden rig and cube masses."
                 "\nUse --camera-only to enable RGB and withhold numeric needle readings."
+            )
+        elif args.task == FOUR_MARBLES:
+            print(
+                "\nUse --policy precision to control both arms from the public observations. "
+                "The run reports the final and best number of simultaneously seated marbles."
             )
         print("\nScore = 100 × fraction of pairs with both variants solved.")
         return 0

@@ -7,7 +7,7 @@ from linked_mazes.layout import H, W
 from linked_mazes.scene import pose
 from marble_maze.control import LIFT, MAX_LIFT, MAX_TILT
 
-from .protocol import BALANCE, MARBLE, TASKS, make_trial
+from .protocol import BALANCE, FOUR_MARBLES, TASKS, TRAY_TASKS, make_trial
 from .robots import select_robot
 from .urdf import describe_tree
 
@@ -28,7 +28,7 @@ def _probes(task, trial):
             return trial.drive.ik.solve_pose((x, y, z + TOOL), trial.drive.down)
 
         return solve, targets, ("mount",), [trial.drive.ik]
-    if task == MARBLE:
+    if task in TRAY_TASKS:
         angles = (-MAX_TILT, 0.0, MAX_TILT)
         targets = [(0, 0, 0), (0.032, 0, 0), *product((0.04, LIFT, MAX_LIFT), angles, angles)]
         return trial.drive.command, targets, ("left_mount", "right_mount"), trial.drive.arms
@@ -42,7 +42,7 @@ def inspect_urdf(
     if not passive_pitch and all(arg is None for arg in (task, ee_link, home, pairing)):
         print(describe_tree(path, base_link))
         print("Select a wrist or tool before the fingers with --ee-link NAME.")
-        print("Add --task linked-mazes, --task marble-maze or --task balance to check reach.")
+        print(f"Add --task NAME to check reach. Choose from {', '.join(TASKS)}.")
         return 0
     _, arm = select_robot(
         task=task,
@@ -67,7 +67,7 @@ def inspect_urdf(
         return 0
     spec = TASKS[task]
     layout = spec.cases("smoke", None)[0].layout
-    if task == MARBLE:
+    if task in TRAY_TASKS:
         wrist = "passive pitch hinges" if passive_pitch else "rigid wrists"
         print(f"Two arms, {arm.get('pairing', 'mirrored')}, {wrist}")
     with closing(make_trial(spec.default_track, layout, task=task, robot="urdf", arm=arm)) as trial:
@@ -84,8 +84,13 @@ def inspect_urdf(
                 failures.append(target)
     print(f"{spec.title}   IK reached {len(targets) - len(failures)}/{len(targets)} sample poses.")
     if failures:
-        units = {MARBLE: "lift, roll, pitch", BALANCE: "x, y, z"}.get(task, "x, y, yaw")
+        units = "x, y, z" if task == BALANCE else "x, y, yaw"
+        if task in TRAY_TASKS:
+            units = "lift, roll, pitch"
         values = ", ".join(f"{v:.6g}" for v in failures[0])
         print(f"First failed target ({units}) = ({values}). Check --home and --ee-link.")
-    print("This checks kinematics only. Use run --policy oracle to test the physics.")
+    policy = "precision" if task == FOUR_MARBLES else "oracle"
+    print(
+        f"This checks kinematics only. Use run --task {task} --policy {policy} to test the physics."
+    )
     return int(bool(failures))

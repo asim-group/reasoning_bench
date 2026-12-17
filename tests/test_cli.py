@@ -24,7 +24,7 @@ def invalid(obs):
 def short_policy(obs):
     if obs["step"]:
         return "stop"
-    if obs["task"] == "marble-maze":
+    if obs["task"] in ("marble-maze", "four-marbles"):
         return [1.0, 1.0, -1.0, -1.0, 0.0]
     return "U"
 
@@ -89,7 +89,7 @@ class CliTests(unittest.TestCase):
     def test_task_list(self):
         lines = self.cli("list").splitlines()
         names = [line.split()[1] for line in lines if line[:2].isdigit()]
-        self.assertEqual(names, ["linked-mazes", "marble-maze", "balance"])
+        self.assertEqual(names, ["linked-mazes", "marble-maze", "balance", "four-marbles"])
 
     def test_task_specific_defaults_and_preset_validation(self):
         listing = self.cli("robots")
@@ -97,6 +97,7 @@ class CliTests(unittest.TestCase):
             ("linked-mazes", "wx250s arm"),
             ("marble-maze", "so101 pair with passive pitch"),
             ("balance", "panda arm"),
+            ("four-marbles", "so101 pair with passive pitch"),
         ):
             self.assertIn(setup, listing)
             self.assertIn(f"with {setup}", self.cli("describe", task))
@@ -122,9 +123,10 @@ class CliTests(unittest.TestCase):
         for task, name in (
             ("linked-mazes", "wx250s"),
             ("marble-maze", "so101"),
+            ("four-marbles", "so101"),
         ):
             with self.subTest(task=task):
-                explicit = self.root / name
+                explicit = self.root / task / "explicit"
                 self.evaluate(explicit, "--task", task, "--robot", name)
                 named = json.loads((explicit / "run.json").read_text())
                 for robot in (None, name):

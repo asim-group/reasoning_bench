@@ -149,12 +149,18 @@ def _deck(tray, pit):
         )
 
 
-def walls(edges):
-    """Yield the centers and half extents of the colliding wall segments."""
+def perimeter():
+    """Yield the four outer wall boxes of the shared tray."""
     w, h = WALL / 2, WALL_HEIGHT / 2
     for sign in (-1, 1):
         yield (sign * _HALF, 0, h), (w, _HALF + w, h)
         yield (0, sign * _HALF, h), (_HALF + w, w, h)
+
+
+def walls(edges):
+    """Yield the centers and half extents of the colliding wall segments."""
+    yield from perimeter()
+    w, h = WALL / 2, WALL_HEIGHT / 2
     for col in range(N):
         for row in range(N):
             a = col, row
@@ -264,8 +270,8 @@ def _covers(tray, mode):
         )
 
 
-def xml(layout, occlusion="none"):
-    """The tray and the sphere both have six free degrees of freedom."""
+def tray_scene():
+    """Common studio, stand and free tray before the playing surface is fitted."""
     root = ET.fromstring("""
     <mujoco model="Marble Maze">
       <compiler angle="radian" autolimits="true"/>
@@ -328,6 +334,12 @@ def xml(layout, occlusion="none"):
         <freejoint name="tray"/>
       </body>""")
     world.append(tray)
+    return root, world, tray
+
+
+def xml(layout, occlusion="none"):
+    """The tray and the sphere both have six free degrees of freedom."""
+    root, world, tray = tray_scene()
     _deck(tray, layout.pit)
     for i, (pos, size) in enumerate(walls(layout.edges)):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")

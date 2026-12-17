@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from balance import layout as balance
+from four_marbles import layout as four_marbles
 from linked_mazes.control import CONTROL_BUDGET, ContinuousTrial
 from linked_mazes.layout import MOVES, solve
 from linked_mazes.sim import BUDGET, Trial
@@ -51,6 +52,18 @@ class Task:
 
 MARBLE = "marble-maze"
 BALANCE = "balance"
+FOUR_MARBLES = "four-marbles"
+TRAY_TASKS = (MARBLE, FOUR_MARBLES)
+_TRAY_ACTIONS = (
+    "Return [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1] at 20 Hz. "
+    "Lower both hands with lift=-1 and grasp with positive grip. Negative grip releases. "
+    "Lift targets range from 0 to 90 mm. Both handles must be held to lift. "
+    "The robot faces you. Lower its left hand relative to its right to pitch right. "
+    "Roll and pitch are limited to 0.14 rad. "
+    "Positive pitch rolls right, positive roll rolls down. "
+    "Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
+    "in metres, radians and seconds. "
+)
 TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
@@ -59,15 +72,9 @@ TASKS = {
         "Grasp both side handles, lift the tray and tilt it to roll the orange marble through "
         "the maze to the green target. Avoid the hole and hold the marble still with both hands raised.",
         {
-            "continuous": (
-                "Return [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1] at 20 Hz. "
-                "Lower both hands with lift=-1 and grasp with positive grip. Negative grip releases. "
-                "Lift targets range from 0 to 90 mm. Both handles must be held to lift. "
-                "The robot faces you. Lower its left hand relative to its right to pitch right. "
-                "Roll and pitch are limited to 0.14 rad. "
-                "Positive pitch rolls right, positive roll rolls down. "
-                "Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
-                "in metres, radians and seconds. Marble gives tray-relative [x, y, vx, vy]. "
+            "continuous": _TRAY_ACTIONS
+            + (
+                "Marble gives tray-relative [x, y, vx, vy]. "
                 "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
             )
         },
@@ -85,6 +92,28 @@ TASKS = {
         "discrete",
         balance.cases,
         balance.SUITES,
+    ),
+    FOUR_MARBLES: Task(
+        "Four Marbles",
+        "four-marbles-v1",
+        "Grasp both handles, lift the tray and tilt it to settle one marble in each of the "
+        "four corner pockets. Keep all four marbles still at the same time with the tray raised.",
+        {
+            "continuous": _TRAY_ACTIONS
+            + (
+                "The marbles array contains four tray-relative [x, y, vx, vy] measurements. "
+                "The pockets array lists [x, y] centres clockwise from the lower left. "
+                "The occupied flags indicate which pockets contain a settled marble. "
+                "Any marble can enter any pocket. Hold all four simultaneously within "
+                f"{four_marbles.SEAT_RADIUS * 1000:g} mm of their respective centres and below "
+                f"{four_marbles.SPEED_LIMIT * 1000:g} mm/s for {four_marbles.DWELL_MS} ms. "
+                "Return stop to finish."
+            )
+        },
+        {"continuous": four_marbles.BUDGET},
+        "continuous",
+        four_marbles.cases,
+        four_marbles.SUITES,
     ),
 }
 
@@ -126,6 +155,10 @@ def make_trial(
         from balance.control import BalanceTrial
 
         trial = BalanceTrial(layout, arm=arm, on_frame=on_frame)
+    elif task == FOUR_MARBLES:
+        from four_marbles.control import FourMarblesTrial
+
+        trial = FourMarblesTrial(layout, arm=arm, on_frame=on_frame)
     elif task == MARBLE:
         from marble_maze.control import MarbleTrial
 
@@ -155,9 +188,12 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         obs.update(readings)
         if camera_only:
             obs.pop("needle_deg", None)
-    if task == MARBLE:
+    if task in TRAY_TASKS:
+        if task == MARBLE:
+            obs["marble"] = trial.marble()
+        else:
+            obs.update(marbles=trial.marbles(), pockets=trial.pockets(), occupied=trial.occupied())
         obs.update(
-            marble=trial.marble(),
             grasped=trial.grasped,
             grips=trial.closed.copy(),
             wrist_load_n=trial.wrist_loads(),

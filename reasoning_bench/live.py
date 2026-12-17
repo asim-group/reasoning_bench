@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from .meshes import ARM_GROUP
-from .protocol import MARBLE, TASK, TASKS
+from .protocol import FOUR_MARBLES, TASK, TASKS, TRAY_TASKS
 from .workbench import prepare_overview
 
 
@@ -48,7 +48,7 @@ class LiveViewer:
             count = len(arm["home"])
             model = arm.get("native", "URDF").upper()
             robot = f"{model} {count} joints"
-            if self.task == MARBLE:
+            if self.task in TRAY_TASKS:
                 robot = f"{model} 2x{count} {arm.get('pairing', 'mirrored')}"
                 if arm.get("passive_pitch"):
                     robot += " + passive pitch"
@@ -163,6 +163,8 @@ class LiveViewer:
         labels(height - bar, self.heading, f"{self.case}    /    {self.solved} solved")
         limit = f"/{self.budget}" if self.budget is not None else "    Untimed"
         metrics = f"{state}    {trial.data.time:.2f} s    Step {self.step}{limit}"
+        if self.task == FOUR_MARBLES:
+            metrics += f"    {sum(trial.occupied())}/4 seated"
         close_key = "hide" if self.budget is not None else "stop"
         labels(
             0,

@@ -27,10 +27,12 @@ def handles(z, roll=0.0, pitch=0.0):
 class MarbleTrial:
     """A prealigned pickup. The tray stays on its stand until the tool reaches the handle."""
 
+    _scene = staticmethod(scene)
+
     def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET, occlusion="none"):
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
-        source, self.model = scene(layout, arm, occlusion=occlusion)
+        source, self.model = self._scene(layout, arm, occlusion=occlusion)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         m = self.model
         self.data = d = mj.MjData(m)
@@ -69,7 +71,7 @@ class MarbleTrial:
         self.cameras = Cameras()
         self.on_frame = on_frame
         self.local = self._local()
-        self.velocity = np.zeros(2)
+        self.velocity = np.zeros_like(self.local[..., :2])
 
     @property
     def done(self):
@@ -160,7 +162,7 @@ class MarbleTrial:
             self.reason = "invalid_physics"
             return False
         position = self._local()
-        self.velocity = (position[:2] - self.local[:2]) * 1000
+        self.velocity = (position[..., :2] - self.local[..., :2]) * 1000
         self.local = position
         touched = False
         for i, contact in enumerate(d.contact):
@@ -169,6 +171,11 @@ class MarbleTrial:
             touched |= not any(g in self.deck for g in contact.geom)
         raised = self.grasped and d.qpos[2] >= 0.04
         self.lifted |= bool(raised)
+        self._evaluate(raised)
+        return touched
+
+    def _evaluate(self, raised):
+        position, d = self.local, self.data
         if position[2] < -0.003:
             self.reason = "fell_through"
         elif position[2] > WALL_HEIGHT or np.max(abs(position[:2])) > 0.11:
@@ -183,7 +190,6 @@ class MarbleTrial:
         self.dwell = self.dwell + 1 if still else 0
         if not self.done and self.dwell >= 400:
             self.reason = "success"
-        return touched
 
     def step(self, action):
         if self.done:
@@ -221,6 +227,9 @@ class MarbleTrial:
         if not self.done and self.step_limit is not None and self.steps >= self.step_limit:
             self.reason = "control_budget"
 
+    def _metrics(self):
+        return {"goal_error_mm": round(float(np.linalg.norm(self.local[:2] - GOAL_XY)) * 1000, 4)}
+
     def result(self):
         return {
             "success": self.reason == "success",
@@ -231,7 +240,7 @@ class MarbleTrial:
             "time_s": round(self.data.time, 3),
             "peak_force_n": round(self.peak, 4),
             "contact_steps": self.contact_steps,
-            "goal_error_mm": round(float(np.linalg.norm(self.local[:2] - GOAL_XY)) * 1000, 4),
+            **self._metrics(),
             "dwell_ms": self.dwell,
             "scene_sha256": self.scene_hash,
         }

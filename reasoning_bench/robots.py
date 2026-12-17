@@ -9,19 +9,25 @@ from reasoning_bench.presets import PRESETS
 from reasoning_bench.urdf import parse_urdf, validate_arm
 
 from . import native
-from .protocol import BALANCE, MARBLE, TASK
+from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TRAY_TASKS
 
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
-_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BALANCE: "panda"}
+_DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BALANCE: "panda", FOUR_MARBLES: "so101"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze", "level", "camera_only"}
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
-TASK_OCCLUSIONS = {TASK: ("none", "partial", "hard"), MARBLE: OCCLUSIONS, BALANCE: ("none",)}
+TASK_OCCLUSIONS = {
+    TASK: ("none", "partial", "hard"),
+    MARBLE: OCCLUSIONS,
+    BALANCE: ("none",),
+    FOUR_MARBLES: ("none",),
+}
 BASELINES = {
     (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
     (TASK, "continuous"): ("oracle", "rgb-planner"),
     (MARBLE, "continuous"): ("oracle",),
     (BALANCE, "discrete"): ("oracle", "predict"),
+    (FOUR_MARBLES, "continuous"): ("precision",),
 }
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
@@ -84,18 +90,18 @@ def select_robot(
             raise ValueError("Choose either a bundled robot name or your own URDF path and links")
         # Five arm joints cannot reach both rigid handle tilts. The named tray
         # setup includes the same free handle pivots as the recorded demos.
-        if robot == "so101" and task == MARBLE:
+        if robot == "so101" and task in TRAY_TASKS:
             passive_pitch = True
         urdf = native.path_for(robot)
         robot = "urdf"
     if robot not in ROBOTS:
         raise ValueError(f"Unknown robot {robot!r}")
     if pairing is not None and (
-        robot != "urdf" or task != MARBLE or pairing not in ("identical", "mirrored")
+        robot != "urdf" or task not in TRAY_TASKS or pairing not in ("identical", "mirrored")
     ):
-        raise ValueError("--pairing requires --task marble-maze and --urdf PATH")
-    if passive_pitch and (robot != "urdf" or task != MARBLE):
-        raise ValueError("--passive-pitch requires --task marble-maze and --urdf PATH")
+        raise ValueError("--pairing requires a URDF on Marble Maze or Four Marbles")
+    if passive_pitch and (robot != "urdf" or task not in TRAY_TASKS):
+        raise ValueError("--passive-pitch requires a URDF on Marble Maze or Four Marbles")
     if robot != "urdf":
         if any(value is not None for value in (urdf, base_link, ee_link, home)):
             raise ValueError("--urdf, --base-link, --ee-link and --home require a custom URDF")
@@ -123,7 +129,7 @@ def select_robot(
             raise ValueError(f"The native {model} gripper requires --ee-link {tip}")
         if home is None:
             home = list(angles)
-        if task == MARBLE:
+        if task in TRAY_TASKS:
             if pairing == "mirrored":
                 raise ValueError("For original manufacturer arms use --pairing identical")
             pairing = "identical"
@@ -157,10 +163,12 @@ def robot_config(robot="carriage", arm=None, *, task=None):
         if not isinstance(arm, dict):
             raise ValueError("A custom robot requires a normalized arm")
         arm = validate_arm(deepcopy(arm))
-        if "native" in arm and task == MARBLE and "pairing" not in arm:
+        if "native" in arm and task in TRAY_TASKS and "pairing" not in arm:
             raise ValueError("Invalid task or pairing for manufacturer arm")
-        if {"pairing", "passive_pitch"}.intersection(arm) and task not in (None, MARBLE):
-            raise ValueError("Only Marble Maze supports a paired arm or passive pitch joint")
+        if {"pairing", "passive_pitch"}.intersection(arm) and task not in (None, *TRAY_TASKS):
+            raise ValueError(
+                "Only Marble Maze and Four Marbles support paired arms or passive pitch"
+            )
         # Match the numeric representation produced by parse_urdf for Python callers too.
         arm["home"] = list(map(float, arm["home"]))
         for joint in arm["joints"]:

@@ -33,12 +33,13 @@ jobs:
           reasoning-bench run --task marble-maze --policy oracle --out marble
           reasoning-bench run --task marble-maze --maze precision --policy oracle --out precision
           reasoning-bench run --task balance --level 4 --policy predict --out balance
-          for folder in discrete continuous urdf marble precision balance; do
+          reasoning-bench run --task four-marbles --policy precision --out four
+          for folder in discrete continuous urdf marble precision balance four; do
             reasoning-bench replay "$folder"
           done
           python - <<'PY'
           import json, pathlib
-          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'precision', 'balance'):
+          for folder in ('discrete', 'continuous', 'urdf', 'marble', 'precision', 'balance', 'four'):
               result = json.loads((pathlib.Path(folder) / 'summary.json').read_text())
               assert result['score'] == 100 and result['episodes'] == 2, result
               if folder == 'balance':
@@ -47,8 +48,11 @@ jobs:
                   continue
               assert result['robot'] == 'urdf', result
               arm = json.loads((pathlib.Path(folder) / 'run.json').read_text())['arm']
-              if folder in ('marble', 'precision'):
-                  assert result['maze'] == ('classic' if folder == 'marble' else 'precision'), result
+              if folder in ('marble', 'precision', 'four'):
+                  if folder == 'four':
+                      assert result['mean_seated'] == 4 and not result['privileged'], result
+                  else:
+                      assert result['maze'] == ('classic' if folder == 'marble' else 'precision'), result
                   assert arm['native'] == 'so101' and arm['pairing'] == 'identical', arm
                   assert arm['passive_pitch'] is True, arm
               elif folder == 'urdf':

@@ -9,10 +9,11 @@ from pathlib import Path
 from statistics import mean
 
 from balance import layout as balance
+from four_marbles import layout as four_marbles
 from linked_mazes.layout import MOVES
 
 from . import __version__
-from .protocol import BALANCE, MARBLE, TASK, TASKS, action_budget, task_cases
+from .protocol import BALANCE, FOUR_MARBLES, TASK, TASKS, TRAY_TASKS, action_budget, task_cases
 from .robots import CONDITION_FIELDS, access, canonical, episode_identity, validate_robot
 
 _FIELDS = {
@@ -95,6 +96,9 @@ def summarize(manifest, rows):
         )
     else:
         result["contact_steps"] = sum(r["contact_steps"] for r in rows)
+        if manifest["task"] == FOUR_MARBLES:
+            result["mean_seated"] = round(mean(r["seated"] for r in rows), 3)
+            result["mean_best_seated"] = round(mean(r["best_seated"] for r in rows), 3)
     return result
 
 
@@ -152,7 +156,24 @@ def _valid_measurements(row, task, track):
             )
         )
     if track == "continuous":
-        width = 5 if task == MARBLE else 3
+        if task == FOUR_MARBLES and not (
+            type(row["seated"]) is int
+            and type(row["best_seated"]) is int
+            and 0 <= row["seated"] <= row["best_seated"] <= 4
+            and type(row["dwell_ms"]) is int
+            and 0 <= row["dwell_ms"] <= four_marbles.DWELL_MS
+            and (row["dwell_ms"] == 0 or row["seated"] == 4)
+            and (
+                not row["success"]
+                or (
+                    row["dwell_ms"] == four_marbles.DWELL_MS
+                    and row["grasped"] is True
+                    and row["lifted"] is True
+                )
+            )
+        ):
+            return False
+        width = 5 if task in TRAY_TASKS else 3
         return (
             type(row["contact_steps"]) is int
             and 0 <= row["contact_steps"] <= len(actions)
@@ -186,7 +207,7 @@ def read_run(folder):
     manifest = read_record((folder / "run.json").read_text(encoding="utf-8"))
     if (
         manifest.get("version")
-        not in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", __version__)
+        not in ("0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", __version__)
         or set(manifest) - CONDITION_FIELDS != _FIELDS
     ):
         raise ValueError("Incomplete or unsupported run manifest")
@@ -291,6 +312,11 @@ def display(summary):
             f"Efficiency {summary['efficiency']:.1%}    Blocked moves {summary['blocked_actions']}"
         )
     else:
+        if summary.get("task") == FOUR_MARBLES:
+            print(
+                f"Mean seated at end {summary['mean_seated']:g}/4    "
+                f"Mean best seated {summary['mean_best_seated']:g}/4"
+            )
         print(
             f"Contact steps {summary['contact_steps']}    Peak normal force {summary['peak_force_n']} N"
         )
