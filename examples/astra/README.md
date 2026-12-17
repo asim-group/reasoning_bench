@@ -53,7 +53,7 @@ sh examples/astra/run.sh --split dev --out runs/astra-dev
 
 ## Balance with a Panda
 
-The [Balance adapter](balance.py) requests one `probe` or `place` action. Each decision specifies a cube index and a distance in millimetres. By default Astra gets the current frame and the history of earlier probes with their numeric needle traces. With `--camera-only` it receives labelled probe images in order and no angle samples. It receives the final reference position in both modes. The worker clears its history between episodes.
+Astra chooses experiments and distances. The local Panda controller handles the approach, grip, lift and release using [motor-driven contact](../../tasks/balance/#how-the-arm-lifts-a-weight). The [Balance adapter](balance.py) requests one `probe` or `place` action. Each decision specifies a cube index and a distance in millimetres. By default Astra gets the current frame and the history of earlier probes with their numeric needle traces. With `--camera-only` it receives labelled probe images in order and no angle samples. It receives the final reference position in both modes. The worker clears its history between episodes.
 
 Use `--level 1` for the marked positions or `--level 4` for the shifted reference and hidden ballast. The [published Balance results](../../tasks/balance/#measured-results) use a separate local predictor. The Astra adapter has offline interface tests.
 

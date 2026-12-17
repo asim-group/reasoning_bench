@@ -61,6 +61,8 @@ The score measures visual route selection with feedback control. We tuned the co
 
 ## Verify offline
 
+These Marble Maze recordings use v2 physics. For exact replay use the [0.8.0 checkout](https://github.com/asim-group/reasoning_bench/tree/71494477803b61813043d6626b68c3986cc770db) in a separate environment. New runs on main use v3 wrist compensation and contact parameters.
+
 Replay the published actions in MuJoCo without any model calls.
 
 ```bash

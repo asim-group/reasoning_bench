@@ -25,7 +25,7 @@ sh examples/astra/run.sh --task balance --level 4 --live
 sh examples/astra/run.sh --task balance --level 4 --camera-only --live
 ```
 
-Runs from the original Balance v1 use a different physical assembly. For exact replay of those runs, use [the 0.7.0 checkout](https://github.com/asim-group/reasoning_bench/tree/066667990efdbec3fe93855081743b6872c219cb).
+Balance v3 simulates grasping through contact. Replay older runs using the checkout that produced them, such as [0.8.0 for Balance v2](https://github.com/asim-group/reasoning_bench/tree/71494477803b61813043d6626b68c3986cc770db) or [0.7.0 for Balance v1](https://github.com/asim-group/reasoning_bench/tree/066667990efdbec3fe93855081743b6872c219cb).
 
 The smoke split runs both variants. Each call to Astra chooses one action. It receives prior probe readings and the current frame by default. Camera-only mode sends the ordered probe images without numeric angles. Space pauses the viewer. Esc hides it and lets evaluation continue.
 
@@ -67,13 +67,25 @@ Keep your own action history. Cube masses, ballast position, damping, pendulum m
 
 ## Physical model and scope
 
-**Balance v2** uses the moving plates and support from a [two-pan workshop balance](assets/) reconstructed from [dimensioned fabrication drawings](https://lehrerfortbildung-bw.de/u_berufsbezogen/profil/technik/fb1/11_projekt_balkenwaage/material/). [Watch the original geometry respond to a one-gram difference](assets/workshop.mp4). The Panda version replaces both pans with a flat deck for variable placement distances. Its wider yoke contributes 144.88 g to the moving assembly. This is a simulation with estimated material properties. No hardware measurements have been taken.
+**Balance v3** uses the moving plates and support from a [two-pan workshop balance](assets/) reconstructed from [dimensioned fabrication drawings](https://lehrerfortbildung-bw.de/u_berufsbezogen/profil/technik/fb1/11_projekt_balkenwaage/material/). [Watch the original geometry respond to a one-gram difference](assets/workshop.mp4). The Panda version replaces both pans with a flat deck for variable placement distances. Its wider yoke contributes 144.88 g to the moving assembly. This is a simulation with estimated material properties. No hardware measurements have been taken.
 
 The [MuJoCo rig](scene.py) uses a 2 ms time step and gravity of 9.81 m/s². The fixed 36 × 18 × 2 cm base sits at (0, 10 cm). A 60 × 7 × 1.5 cm, 350 g beam pivots around Y at 18 cm. A mat with friction coefficient 1.15 and two 4 mm rails support the cubes. Rubber pads and a passive damper near the ±18° stops limit rebound. A 450 g nominal counterweight hangs 6 cm below the pivot. Nominal damping is 0.06 N·m·s/rad. All four 5 cm cubes share one matte material. The three free cubes start 10 cm apart at y = −15 cm.
 
 The [calibration tests](../../tests/test_balance_physics.py) check restoring torque, equilibrium, contact and drift. The pendulum alone gives about 0.265 N·m/rad near zero. The yoke increases this to 0.308 N·m/rad before the reference and test loads. Loaded cubes sit 33.5 mm above the pivot and reduce that restoring effect. With two 100 g loads at 240 mm left and 216 mm right, the beam settles at approximately −5.56°. The indicator follows the simulated beam directly.
 
-The default [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf) is a [Menagerie adaptation](../../reasoning_bench/assets/panda/) with a benchmark parallel gripper. The [arm](arm.py) follows a prescribed grasp via inverse kinematics. A temporary weld carries the cube during transport. The [controller](control.py) levels the beam during handovers, opens the gripper and withdraws before the free swing. The captive reference moves on a motorized slide. This setup measures experimental choices and placement prediction. It does not evaluate finger friction during pickup, grasp learning or arm torque limits. Use [a compatible custom URDF or the carriage](../../docs/robots.md#balance-reach-and-grasp) for alternative setups.
+### How the arm lifts a weight
+
+The [Panda URDF](../../reasoning_bench/assets/panda/panda.urdf) comes from [Franka Robotics’ Xacro description](https://github.com/frankarobotics/franka_ros/tree/ddd2fffd9de44b02ad15b4bbb2bfa2cec4d60d98/franka_description). It includes seven arm joints and two sliding fingers. [Rebuild the asset](../../reasoning_bench/assets/panda/) to inspect the upstream frames, identified inertia tensors, collision hulls and visual meshes. The [two-pan apparatus](assets/workshop.urdf) is a separate reconstruction of the workshop drawings. The robot task uses an adapted MuJoCo rig with the longer deck.
+
+Astra or another policy chooses the operation, weight and distance. A local [motion controller](control.py) plans a smooth approach, grasp, lift, transfer, slow final descent and release. Inverse kinematics runs on a separate state at 100 Hz. [Joint servos](arm.py) track those targets at 500 Hz with gravity and velocity compensation, torque bounds and two force-limited fingers. The only connection to a weight is contact. Both pads must actually touch the object. A missed grasp or a dropped weight ends the trial.
+
+In the [300 g grasp check](../../docs/baselines/balance-grasp.json), both pads touch at 3.226 s, exert about 12 N each during transport and release at 7.904 s. With pad friction reduced from 1.1 to 0.01, the same movement leaves the weight on the table. Both trajectories stay within the URDF speed and effort ratings. The live viewer shows the measured jaw gap, normal forces and brake status. Replay follows simulation time. While an external agent is thinking, the viewer indicates a pause.
+
+```bash
+python tools/check_grasp.py
+```
+
+All weights have identical brushed metal housings, rounded edges and a recessed brass plug. The visible shell and its reflection are render geometry. The contact model uses a 50 mm box and a uniform inertia tensor scaled to the trial mass. The robot collides with the weights, tabletop and selected rig surfaces. Self-collision, the printed dial, small fittings and finger deformation are outside this model. Armature, servo tuning, pad friction and contact compliance are estimates. The brake levels the beam between experiments, the reference has a motorized slide and the arm withdraws before the brake releases. The choice of grasp trajectory stays with the simulator. The benchmark scores the agent's experiments and predictions.
 
 ## Measured results
 
@@ -81,10 +93,10 @@ The local [predictor](predict.py) uses only public numeric readings. It tests th
 
 | Panda, test split | Pairs solved | Episodes solved | Mean probes | Mean absolute final tilt |
 | --- | ---: | ---: | ---: | ---: |
-| [Level 1](../../docs/baselines/balance-level-1.json) | 30/30 | 60/60 | 1.67 | 0.003° |
-| [Level 2](../../docs/baselines/balance-level-2.json) | 30/30 | 60/60 | 3 | 0.241° |
-| [Level 3](../../docs/baselines/balance-level-3.json) | 30/30 | 60/60 | 4 | 0.159° |
-| [Level 4](../../docs/baselines/balance-level-4.json) | 30/30 | 60/60 | 4 | 0.149° |
+| [Level 1](../../docs/baselines/balance-level-1.json) | 30/30 | 60/60 | 1.67 | 0.009° |
+| [Level 2](../../docs/baselines/balance-level-2.json) | 30/30 | 60/60 | 3 | 0.246° |
+| [Level 3](../../docs/baselines/balance-level-3.json) | 30/30 | 60/60 | 4 | 0.158° |
+| [Level 4](../../docs/baselines/balance-level-4.json) | 30/30 | 60/60 | 4 | 0.152° |
 | [Level 4, exact masses but ignores ballast](../../docs/baselines/balance-ignore-trim.json) | 0/30 | 0/60 | 0 | — |
 
 The last row gives a controller the true masses and reference motion but assumes a centered beam. All 60 placements failed to balance. This comparison tests a specific shortcut. It gives no estimate of Astra or VLA performance. A hand-written dynamics model can solve this task, so success alone cannot establish that a policy learned a world model.

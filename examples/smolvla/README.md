@@ -20,6 +20,8 @@ This is one smoke pair with a single-arm model adapted for a two-handed task. Th
 
 ## Replay without model weights
 
+These Marble Maze recordings use v2 physics. For exact replay use the [0.8.0 checkout](https://github.com/asim-group/reasoning_bench/tree/71494477803b61813043d6626b68c3986cc770db) in a separate environment. New runs on main use v3 wrist compensation and contact parameters.
+
 After the [benchmark installation](../../README.md#quick-start), run from the repository root. The recordings contain the exact actions accepted by the simulator. Replay checks the scene, results and scores. The video follows simulated time.
 
 ```bash

@@ -8,7 +8,7 @@ Run `reasoning-bench robots` to see the defaults and available arms. Omit `--rob
 | --- | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | `wx250s/base_link` | `wx250s/ee_arm_link` |
 | [Marble Maze](../tasks/marble_maze/) | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | `base_link` | `gripper_link` on each arm |
-| [Balance](../tasks/balance/) | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 joints | `link0` | `hand` with a benchmark gripper |
+| [Balance](../tasks/balance/) | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 arm joints | `panda_link0` | `panda_hand` with two finger slides |
 | [Four Marbles](../tasks/four_marbles/) | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | `base_link` | `gripper_link` on each arm |
 
 All default URDFs and their visual meshes ship in the Python package. These explicit selections reproduce the defaults.
@@ -32,14 +32,14 @@ reasoning-bench run --task four-marbles --robot so101 --policy precision
 
 ## Balance reach and grasp
 
-The seven-joint [Panda adaptation](../reasoning_bench/assets/panda/) follows a top-down hand using inverse kinematics. `--robot carriage` runs the same hand without a visible arm. A compatible custom chain needs at least six moving joints and must reach the table and both ends of the placement range. The built-in maze arms have different mounts or tools and are unavailable on Balance.
+The [Franka ROS Panda](../reasoning_bench/assets/panda/) uses bounded joint drives to follow a top-down grasp trajectory. `--robot carriage` uses three actuated rails and a simplified gripper with the same fingertip contacts. A compatible custom chain needs at least six moving joints and must reach the table and both ends of the placement range. The built-in maze arms have different mounts or tools and are unavailable on Balance.
 
 ```bash
 reasoning-bench inspect-urdf reasoning_bench/assets/panda/panda.urdf --task balance
 reasoning-bench run --task balance --urdf reasoning_bench/assets/panda/panda.urdf --policy predict
 ```
 
-The reach check samples 408 pickup, placement and clearance poses. It checks endpoint reachability. [The controller](../tasks/balance/control.py) attaches a cube during transfer and releases it onto the beam before measuring the angle. The hand pose is prescribed, so the task excludes finger slip during transport, wrist load estimation and arm torque limits.
+The reach check samples 408 pickup, placement and clearance poses. It checks endpoint reachability. [The controller](../tasks/balance/control.py) drives two fingers and relies on friction throughout the transfer. The exchange of forces between the URDF arm, gripper and free weight takes place in MuJoCo. The test in `python tools/check_grasp.py` compares measured speed and effort with the URDF limits and repeats the motion with slippery fingertips. A compatible custom chain still uses the benchmark's synthetic link dynamics and fingertip model.
 
 ## Manufacturer models for Linked Mazes and both tray tasks
 
@@ -60,7 +60,7 @@ The runner records these arms as `robot: urdf`. In `run.json`, `arm.native` iden
 
 The policy acts in task coordinates. On Linked Mazes and both tray tasks, a damped least-squares IK solver drives joint position servos in MuJoCo. Linked Mazes requires rotating and translating a rigid tool. Marble Maze and Four Marbles expose each grip and lift separately. The two hand heights set pitch and both wrists share one roll target. On Four Marbles each tilt moves all four balls, so changing the arm configuration can affect how the controller brakes.
 
-Only the task fixtures and tools participate in scored contacts. The [Panda and Taku presets](../reasoning_bench/presets.py) use simplified dynamics and benchmark-specific tools. The Panda uses an [adapted URDF](../reasoning_bench/assets/panda/panda.urdf) and Taku uses joint measurements from its MJCF. All arms use fixed bases. The simulation omits arm self-collision and dexterous finger contact.
+The three maze and tray tasks use fixture contacts and omit finger and arm self-collisions. In these tasks, Panda and Taku use simplified arm dynamics with task tools. Balance uses the [Panda description](../reasoning_bench/assets/panda/) with identified inertias, hand and finger contacts. Taku uses joint measurements from its MJCF. All arms use fixed bases.
 
 ## Compare embodiments
 
@@ -105,4 +105,4 @@ The normalized chain and its SHA-256 identity travel with the run. Replay uses t
 
 Benchmark code is [MIT licensed](../LICENSE). The [manufacturer arm guide](../examples/arms/) links to the original YAM, WidowX and SO-101 models and their licenses. Taku measurements come from Dyna Robotics under the [Apache 2.0 license](../third_party/dyna.LICENSE). The homes, task tools, paired assembly and controller are benchmark-specific adaptations.
 
-The [Franka Panda meshes](../reasoning_bench/assets/panda/) come from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda) under the [Apache 2.0 license](../third_party/franka.LICENSE).
+The [Franka Panda](../reasoning_bench/assets/panda/) uses the [Franka Robotics description](https://github.com/frankarobotics/franka_ros/tree/ddd2fffd9de44b02ad15b4bbb2bfa2cec4d60d98/franka_description) under the [Apache 2.0 license](../third_party/franka.LICENSE).
