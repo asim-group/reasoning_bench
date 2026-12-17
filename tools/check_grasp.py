@@ -29,17 +29,16 @@ def grasp(friction=None):
         peak_effort = np.zeros(9)
         max_height = 0.0
         carry = []
-        first_touch = release = first_free = None
+        first_touch = release = None
+        peak_pivot_torque = 0.0
         loaded = False
         # Sample after every integration step without changing the controls.
         step = trial._tick
 
         def measure():
-            nonlocal max_height, first_touch, release, loaded, first_free
-            free = trial.brake is None
+            nonlocal max_height, first_touch, release, loaded, peak_pivot_torque
             step()
-            if free and first_free is None:
-                first_free = trial.ticks
+            peak_pivot_torque = max(peak_pivot_torque, abs(d.qfrc_applied[trial.axis]))
             np.maximum(peak_speed, abs(d.qvel[-9:]), out=peak_speed)
             np.maximum(peak_effort, abs(d.actuator_force[-9:]), out=peak_effort)
             height = trial.cubes[0].xpos[2]
@@ -62,10 +61,7 @@ def grasp(friction=None):
             "first_bilateral_contact_s": first_touch,
             "last_release_s": release,
             "first_loaded_mat_contact_s": round(contact * m.opt.timestep, 3) if contact else None,
-            "first_free_step_s": round(first_free * m.opt.timestep, 3) if first_free else None,
-            "brake_latency_ms": round((first_free - contact) * m.opt.timestep * 1000, 3)
-            if first_free and contact
-            else None,
+            "peak_external_pivot_torque_nm": float(peak_pivot_torque),
             "max_weight_center_height_mm": round(float(max_height) * 1000, 3),
             "mean_forces_above_300mm_n": np.mean(carry, axis=0).round(3).tolist()
             if carry

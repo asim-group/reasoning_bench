@@ -19,6 +19,7 @@ class ContactTests(unittest.TestCase):
         normal = grasp()
         slippery = grasp(0.01)
         for condition in (normal, slippery):
+            self.assertEqual(condition["peak_external_pivot_torque_nm"], 0)
             self.assertEqual(condition["mocap_bodies"], 0)
             self.assertEqual(condition["welds"], 0)
             self.assertTrue(condition["within_urdf_limits"])
@@ -26,8 +27,11 @@ class ContactTests(unittest.TestCase):
         self.assertEqual(normal["outcome"], "success")
         self.assertGreater(normal["max_weight_center_height_mm"], 330)
         self.assertGreater(normal["last_release_s"], 7.5)
-        for force in normal["mean_forces_above_300mm_n"]:
-            self.assertAlmostEqual(force, 12, delta=0.25)
+        # Tilting the gripper shifts load between the jaws. Check the
+        # commanded squeeze and the physical differential separately.
+        left, right = normal["mean_forces_above_300mm_n"]
+        self.assertAlmostEqual((left + right) / 2, 12, delta=0.25)
+        self.assertLess(abs(left - right), 0.3 * 9.81)
         self.assertEqual(slippery["outcome"], "dropped")
         self.assertLess(slippery["max_weight_center_height_mm"], 26)
         self.assertIsNone(slippery["mean_forces_above_300mm_n"])
@@ -42,7 +46,8 @@ class ContactTests(unittest.TestCase):
     def test_live_display_uses_measured_values(self):
         with closing(BalanceTrial(pair(0)[0], arm=PRESETS["panda"])) as trial:
             first, second = _telemetry(BALANCE, trial)
-            self.assertIn("Brake engaged", first)
+            self.assertIn("Stops L/R", first)
+            self.assertIn("-18.00 deg", first)
             self.assertIn("70.0 mm", second)
             self.assertIn("0.0 / 0.0 N", second)
         with closing(FourMarblesTrial(cases()[0].layout)) as tray:

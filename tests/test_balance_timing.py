@@ -12,7 +12,17 @@ from reasoning_bench.presets import PRESETS
 
 
 class BalanceTimingTests(unittest.TestCase):
-    def test_rising_weight_clears_the_open_fingers(self):
+    def test_loss_after_a_short_probe_ends_before_retrieval(self):
+        layout = pair(0, level=4)[0]
+        with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
+            trial.step("probe 2 110")
+            self.assertFalse(trial.done)
+            # Simulate a disturbance after the observation window.
+            trial.data.joint("free2").qvel[1] = -1.5
+            trial.step("place 2 80")
+            self.assertEqual(trial.reason, "dropped")
+
+    def test_weight_clears_the_open_fingers(self):
         layout = Layout(2, (0.055, 0.2, 0.3))
         for mm in (80, 250):
             with (
@@ -23,7 +33,7 @@ class BalanceTimingTests(unittest.TestCase):
 
                 def capture(tick=tick, trial=trial):
                     tick()
-                    if trial.brake is None:
+                    if trial.contact_tick is not None:
                         self.assertEqual(trial.pad_forces(), (0, 0))
 
                 trial._tick = capture
@@ -31,7 +41,46 @@ class BalanceTimingTests(unittest.TestCase):
                 self.assertFalse(trial.done)
                 self.assertLess(trial.angle, -12)
 
-    def test_load_releases_beam_and_starts_needle_sampling(self):
+    def test_pivot_is_passive_before_during_and_between_loads(self):
+        layout = Layout(1, (0.1, 0.3, 0.2))
+        with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
+            tick = trial._tick
+            peaks = np.zeros(3)
+
+            def capture():
+                tick()
+                d = trial.data
+                np.maximum(
+                    peaks,
+                    (
+                        abs(d.qfrc_applied[trial.axis]),
+                        abs(d.qfrc_actuator[trial.axis]),
+                        np.max(np.abs(d.xfrc_applied)),
+                    ),
+                    out=peaks,
+                )
+
+            trial._tick = capture
+            # Disturb the initial pose once and let the reference pull it down.
+            trial.pivot.qpos[0] = 0.0
+            for _ in range(400):
+                trial._tick()
+            self.assertAlmostEqual(trial.angle, -18, delta=0.1)
+            unloaded, right = trial.stop_forces()
+            self.assertGreater(unloaded, 0.5)
+            self.assertEqual(right, 0)
+            trial.step("probe 0 80")
+            # With too little opposing moment the pad still carries a load.
+            loaded, right = trial.stop_forces()
+            self.assertGreater(loaded, 0)
+            self.assertLess(loaded, unloaded)
+            self.assertAlmostEqual(trial.angle, -18, delta=0.1)
+            trial.step("place 1 80")
+            self.assertEqual(trial.reason, "success")
+            self.assertEqual(trial.stop_forces(), (0, 0))
+            np.testing.assert_array_equal(peaks, np.zeros(3))
+
+    def test_load_moves_the_beam_and_starts_needle_sampling(self):
         # A 281 g weight at 160 mm produces a clear rightward swing on both actions.
         layout = pair(0, level=4)[0]
         for operation in ("probe", "place"):
@@ -50,9 +99,9 @@ class BalanceTimingTests(unittest.TestCase):
         window = round(320 / step_ms)
         load_pair = {trial.mat, trial.cube_ids[2]}
         force = np.zeros(6)
-        angles, free, distance_from_park = [], [], []
+        angles, distance_from_park = [], []
 
-        def capture(tick=tick, trial=trial):
+        def capture():
             tick()
             if not angles:
                 # The first pad separation precedes impact. Start the clock only
@@ -65,17 +114,12 @@ class BalanceTimingTests(unittest.TestCase):
                 else:
                     return
             angles.append(trial.angle)
-            free.append(trial.brake is None)
             distance_from_park.append(np.linalg.norm(trial.hand.tip(trial.data) - PARK))
 
         trial._tick = capture
         trial.step(f"{operation} 2 160")
         self.assertGreater(len(angles), window, "Missing motion after the weight loaded the mat")
-        self.assertIn(True, free)
-        self.assertLessEqual(free.index(True), 1, "The brake delayed the response to contact")
-        self.assertTrue(
-            all(free[1 : window + 1]), "Brake reapplied within the 320 ms observation window"
-        )
+        self.assertAlmostEqual(angles[0], -18, delta=0.1)
         self.assertGreater(angles[swing] - angles[0], 1.0, "No visible swing after 120 ms")
         self.assertGreater(distance_from_park[swing], 0.05)
         if operation == "probe":

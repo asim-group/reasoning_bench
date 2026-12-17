@@ -15,23 +15,22 @@ __all__ = [
     "MAT_TOP",
     "PIVOT",
     "REFERENCE_X",
-    "bumper_torque",
     "finish_materials",
     "xml",
 ]
 
 PIVOT = (0, 0.1, 0.18)
 LIMIT = radians(18)
-_SNUBBER_START = radians(12)
 MAT_TOP = 0.0085
 HALF = 0.025
 REFERENCE_X = -0.24
 HOME = tuple((x, -0.15, HALF) for x in (-0.10, 0, 0.10))
-# Collision masks separate the two rubber stops from the cube contact surfaces.
+# The arm uses bit 16. The beam and its underside can contact the hand,
+# loose weights and the two stops. Only the underside touches the stops.
 _SURFACE = (1, 2)
 _CUBE = (2, 3)
-_PAD = (4, 8)
-_FRAME = (8, 4)
+_PAD = (4, 8 | 2 | 16)
+_FRAME = (8, 4 | 2 | 16)
 _MATERIALS = {
     "slate": (".14 .23 .29", 0.32),
     "ink": (".058 .097 .132", 0.18),
@@ -46,18 +45,6 @@ _MATERIALS = {
     "cube": (".90 .93 .97", 0.51),
     "backdrop": (".87 .89 .92", 0.015),
 }
-
-
-def bumper_torque(angle, speed):
-    """Return passive end-stop torque in N·m for radians and radians/s.
-
-    A progressive damper absorbs energy in the last six degrees of outward
-    travel. It contributes no static torque and disengages on the return.
-    """
-    if angle * speed <= 0 or abs(angle) <= _SNUBBER_START:
-        return 0.0
-    stroke = (abs(angle) - _SNUBBER_START) / (LIMIT - _SNUBBER_START)
-    return -4.0 * min(stroke, 1.0) * speed
 
 
 def _vec(values):
@@ -135,7 +122,9 @@ def _stand(world):
     _part(world, "steel", (0, 0.148, 0.0225), (0.04, 0.04, 0.0025))
     _part(world, "ink", (0, 0.151, 0.18), (0.014, 0.013), kind="cylinder", euler=f"{pi / 2} 0 0")
 
-    # The top of each compliant pad is tangent to the underside at the travel limit.
+    # Each rounded rubber tip makes a single normal contact with the beam.
+    # At nominal travel, its centre is one radius below the underside
+    # measured along the rotated beam normal. The pad compresses on impact.
     for sign in (-1, 1):
         for y in (0.026, 0.174):
             x = sign * 0.163
@@ -143,10 +132,10 @@ def _stand(world):
             _part(world, "steel", (x, y, 0.0214), (0.005, 0.00065), kind="cylinder")
             _part(world, "ink", (x, y, 0.02215), (0.0031, 0.00055, 0.0001), euler="0 0 .7")
         x = sign * 0.164
-        top = PIVOT[2] - abs(x) * tan(LIMIT) - 0.0075 / cos(LIMIT)
-        z = top - 0.003 / cos(LIMIT)
+        radius = 0.008
+        z = PIVOT[2] - abs(x) * tan(LIMIT) - (0.0075 + radius) / cos(LIMIT)
         # Turned support with a shoulder and two adjustment collars.
-        for material, radius, center, length in (
+        for material, r, center, length in (
             ("steel", 0.008, z / 2, z / 2),
             ("ink", 0.016, 0.022, 0.002),
             ("steel", 0.015, 0.026, 0.002),
@@ -157,7 +146,7 @@ def _stand(world):
             ("brass", 0.0115, z - 0.013, 0.001),
             ("steel", 0.0115, z - 0.009, 0.003),
         ):
-            _part(world, material, (x, 0.1, center), (radius, length), kind="cylinder")
+            _part(world, material, (x, 0.1, center), (r, length), kind="cylinder")
         _part(
             world, "steel", (x, 0.1, z - 0.005), (0.012, 0.016, 0.002), euler=f"0 {sign * LIMIT} 0"
         )
@@ -165,9 +154,13 @@ def _stand(world):
             world,
             "rubber",
             (x, 0.1, z),
-            (0.012, 0.016, 0.003),
+            (radius,),
+            kind="sphere",
             contact=_PAD,
-            euler=f"0 {sign * LIMIT} 0",
+            condim="1",
+            priority="2",
+            solref=".006 1.7",
+            solimp=".90 .90 .001",
             name="stop_left" if sign < 0 else "stop_right",
         )
 
@@ -293,10 +286,7 @@ def _balance(world, layout):
         type="hinge",
         name="pivot",
         axis="0 1 0",
-        range=_vec((-LIMIT, LIMIT)),
         damping=str(layout.damping),
-        solreflimit=".004 1",
-        solimplimit=".995 .999 .0005",
     )
     _deck(beam)
     _dial(world, beam)
@@ -320,7 +310,11 @@ def _balance(world, layout):
     ref = ET.SubElement(beam, "body", name="reference", pos=_vec((REFERENCE_X, 0, MAT_TOP + HALF)))
     ET.SubElement(ref, "joint", type="slide", name="reference_slide", axis="1 0 0", range="0 .09")
     _weight(ref)
-    _part(ref, "shell", (0, 0, 0), (HALF,) * 3, mass=layout.reference, name="reference")
+    # The slide constrains the captive weight relative to its parent deck.
+    # Its opaque housing still collides with other weights, the arm and stops.
+    _part(
+        ref, "shell", (0, 0, 0), (HALF,) * 3, mass=layout.reference, name="reference", contact=_CUBE
+    )
 
 
 def xml(layout):
@@ -329,7 +323,11 @@ def xml(layout):
     <mujoco model="Balance">
       <compiler angle="radian" autolimits="true"/>
       <option timestep=".002" gravity="0 0 -9.81" cone="elliptic" impratio="10"
-              integrator="implicitfast" tolerance="1e-10"/>
+              integrator="implicitfast" tolerance="1e-10">
+        <!-- The centre of the beam is fixed at the pivot. Use the actual
+             inverse mass at each contact point, including its moment arm. -->
+        <flag diagexact="enable"/>
+      </option>
       <visual>
         <global offwidth="1440" offheight="1440"/>
         <quality offsamples="4" shadowsize="4096"/>

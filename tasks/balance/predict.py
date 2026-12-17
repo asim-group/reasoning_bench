@@ -6,73 +6,79 @@ import numpy as np
 # inertia is about the pivot, including the parallel-axis contribution.
 YOKE_INERTIA = 0.001876204  # kg m²
 YOKE_MOMENT = 0.004367998  # kg m
+SAMPLE = 0.040
+STEP = 0.002
 
 
-def _response(params, distance, seconds):
-    """Small-angle step response before the beam reaches a rubber stop (SI units)."""
-    mass, trim_x, damping, pendulum = params
+def _equations(mm, trace, trim):
+    """Integrate the angular equation twice to avoid differentiating rounded angles.
+
+    For a load that stays on the mat, I θ'' + b θ' = g (M cos θ − K sin θ).
+    M is the horizontal mass moment at level, K the downward mass moment.
+    Fit only free motion before the weight reaches the opposite stop.
+    """
+    end = next((i for i, a in enumerate(trace) if a > 16.5), len(trace))
+    if end < 3:
+        return np.empty((0, 5))
+
+    # The initial impact starts one integration step before the sampling
+    # clock. Back out its approximate speed using the first two readings.
+    rise = trace[0] + 18
+    speed = (rise - (trace[1] - trace[0] - rise) / 2) / (SAMPLE + STEP)
+    angle = np.radians([-18 + STEP * speed, *trace[:end]])
+
+    # Trapezoidal quadrature with the leading endpoint correction. Constant
+    # and linear terms are projected out below along with the release speed.
+    k = np.arange(len(angle), dtype=float)
+    trig = np.array([np.sin(angle), np.cos(angle)])
+    integral = SAMPLE * (angle.cumsum() - angle / 2 - np.gradient(angle, edge_order=2) / 12)
+    sine, cosine = SAMPLE**2 * (trig.cumsum(axis=1) * k - (trig * k).cumsum(axis=1) + trig / 12)
+
+    d = mm / 1000
     height = 0.0335
-    cube_inertia = height**2 + 0.05**2 / 6
+    cube = height**2 + 0.05**2 / 6
     inertia = (
         0.35 * (0.60**2 + 0.015**2) / 12
         + YOKE_INERTIA
-        + pendulum * (0.06**2 + 0.025**2 / 2)
-        + 0.04 * trim_x**2
         + 2e-6
-        + 0.10 * (0.24**2 + cube_inertia)
-        + mass * (distance**2 + cube_inertia)
+        + 0.10 * (0.24**2 + cube)
+        + 0.04 * trim**2
     )
-    torque = 9.81 * (mass * distance + 0.04 * trim_x - 0.10 * 0.24)
-    stiffness = 9.81 * (0.06 * pendulum + YOKE_MOMENT - height * (mass + 0.10))
-    decay = damping / (2 * inertia)
-    frequency = np.sqrt(stiffness / inertia - decay**2 + 0j)
-    transient = (
-        np.exp(-decay * seconds)
-        * (np.cos(frequency * seconds) + decay * np.sin(frequency * seconds) / frequency).real
-    )
-    # Before contact the loading brake carries only the reference and trim.
-    # The impact also gives the beam an unknown initial angular velocity.
-    initial = 9.81 * (0.04 * trim_x - 0.10 * 0.24) / (500 + stiffness)
-    position = initial * transient + torque / stiffness * (1 - transient)
-    impulse = np.exp(-decay * seconds) * (np.sin(frequency * seconds) / frequency).real
-    return np.degrees(position), impulse
+    fixed = inertia * angle + 9.81 * ((YOKE_MOMENT - 0.10 * height) * sine + 0.024 * cosine)
+    mass = (d**2 + cube) * angle - 9.81 * (height * sine + d * cosine)
+    bias = -9.81 * 0.04 * cosine
+    damping = integral + STEP / 2 * angle  # implicit damping in the velocity update
+    pendulum = (0.06**2 + 0.025**2 / 2) * angle + 9.81 * 0.06 * sine
+    system = np.column_stack([mass, bias, damping, pendulum, fixed])
+    initial = np.column_stack([k, np.ones_like(k)])
+    # The extrapolated first row is less reliable than a measured sample.
+    system[0] *= 0.3
+    initial[0] *= 0.3
+    return system - initial @ np.linalg.lstsq(initial, system, rcond=None)[0]
 
 
 def _identify(level, measurements):
-    # Estimate the mass of one cube across placements. The damper and pendulum
-    # are weakly identifiable over short windows, so regularize to nominal values.
-    samples = [
-        (mm / 1000, i * 0.04 + 0.001, angle)
-        for mm, trace in measurements
-        for i, angle in enumerate(trace[:7], 1)
-        if abs(angle) < 11
-    ]
-    distance, time, observed = np.asarray(samples).T
-    params = np.array([0.27, 0.0, 0.06, 0.45])
+    """Share the physical parameters across experiments with the same weight."""
+    nominal = np.array([0.27, 0.0, 0.06, 0.45])
+    params = nominal.copy()
     active = {2: [0], 3: [0, 2, 3], 4: [0, 1, 2, 3]}[level]
-
-    def residual(p):
-        response, impulse = _response(p, distance, time)
-        error = response - observed
-        # Fit a separate release velocity for each drop by least squares.
-        # Its time dependence differs from that of a constant load torque.
-        for lever in np.unique(distance):
-            mask = distance == lever
-            basis = impulse[mask]
-            error[mask] -= basis * (basis @ error[mask]) / (basis @ basis)
-        return np.append(error, [(p[2] - 0.06) * 0.4, (p[3] - 0.45) * 0.12])
-
-    for _ in range(8):
-        error = residual(params)
-        jacobian = np.stack(
-            [(residual(params + delta) - error) / 1e-5 for delta in np.eye(4)[active] * 1e-5],
-            axis=1,
-        )
-        step = np.linalg.lstsq(jacobian, error, rcond=None)[0]
-        params[active] -= step
-        params = np.clip(params, [0.05, -0.08, 0.045, 0.38], [0.40, 0.08, 0.09, 0.55])
-        if np.linalg.norm(step) < 1e-6:
-            break
+    # The 0.01° readout has about 0.003° RMS quantization noise. With
+    # ~0.03 kg m² of inertia this gives ~1.5e-6 in the integrated residual.
+    noise = 1.5e-6
+    prior = np.diag(noise / np.array([1.0, 0.08, 0.015, 0.05]))
+    for iteration in range(4):
+        # Infer the side from the traces before using the documented 45–74 mm
+        # offset range. Recompute the squared trim term in the inertia.
+        if iteration and level == 4:
+            nominal[1] = np.sign(params[1]) * 0.060
+            prior[1, 1] = noise / 0.009
+        equations = np.vstack([_equations(mm, trace, params[1]) for mm, trace in measurements])
+        design = np.vstack([equations[:, :-1], prior])
+        target = np.concatenate([-equations[:, -1], prior @ nominal])
+        params[active] += np.linalg.lstsq(design[:, active], target - design @ params, rcond=None)[
+            0
+        ]
+        params = np.clip(params, [0.05, -0.08, 0.045, 0.36], [0.41, 0.08, 0.095, 0.57])
     return params[:2]
 
 
@@ -87,8 +93,8 @@ class BalancePolicy:
         trace = obs["needle_deg"]
         level = obs["level"]
         if level == 1:
-            # At the innermost mark only the heaviest cube cancels the reference.
-            if trace and abs(trace[-1]) < 1:
+            # At 80 mm only the heaviest weight lifts the beam appreciably.
+            if trace and trace[5] > -16:
                 return f"place {self.cube} 80"
             self.cube += 1
             return f"probe {self.cube} 80" if self.cube < 2 else "place 2 80"
@@ -96,17 +102,19 @@ class BalancePolicy:
         if trace:
             self.measurements.append((self.distance, trace))
         if len(self.measurements) < 3:
-            self.distance = 90
+            self.distance = 90 if level == 2 else 110
             return f"probe {len(self.measurements)} {self.distance}"
 
-        # Rank at 200 ms, before the lightest reaches the stop. A second
-        # lever arm separates the heaviest cube's moment from a constant bias.
-        cube = max(range(3), key=lambda i: self.measurements[i][1][4])
-        first = self.measurements[cube]
-        if level >= 3 and len(self.measurements) == 3:
-            self.distance = 55 if first[1][4] > 0 else 125
+        # Rank the rise at 240 ms, before a heavy load can hit the far stop.
+        cube = max(range(3), key=lambda i: self.measurements[i][1][5])
+        # Larger lever arms help separate a constant bias from the load
+        # moment and reveal damping as the beam moves faster.
+        extra = {2: (), 3: (150,), 4: (140, 170, 200)}[level]
+        repeats = self.measurements[3:]
+        if len(repeats) < len(extra):
+            self.distance = extra[len(repeats)]
             return f"probe {cube} {self.distance}"
-        mass, trim_x = _identify(level, [first, *self.measurements[3:]])
+        mass, trim_x = _identify(level, [self.measurements[cube], *repeats])
         moment = 0.1 * obs["final_reference_mm"] - 40 * trim_x
         mm = min(250, max(50, round(moment / mass)))
         return f"place {cube} {mm}"

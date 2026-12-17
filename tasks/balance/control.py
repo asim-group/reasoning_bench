@@ -1,7 +1,7 @@
 """One arm makes reversible measurements and a single irreversible placement."""
 
 import hashlib
-from math import degrees
+from math import cos, degrees, sin
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -23,9 +23,14 @@ RELEASE_GAP = 0.079
 OPEN_MS = 170
 
 
-def release_position(mm):
-    _, y, z = scene.PIVOT
-    return (mm / 1000, y, z + scene.MAT_TOP + scene.HALF + 0.0004)
+def _normal(pitch):
+    return np.array([sin(pitch), 0.0, cos(pitch)])
+
+
+def release_position(mm, pitch=-scene.LIMIT):
+    """Markings are distances along the deck. Approach along its surface normal."""
+    along = np.array([cos(pitch), 0.0, -sin(pitch)])
+    return scene.PIVOT + along * (mm / 1000) + _normal(pitch) * (scene.MAT_TOP + scene.HALF)
 
 
 def _build(layout, arm):
@@ -46,6 +51,7 @@ class BalanceTrial:
         self.hand = BalanceArm(self.model, arm)
         self.drive = self.hand if arm else None
         self.position = PARK.copy()
+        self.pitch = 0.0
         self.opening = OPEN
         self.hand.initialize(d, self.position, self.opening)
         self.pivot = d.joint("pivot")
@@ -63,7 +69,14 @@ class BalanceTrial:
         self.peak = 0.0
         self._force = np.zeros(6)
         self.axis = self.model.joint("pivot").dofadr[0]
-        self.brake = 0.0
+        self.stops = {
+            i: int(self.model.geom(i).name.startswith("stop_right"))
+            for i in range(self.model.ngeom)
+            if self.model.geom(i).name.startswith(("stop_left", "stop_right"))
+        }
+        # The reference alone holds the left end against its stop. Initialise
+        # at the stop and let MuJoCo resolve pad compression under gravity.
+        self.pivot.qpos[0] = -scene.LIMIT
         self.contact_tick = None
         self.withdrawal = None
         mj.mj_forward(self.model, d)
@@ -98,27 +111,21 @@ class BalanceTrial:
 
     def _tick(self):
         d = self.data
-        # During measurement only the passive end-stop damper can add torque.
-        d.qfrc_applied[self.axis] = (
-            scene.bumper_torque(self.pivot.qpos[0], self.pivot.qvel[0])
-            if self.brake is None
-            else 500 * (self.brake - self.pivot.qpos[0]) - 5 * self.pivot.qvel[0]
-        )
         self.hand.drive(d)
         mj.mj_step(self.model, d)
         self.ticks += 1
         if self.on_frame and self.ticks % 20 == 0:
             self.on_frame(self)
 
-    def _move(self, destination, ms, gap=OPEN):
-        for _ in self._stroke(destination, ms, gap):
+    def _move(self, destination, ms, gap=OPEN, pitch=0.0):
+        for _ in self._stroke(destination, ms, gap, pitch):
             self._tick()
 
-    def _stroke(self, destination, ms, gap=OPEN):
+    def _stroke(self, destination, ms, gap=OPEN, pitch=0.0):
         """Set the actuator targets for one physics step at each iteration."""
         # Minimum-jerk Cartesian stroke. Solve IK at 100 Hz and interpolate
         # joint references at 500 Hz. Each step integrates the actuators.
-        start, opening = self.position, self.opening
+        start, opening, tilt = self.position, self.opening, self.pitch
         delta = np.asarray(destination) - start
         ticks = ms // 10
         hand = self.hand
@@ -127,7 +134,8 @@ class BalanceTrial:
             u = i / ticks
             s = u**3 * (10 + u * (-15 + 6 * u))
             self.position = start + delta * s
-            next_q = hand.solve(self.position)
+            self.pitch = tilt + s * (pitch - tilt)
+            next_q = hand.solve(self.position, self.pitch)
             velocity = (next_q - prev) / 0.010
             feedforward = (hand.kv / hand.kp) * velocity
             new_gap = opening + (gap - opening) * s
@@ -159,64 +167,80 @@ class BalanceTrial:
                     pads[geom] += float(self._force[0])
         return tuple(pads.values())
 
-    def _carry(self, cube, source, destination):
-        # The only coupling between the weight and the tool is contact.
-        # Approach slowly for the last 35 mm on each end of the transfer.
-        self._move((*source[:2], CLEAR), 1300)
-        self._move((*source[:2], source[2] + 0.035), 1250 if source[2] < 0.1 else 600)
-        self._move(source, 460)
-        self._move(source, 300, CLOSED)
+    def stop_forces(self):
+        """Left and right support reactions in newtons for the spectator display."""
+        forces = [0.0, 0.0]
+        for i, contact in enumerate(self.data.contact):
+            for geom in contact.geom:
+                if geom in self.stops:
+                    mj.mj_contactForce(self.model, self.data, i, self._force)
+                    forces[self.stops[geom]] += float(self._force[0])
+        return tuple(forces)
+
+    def _carry(self, cube, source, destination, *, pickup_pitch=0.0, drop_pitch=0.0):
+        """Transfer through finger contacts while the beam remains free."""
+        from_table = source[2] < 0.1
+        above = np.asarray(source) + 0.035 * _normal(pickup_pitch)
+        self._move((*above[:2], CLEAR), 1300, pitch=pickup_pitch)
+        self._move(above, 1250 if from_table else 820, pitch=pickup_pitch)
+        self._move(source, 460, pitch=pickup_pitch)
+        self._move(source, 300, CLOSED, pickup_pitch)
         if not self._gripped(cube):
             self.reason = "missed_grasp"
             return
-        self._move((*source[:2], CLEAR), 1590 if source[2] < 0.1 else 840, CLOSED)
+        self._move((*above[:2], CLEAR), 1590 if from_table else 1190, CLOSED, pickup_pitch)
         if not self._gripped(cube):
             self.reason = "dropped"
             return
-        self._move((*destination[:2], CLEAR), 1740, CLOSED)
+        normal = _normal(drop_pitch)
+        # Release directly above the mark. An offset along the normal of
+        # the tilted surface would move the landing point downhill.
+        dock = np.asarray(destination) + (0.0, 0.0, 0.001)
+        above = dock + 0.035 * normal
+        self._move((*above[:2], CLEAR), 1740, CLOSED, drop_pitch)
         if not self._gripped(cube):
             self.reason = "dropped"
             return
-        dock = (*destination[:2], destination[2] + (0.001 if destination[2] < 0.1 else 0.00035))
-        self._move((*destination[:2], dock[2] + 0.035), 1300 if dock[2] < 0.1 else 610, CLOSED)
-        self._move(dock, 550, CLOSED)
+        self._move(above, 730 if from_table else 1300, CLOSED, drop_pitch)
+        self._move(dock, 550, CLOSED, drop_pitch)
         if not self._gripped(cube):
             self.reason = "dropped"
             return
-        # Return trips finish on the table. On the beam, _measure opens
-        # the hand so that the initial load transfer is part of the trial.
-        if dock[2] < 0.1:
+        if not from_table:
             self._move(dock, 300)
             self._move((*destination[:2], CLEAR), 1480)
             self._move(PARK, 1490)
 
     def _withdraw(self):
-        # A short probe may finish during this stroke. Resume it with the
-        # exact same actuator trajectory as the brake levels the beam.
-        dock = self.position
-        yield from self._stroke(dock, OPEN_MS, RELEASE_GAP)
-        # A weight riding the rising right side arcs back toward the pivot.
-        # Bias the withdrawal inward to clear its upper left corner.
-        yield from self._stroke((dock[0] - 0.010, dock[1], CLEAR), 360, RELEASE_GAP)
+        dock, tilt = self.position, self.pitch
+        yield from self._stroke(dock, OPEN_MS, RELEASE_GAP, tilt)
+        yield from self._stroke(dock + 0.10 * _normal(tilt), 420, RELEASE_GAP, tilt)
 
     def _unload(self):
-        # Match the beam's velocity at handover so a short experiment cannot
-        # end with a sudden braking impulse that dislodges the cube. The 10 ms
-        # lead offsets the brake's velocity term (5 / 500).
-        start = self.pivot.qpos[0]
-        speed = self.pivot.qvel[0]
-        for i in range(400):
-            u = (i + 1) / 400
-            self.brake = start * (1 - (3 - 2 * u) * u * u)
-            self.brake += speed * (0.01 + 0.8 * u) * max(0, 1 - 2 * u) ** 3
-            next(self.withdrawal, None)
+        # Continue a short probe's unfinished withdrawal. The loaded beam
+        # settles entirely through hinge damping, gravity and pad contacts.
+        self.contact_tick = None
+        for _ in self.withdrawal:
             self._tick()
         self.withdrawal = None
-        for _ in range(80):
+        self._move(PARK, 1490)
+        stable = 0
+        for _ in range(3000):
             self._tick()
+            stable = stable + 1 if abs(self.pivot.qvel[0]) < 0.003 else 0
+            if stable >= 100:
+                break
         cube = self.loaded
-        self._carry(cube, self.station, scene.HOME[cube])
+        if self.cubes[cube].xpos[2] < 0.075:
+            # A cube can fall after the probe window, during withdrawal.
+            self.reason = "dropped"
+            return
+        # The pick skill observes the actual pose, including any slip. No
+        # torque is applied to the beam and no object poses are reset.
+        pitch = float(self.pivot.qpos[0])
+        source = self.cubes[cube].xpos.copy()
         self.loaded = None
+        self._carry(cube, source, scene.HOME[cube], pickup_pitch=pitch)
 
     def _supported(self, cube):
         geom = self.cube_ids[cube]
@@ -242,11 +266,8 @@ class BalanceTrial:
             self._tick()
             supported = self._supported(cube)
             if self.contact_tick is None:
-                # The brake holds the reference only until the mat actually
-                # takes load. The very next integration step is passive.
                 if supported:
                     self.contact_tick = self.ticks
-                    self.brake = None
                 elif self.ticks - start >= OPEN_MS // 2:  # fingers fully open, no load
                     self.reason = "dropped"
                     return
@@ -295,8 +316,9 @@ class BalanceTrial:
                     (240 - self.layout.final_reference_mm) / 1000 * (3 - 2 * u) * u * u
                 )
                 self._tick()
-        self.station = release_position(mm)
-        self._carry(cube, scene.HOME[cube], self.station)
+        pitch = float(self.pivot.qpos[0])
+        self.station = release_position(mm, pitch)
+        self._carry(cube, scene.HOME[cube], self.station, drop_pitch=pitch)
         if self.done:
             return
         self.loaded = cube

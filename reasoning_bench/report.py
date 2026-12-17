@@ -217,6 +217,7 @@ def read_run(folder):
             "0.7.0",
             "0.8.0",
             "0.9.0",
+            "0.9.1",
             __version__,
         )
         or set(manifest) - CONDITION_FIELDS != _FIELDS
@@ -234,6 +235,8 @@ def read_run(folder):
     spec = TASKS[task]
     if task == BALANCE and manifest["protocol"] == "balance-v3":
         raise ValueError("Balance v3 used a delayed loading brake. Replay with version 0.9.0.")
+    if task == BALANCE and manifest["protocol"] == "balance-v4":
+        raise ValueError("Balance v4 used an active loading brake. Replay with version 0.9.1.")
     if (
         manifest["protocol"] != spec.protocol
         or track not in spec.budgets

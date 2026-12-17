@@ -183,8 +183,10 @@ def instructions(obs):
                 "Weights 0, 1, 2 start left to right. Choose a weight and its distance in mm "
                 "to the right of the pivot. The arm returns each tested weight before the "
                 "next operation. The 100 g reference is 240 mm left during probes and moves "
-                "to final_reference_mm for the final placement. The level beam swings as soon "
-                "as the cube loads the mat. Place the heaviest weight and hold within 1.5 degrees at under "
+                "to final_reference_mm for the final placement. The beam is always free. "
+                "It starts at the left stop (-18 degrees) and a light load may leave it there. "
+                "Distances follow the tilted deck. Place the heaviest weight and let the beam "
+                "settle within 1.5 degrees at under "
                 "1 degree/s for 600 ms. Proprio is [x, y, z, jaw opening] in metres. "
             )
             + readout

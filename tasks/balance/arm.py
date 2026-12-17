@@ -145,14 +145,17 @@ def _arm(root, spec):
     world = root.find("worldbody")
     motors = root.find("actuator")
     if spec is None:
-        # The arm-free reference uses three actuated rails with the same gripper.
+        # The Cartesian fixture also needs a tilting wrist to follow the deck.
         stage = ET.SubElement(world, "body", name="stage")
         for i, axis in enumerate(np.eye(3)):
             name = f"rail{i}"
             ET.SubElement(stage, "joint", type="slide", name=name, axis=_vec(axis))
             ET.SubElement(motors, "position", joint=name, kp="12000", kv="190", forcerange="-60 60")
         ET.SubElement(stage, "inertial", pos="0 0 0", mass=".05", diaginertia=".001 .001 .001")
-        hand = ET.SubElement(stage, "body", name="hand", quat=_vec(DOWN))
+        wrist = ET.SubElement(stage, "body", name="wrist")
+        ET.SubElement(wrist, "joint", type="hinge", name="pitch", axis="0 1 0", armature=".02")
+        ET.SubElement(motors, "position", joint="pitch", kp="450", kv="6", forcerange="-8 8")
+        hand = ET.SubElement(wrist, "body", name="hand", quat=_vec(DOWN))
         _gripper(root, hand, None)
         return
     validate_balance_arm(spec)
@@ -211,8 +214,8 @@ class BalanceArm:
             self.ik = ArmDrive(model, spec, start=self.controls.start)
             self.axes, self.velocities = self.ik.axes, self.ik.velocities
         else:
-            self.axes = slice(model.nq - 5, model.nq - 2)
-            self.velocities = slice(model.nv - 5, model.nv - 2)
+            self.axes = slice(model.nq - 6, model.nq - 2)
+            self.velocities = slice(model.nv - 6, model.nv - 2)
         self.kp = model.actuator_gainprm[self.controls, 0]
         self.kv = -model.actuator_biasprm[self.controls, 2]
         self.hand = model.body("hand").id
@@ -225,12 +228,20 @@ class BalanceArm:
             "qvel": np.round(data.qvel[self.velocities], 6).tolist(),
         }
 
-    def solve(self, position):
+    def target_pose(self, position, pitch):
+        """Flange pose for a grasp with the finger pads parallel to the cube faces."""
         x, y, z = position
-        flange = x, y, z + TOOL
+        flange = x + TOOL * math.sin(pitch), y, z + TOOL * math.cos(pitch)
+        tilt = np.array([math.cos(pitch / 2), 0.0, math.sin(pitch / 2), 0.0])
+        desired = np.empty(4)
+        mj.mju_mulQuat(desired, tilt, self.down)
+        return flange, desired
+
+    def solve(self, position, pitch=0.0):
+        flange, desired = self.target_pose(position, pitch)
         if self.ik is None:
-            return np.array(flange)
-        q = self.ik.solve_pose(flange, self.down)
+            return np.array([*flange, pitch])
+        q = self.ik.solve_pose(flange, desired)
         if q is None:
             raise RuntimeError("The arm cannot reach this balance grasp. Try --robot panda.")
         return q.copy()

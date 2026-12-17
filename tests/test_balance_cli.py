@@ -81,7 +81,7 @@ class BalanceCliTests(unittest.TestCase):
     def test_explicit_urdf_reach_and_run(self):
         panda = Path(__file__).resolve().parents[1] / "reasoning_bench/assets/panda/panda.urdf"
         reach = self.cli("inspect-urdf", panda, "--task", "balance")
-        self.assertIn("408/408", reach)
+        self.assertIn("1212/1212", reach)
         folder = self.root / "custom"
         result = self.evaluate(folder, "--urdf", panda, "--level", 2)
         self.assertEqual(result["robot"], "urdf")
@@ -210,3 +210,14 @@ class BalanceCliTests(unittest.TestCase):
             with self.subTest(task=task, options=options), self.assertRaises(ValueError):
                 run(task=task, out=self.root, **{"policy": "oracle", **options})
         self.assertFalse(list(self.root.iterdir()))
+
+    def test_passive_balance_audit(self):
+        report = json.loads(self.cli("check-physics", "--task", "balance", "--json"))
+        self.assertTrue(report["passed"])
+        self.assertEqual(len(report["cases"]), 7)
+        for case in report["cases"]:
+            self.assertEqual(len(case["runs"]), 2)
+            for measured in case["runs"]:
+                self.assertEqual(measured["peak_external_pivot_torque_nm"], 0)
+                self.assertFalse(measured["external_body_wrench"])
+                self.assertAlmostEqual(measured["settled_deg"], case["predicted_deg"], delta=0.1)

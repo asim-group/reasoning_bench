@@ -14,18 +14,18 @@ from .urdf import describe_tree
 
 def _probes(task, trial):
     if task == BALANCE:
-        from balance.arm import TOOL
         from balance.control import CLEAR, release_position
-        from balance.scene import HOME
+        from balance.scene import HOME, LIMIT
 
-        # Handovers take place with the beam level. Check the overhead approach
-        # and the actual grasp or release for every allowed millimetre.
-        points = [*HOME, *(release_position(mm) for mm in range(50, 251))]
-        targets = [(x, y, h) for x, y, z in points for h in (CLEAR, z)]
+        # Cover the table and both ends of the tilt range. The robot can
+        # collect a tested cube from either stop or a settled interior pose.
+        targets = [(x, y, h, 0.0) for x, y, z in HOME for h in (CLEAR, z)]
+        for mm, pitch in product(range(50, 251), (-LIMIT, 0.0, LIMIT)):
+            x, y, z = release_position(mm, pitch)
+            targets.extend(((x, y, CLEAR, pitch), (x, y, z, pitch)))
 
         def solve(position):
-            x, y, z = position
-            return trial.drive.ik.solve_pose((x, y, z + TOOL), trial.drive.down)
+            return trial.drive.ik.solve_pose(*trial.drive.target_pose(position[:3], position[3]))
 
         return solve, targets, ("mount",), [trial.drive.ik]
     if task in TRAY_TASKS:
@@ -84,7 +84,7 @@ def inspect_urdf(
                 failures.append(target)
     print(f"{spec.title}   IK reached {len(targets) - len(failures)}/{len(targets)} sample poses.")
     if failures:
-        units = "x, y, z" if task == BALANCE else "x, y, yaw"
+        units = "x, y, z, pitch" if task == BALANCE else "x, y, yaw"
         if task in TRAY_TASKS:
             units = "lift, roll, pitch"
         values = ", ".join(f"{v:.6g}" for v in failures[0])

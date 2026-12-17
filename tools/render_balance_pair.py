@@ -92,7 +92,11 @@ def compare(output):
                 images = []
 
                 def capture(t, buffer=images):
-                    if t.brake is None:
+                    if (
+                        t.contact_tick is not None
+                        and t.withdrawal is not None
+                        and t.loaded is not None
+                    ):
                         buffer.append((t.image(), t.angle))
 
                 trial.on_frame = capture

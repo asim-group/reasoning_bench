@@ -80,7 +80,9 @@ def instructions(obs, history):
         )
         results = [{"action": h["action"], "image": i} for i, h in enumerate(history, start=1)]
     else:
-        camera = "The image shows the initial level beam. You will receive images after probes."
+        camera = (
+            "The reference holds the beam on its left stop. You will receive images after probes."
+        )
         results = []
     return f"""You operate a tabletop arm and a balance. Use only the supplied observations.
 Do not use tools, files, code, web or external benchmark information.

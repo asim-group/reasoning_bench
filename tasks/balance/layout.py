@@ -14,14 +14,15 @@ HOLD_MS = 600
 ANGLE_DEG = 1.5
 PROMPT = (
     "Find the heaviest of the three grey cubes. Place it on the right so the balance "
-    "stays level after release, including any announced movement of the reference."
+    "settles level after release, including any announced movement of the reference."
 )
 INSTRUCTIONS = (
     "The 100 g reference is 240 mm left of the pivot during tests. Grey cubes 0, 1, 2 "
     "start left to right on the table. Send 'probe ID MM' for one temporary placement "
     "or 'place ID MM' to commit once. MM is the rightward distance from the pivot. "
     "The arm returns a tested cube to its original position before the next action. "
-    "The level beam swings freely as soon as the cube loads the mat. Positive angles mean right side down. "
+    "The beam pivots freely and starts on its left stop at -18 degrees. A light load "
+    "may leave it there. Distances follow the tilted deck. Positive means right side down. "
     "Needle samples, if available, are in degrees at 40 ms intervals from first loaded contact. "
     "At commitment the left reference moves to final_reference_mm before release. "
     "Only the heaviest cube counts. Hold within 1.5 degrees at under 1 degree/s "

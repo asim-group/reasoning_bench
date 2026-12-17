@@ -55,7 +55,10 @@ def parser():
     trace = commands.add_parser("transcript", help="Inspect model calls and measured outcomes")
     trace.add_argument("folder", type=Path)
     trace.add_argument("--case", help="Only show this episode")
-    physics = commands.add_parser("check-physics", help="Measure Marble Maze gravity and rolling")
+    physics = commands.add_parser(
+        "check-physics", help="Audit gravity, rolling or balance dynamics"
+    )
+    physics.add_argument("--task", choices=(MARBLE, BALANCE), default=MARBLE)
     physics.add_argument("--json", action="store_true", help="Print all measurements as JSON")
     inspect = commands.add_parser("inspect-urdf", help="List URDF links or check task IK reach")
     inspect.add_argument("urdf", type=Path, metavar="PATH")
@@ -298,6 +301,15 @@ def dispatch(args):
         transcript(args.folder, args.case)
         return 0
     if args.command == "check-physics":
+        if args.task == BALANCE:
+            from balance.physics_check import check, show
+
+            report = check()
+            if args.json:
+                print(json.dumps(report, indent=2, allow_nan=False))
+            else:
+                show(report)
+            return int(not report["passed"])
         from .physics_check import format_check, run_check
 
         report = run_check()

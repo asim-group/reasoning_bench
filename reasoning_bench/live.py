@@ -33,9 +33,9 @@ def _telemetry(task, trial):
     if task == BALANCE:
         left, right = trial.pad_forces()
         gap = trial.proprio()[-1] * 1000
-        mode = "Free swing" if trial.brake is None else "Brake engaged"
+        stop_l, stop_r = trial.stop_forces()
         return (
-            f"{mode}    Needle {trial.angle:+.2f} deg",
+            f"Needle {trial.angle:+.2f} deg    Stops L/R {stop_l:.2f} / {stop_r:.2f} N",
             f"Gap {gap:.1f} mm    Pad forces {left:.1f} / {right:.1f} N",
         )
 
