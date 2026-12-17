@@ -1,0 +1,85 @@
+# 04 · Four Marbles
+
+[Task directory](../) · [Watch the MuJoCo replay](replay.mp4) · [Reproduce the images](../../docs/rendering.md#reproduce-the-task-images) · [Controller](predict.py)
+
+> Grasp both handles, lift the tray and tilt it to settle one marble in each of the four corner pockets. Keep all four marbles still at the same time with the tray raised.
+
+| [Two SO-101 arms](replay.mp4) | [The last approach](detail.png) |
+| --- | --- |
+| ![Two yellow SO-101 arms holding a tray with four orange marbles](studio.png) | ![Three marbles inside corner pockets and one rolling right along the top edge](detail.png) |
+
+**How many marbles are settled here?** At 7.00 s in [the replay](replay.mp4), three marbles appear to be in place. Only **two** count. The upper-left marble is still moving at 29 mm/s inside its pocket, above the 15 mm/s limit. The fourth is rolling right at 128 mm/s. The controller reverses the tilt to brake it. By 8.00 s its rightward speed is down to 23 mm/s.
+
+## Run it
+
+After [installation](../../README.md#quick-start), run the local feedback controller or launch a live evaluation with a signed-in Codex CLI.
+
+```bash
+source .venv/bin/activate
+reasoning-bench describe four-marbles
+reasoning-bench run --task four-marbles --policy precision --live --out runs/four-live
+reasoning-bench replay runs/four-live --case fm-0000-A --video runs/four-live.mp4
+
+# GPT-6.3 Astra
+sh examples/astra/run.sh --task four-marbles --live
+```
+
+The [Astra interface](../../examples/astra/tilt.py) picks up the tray and automatically uses direct tilt. Astra receives the overhead image, measurements and recent commands with their outcomes. It chooses up to three consecutive tilt pulses before seeing new feedback. Each pulse lasts 50–250 ms with up to 8° per axis. Astra handles braking and settling. Simulation pauses during inference.
+
+## What it tests
+
+**One tilt moves four marbles.** A tilt toward an empty pocket can roll a seated marble back out. The policy has to choose which marble to steer next and how strongly to tilt. [Becker et al.](https://erikdemaine.org/papers/Tilt_ALGOSENSORS2013/) studied moving many particles with a common input. Here rolling inertia, collisions and shallow pockets make timing part of the task.
+
+**Bimanual coordination.** Raising both hands lifts the tray, while a height difference changes pitch. The arms must keep both handles engaged through braking and settling. [Cienfuegos et al.](https://pubmed.ncbi.nlm.nih.gov/39143119/) investigated human coordination in a two-handed maze. Four Marbles adds simultaneous control of four interacting objects.
+
+## Robot and policy interface
+
+The default pair uses two copies of the [SO-101 follower URDF](../../reasoning_bench/assets/so101/so101.urdf) and [original meshes](../../reasoning_bench/assets/so101/). Each arm has five powered joints and a passive pivot at the handle. Use `--robot yam`, `wx250s`, `panda`, `taku` or `carriage` to change the setup, or [load a custom pair](../../docs/robots.md#a-custom-arm).
+
+A [custom policy](../../docs/policies.md) receives language, proprioception and the following measurements. Adding `--rgb` keeps the numeric state available. The tray is fully visible.
+
+| Observation | Measurement |
+| --- | --- |
+| `marbles` | Four `[x, y, vx, vy]` rows in metres and m/s relative to the tray. Positive X points right and positive Y points up. |
+| `pockets`, `occupied` | Four centre coordinates in metres, clockwise from the lower left, and one settled flag per pocket. Any marble can occupy any pocket. |
+| `proprio` | Left and right wrist heights, tray height, roll, pitch and two angular velocities in SI units |
+| `grips`, `grasped`, `wrist_load_n` | Individual latch states, whether both are engaged and vertical load at each handle in newtons |
+| `robot`, `rgb` | Joint state for simulated arms and an optional 640 × 640 overhead image |
+
+Return `[left_grip, right_grip, left_lift, right_lift, roll]` in `[-1, 1]` at **20 Hz**. The [two-arm controls](../marble_maze/#two-arm-control) are shared with Marble Maze.
+
+1. Send `[1, 1, -1, -1, 0]` until both grippers latch. Negative grip values release the handles.
+2. Send `[1, 1, 0.42, 0.42, 0]` for a level lift to 63.9 mm. The arms can tilt once the tray clears 40 mm.
+3. Lower the robot's left hand relative to its right to accelerate the marbles toward positive X. Positive roll accelerates them toward negative Y. Each tilt axis is limited to ±0.14 rad.
+
+## Physics, variations and scoring
+
+[MuJoCo](scene.py) integrates the 180 g tray and four free 3 g spheres of 12 mm diameter at 1 ms intervals under gravity of 9.81 m/s². Four sloping faces form each 18 mm square recess. The round brass rims are visual markers. Gravity, contact and friction keep marbles in place. A collision or a steep tilt can eject them. The [physics tests](../../tests/test_four_marbles_physics.py) check momentum transfer, settling and escape.
+
+The [generator](layout.py) mirrors the starting cluster between paired episodes. Compact pairs share 1.10 mm deep pockets. In spread pairs, A has 0.95–0.98 mm deep pockets. B moves their centres 2 mm inward on each axis and reduces the depth by another 0.05 mm. The public observation provides the centres and omits the depths.
+
+**Success** requires both grips engaged and the tray at least 40 mm high. For **400 consecutive milliseconds**, every pocket must contain a marble within 4.5 mm of the pocket centre and moving below 15 mm/s in the plane. Each marble must also sit more than 0.3 mm below its normal rolling height. Losing a marble, releasing a handle after pickup or lowering the lifted tray below 35 mm ends the attempt. The budget is 1,200 actions, or 60 simulated seconds.
+
+The evaluator reports the number seated at the end and the highest number seated simultaneously. A pair scores only if both episodes succeed. Smoke contains one dev pair. Dev has 10 pairs and test has 30.
+
+## Does the amount of tilt matter?
+
+The [precision controller](predict.py) selects the nearest available marble and pocket, slows the approach using measured velocity and limits steering to 0.045 rad. It can start steering the next marble while the previous one settles. We changed one part of that controller at a time on the same SO-101 smoke pair.
+
+| Controller | Solved | Actions per episode | Best simultaneous count | Count at end |
+| --- | ---: | ---: | ---: | ---: |
+| Precision | 2/2 | 211 | 4 | 4 |
+| Replace marble velocities with zero | 0/2 | 1,200 | 1 | 1 |
+| Scale every nonzero tilt to 0.14 rad in its chosen direction | 0/2 | 1,200 | 1 | 0 |
+
+The [full smoke measurements](../../docs/baselines/four-marbles-controls.json) cover one pair. The [comparison script](../../tools/check_four_marbles.py) keeps the occupancy flags available in all three conditions.
+
+On the separate test split, the unmodified controller solved **60/60 episodes and 30/30 pairs** in a mean of 10.206 simulated seconds per episode. See the [test results](../../docs/baselines/four-marbles-test.json).
+
+```bash
+python tools/check_four_marbles.py --split smoke --jobs 4
+reasoning-bench run --task four-marbles --policy precision --split test --out runs/four-test
+reasoning-bench replay runs/four-test
+```
+
+**Scope.** These are scripted control results. A policy can solve this task using numeric feedback alone, so success by itself cannot establish visual tracking or a learned world model. The simulator uses idealized handle latches and simplified servos. It omits finger friction and arm collisions. The contact parameters have yet to be calibrated against a physical tray.

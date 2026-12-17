@@ -11,9 +11,12 @@ sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task balance --level 4 --camera-only --live
+sh examples/astra/run.sh --task four-marbles --live
 ```
 
-In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. The Marble Maze executor generates continuous control commands at 20 Hz. Balance executes a single probe or final placement per decision. Report the agent, sensor preprocessing and controller together when comparing results.
+In the run files, `track` identifies the simulator action format. The Linked Mazes executor issues discrete pin moves. Both tray tasks use continuous control commands at 20 Hz. Balance executes a single probe or final placement per decision. Report the agent, sensor preprocessing and controller together when comparing results.
+
+On [Four Marbles](../examples/astra/#four-marbles-with-two-so-101-arms), the worker picks up the tray and automatically switches to direct tilt. Astra sees RGB and measured state and chooses the tilt angles, timing and braking. To test the same task locally without a model call, use `--task four-marbles --policy precision`. The separate `--maze precision` flag selects a Marble Maze layout.
 
 ## Connect a policy
 
@@ -41,6 +44,8 @@ Each task has 80 dev and test episodes per layout mode or difficulty level. Comp
 
 **Score = 100 × pairs solved on both variants / pairs attempted.** Solving one partner of every pair yields 50% episode success and a pair score of zero. Compare like configurations across task version, split, robot hash, action track, visibility, layout mode, prompt and access to privileged state. Report the model and checkpoint alongside individual and paired success. Each [task guide](../tasks/) specifies its termination conditions.
 
+For [Four Marbles](../tasks/four_marbles/), `seated` counts occupied pockets at the end and `best_seated` records the largest number occupied at once. The summary averages these counts across episodes as `mean_seated` and `mean_best_seated`. A run can reach four briefly and still fail. All four must stay seated together for 400 ms with both handles held and the tray raised. The budget is 1,200 actions or 60 simulated seconds per episode.
+
 Each run uses a new or empty folder. Without `--out` the path is `runs/<UTC timestamp>`.
 
 | File | Contents |
@@ -65,9 +70,12 @@ source .venv/bin/activate
 reasoning-bench run --task linked-mazes --policy rgb-planner --live
 reasoning-bench run --task marble-maze --policy oracle --live
 reasoning-bench run --task balance --level 4 --policy predict --live
+reasoning-bench run --task four-marbles --policy precision --live
 ```
 
-The Balance predictor estimates physical parameters from the needle trace. The WidowX RGB planner reads the visible mazes. The SO-101 oracle has privileged access to the board layout. To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
+The Balance predictor estimates physical parameters from the needle trace. The WidowX RGB planner reads the visible mazes. The Marble Maze oracle has privileged access to the board layout. The [Four Marbles controller](../tasks/four_marbles/predict.py) uses public position, velocity and pocket measurements. The viewer shows how many pockets are currently occupied.
+
+To exercise the [sample Python policy](../examples/python_policy.py) with camera input enabled, run the following command. The sample uses grid feedback and can fail. Replace its path and class name to test your own policy.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy examples/python_policy.py:Policy --rgb --live
@@ -84,6 +92,8 @@ For a single SmolVLA attempt without the Marble Maze time limit, use the [untime
 ```bash
 reasoning-bench run --task marble-maze --policy oracle --out runs/demo
 reasoning-bench replay runs/demo --case mm-0000-A --video runs/marble.mp4
+reasoning-bench run --task four-marbles --policy precision --out runs/four
+reasoning-bench replay runs/four --case fm-0000-A --video runs/four.mp4
 ```
 
 The video option verifies one case and defaults to the first. RGB and video require OpenGL. For headless Linux with EGL, export `MUJOCO_GL=egl`. With Mesa software rendering also set `LIBGL_ALWAYS_SOFTWARE=1`. Simulation and action verification work without rendering.

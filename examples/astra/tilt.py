@@ -8,9 +8,16 @@ if __package__:
 else:
     import tray
 
+TASKS = ("marble-maze", "four-marbles")
+TRAY_FIELDS = ("step", "remaining", "grasped", "grips", "wrist_load_n", "proprio")
 MAX_DEG = 8  # Slightly below the simulator limit of 0.14 rad per axis.
 MAX_TICKS = 5
 MAX_PULSES = 3
+PULSE_INSTRUCTIONS = f"""Pickup is complete. Both handles stay closed at a commanded centre height of 0.064 m.
+Send 1 to {MAX_PULSES} pulses in moves. Each sets absolute roll_deg and pitch_deg in
+[-{MAX_DEG}, {MAX_DEG}] degrees. Set ticks to an integer from 1 to {MAX_TICKS}. One tick is 50 ms.
+Positive pitch accelerates right (+x), positive roll accelerates down (-y).
+Both targets slew at up to 1.2 rad/s."""
 ANGLE = {"type": "number", "minimum": -MAX_DEG, "maximum": MAX_DEG}
 PULSE = {
     "type": "object",
@@ -49,8 +56,35 @@ def decode_plan(data):
     return moves
 
 
+def _four_marbles_instructions(obs, history):
+    fields = (*TRAY_FIELDS, "marbles", "pockets", "occupied")
+    return f"""You operate two simulated robot arms carrying one tray with four marbles.
+Use only the attached overhead RGB and the measurements below. Do not use any tools,
+files, code, web, or external knowledge of a benchmark. Return only the moves object.
+
+{obs["prompt"]}
+Current measurements
+{json.dumps({k: obs[k] for k in fields})}
+The marbles array gives [x,y,vx,vy] per marble in tray-local metres and m/s.
+The tray centre is the origin, with +x right and +y up. The pockets array lists
+[x,y] centres clockwise from the lower left. Each occupied flag indicates a
+settled marble in that pocket.
+Proprio is [left height, right height, tray height, roll, pitch, roll rate, pitch rate]
+in metres, radians and rad/s.
+Recent pulses and measured outcomes after each
+{json.dumps(history)}
+
+{PULSE_INSTRUCTIONS} A tilt affects all four marbles and can
+dislodge seated ones. You control braking and stabilization. Any marble can enter
+any pocket. Keep one in each pocket within 0.0045 m of its centre and below 0.015 m/s,
+all at once for 0.4 s. The entire batch runs before new feedback. Use fewer pulses
+for earlier feedback. Return [] in moves only to quit."""
+
+
 def instructions(obs, history):
-    fields = ("step", "remaining", "grasped", "grips", "wrist_load_n", "proprio", "marble")
+    if obs["task"] == "four-marbles":
+        return _four_marbles_instructions(obs, history)
+    fields = (*TRAY_FIELDS, "marble")
     return f"""You operate two simulated robot arms carrying a 6 by 6 marble maze.
 Use only the attached overhead RGB and the measurements below. Do not use any tools,
 files, code, web, or external knowledge of a benchmark. Return only the moves object.
@@ -65,11 +99,7 @@ Dots are cell centres spaced 0.036 m apart. Dark strips are walls. Avoid the red
 Recent pulses and measured marble state after each
 {json.dumps(history)}
 
-Pickup is complete. Both handles stay closed at a commanded centre height of 0.064 m.
-Send 1 to {MAX_PULSES} pulses in moves. Each sets absolute roll_deg and pitch_deg in
-[-{MAX_DEG}, {MAX_DEG}] degrees. Set ticks to an integer from 1 to {MAX_TICKS}. One tick is 50 ms.
-Positive pitch accelerates right (+x), positive roll accelerates down (-y).
-Both targets slew at up to 1.2 rad/s. Leveling the tray does not stop the ball.
+{PULSE_INSTRUCTIONS} Leveling the tray does not stop the ball.
 You control timing, braking and stabilization. Hold the marble within 0.008 m of
 the green target [0.09,0.09] below 0.015 m/s for 0.4 s. The entire batch runs before
 new feedback. Use fewer pulses for earlier feedback. Return [] in moves only to quit."""
@@ -88,8 +118,10 @@ class TiltAgent:
         self.ticks_left = 0
 
     def act(self, obs):
-        if obs["task"] != "marble-maze" or obs["track"] != "continuous" or not obs.get("rgb"):
-            raise ValueError("--direct-tilt requires --task marble-maze --track continuous --rgb")
+        if obs["task"] not in TASKS or obs["track"] != "continuous" or not obs.get("rgb"):
+            raise ValueError(
+                "--direct-tilt requires --task marble-maze or --task four-marbles with --track continuous --rgb"
+            )
         if not self.lifted:
             if not obs["grasped"]:
                 return tray.handles(0)
@@ -99,7 +131,15 @@ class TiltAgent:
 
         if not self.ticks_left:
             if self.pulse is not None:
-                self.history.append({**self.pulse, "marble_after": obs["marble"]})
+                if obs["task"] == "four-marbles":
+                    outcome = {
+                        "marbles_after": obs["marbles"],
+                        "occupied_after": obs["occupied"],
+                        "proprio_after": obs["proprio"],
+                    }
+                else:
+                    outcome = {"marble_after": obs["marble"]}
+                self.history.append({**self.pulse, **outcome})
             if not self.pending:
                 self.pending = list(self.decide(obs, self.history[-12:]))
                 if not self.pending:

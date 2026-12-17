@@ -314,6 +314,9 @@ def mounts(replay):
 
 def arm_view(scene, task, detail=False):
     """A wider three-quarter view of each tabletop arm and its task."""
+    # Both tray tasks share the same rig and the same two SO-101 arms.
+    if task == "four-marbles":
+        task = "marble-maze"
     eye, target, lens = {
         "linked-mazes": ((0.36, -0.9, 0.85), (-0.127, 0, 0.116), 57),
         "marble-maze": ((0.195, -0.84, 0.84), (0, 0.058, 0.115), 51),
@@ -354,7 +357,11 @@ def studio(samples, width, fps, task, view="studio"):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world = bpy.data.worlds.new("Ambient")
     scene.world.color = (0.11, 0.13, 0.15)
-    if task == "balance" or view == "arms" or (task == "marble-maze" and view == "detail"):
+    if (
+        task in ("balance", "four-marbles")
+        or view == "arms"
+        or (task == "marble-maze" and view == "detail")
+    ):
         arm_view(scene, task, detail=view == "detail")
         return scene
     if task == "linked-mazes":
@@ -395,7 +402,7 @@ def main(argv):
         replay = json.load(file)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")
-    if task not in ("linked-mazes", "marble-maze", "balance"):
+    if task not in ("linked-mazes", "marble-maze", "balance", "four-marbles"):
         parser.error(f"Unsupported task {task!r}")
     if args.frame is None:
         preferred = 50 if task == "linked-mazes" else 0
@@ -409,7 +416,7 @@ def main(argv):
     path = args.out.resolve()
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
     scene = studio(args.samples, args.width, replay["fps"], task, args.view)
-    if args.view != "studio":
+    if args.view != "studio" or task == "four-marbles":
         mounts(replay)
     if args.device != "CPU":
         prefs = bpy.context.preferences.addons["cycles"].preferences

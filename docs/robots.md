@@ -9,6 +9,7 @@ Run `reasoning-bench robots` to see the defaults and available arms. Omit `--rob
 | [Linked Mazes](../tasks/linked_mazes/) | [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | `wx250s/base_link` | `wx250s/ee_arm_link` |
 | [Marble Maze](../tasks/marble_maze/) | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | `base_link` | `gripper_link` on each arm |
 | [Balance](../tasks/balance/) | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 joints | `link0` | `hand` with a benchmark gripper |
+| [Four Marbles](../tasks/four_marbles/) | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints | `base_link` | `gripper_link` on each arm |
 
 All default URDFs and their visual meshes ship in the Python package. These explicit selections reproduce the defaults.
 
@@ -16,9 +17,10 @@ All default URDFs and their visual meshes ship in the Python package. These expl
 reasoning-bench run --task linked-mazes --robot wx250s --policy oracle
 reasoning-bench run --task marble-maze --robot so101 --policy oracle
 reasoning-bench run --task balance --robot panda --policy predict --level 4
+reasoning-bench run --task four-marbles --robot so101 --policy precision
 ```
 
-| Selector | Linked Mazes | Marble Maze |
+| Selector | Linked Mazes | Marble Maze and Four Marbles |
 | --- | --- | --- |
 | `wx250s` | **Default** | Two WidowX arms |
 | `so101` | Single follower | **Default** with passive handle pivots |
@@ -39,22 +41,24 @@ reasoning-bench run --task balance --urdf reasoning_bench/assets/panda/panda.urd
 
 The reach check samples 408 pickup, placement and clearance poses. It checks endpoint reachability. [The controller](../tasks/balance/control.py) attaches a cube during transfer and releases it onto the beam before measuring the angle. The hand pose is prescribed, so the task excludes finger slip during transport, wrist load estimation and arm torque limits.
 
-## Manufacturer models for the two mazes
+## Manufacturer models for Linked Mazes and both tray tasks
 
 The [native arm guide](../examples/arms/) shows the original meshes, pinned upstream files, controller assumptions and results. The `yam`, `wx250s` and `so101` selectors use the manufacturer's link inertias, joint limits and gripper geometry. Finger openings stay fixed and the simulator couples each tool to the task fixture.
 
-Marble Maze mounts two identical copies of each manufacturer arm. The SO-101 has five powered joints per arm. Its handle pivots supply the extra pitch freedom needed to tilt the tray. Both the default setup and `--robot so101` enable these pivots. When using the SO-101 file directly, pass `--passive-pitch` to select the same grasp.
+Marble Maze and Four Marbles mount two identical copies of each manufacturer arm. The SO-101 has five powered joints per arm. Its handle pivots supply the extra pitch freedom needed to tilt the tray. Both the default setup and `--robot so101` enable these pivots. When using the SO-101 file directly, pass `--passive-pitch` to select the same grasp.
 
 ```bash
 reasoning-bench run --task linked-mazes --policy oracle --urdf examples/arms/wx250s.urdf
 reasoning-bench run --task marble-maze --policy oracle --urdf examples/arms/so101.urdf --passive-pitch
+reasoning-bench inspect-urdf examples/arms/so101.urdf --task four-marbles --pairing identical --passive-pitch
+reasoning-bench run --task four-marbles --policy precision --urdf examples/arms/so101.urdf --pairing identical --passive-pitch
 ```
 
 The runner records these arms as `robot: urdf`. In `run.json`, `arm.native` identifies the model and `arm.asset_sha256` identifies its files. Compare `robot_sha256` to check the full configuration, including the grasp.
 
 ## Control model
 
-The policy acts in task coordinates. On the two mazes a damped least-squares IK solver drives joint position servos in MuJoCo. Linked Mazes requires rotating and translating a rigid tool. Marble Maze exposes each grip and lift separately.
+The policy acts in task coordinates. On Linked Mazes and both tray tasks, a damped least-squares IK solver drives joint position servos in MuJoCo. Linked Mazes requires rotating and translating a rigid tool. Marble Maze and Four Marbles expose each grip and lift separately. The two hand heights set pitch and both wrists share one roll target. On Four Marbles each tilt moves all four balls, so changing the arm configuration can affect how the controller brakes.
 
 Only the task fixtures and tools participate in scored contacts. The [Panda and Taku presets](../reasoning_bench/presets.py) use simplified dynamics and benchmark-specific tools. The Panda uses an [adapted URDF](../reasoning_bench/assets/panda/panda.urdf) and Taku uses joint measurements from its MJCF. All arms use fixed bases. The simulation omits arm self-collision and dexterous finger contact.
 
@@ -93,9 +97,9 @@ For files outside the three verified models, supply an expanded URDF. The base d
 
 Set one home value per moving joint from base to tip, in metres or radians. If omitted, the reader selects zero when there is at least 5% joint clearance on both sides, otherwise the midpoint. The home pose defines the mount and wrist orientation. Use a bent, nonsingular configuration with travel to spare. Continuous joints use a ±2π simulation range. Only the selected kinematic chain and its position limits are imported. The motors and physical parameters use benchmark defaults. The single-arm Panda configuration uses higher servo gains to settle its longer links within the same action period.
 
-The [example gantry](../examples/cartesian.urdf) supports XY and yaw for Linked Mazes. Marble Maze requires a pair of wrists capable of coordinated lifting and tilting. An incompatible initial pose raises a configuration error. Losing reach during an action ends the episode with `ik_failure`.
+The [example gantry](../examples/cartesian.urdf) supports XY and yaw for Linked Mazes. Marble Maze and Four Marbles require a pair of wrists capable of coordinated lifting and tilting. The tray reach check samples 29 poses, including combinations of lift, roll and pitch. An incompatible initial pose raises a configuration error. Losing reach during an action ends the episode with `ik_failure`.
 
-The normalized chain and its SHA-256 identity travel with the run. Replay uses that record and requires no local URDF. For Marble Maze the task protocol specifies how the second chain is constructed.
+The normalized chain and its SHA-256 identity travel with the run. Replay uses that record and requires no local URDF. Both tray tasks use the saved pairing and passive pitch settings to reconstruct the arms.
 
 ## Attribution
 

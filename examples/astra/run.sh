@@ -20,9 +20,11 @@ for arg in "$@"; do
     set -- "$@" "$arg"
 done
 name=GPT-6.3-Astra-RGB
-if [ -n "$worker_flag" ]; then
+if [ "$task" = four-marbles ]; then
+    name=GPT-6.3-Astra-Four-Marbles-Direct-Tilt
+elif [ -n "$worker_flag" ]; then
     if [ "$task" != marble-maze ]; then
-        echo "--direct-tilt requires --task marble-maze" >&2
+        echo "--direct-tilt requires --task marble-maze or --task four-marbles" >&2
         exit 2
     fi
     name=GPT-6.3-Astra-Direct-Tilt

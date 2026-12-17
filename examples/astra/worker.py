@@ -80,8 +80,9 @@ will follow. Return an empty moves array only to end this attempt."""
 
 def decide(obs, history, *, direct_tilt=False):
     """One fresh model call. Only public observations and action history cross the boundary."""
-    if direct_tilt and obs["task"] != "marble-maze":
-        raise ValueError("--direct-tilt requires --task marble-maze")
+    direct_tilt = direct_tilt or obs["task"] == "four-marbles"
+    if direct_tilt and obs["task"] not in tilt.TASKS:
+        raise ValueError("--direct-tilt requires --task marble-maze or --task four-marbles")
     frame = base64.b64decode(obs["rgb"], validate=True)
     previous_frames = []
     if obs["task"] == "balance":
@@ -92,10 +93,14 @@ def decide(obs, history, *, direct_tilt=False):
         if "needle_deg" not in obs:
             # The last recorded probe produced the current image.
             previous_frames = [base64.b64decode(h["rgb"], validate=True) for h in history[:-1]]
-    elif obs["task"] == "marble-maze":
+    elif obs["task"] in tilt.TASKS:
         interface = tilt if direct_tilt else tray
         prompt = interface.instructions(obs, history)
-        state = list(tray.cell(obs))
+        state = (
+            f"{sum(obs['occupied'])}/4 pockets occupied"
+            if obs["task"] == "four-marbles"
+            else list(tray.cell(obs))
+        )
         schema_data, decode = interface.SCHEMA, interface.decode_plan
     else:
         prompt = instructions(obs, history)
@@ -246,6 +251,7 @@ def main(*, direct_tilt=False):
                 elif agent is None:
                     factory = {
                         "marble-maze": tray.TrayAgent,
+                        "four-marbles": tilt.TiltAgent,
                         "balance": balance.BalanceAgent,
                     }.get(request["obs"]["task"], Agent)
                     agent = factory(decide)
@@ -260,6 +266,8 @@ def main(*, direct_tilt=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--direct-tilt", action="store_true", help="Control Marble Maze tilt pulses"
+        "--direct-tilt",
+        action="store_true",
+        help="Control Marble Maze tilt pulses. Automatic for Four Marbles.",
     )
     main(**vars(parser.parse_args()))

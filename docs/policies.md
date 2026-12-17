@@ -2,7 +2,7 @@
 
 ## Agentic harness
 
-The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The maze interfaces accept up to five moves per call and cancel remaining moves after a blockage. With `--direct-tilt`, the worker executes up to three tilt pulses before requesting the next decision.
+The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured state and recent outcomes to the planner. The maze interfaces accept up to five moves per call and cancel remaining moves after a blockage. The direct tilt interface executes up to three tilt pulses before requesting the next decision. Four Marbles selects it automatically. Marble Maze enables it with `--direct-tilt`.
 
 | Task | Example planner reply | Execution |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ The [Astra worker](../examples/astra/worker.py) passes a camera frame, measured 
 | [Marble Maze](../examples/astra/marble/) | `{"moves":["pick_up","up","right"]}` | The [controller](../examples/astra/tray.py) translates skills into five motor commands at 20 Hz. |
 | [Marble Maze with direct tilt](../examples/astra/marble/#direct-tilt) | `{"moves":[{"roll_deg":-2.5,"pitch_deg":1,"ticks":3}]}` | The [worker](../examples/astra/tilt.py) holds each tilt target for 1–5 ticks of 50 ms. The agent controls braking and stabilization. |
 | [Balance](../tasks/balance/) | `{"moves":[{"operation":"probe","cube":1,"distance_mm":90}]}` | The [worker](../examples/astra/balance.py) executes one test and returns its result before the next decision. |
+| [Four Marbles](../examples/astra/#four-marbles-with-two-so-101-arms) | `{"moves":[{"roll_deg":1,"pitch_deg":-0.5,"ticks":2}]}` | The [worker](../examples/astra/tilt.py) picks up the tray, applies the requested tilt for 100 ms and returns the motion of all four balls. |
 
 The simulator receives the executor's actions through the API below. The `track` field identifies their format. Leave it at the task default for the agentic harness.
 
@@ -61,8 +62,26 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 | [Linked Mazes](../tasks/linked_mazes/) | A grid move or three rates | Discrete state and outcome, optional robot joints |
 | [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Marble position and velocity, grip states, wrist loads and optional robot joints |
 | [Balance](../tasks/balance/) | A string such as `"probe 0 80"` or `"place 2 80"` | Probe budget, legal distances, scheduled reference position, optional needle trace and robot joints |
+| [Four Marbles](../tasks/four_marbles/) | Two grip commands, two hand lifts and roll | Four positions and velocities, pocket centres, occupancy flags, grip states, wrist loads and optional robot joints |
 
 When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. All tasks accept `"stop"`.
+
+## Four Marbles
+
+Use `reasoning-bench run --task four-marbles --policy my_controller.py:Policy --rgb --live` with a Python policy. The direct simulator API expects one five-value command at 20 Hz. A custom policy controls pickup, tilt, braking and the final hold.
+
+| Key | Measurement |
+| --- | --- |
+| `marbles` | Four `[x, y, vx, vy]` rows in tray coordinates, in metres and m/s. The origin is at the centre, with +x right and +y up. |
+| `pockets` | Four `[x, y]` centres in metres, clockwise from the lower left. Any marble can enter any pocket. |
+| `occupied` | Four booleans in pocket order. A flag can turn false if the marble rolls out or speeds up. |
+| `proprio` | `[left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate]` in metres, radians and rad/s. |
+| `grips`, `grasped`, `wrist_load_n` | Two grip states, whether both handles are held and the vertical handle loads in newtons. |
+| `rgb` | Optional 640 × 640 overhead view. Adding RGB keeps all numeric measurements. |
+
+Return `[left_grip, right_grip, left_lift, right_lift, roll]` in `[-1, 1]`. Start with `[1, 1, -1, -1, 0]` until both handles are held, then raise both hands together. Lowering the robot's left hand relative to its right accelerates the marbles rightward. Positive roll accelerates them downward in the image. Keep both grips positive and continue controlling the tray after the last pocket fills. The evaluator ends the episode once the raised tray holds all four marbles for 400 ms. Returning `"stop"` early ends the attempt.
+
+The [precision policy](../tasks/four_marbles/predict.py) provides a complete feedback controller. The [Astra adapter](../examples/astra/tilt.py) instead converts model-selected tilt targets and durations to the same five-value commands.
 
 ## Balance
 

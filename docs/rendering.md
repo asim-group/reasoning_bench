@@ -8,23 +8,27 @@ The [native replay command](evaluation.md#replay-video) produces a video directl
 
 The [Linked Mazes](../tasks/linked_mazes/replay.mp4) and [Marble Maze](../tasks/marble_maze/replay.mp4) videos pair a studio shot with the synchronized overhead observation. Each shows one solved smoke episode. Both controllers have access to the maps.
 
-The [Balance replay](../tasks/balance/replay.mp4) pairs two native MuJoCo views at 25 Hz. It shows a level 1 probe and placement using the public needle trace.
-
 Both maze MP4s play at 25 frames per second. Each studio view uses every second recorded pose, held for two frames. Both overhead feeds use the full recorded frame rate. The studio camera can hide a wall behind the wrist, so use the overhead feed to follow the pins.
+
+The [Balance replay](../tasks/balance/replay.mp4) and [Four Marbles replay](../tasks/four_marbles/replay.mp4) pair two native MuJoCo views at 25 Hz. Balance shows a level 1 probe and placement using the public needle trace. In Four Marbles, the `precision` controller steers the SO-101 arms using the four measured positions and velocities. At 7.00 s the upper-left marble is still moving inside its pocket. This is frame 175 in the [gallery](../tasks/four_marbles/).
 
 ## Reproduce the task images
 
-Run from the repository root with the package installed and Blender 5.2 on your path. The WidowX holds the bridge and the two SO-101 arms lift the tray. The images and videos use the same default arms. Choose unused output paths when repeating these commands.
+Run from the repository root with the package installed and Blender 5.2 on your path. The WidowX holds the bridge, the Panda handles the cubes and the paired SO-101 arms lift both types of tray. The images and videos use the same default arms. Choose unused output paths when repeating these commands.
 
 ```bash
 reasoning-bench run --task linked-mazes --robot wx250s --policy oracle --out runs/gallery/linked
 reasoning-bench run --task marble-maze --robot so101 --policy oracle --out runs/gallery/marble
-
 reasoning-bench run --task balance --level 1 --policy predict --out runs/gallery/balance
+reasoning-bench run --task four-marbles --robot so101 --policy precision --out runs/gallery/four
+
 reasoning-bench replay runs/gallery/balance --case bal1-0000-B --video runs/gallery/balance.mp4
-python tools/export_studio.py runs/gallery/balance --case bal1-0000-B --out runs/gallery/balance.json
+reasoning-bench replay runs/gallery/four --case fm-0000-A --video runs/gallery/four.mp4
+
 python tools/export_studio.py runs/gallery/linked --case lm-0000-A --out runs/gallery/linked.json
 python tools/export_studio.py runs/gallery/marble --case mm-0000-A --out runs/gallery/marble.json
+python tools/export_studio.py runs/gallery/balance --case bal1-0000-B --out runs/gallery/balance.json
+python tools/export_studio.py runs/gallery/four --case fm-0000-A --out runs/gallery/four.json
 
 render_task_views() {
   blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
@@ -35,6 +39,7 @@ render_task_views() {
 render_task_views linked 93
 render_task_views marble 101
 render_task_views balance 108
+render_task_views four 175
 ```
 
 The [level 4 comparison](../tasks/balance/pair.mp4) shows two synchronized Balance simulations. It omits handovers and slows the free swings to one fifth speed. The angle labels come from MuJoCo. Reproduce it with the video extra installed and an OpenGL context.

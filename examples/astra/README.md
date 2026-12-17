@@ -8,8 +8,9 @@ Astra receives camera images and action feedback. Each call selects up to five m
 | [Marble Maze](marble/) | Pick up the tray or roll the ball one cell | Grip, lift, tilt and brake with two SO-101 arms at 20 Hz |
 | [Marble Maze with direct tilt](marble/#direct-tilt) | Choose roll, pitch and duration, including braking and goal hold | Pick up the tray and track the requested tilt with both arms |
 | [Balance](../../tasks/balance/) | Choose a cube, a lever arm in millimetres and whether to probe or commit | A Panda transports the cube and releases the beam. The next call receives the outcome of that probe. |
+| [Four Marbles](../../tasks/four_marbles/) | Choose roll, pitch and duration while keeping seated marbles in place | Two SO-101 arms pick up the tray and apply each requested tilt at 20 Hz |
 
-Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and Balance, and `continuous` for Marble Maze. All runs score the agent and its controller together.
+Use the task defaults when launching Astra. The `track` field in saved runs records the simulator's action format, `discrete` for Linked Mazes and Balance, and `continuous` for Marble Maze and Four Marbles. All runs score the agent and its controller together.
 
 ## Linked Mazes with a WidowX 250
 
@@ -35,6 +36,7 @@ sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task balance --level 4 --live
 sh examples/astra/run.sh --task balance --level 4 --camera-only --live
+sh examples/astra/run.sh --task four-marbles --live
 ```
 
 If needed, run `codex login` once. The launcher uses the local benchmark environment under `.venv` or falls back to `python3`. Each request sends the task prompt, camera image, measurements and move history to OpenAI through your signed-in account. Usage limits or charges depend on your account. The Linked Mazes smoke run used 12 calls. A fresh run can choose different moves and use a different number of calls.
@@ -54,6 +56,22 @@ sh examples/astra/run.sh --split dev --out runs/astra-dev
 The [Balance adapter](balance.py) requests one `probe` or `place` action. Each decision specifies a cube index and a distance in millimetres. By default Astra gets the current frame and the history of earlier probes with their numeric needle traces. With `--camera-only` it receives labelled probe images in order and no angle samples. It receives the final reference position in both modes. The worker clears its history between episodes.
 
 Use `--level 1` for the marked positions or `--level 4` for the shifted reference and hidden ballast. The [published Balance results](../../tasks/balance/#measured-results) use a separate local predictor. The Astra adapter has offline interface tests.
+
+## Four Marbles with two SO-101 arms
+
+Run `sh examples/astra/run.sh --task four-marbles --live`. The [tilt worker](tilt.py) closes both grips, lifts the tray and automatically switches to direct tilt. Astra chooses every subsequent tilt, including braking and the final hold.
+
+Each decision receives one 640 × 640 overhead RGB image, four marble positions and velocities, the four pocket centres and occupancy flags, tray pose and rates, grip states, wrist loads and the remaining budget. The worker keeps the last 12 pulses with the measured marble motion, occupancy and tray state after each. It clears that history between episodes.
+
+The model can send one to three pulses per call. Each sets absolute roll and pitch in degrees from −8 to +8, for one to five 50 ms ticks. For example, this reply requests a 100 ms tilt and then a 50 ms return toward level.
+
+```json
+{"moves":[{"roll_deg":1,"pitch_deg":-0.5,"ticks":2},{"roll_deg":0,"pitch_deg":0,"ticks":1}]}
+```
+
+The full sequence runs before the next frame reaches Astra. A tilt can dislodge a seated marble. Success requires all four pockets occupied together for 400 ms with the tray raised. Sending an empty moves array ends the attempt immediately.
+
+The [offline interface tests](../../tests/test_astra_four_marbles.py) use simulated SO-101 motion and mocked model replies. The [published smoke measurements](../../docs/baselines/four-marbles-controls.json) evaluate the separate local `precision` controller and its variants. They provide no Astra success rate.
 
 ## Verify the published Linked Mazes run offline
 
