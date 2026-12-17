@@ -41,6 +41,7 @@ python -m pip install -e '.[video]'
 reasoning-bench list
 reasoning-bench robots
 reasoning-bench check-physics
+reasoning-bench check-physics --task balance
 reasoning-bench run --task linked-mazes --policy oracle --out runs/linked
 reasoning-bench run --task marble-maze --policy oracle --out runs/smoke
 reasoning-bench replay runs/smoke

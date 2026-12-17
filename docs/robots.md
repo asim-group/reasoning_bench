@@ -32,14 +32,14 @@ reasoning-bench run --task four-marbles --robot so101 --policy precision
 
 ## Balance reach and grasp
 
-The [Franka ROS Panda](../reasoning_bench/assets/panda/) uses bounded joint drives to follow a top-down grasp trajectory. `--robot carriage` uses three actuated rails and a simplified gripper with the same fingertip contacts. A compatible custom chain needs at least six moving joints and must reach the table and both ends of the placement range. The built-in maze arms have different mounts or tools and are unavailable on Balance.
+The [Franka ROS Panda](../reasoning_bench/assets/panda/) uses bounded joint drives to approach the table vertically and align the wrist with the slope of the deck. `--robot carriage` uses three actuated rails, a driven pitch joint and a simplified gripper with the same fingertip contacts. A compatible custom chain needs at least six moving joints and must reach the table and both ends of the placement range. The built-in maze arms have different mounts or tools and are unavailable on Balance.
 
 ```bash
 reasoning-bench inspect-urdf reasoning_bench/assets/panda/panda.urdf --task balance
 reasoning-bench run --task balance --urdf reasoning_bench/assets/panda/panda.urdf --policy predict
 ```
 
-The reach check samples 408 pickup, placement and clearance poses. It checks endpoint reachability. [The controller](../tasks/balance/control.py) drives two fingers and relies on friction throughout the transfer. The exchange of forces between the URDF arm, gripper and free weight takes place in MuJoCo. The test in `python tools/check_grasp.py` compares measured speed and effort with the URDF limits and repeats the motion with slippery fingertips. A compatible custom chain still uses the benchmark's synthetic link dynamics and fingertip model.
+The reach check samples 1,212 pickup, placement and clearance poses, including marks at −18°, 0° and +18° of tilt. It checks endpoint reachability. [The controller](../tasks/balance/control.py) drives two fingers and relies on friction throughout the transfer. The exchange of forces between the URDF arm, gripper and free weight takes place in MuJoCo. The test in `python tools/check_grasp.py` compares measured speed and effort with the URDF limits and repeats the motion with slippery fingertips. A compatible custom chain still uses the benchmark's synthetic link dynamics and fingertip model.
 
 ## Manufacturer models for Linked Mazes and both tray tasks
 

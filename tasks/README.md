@@ -15,10 +15,10 @@ Open a task for its prompt, variations, controls and scoring rules. Each pair of
 | --- | --- |
 | [![Panda probing the balance](balance/studio.png)](balance/) | [![Two SO-101 arms balancing an open tray with four marbles](four_marbles/studio.png)](four_marbles/) |
 | [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) · 7 arm joints and 2 fingers | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints |
-| [![The tilted beam, red needle and identical cubes](balance/detail.png)](balance/) | [![Three marbles inside pockets and a fourth rolling toward the empty corner](four_marbles/detail.png)](four_marbles/) |
+| [![The beam, red needle and identical cubes](balance/detail.png)](balance/) | [![Three marbles inside pockets and a fourth rolling toward the empty corner](four_marbles/detail.png)](four_marbles/) |
 | **Inputs** · Needle readings or RGB, gripper pose | **Inputs** · RGB, four positions and velocities, pocket occupancy and wrist loads |
 | Choose a cube and distance for each probe. Infer the hidden load and predict how the balance will settle. | Every tilt affects all four marbles. Steer the last one into place while keeping the others in their pockets. |
-| [Watch the replay](balance/replay.mp4) | [Watch the replay](four_marbles/replay.mp4) |
+| [Watch the replay](balance/replay.mp4) · [Compare three weights](balance/contact.mp4) | [Watch the replay](four_marbles/replay.mp4) |
 
 ## Run the default arms
 

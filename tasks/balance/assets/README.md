@@ -62,8 +62,8 @@ The report includes the signed bias, mean absolute error and root mean square er
 
 ## How the robot uses the asset
 
-[Balance v4](../scene.py) imports the actual drilled plate meshes, column, foot, pins and spacers from the XML. The plates move with the robot's beam. Their mass distribution changes the return torque and angular acceleration. The robot mount widens the plate spacing from 17 to 54 mm centre to centre and lengthens the spacers and pins to clear the counterweight. The assembly adds 144.88 g below the 350 g deck. The nominal gravitational restoring stiffness before loading is approximately 0.308 N·m/rad.
+[Balance v5](../scene.py) imports the actual drilled plate meshes, column, foot, pins and spacers from the XML. The plates move with the robot's beam. Their mass distribution changes the return torque and angular acceleration. The robot mount widens the plate spacing from 17 to 54 mm centre to centre and lengthens the spacers and pins to clear the counterweight. The assembly adds 144.88 g below the 350 g deck. The nominal gravitational restoring stiffness before loading is approximately 0.308 N·m/rad.
 
-The robot needs a range of placement distances. Its 600 mm deck, brake, dial, travel stops, counterweight and captive reference replace the two swinging pans and their fixed load positions. The robot task has its [own dynamics checks](../../../tests/test_balance_physics.py). A physical comparison for the two-pan asset does not establish accuracy for the robot adaptation.
+The robot needs a range of placement distances. Its 600 mm deck, dial, compliant travel stops, counterweight and captive reference replace the two swinging pans and their fixed load positions. The robot task has its [own dynamics checks](../../../tests/test_balance_physics.py). A physical comparison for the two-pan asset does not establish accuracy for the robot adaptation.
 
 To regenerate the standalone asset with Shapely 2.1.2 in an isolated environment, run `uv run --no-project --with shapely==2.1.2 python tools/build_workshop_balance.py`. The shipped XML is self-contained and normal benchmark runs require no CAD tools.

@@ -12,6 +12,28 @@ from reasoning_bench.presets import PRESETS
 
 
 class BalanceTimingTests(unittest.TestCase):
+    def test_panda_places_three_weights_at_the_same_mark(self):
+        # Compare the same 120 mm placement shown in the contact video.
+        for grams, angle, reactions in (
+            (100, -18, (0.21, 0)),
+            (200, 0, (0, 0)),
+            (300, 18, (0, 0.32)),
+        ):
+            layout = Layout(2, (grams / 1000, 0.120, 0.170))
+            with (
+                self.subTest(grams=grams),
+                closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial,
+            ):
+                trial.step("place 0 120")
+                if grams == 100:
+                    self.assertLess(max(trial.trace), -17.9)
+                else:
+                    self.assertGreater(trial.trace[2], -17)  # 120 ms after contact
+                while trial.ticks - trial.contact_tick < 2760:  # last frame at 5.52 s
+                    trial._tick()
+                self.assertAlmostEqual(trial.angle, angle, delta=0.2)
+                np.testing.assert_allclose(trial.stop_forces(), reactions, atol=0.03)
+
     def test_loss_after_a_short_probe_ends_before_retrieval(self):
         layout = pair(0, level=4)[0]
         with closing(BalanceTrial(layout, arm=PRESETS["panda"])) as trial:
