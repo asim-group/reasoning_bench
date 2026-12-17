@@ -7,7 +7,7 @@ import mujoco as mj
 import numpy as np
 
 from .meshes import ARM_GROUP
-from .protocol import FOUR_MARBLES, TASK, TASKS, TRAY_TASKS
+from .protocol import BALANCE, FOUR_MARBLES, TASK, TASKS, TRAY_TASKS
 from .workbench import prepare_overview
 
 
@@ -21,6 +21,23 @@ def _camera(model, name):
     camera.type = mj.mjtCamera.mjCAMERA_FIXED
     camera.fixedcamid = model.camera(name).id
     return camera
+
+
+def _telemetry(task, trial):
+    """Spectator readout. Never appended to policy observations or recorded RGB."""
+    if task in TRAY_TASKS:
+        roll, pitch = np.degrees(trial.proprio()[3:5])
+        speeds = np.atleast_1d(np.linalg.norm(trial.velocity, axis=-1)) * 1000
+        speed = "   ".join(f"{v:.1f}" for v in speeds)
+        return f"Roll {roll:+.2f} deg    Pitch {pitch:+.2f} deg", f"Speed on tray   {speed} mm/s"
+    if task == BALANCE:
+        left, right = trial.pad_forces()
+        gap = trial.proprio()[-1] * 1000
+        mode = "Free swing" if trial.brake is None else "Brake engaged"
+        return (
+            f"{mode}    Needle {trial.angle:+.2f} deg",
+            f"Gap {gap:.1f} mm    Pad forces {left:.1f} / {right:.1f} N",
+        )
 
 
 class LiveViewer:
@@ -61,7 +78,8 @@ class LiveViewer:
         glfw.window_hint(glfw.VISIBLE, glfw.TRUE)
         glfw.window_hint(glfw.SAMPLES, 4)
         width, height = (960, 640) if self.task == TASK else (1120, 560)
-        self.window = glfw.create_window(width, height + 88, "Reasoning Bench", None, None)
+        bars = 2 if self.task == TASK else 3
+        self.window = glfw.create_window(width, height + 44 * bars, "Reasoning Bench", None, None)
         glfw.default_window_hints()
         if not self.window:
             raise RuntimeError("Could not open the live window. Check desktop OpenGL support.")
@@ -137,7 +155,8 @@ class LiveViewer:
         if not width or not height:
             return
         bar = round(44 * height / max(1, glfw.get_window_size(self.window)[1]))
-        available = max(1, height - 2 * bar)
+        panel = _telemetry(self.task, trial)
+        available = max(1, height - (3 if panel else 2) * bar)
         rect = mj.MjrRect
         mj.mjr_rectangle(rect(0, 0, width, height), 0.045, 0.073, 0.098, 1)
         if self.task == TASK:
@@ -146,7 +165,7 @@ class LiveViewer:
             views = rect(x, y, 3 * h, h), rect(x, y - h, 3 * h, h)
         else:
             size = max(1, min(available, width // 2))
-            x, y = width // 2, (height - size) // 2
+            x, y = width // 2, (height - size + bar) // 2
             views = rect(x - size, y, size, size), rect(x, y, size, size)
         self._render(trial, self.camera, self.options, views[0])
         self._render(trial, self.overhead, self.top_options, views[1])
@@ -159,7 +178,9 @@ class LiveViewer:
             ):
                 mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, pos, panel, text, "", self.context)
 
-        state = "PAUSED" if self.paused else self.result or "LIVE"
+        if panel:
+            labels(bar, *panel)
+        state = "PAUSED" if self.paused or command else self.result or "LIVE"
         labels(height - bar, self.heading, f"{self.case}    /    {self.solved} solved")
         limit = f"/{self.budget}" if self.budget is not None else "    Untimed"
         metrics = f"{state}    {trial.data.time:.2f} s    Step {self.step}{limit}"

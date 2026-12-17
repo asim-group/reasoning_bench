@@ -272,6 +272,11 @@ def _covers(tray, mode):
 
 def tray_scene():
     """Common studio, stand and free tray before the playing surface is fitted."""
+    # Hard deck and rails. For a 3 g marble, R=6 mm and assumed effective
+    # modulus 3 GPa, the Hertz contact radius is ~35 µm. Integrating shear
+    # over this patch gives a spin length of 3π/16 * 0.45 * 35 µm ≈ 9 µm.
+    # MuJoCo floors both torque friction lengths at 10 µm. The softer
+    # inserts in Four Marbles use their own contact parameters.
     root = ET.fromstring("""
     <mujoco model="Marble Maze">
       <compiler angle="radian" autolimits="true"/>
@@ -283,7 +288,7 @@ def tray_scene():
         <headlight diffuse=".11 .11 .11" ambient=".31 .33 .35" specular=".12 .12 .12"/>
       </visual>
       <default>
-        <geom friction=".45 .00005 .000008" condim="6" solref=".004 1" solimp=".96 .995 .0003"/>
+        <geom friction=".45 .00001 .00001" condim="6" solref=".004 1" solimp=".96 .995 .0003"/>
       </default>
       <asset>
         <material name="backdrop" rgba=".52 .59 .64 1" specular=".03" emission=".55"/>

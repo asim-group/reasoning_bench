@@ -4,8 +4,9 @@ import hashlib
 import json
 import math
 from copy import deepcopy
+from pathlib import Path
 
-from reasoning_bench.presets import PRESETS
+from reasoning_bench.presets import PANDA, PRESETS
 from reasoning_bench.urdf import parse_urdf, validate_arm
 
 from . import native
@@ -118,6 +119,13 @@ def select_robot(
         if not all(map(math.isfinite, home)):
             raise ValueError("All --home values must be finite")
     model = native.identify(urdf)
+    # The full Franka description branches at every self-collision frame and
+    # at the fingers. Recognize copies by content, never by file or link name.
+    with Path(urdf).open("rb") as stream:
+        if stream.read(PANDA.stat().st_size + 1) == PANDA.read_bytes():
+            ee_link = ee_link or PRESETS["panda"]["ee_link"]
+            if home is None and base_link in (None, "panda_link0") and ee_link == "panda_hand":
+                home = PRESETS["panda"]["home"].copy()
     if model is not None:
         if task == BALANCE:
             raise ValueError(

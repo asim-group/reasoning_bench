@@ -68,7 +68,7 @@ TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
         "Marble Maze",
-        "marble-maze-v2",
+        "marble-maze-v3",
         "Grasp both side handles, lift the tray and tilt it to roll the orange marble through "
         "the maze to the green target. Avoid the hole and hold the marble still with both hands raised.",
         {
@@ -85,7 +85,7 @@ TASKS = {
     ),
     BALANCE: Task(
         "Balance",
-        "balance-v2",
+        "balance-v3",
         balance.PROMPT,
         {"discrete": balance.INSTRUCTIONS},
         {"discrete": balance.BUDGET},
@@ -95,7 +95,7 @@ TASKS = {
     ),
     FOUR_MARBLES: Task(
         "Four Marbles",
-        "four-marbles-v1",
+        "four-marbles-v2",
         "Grasp both handles, lift the tray and tilt it to settle one marble in each of the "
         "four corner pockets. Keep all four marbles still at the same time with the tray raised.",
         {

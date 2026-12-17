@@ -3,12 +3,10 @@
 The homes are benchmark choices. The seven angles follow the moving joints
 in chain order. A fixed transform locates each end frame.
 
-Franka Emika Panda, MuJoCo Menagerie franka_emika_panda/panda.xml, Git blob
-9592be16b71b25b3591d4dc8aadc6343ede3b38b
-https://github.com/google-deepmind/mujoco_menagerie/blob/fb36886b3023db08c198264e1e9956ab202c3e3b/franka_emika_panda/panda.xml
-Apache-2.0, see third_party/franka.LICENSE. Adapted the joint frames and
-limits through the hand mount to our RPY format. Fingers, inertias
-and actuator parameters are omitted. The benchmark supplies the tool.
+Franka Robotics Panda, franka_description version 0.10.1.
+https://github.com/frankarobotics/franka_ros/tree/ddd2fffd9de44b02ad15b4bbb2bfa2cec4d60d98/franka_description
+Apache-2.0, see third_party/franka.LICENSE and assets/panda/README.md.
+The serial chain ends at panda_hand. Balance adds two moving fingers.
 
 Dyna Taku, dyna_taku/taku.xml, Git blob
 81c332b388f37026196236b7256aecfe26d5e228
@@ -37,10 +35,11 @@ def _joint(name, xyz, axis, lower, upper, rpy=(0.0, 0.0, 0.0)):
 
 _X, _Y, _Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 
-_ASSETS = Path(__file__).with_name("assets")
+PANDA = Path(__file__).with_name("assets") / "panda" / "panda.urdf"
 PRESETS = {
     "panda": parse_urdf(
-        _ASSETS / "panda" / "panda.urdf",
+        PANDA,
+        ee_link="panda_hand",
         home=[0.0, 0.5, 0.0, -2.4, 0.0, 2.9, pi / 4],
     ),
     "taku": {

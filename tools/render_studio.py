@@ -9,8 +9,10 @@ The default still selects frame 50 for Linked Mazes and frame 0 for other tasks.
 """
 
 import argparse
+import base64
 import json
 import sys
+import tempfile
 from functools import cache
 from math import radians
 from pathlib import Path
@@ -24,7 +26,15 @@ FINISHES = {
     "walnut": ((0.29, 0.106, 0.035), 0.00, 0.45, 0.10),
     "gunmetal": ((0.134, 0.18, 0.218), 0.6, 0.32, 0.10),
     "copper": ((0.91, 0.39, 0.16), 0.86, 0.23, 0.08),
-    "cube": ((0.38, 0.38, 0.38), 0.0, 0.68, 0.00),
+    "cube": ((0.58, 0.63, 0.68), 0.86, 0.285, 0.04),
+    "panda_shell": ((0.78, 0.80, 0.83), 0.14, 0.30, 0.18),
+    "panda_graphite": ((0.025, 0.030, 0.038), 0.22, 0.34, 0.10),
+    "panda_slate": ((0.065, 0.071, 0.080), 0.24, 0.30, 0.09),
+    "panda_flange": ((0.38, 0.42, 0.47), 0.85, 0.29, 0.05),
+    "panda_alloy": ((0.56, 0.59, 0.64), 0.77, 0.28, 0.06),
+    "panda_blue": ((0.03, 0.24, 0.86), 0.13, 0.21, 0.24),
+    "panda_green": ((0.03, 0.64, 0.18), 0.13, 0.21, 0.24),
+    "panda_red": ((0.85, 0.07, 0.02), 0.13, 0.21, 0.24),
     "interbotix_black": ((0.024, 0.026, 0.029), 0.28, 0.31, 0.11),
     "so101_polymer": ((1.0, 0.638, 0.013), 0.0, 0.39, 0.08),
     "so101_servo": ((0.010, 0.010, 0.010), 0.08, 0.34, 0.12),
@@ -47,6 +57,7 @@ FINISHES = {
     "cobalt": ((0.003, 0.158, 0.93), 0.19, 0.19, 0.51),
     "ceramic": ((0.79, 0.72, 0.59), 0.01, 0.34, 0.14),
     "case": ((0.023, 0.055, 0.088), 0.57, 0.35, 0.10),
+    "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
     "worktop": ((0.32, 0.16, 0.07), 0.00, 0.46, 0.05),
@@ -55,6 +66,8 @@ FINISHES = {
 
 def fixture_finish(item):
     """Named fixture surfaces and the unlabelled colours used by earlier replays."""
+    if item["material"] == "case" and item["body"] == "beam":
+        return "scale_strip"
     if item["material"] == "shell" and item["body"] in ("cube0", "cube1", "cube2", "reference"):
         return "cube"
     if item["kind"] == "plane" or item["material"] == "oak":
@@ -112,7 +125,23 @@ def material(name):
     if name == "acrylic":
         bsdf.inputs["Transmission Weight"].default_value = 0.70
         bsdf.inputs["IOR"].default_value = 1.49
-    if name in ("worktop", "ceramic", "case", "anodized"):
+    if name == "cube":
+        # Fine directional brushing under the reflected strip lights.
+        source = tree.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+        stretch = tree.nodes.new("ShaderNodeVectorMath")
+        stretch.operation = "MULTIPLY"
+        stretch.inputs[1].default_value = (1, 1, 38)
+        tree.links.new(source, stretch.inputs[0])
+        noise = tree.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 110
+        noise.inputs["Detail"].default_value = 2
+        tree.links.new(stretch.outputs[0], noise.inputs["Vector"])
+        relief = tree.nodes.new("ShaderNodeBump")
+        relief.inputs["Strength"].default_value = 0.24
+        relief.inputs["Distance"].default_value = 0.000018
+        tree.links.new(noise.outputs["Fac"], relief.inputs["Height"])
+        tree.links.new(relief.outputs["Normal"], bsdf.inputs["Normal"])
+    elif name in ("worktop", "ceramic", "case", "anodized"):
         surface_texture(tree, bsdf, name)
     elif name in (
         "oak",
@@ -184,6 +213,25 @@ def surface_texture(tree, bsdf, name):
     relief.inputs["Distance"].default_value = 0.00009 if name == "worktop" else 0.000019
     tree.links.new(grain.outputs["Fac"], relief.inputs["Height"])
     tree.links.new(relief.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def printed_scales(prints):
+    """Project the enamel dial and distance markings onto the original XY faces."""
+    with tempfile.TemporaryDirectory() as directory:
+        for name in ("ceramic", "case"):
+            if name not in prints:
+                continue
+            path = Path(directory) / (name + ".png")
+            path.write_bytes(base64.b64decode(prints[name]))
+            tree = material("scale_strip" if name == "case" else name).node_tree
+            image = tree.nodes.new("ShaderNodeTexImage")
+            image.image = bpy.data.images.load(str(path))
+            image.image.pack()
+            coords = tree.nodes.new("ShaderNodeTexCoord")
+            tree.links.new(coords.outputs["Generated"], image.inputs["Vector"])
+            tree.links.new(
+                image.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"]
+            )
 
 
 def geometry(item, *, prototypes=None):
@@ -416,6 +464,8 @@ def main(argv):
     path = args.out.resolve()
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
     scene = studio(args.samples, args.width, replay["fps"], task, args.view)
+    if task == "balance":
+        printed_scales(replay.get("prints", {}))
     if args.view != "studio" or task == "four-marbles":
         mounts(replay)
     if args.device != "CPU":

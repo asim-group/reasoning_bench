@@ -1,6 +1,6 @@
 # Two-pan workshop balance
 
-[Open the MJCF](workshop.xml) · [Watch a 1 g imbalance](workshop.mp4) · [Numerical results](../../../docs/baselines/workshop-calibration.json) · [Robot task](../)
+[Open the URDF](workshop.urdf) · [Open the MJCF](workshop.xml) · [Watch a 1 g imbalance](workshop.mp4) · [Numerical results](../../../docs/baselines/workshop-calibration.json) · [Robot task](../)
 
 [![Two swinging copper pans carrying 50 g and 51 g in MuJoCo](workshop.png)](workshop.mp4)
 
@@ -17,6 +17,17 @@ This repository contains an independent [parametric reconstruction](../../../too
 | Pans | 82 mm outside diameter, 70 mm opening, 39 mm spherical radius. Each suspension pivots independently at the pin axis, 137 mm from the fulcrum. |
 
 **Model choices.** The two-pan assembly has one main hinge and two pan hinges. It has no motors, position commands or scripted motion. The knife edge is an ideal hinge with ±18° travel. We model each set of three wires and its pan as one rigid pendulum. We assume 75 mm of vertical suspension, a 1 mm copper sheet and centered loads attached to the pans. The model omits fastener details, the movable tare weight, string stretch, play and dry friction. Density and viscous damping in the XML are estimates. MuJoCo computes moving masses, centres of mass and inertia from the closed meshes and analytic solids. The default load is 50 g per side.
+
+## Load the two-pan URDF
+
+The [URDF](workshop.urdf) is an export of the same reconstructed geometry, with a 50 g test load centred on each pan. Keep the three STL files beside it. The model has three free hinges and no actuators. Each load contributes to the inertia of its own pan. For a different pair of captive loads, regenerate the file. The standalone model uses no external contacts. The [Panda manipulation task](../) uses a separate colliding deck and free weights.
+
+```bash
+python tools/export_workshop_urdf.py --left-g 50 --right-g 51 --out runs/one-gram/workshop.urdf
+python -m unittest tests.test_workshop_urdf
+```
+
+The [parity test](../../../tests/test_workshop_urdf.py) compares mass properties, eight seconds of free motion and the settled angle of the two formats in MuJoCo. Both formats share the same assumptions about the mechanism.
 
 ## Check the physics
 

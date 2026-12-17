@@ -1,0 +1,284 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="workshop_balance">
+  <!-- Reasoning Bench reconstruction from https://lehrerfortbildung-bw.de/u_berufsbezogen/profil/technik/fb1/11_projekt_balkenwaage/material/ See tasks/balance/assets/README.md for dimensions, estimates and limitations. Centred loads (left, right) in grams: 50, 50. Loads contribute to pan inertia. No actuators or collision geometry. Exported from workshop.xml by tools/export_workshop_urdf.py. -->
+  <mujoco>
+    <compiler discardvisual="false" fusestatic="false" />
+    <option timestep=".001" gravity="0 0 -9.81" integrator="implicitfast" />
+  </mujoco>
+  <material name="walnut">
+    <color rgba=".55 .285 .12 1" />
+  </material>
+  <material name="gunmetal">
+    <color rgba=".18 .24 .29 1" />
+  </material>
+  <material name="copper">
+    <color rgba=".82 .405 .185 1" />
+  </material>
+  <link name="standard">
+    <inertial>
+      <origin xyz="0 0 0.0445462470591157" />
+      <mass value="0.146692765732933" />
+      <inertia ixx="0.000358254863828816" ixy="0" ixz="0" iyy="0.000390043383534037" iyz="0" izz="0.000101433399134103" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 .005" rpy="0 0 0" />
+      <geometry>
+        <box size="0.08 0.08 0.01" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 .01" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="upright.stl" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+  </link>
+  <link name="yoke">
+    <inertial>
+      <origin xyz="0 0 -0.0142284203144668" />
+      <mass value="0.102212164654839" />
+      <inertia ixx="7.17510219566e-05" ixy="0" ixz="0" iyy="0.000873291544903232" iyz="0" izz="0.000815048746245036" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 .0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.003 0.028 0.005" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0085 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="cheek.stl" />
+      </geometry>
+      <material name="walnut" />
+    </visual>
+    <visual>
+      <origin xyz="-0.137 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.025 0.012 0.025" />
+      </geometry>
+      <material name="walnut" />
+    </visual>
+    <visual>
+      <origin xyz="-0.137 0 -0.0005" rpy="1.570796327 0 0" />
+      <geometry>
+        <cylinder radius="0.003" length="0.026" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0.0085 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="cheek.stl" />
+      </geometry>
+      <material name="walnut" />
+    </visual>
+    <visual>
+      <origin xyz="0.137 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.025 0.012 0.025" />
+      </geometry>
+      <material name="walnut" />
+    </visual>
+    <visual>
+      <origin xyz="0.137 0 -0.0005" rpy="1.570796327 0 0" />
+      <geometry>
+        <cylinder radius="0.003" length="0.026" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+  </link>
+  <joint name="fulcrum" type="revolute">
+    <origin xyz="0 0 .155" />
+    <parent link="standard" />
+    <child link="yoke" />
+    <axis xyz="0 1 0" />
+    <dynamics damping=".004" />
+    <limit lower="-.314159" upper=".314159" effort="0" velocity="10" />
+  </joint>
+  <link name="pan_left">
+    <inertial>
+      <origin xyz="0 0 -0.0846272715234997" />
+      <mass value="0.0974737964413721" />
+      <inertia ixx="2.58238934971371e-05" ixy="0" ixz="0" iyy="2.58238934973336e-05" iyz="0" izz="4.27096847032979e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 -.075" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="pan_shell.stl" />
+      </geometry>
+      <material name="copper" />
+    </visual>
+    <visual>
+      <origin xyz="0.019 0 -0.0375" rpy="0 2.67262594581747 0" />
+      <geometry>
+        <cylinder length="0.08407734534343957" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0.038 0 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.0095 0.01645448265 -0.0375" rpy="0 2.67262594622 2.09439510296963" />
+      <geometry>
+        <cylinder length="0.0840773453262923" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.019 0.0329089653 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.0095 -0.01645448265 -0.0375" rpy="0 2.67262594622 -2.09439510296963" />
+      <geometry>
+        <cylinder length="0.0840773453262923" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.019 -0.0329089653 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 -.086" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.011" length="0.014" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+  </link>
+  <joint name="swing_left" type="continuous">
+    <origin xyz="-0.137 0 -0.0005" />
+    <parent link="yoke" />
+    <child link="pan_left" />
+    <axis xyz="0 1 0" />
+    <dynamics damping=".0005" />
+  </joint>
+  <link name="pan_right">
+    <inertial>
+      <origin xyz="0 0 -0.0846272715234997" />
+      <mass value="0.0974737964413721" />
+      <inertia ixx="2.58238934971371e-05" ixy="0" ixz="0" iyy="2.58238934973336e-05" iyz="0" izz="4.27096847032979e-05" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 -.075" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="pan_shell.stl" />
+      </geometry>
+      <material name="copper" />
+    </visual>
+    <visual>
+      <origin xyz="0.019 0 -0.0375" rpy="0 2.67262594581747 0" />
+      <geometry>
+        <cylinder length="0.08407734534343957" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0.038 0 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.0095 0.01645448265 -0.0375" rpy="0 2.67262594622 2.09439510296963" />
+      <geometry>
+        <cylinder length="0.0840773453262923" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.019 0.0329089653 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.0095 -0.01645448265 -0.0375" rpy="0 2.67262594622 -2.09439510296963" />
+      <geometry>
+        <cylinder length="0.0840773453262923" radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="-0.019 -0.0329089653 -0.075" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.00045" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+    <visual>
+      <origin xyz="0 0 -.086" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.011" length="0.014" />
+      </geometry>
+      <material name="gunmetal" />
+    </visual>
+  </link>
+  <joint name="swing_right" type="continuous">
+    <origin xyz="0.137 0 -0.0005" />
+    <parent link="yoke" />
+    <child link="pan_right" />
+    <axis xyz="0 1 0" />
+    <dynamics damping=".0005" />
+  </joint>
+</robot>

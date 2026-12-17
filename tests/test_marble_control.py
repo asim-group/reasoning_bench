@@ -20,6 +20,16 @@ def observe(trial):
 
 
 class MarbleControlTests(unittest.TestCase):
+    def test_reference_reduces_tilt_when_loaded_arms_lose_height(self):
+        reference = MarbleReference(pair(0)[0])
+        obs = {"grasped": True, "proprio": [LIFT] * 3, "marble": [*xy(START), 0, 0]}
+        full = np.asarray(reference.act(obs))
+        obs["proprio"][2] = 0.058
+        gentle = np.asarray(reference.act(obs))
+        np.testing.assert_allclose(gentle - RAISE, (full - RAISE) / 2)
+        obs["proprio"][2] = 0.050
+        self.assertEqual(reference.act(obs), RAISE)
+
     def test_visual_covers_leave_physics_unchanged(self):
         layout = pair(0)[0]
         reference = MarbleReference(layout)

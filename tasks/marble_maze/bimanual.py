@@ -15,6 +15,7 @@ from .scene import HALF_SPAN, xml
 
 SIDES = ("left", "right")
 HEIGHT = 0.100
+MAX_TILT = 0.14
 ANCHORS = np.array([[HALF_SPAN, 0.0, HEIGHT], [-HALF_SPAN, 0.0, HEIGHT]])
 SILVER = ".72 .77 .82 1"
 DARK = ".095 .11 .14 1"
@@ -225,6 +226,16 @@ def scene(layout, spec, *, occlusion="none", build_xml=xml):
     return source, model
 
 
+def tray_angles(rotation):
+    """Return roll and pitch in the same frame used by the policy."""
+    return np.array(
+        [
+            np.arctan2(rotation[2, 1], rotation[1, 1]),
+            np.arctan2(rotation[0, 2], rotation[0, 0]),
+        ]
+    )
+
+
 class TwoArms:
     def __init__(self, model, spec):
         self.mounts = (
@@ -239,6 +250,17 @@ class TwoArms:
             ArmDrive(model, arm, prefix=side + "_", start=i * len(spec["home"]))
             for i, (side, arm) in enumerate(zip(SIDES, (_left(spec), spec)))
         ]
+        self.board = model.body("carriage").id
+        self.tips = [arm.tool for arm in self.arms]
+        # All six-DOF bodies are payloads (tray and loose spheres). Estimate
+        # half their total weight at each handle, including the wrist fixture.
+        free = model.jnt_bodyid[model.jnt_type == mj.mjtJoint.mjJNT_FREE]
+        payload = model.body_mass[free].sum() / 2
+        self.load = -(payload + model.body_mass[self.tips]) * model.opt.gravity[2]
+        self.jac = np.empty((3, model.nv))
+        self.bias = np.zeros(2)
+        self.speed = np.zeros(model.nu)
+        self.previous = None
 
     def command(self, target):
         z, roll, pitch = target
@@ -254,6 +276,39 @@ class TwoArms:
                 return None
             commands.append(q)
         return np.concatenate(commands)
+
+    def loaded_command(self, data, target):
+        """Track the requested tilt through arm servos while carrying the tray."""
+        m = data.model
+        dt = m.opt.timestep
+        rotation = data.xmat[self.board].reshape(3, 3)
+        # Reject small steady errors under load. Freeze the integral on
+        # large tracking errors to avoid winding up during commanded turns.
+        error = target[1:] - tray_angles(rotation)
+        self.bias += 10 * dt * np.where(abs(error) < 0.01, error, 0)
+        np.clip(self.bias, -0.008, 0.008, out=self.bias)
+        desired = target.copy()
+        desired[1:] = np.clip(target[1:] + self.bias, -MAX_TILT, MAX_TILT)
+        command = self.command(desired)
+        if command is None:
+            return None
+
+        # Convert the supporting forces to motor torques at the actual
+        # handles. Only change servo setpoints, leaving the free bodies alone.
+        torque = np.zeros(m.nv)
+        for tip, weight in zip(self.tips, self.load):
+            point = data.xpos[tip] - 0.070 * rotation[:, 2]
+            mj.mj_jac(m, data, self.jac, None, point, tip)
+            torque += weight * self.jac[2]
+        # Compensate joint damping on the level lift. Filter the velocity
+        # over 10 ms and let the original servo damping govern steering.
+        velocity = 0.0
+        if self.previous is not None and not np.any(target[1:]):
+            velocity = (command - self.previous) / dt
+        self.speed += (dt / 0.010) * (velocity - self.speed)
+        self.previous = command
+        effort = torque[self.velocities] - m.actuator_biasprm[:, 2] * self.speed
+        return command + effort / m.actuator_gainprm[:, 0]
 
     def joint_state(self, data):
         return {

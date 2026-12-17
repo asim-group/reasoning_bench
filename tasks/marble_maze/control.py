@@ -7,12 +7,11 @@ import numpy as np
 
 from reasoning_bench.workbench import Cameras
 
-from .bimanual import ANCHORS, HEIGHT, SIDES, TwoArms, scene
+from .bimanual import ANCHORS, HEIGHT, MAX_TILT, SIDES, TwoArms, scene, tray_angles
 from .layout import GOAL, _edge, solve, xy
 from .scene import HALF_SPAN, WALL_HEIGHT
 
 GOAL_XY = np.array(xy(GOAL))
-MAX_TILT = 0.14
 LIFT = 0.064
 MAX_LIFT = 0.068
 BUDGET = 600
@@ -56,6 +55,7 @@ class MarbleTrial:
                         "Check --home and the selected links. Each wrist must match "
                         "both the position and orientation of its rigid handle."
                     )
+        self.grasped = self.lifted = False
         initial = self._command()
         if initial is None:
             raise ValueError("Arm cannot reach the tray handle")
@@ -64,7 +64,6 @@ class MarbleTrial:
         mj.mj_forward(m, d)
         self.reason = ""
         self.closed = [False, False]
-        self.grasped = self.lifted = False
         self.steps = self.dwell = self.contact_steps = 0
         self.peak = 0.0
         self._force = np.zeros(6)
@@ -79,6 +78,8 @@ class MarbleTrial:
 
     def _command(self):
         if self.drive:
+            if self.grasped:
+                return self.drive.loaded_command(self.data, self.target)
             return self.drive.command(self.target)
         return np.tile(self.target, 2)
 
@@ -89,8 +90,7 @@ class MarbleTrial:
     def proprio(self):
         d = self.data
         rotation = d.xmat[self.board].reshape(3, 3)
-        roll = np.arctan2(rotation[2, 1], rotation[1, 1])
-        pitch = np.arctan2(rotation[0, 2], rotation[0, 0])
+        roll, pitch = tray_angles(rotation)
         return [
             *(d.xpos[self.adapters, 2] - HEIGHT).tolist(),
             float(d.qpos[2]),
@@ -261,12 +261,20 @@ class MarbleReference:
             waypoints.append(b)
         self.points = [np.array(xy(cell)) for cell in waypoints[1:] + [GOAL]]
         self.index = 0
+        self.steering = self.gentle = False
 
     def act(self, obs):
         if not obs["grasped"]:
             return handles(0.0)
-        if obs["proprio"][2] < 0.06:
+        # A wrist near its torque limit loses height on sharp reversals.
+        # Reduce the gain after a 4 mm tracking error and allow smaller
+        # height excursions without interrupting every braking command.
+        height = obs["proprio"][2]
+        if self.steering and abs(height - LIFT) > 0.004:
+            self.gentle = True
+        if height < (0.052 if self.gentle else 0.060):
             return handles(LIFT)
+        self.steering = True
         ball = np.asarray(obs["marble"])
         error = self.points[self.index] - ball[:2]
         if (
@@ -276,6 +284,10 @@ class MarbleReference:
         ):
             self.index += 1
             error = self.points[self.index] - ball[:2]
-        kp, kd = (15, 5) if self.index == len(self.points) - 1 else (32, 8.5)
-        x, y = np.clip(kp * error - kd * ball[2:], -0.60, 0.60)
+        if self.gentle:
+            kp, kd, limit = 11, 4.5, 0.30
+        else:
+            kp, kd = (15, 5) if self.index == len(self.points) - 1 else (32, 8.5)
+            limit = 0.60
+        x, y = np.clip(kp * error - kd * ball[2:], -limit, limit)
         return handles(LIFT, -y * MAX_TILT, x * MAX_TILT)
