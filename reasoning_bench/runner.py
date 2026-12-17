@@ -14,6 +14,7 @@ from linked_mazes.control import ContinuousReference
 from linked_mazes.layout import solve
 
 from . import __version__
+from .agent import Motion, RobotAgent
 from .policies import load_policy
 from .protocol import (
     BALANCE,
@@ -107,15 +108,33 @@ def episode(
             action = act(obs)
             if isinstance(action, str) and action == "stop":
                 break
-            if viewer is not None:
-                viewer.action(len(actions) + 1, action)
-            try:
-                value, moved = apply(trial, track, action, task=task)
-            except (TypeError, ValueError, OverflowError) as exc:
-                trial.reason = "invalid_action"
-                print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
-                break
-            actions.append(value)
+            motion = action if isinstance(action, Motion) else None
+            if motion:
+                start = trial.data.time
+            for command in motion.actions if motion else (action,):
+                if viewer is not None:
+                    viewer.action(len(actions) + 1, command)
+                try:
+                    value, moved = apply(trial, track, command, task=task)
+                except (TypeError, ValueError, OverflowError) as exc:
+                    trial.reason = "invalid_action"
+                    print(f"{case.id} at step {len(actions)}: {exc}", file=sys.stderr)
+                    break
+                actions.append(value)
+                if trial.done:
+                    break
+            if motion:
+                after = observation(
+                    trial,
+                    track,
+                    prompt,
+                    len(actions),
+                    moved,
+                    False,
+                    task=task,
+                    camera_only=camera_only,
+                )
+                motion.feedback(after, trial.data.time - start, len(actions) - obs["step"])
         row = finish(case, trial, track, actions, task=task)
         if viewer is not None:
             viewer.end(trial, row)
@@ -155,6 +174,11 @@ def run(
     name=None,
     progress=True,
     live=False,
+    model=None,
+    images=None,
+    max_calls=None,
+    base_url=None,
+    save_frames=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -171,6 +195,16 @@ def run(
     elif robot is None:
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
+    if policy == "agent":
+        if not model:
+            raise ValueError("--policy agent requires --model PROVIDER/MODEL")
+        if track != spec.default_track:
+            raise ValueError("The agent uses each task's default track")
+        if images == "never" and (rgb or camera_only or occlusion != "none"):
+            raise ValueError("--images never conflicts with RGB, camera-only or occlusion")
+        rgb = images != "never"
+    elif any(v is not None for v in (model, images, max_calls, base_url)) or save_frames:
+        raise ValueError("Model settings require --policy agent")
     builtin = policy if policy in BUILTINS else None
     settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, camera_only=camera_only)
     if task == BALANCE and level is None:
@@ -184,7 +218,19 @@ def run(
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError(f"Choose an empty output directory. {out} contains existing files")
-    agent = None if builtin else load_policy(policy, timeout=timeout)
+    if policy == "agent":
+        agent = RobotAgent(
+            out,
+            model,
+            base_url,
+            images or "always",
+            64 if max_calls is None else max_calls,
+            save_frames,
+            timeout,
+            progress,
+        )
+    else:
+        agent = None if builtin else load_policy(policy, timeout=timeout)
     manifest = {
         "version": __version__,
         "protocol": spec.protocol,
@@ -196,7 +242,7 @@ def run(
         "split": split if seeds is None else "custom",
         "seeds": list(seeds) if seeds is not None else None,
         "case_ids": [c.id for c in suite],
-        "policy": _policy_label(policy, name),
+        "policy": _policy_label(policy, name or model),
         "builtin": builtin,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
@@ -220,8 +266,10 @@ def run(
             for i, case in enumerate(suite, 1):
                 if agent:
                     agent.reset()
+                    if policy == "agent":
+                        agent.case_id = case.id
                     act = agent.act
-                    if viewer is not None and policy.startswith("exec:"):
+                    if viewer is not None and (policy == "agent" or policy.startswith("exec:")):
                         act = partial(act, on_wait=viewer.waiting)
                 else:
                     act = _baseline(policy, case, track, task)
@@ -240,6 +288,8 @@ def run(
                     index=i,
                 )
                 row.update(episode_identity(manifest))
+                if policy == "agent":
+                    agent.finish(row)
                 rows.append(row)
                 log.write(json.dumps(row, allow_nan=False) + "\n")
                 log.flush()

@@ -1,0 +1,208 @@
+"""One bounded robot operation per model decision, based on public observations only."""
+
+from math import radians
+
+from marble_maze.control import LIFT, handles
+
+from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS
+
+_MOVES = {
+    "both_left": "<",
+    "both_right": ">",
+    "left_up": "U",
+    "left_down": "D",
+    "right_up": "u",
+    "right_down": "d",
+}
+
+# The YAM needs up to 14 steps to reach the handles. Use the same approach
+# across arms, then allow 12 steps to raise the tray 64 mm at 110 mm/s.
+_LOWER = 14
+_LIFT = 12
+_FIELDS = {
+    TASK: ("state", "moved"),
+    BALANCE: (
+        "level",
+        "rules",
+        "distances_mm",
+        "final_reference_mm",
+        "probe_window_ms",
+        "probes_left",
+        "needle_deg",
+    ),
+    MARBLE: ("grasped", "grips", "wrist_load_n", "marble"),
+    FOUR_MARBLES: ("grasped", "grips", "wrist_load_n", "marbles", "pockets", "occupied"),
+}
+
+
+def _task(obs):
+    task = obs["task"]
+    if task not in _FIELDS or obs["track"] != TASKS[task].default_track:
+        raise ValueError("Robot tools require a supported task on its default track")
+    return task
+
+
+def _tool(name, description, **properties):
+    return {
+        "name": name,
+        "description": description,
+        "parameters": {
+            "type": "object",
+            "properties": properties,
+            "required": list(properties),
+            "additionalProperties": False,
+        },
+    }
+
+
+def _actions(task, obs):
+    remaining = obs["remaining"]
+    if remaining <= 0:
+        return
+    if task == TASK:
+        yield _tool(
+            "move",
+            "Attempt a one-cell move on the linked boards.",
+            direction={"type": "string", "enum": list(_MOVES)},
+        )
+    elif task == BALANCE:
+        distances = obs["distances_mm"]
+        bounds = (
+            {"enum": list(distances)}
+            if obs["level"] == 1
+            else {"minimum": distances[0], "maximum": distances[1]}
+        )
+        fields = {
+            "cube": {"type": "integer", "enum": [0, 1, 2]},
+            "distance_mm": {"type": "integer", **bounds},
+        }
+        if obs["probes_left"] > 0 and remaining > 1:
+            yield _tool("probe", "Test one weight temporarily and observe the swing.", **fields)
+        yield _tool("place", "Commit one weight and lever arm. This ends the episode.", **fields)
+    elif not obs["grasped"]:
+        if remaining >= _LOWER + _LIFT:
+            yield _tool("pick_up", "Close both grips and lift the tray level for 26 ticks.")
+    else:
+        yield _tool(
+            "tilt",
+            "Hold absolute roll and pitch targets in degrees. One tick is 50 ms.",
+            roll_deg={"type": "number", "minimum": -8, "maximum": 8},
+            pitch_deg={"type": "number", "minimum": -8, "maximum": 8},
+            ticks={"type": "integer", "minimum": 1, "maximum": min(remaining, 10)},
+        )
+
+
+def tools_for(obs):
+    """Offer only operations the current task, grip state and budget permit."""
+    return [
+        *_actions(_task(obs), obs),
+        _tool("stop", "End the attempt without another robot action."),
+    ]
+
+
+def _validate(obs, name, arguments):
+    # Rebuild the legal choices from the observation. Do not rely on a remote
+    # provider enforcing the same subset of JSON Schema as the local runner.
+    tool = next((t for t in tools_for(obs) if t["name"] == name), None)
+    if tool is None:
+        raise ValueError("Tool unavailable for this task, state or budget")
+    fields = tool["parameters"]["properties"]
+    if type(arguments) is not dict or arguments.keys() != fields.keys():
+        raise ValueError(f"{name} requires exactly these fields: {list(fields)}")
+    for key, rule in fields.items():
+        value = arguments[key]
+        types = {"number": (int, float), "integer": (int,), "string": (str,)}
+        if type(value) not in types[rule["type"]]:
+            raise ValueError(f"{key} must have type {rule['type']}")
+        if "enum" in rule:
+            if value not in rule["enum"]:
+                raise ValueError(f"{key} must be one of {rule['enum']}")
+        elif not rule["minimum"] <= value <= rule["maximum"]:
+            raise ValueError(f"{key} must be between {rule['minimum']} and {rule['maximum']}")
+
+
+def commands(obs, name, arguments):
+    """Translate a validated call into native actions without consulting the world model."""
+    _validate(obs, name, arguments)
+    if name == "stop":
+        return ["stop"]
+    if name == "move":
+        return [_MOVES[arguments["direction"]]]
+    if name in ("probe", "place"):
+        return [f"{name} {arguments['cube']} {arguments['distance_mm']}"]
+    if name == "pick_up":
+        return [handles(0) for _ in range(_LOWER)] + [handles(LIFT) for _ in range(_LIFT)]
+    roll, pitch = radians(arguments["roll_deg"]), radians(arguments["pitch_deg"])
+    return [handles(LIFT, roll, pitch) for _ in range(arguments["ticks"])]
+
+
+def _compact(value):
+    if isinstance(value, (tuple, list)):
+        return [_compact(item) for item in value]
+    return round(value, 6) if isinstance(value, float) else value
+
+
+def describe(obs):
+    """Copy the measured state. Image and goal travel separately in the model request."""
+    keys = ("task", "track", "step", "remaining", "proprio", *_FIELDS[_task(obs)])
+    state = {key: _compact(obs[key]) for key in keys if key in obs}
+    if "robot" in obs:
+        robot = obs["robot"]
+        state["robot"] = {
+            k: _compact(robot[k]) for k in ("name", "joint_names", "qpos", "qvel") if k in robot
+        }
+    return state
+
+
+def instructions(obs):
+    """Explain coordinates, time and win conditions in terms of the available tools."""
+    task = _task(obs)
+    common = (
+        "Each call returns fresh measurements unless the episode ends. "
+        "Use stop only to give up. Joint positions and velocities use radians and rad/s "
+        "for hinges, metres and m/s for slides. "
+    )
+    if task == TASK:
+        return common + (
+            "Each maze has 7 columns and 5 rows, indexed from zero at bottom left. "
+            "State is [shared column, left row, right row]. Reach [6, 2, 2]. "
+            "Horizontal moves require both paths to be clear. Vertical moves change "
+            "one pin by one row. Up increases its row. A blocked move costs a step "
+            "and gives moved=false. Proprio is [x_m, y_m, yaw_rad, vx_m/s, vy_m/s, yaw_rate_rad/s]."
+        )
+    if task == BALANCE:
+        readout = (
+            "needle_deg samples the last probe every 40 ms. Positive means right side down."
+            if "needle_deg" in obs
+            else "Read the needle from the image after each probe."
+        )
+        return (
+            common
+            + (
+                "Weights 0, 1, 2 start left to right. Choose a weight and its distance in mm "
+                "to the right of the pivot. The arm returns each tested weight before the "
+                "next operation. The 100 g reference is 240 mm left during probes and moves "
+                "to final_reference_mm for the final placement. The beam starts level at each "
+                "release. Place the heaviest weight and hold within 1.5 degrees at under "
+                "1 degree/s for 600 ms. Proprio is [x, y, z, jaw opening] in metres. "
+            )
+            + readout
+        )
+    tray = (
+        "Use pick_up once to grasp both handles and lift. Tilt keeps both grips closed. "
+        "Target absolute angles in degrees. Positive pitch accelerates right (+x), positive "
+        "roll accelerates down (-y). Zero levels the tray while marbles can still coast. "
+        "The target slews at up to 1.2 rad/s. Each tick consumes one of the remaining "
+        "50 ms steps. Measurements use tray-centred [x, y, vx, vy] in metres and m/s. "
+        "Proprio gives left, right and tray heights in metres, roll and pitch in radians, "
+        "then their rates in rad/s. Wrist loads use newtons. "
+    )
+    goal = (
+        "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
+        "Avoid the red hole. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."
+        if task == MARBLE
+        else "All four marbles share the tilt. Pockets give [x, y] in metres. "
+        "Each occupied flag indicates a settled marble in that pocket. Hold one marble "
+        "in each pocket within 4.5 mm of its centre and below 15 mm/s for 400 ms together."
+    )
+    return common + tray + goal

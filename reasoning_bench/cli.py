@@ -9,6 +9,7 @@ from pathlib import Path
 from reasoning_bench.presets import PRESETS
 
 from . import __version__
+from .agent import IMAGES, transcript
 from .native import MODELS
 from .policies import PolicyError
 from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS, TRAY_TASKS
@@ -50,6 +51,10 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="List tasks and standard splits")
     commands.add_parser("robots", help="List available robots and custom URDF options")
+    commands.add_parser("models", help="List model providers and their API key variables")
+    trace = commands.add_parser("transcript", help="Inspect model calls and measured outcomes")
+    trace.add_argument("folder", type=Path)
+    trace.add_argument("--case", help="Only show this episode")
     physics = commands.add_parser("check-physics", help="Measure Marble Maze gravity and rolling")
     physics.add_argument("--json", action="store_true", help="Print all measurements as JSON")
     inspect = commands.add_parser("inspect-urdf", help="List URDF links or check task IK reach")
@@ -115,9 +120,25 @@ def parser():
     _chain_options(robot)
     evaluate.add_argument(
         "--policy",
-        required=True,
-        help=f"{', '.join(BUILTINS)}, module:name, path.py:name or exec:command",
+        help=f"agent, {', '.join(BUILTINS)}, module:name, path.py:name or exec:command",
     )
+    agent = evaluate.add_argument_group("LLM agent")
+    models = agent.add_mutually_exclusive_group()
+    models.add_argument(
+        "--model", metavar="PROVIDER/MODEL", help="Use the agent policy with this model"
+    )
+    models.add_argument(
+        "--models",
+        nargs="+",
+        metavar="PROVIDER/MODEL",
+        help="Compare models with the same robot and cases",
+    )
+    agent.add_argument(
+        "--images", choices=IMAGES, help="Camera access per decision (default always)"
+    )
+    agent.add_argument("--save-frames", action="store_true", help="Save the PNGs sent to the model")
+    agent.add_argument("--base-url", help="API root for compatible/ models only")
+    agent.add_argument("--max-calls", type=int, help="Maximum model calls per episode (default 64)")
     evaluate.add_argument(
         "--name", help="Public label for a custom model, checkpoint or configuration"
     )
@@ -140,7 +161,10 @@ def parser():
         help="Watch the evaluation in a local window at simulation speed. Space pauses, Esc hides.",
     )
     evaluate.add_argument(
-        "--timeout", type=float, default=60, help="Seconds per external worker request (default 60)"
+        "--timeout",
+        type=float,
+        default=60,
+        help="Worker or API socket timeout in seconds (default 60)",
     )
     evaluate.add_argument(
         "--out", type=Path, help="New or empty folder (default runs/<UTC timestamp>)"
@@ -228,7 +252,51 @@ def _compare(args, folder, options):
     return int(any(row["outcomes"].get("invalid_action") for row in results.values()))
 
 
+def _compare_models(models, folder, options):
+    """Run each model in a separate folder. Validate all keys before any paid request."""
+    from .providers import resolve
+
+    if len(set(models)) != len(models) or len(models) < 2:
+        raise ValueError("Choose at least two distinct model identifiers with --models")
+    if options["name"]:
+        raise ValueError("--name would hide model identity in a comparison")
+    for model in models:
+        resolve(model, base_url=options["base_url"])
+    folder.mkdir(parents=True, exist_ok=True)
+    if any(folder.iterdir()):
+        raise ValueError(f"Choose an empty output directory. {folder} contains existing files")
+    scores = {}
+    for i, model in enumerate(models, 1):
+        target = folder / f"model-{i:02}"
+        print(f"{model}   {target}", file=sys.stderr)
+        scores[model] = run(out=target, **{**options, "model": model})
+    text = json.dumps({"models": scores}, indent=2, allow_nan=False)
+    (folder / "comparison.json").write_text(text + "\n", encoding="utf-8")
+    if options["progress"]:
+        for model, result in scores.items():
+            print(
+                f"{model}   {result['score']:g}/100   "
+                f"{result['successes']}/{result['episodes']} solved"
+            )
+    else:
+        print(text)
+    return int(any(s["outcomes"].get("invalid_action") for s in scores.values()))
+
+
 def dispatch(args):
+    if args.command == "models":
+        from .providers import KEYS
+
+        print(
+            "Use --model PROVIDER/MODEL. Choose a model with tool calling and vision, or use --images never."
+        )
+        for provider, names in KEYS.items():
+            print(f"{provider + '/':14}  {' or '.join(names)}")
+        print("For a shared key use openrouter/VENDOR/MODEL. For compatible/ specify --base-url.")
+        return 0
+    if args.command == "transcript":
+        transcript(args.folder, args.case)
+        return 0
     if args.command == "check-physics":
         from .physics_check import format_check, run_check
 
@@ -336,11 +404,24 @@ def dispatch(args):
         manifest, rows, _ = read_run(args.folder)
         result = summarize(manifest, rows)
     else:
+        if args.model or args.models:
+            if args.policy not in (None, "agent"):
+                raise ValueError("Use --model or --models only with the agent policy")
+            args.policy = "agent"
+        elif not args.policy:
+            raise ValueError("Select a --policy or --model")
+        if args.models and args.robots:
+            raise ValueError("Compare models or robots in a single run, one variable at a time")
         folder = args.out or Path("runs") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         prompt = args.prompt_file.read_text(encoding="utf-8") if args.prompt_file else args.prompt
         print(f"Run directory   {folder}", file=sys.stderr)
         options = {
             "policy": args.policy,
+            "model": args.model,
+            "images": args.images,
+            "save_frames": args.save_frames,
+            "max_calls": args.max_calls,
+            "base_url": args.base_url,
             "task": args.task,
             "maze": args.maze,
             "level": args.level,
@@ -376,6 +457,8 @@ def dispatch(args):
                 )
             else:
                 print("Custom URDF chain with benchmark visuals and dynamics", file=sys.stderr)
+        if args.models:
+            return _compare_models(args.models, folder, dict(options, robot=robot, arm=arm))
         result = run(out=folder, robot=robot, arm=arm, **options)
     if args.json:
         print(json.dumps(result, indent=2, allow_nan=False))
