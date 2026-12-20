@@ -175,6 +175,10 @@ class CycleTests(unittest.TestCase):
 
     def test_inspection_rescores_the_identical_motion_without_a_second_actor_call(self):
         task = "twin-pin"
+
+        def capture_views(design, actions, file, *, interface, inspection):
+            file.write_bytes(b"close-up" if inspection else b"initial view")
+
         answers = [
             ({"skills": build(task, 0, 3).reference, "joints": []}, "actor"),
             (
@@ -188,7 +192,7 @@ class CycleTests(unittest.TestCase):
         ]
         with (
             patch.object(agents, "ask", side_effect=answers) as ask,
-            patch("lab.audit.sheet") as sheet,
+            patch("lab.audit.sheet", side_effect=capture_views) as sheet,
             patch("lab.experiment.picture", return_value=b"rgb"),
         ):
             log = cycle.iterate(
@@ -204,6 +208,21 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(first.args[1], second.args[1])
         self.assertTrue(second.kwargs["inspection"])
         self.assertFalse((self.folder / "round-002/episode.json").exists())
+
+    def test_no_second_rating_on_identical_evidence(self):
+        episode = run("twin-pin", 0, 3)
+        first, second = self.folder / "round-001", self.folder / "round-002"
+        first.mkdir()
+        second.mkdir()
+        report = {"passed": True}
+        (first / "audit.json").write_text(json.dumps(report))
+        for folder in (first, second):
+            (folder / "review.png").write_bytes(b"same view")
+        previous = {"folder": first.name, "issue": "occluded"}
+        with patch("lab.cycle.audit", return_value=report), patch.object(agents, "ask") as ask:
+            result = cycle._assess(episode, second, {}, True, previous)
+        ask.assert_not_called()
+        self.assertEqual(result["status"], "revise")
 
     def test_veto_and_no_reference_promotion(self):
         with self.assertRaises(ValueError):

@@ -60,18 +60,79 @@ def _contact_strip(trial, history, file, inspection):
     out.save(file)
 
 
+def _passages(trial, history, file):
+    """Capture each observed crossing at the actual gate, from the leading side."""
+    openings = trial.initial.get("openings_mm")
+    if not openings:
+        return
+    j = trial.model.body("blue").jntadr[0]
+    x_index = trial.model.jnt_qposadr[j]
+    positions = np.array([s[3][x_index] for s in history]) * 1000
+    crossings = []
+    for x, y in openings:
+        hits = np.flatnonzero(np.diff(positions > x))
+        if hits.size:
+            crossings.append((int(hits[0]), x, y))
+    if not crossings:
+        return
+    size = 320
+    times = np.asarray([s[0] for s in history])
+    out = Image.new("RGB", (size * 5, (size + 28) * len(crossings)), (17, 28, 40))
+    draw = ImageDraw.Draw(out)
+    data = mj.MjData(trial.model)
+    with mj.Renderer(trial.model, height=size, width=size) as renderer:
+        for i, (k, x, y) in enumerate(sorted(crossings)):
+            cam = mj.MjvCamera()
+            mj.mjv_defaultCamera(cam)
+            cam.lookat[:] = (x / 1000, y / 1000, 0.012)
+            # A shallow view sees between the palm and the tile. The lens
+            # stays on this side of the next wall, 130 mm away.
+            cam.distance, cam.elevation = 0.122, -9
+            cam.azimuth = 180 if positions[k + 1] > positions[k] else 0
+            m = trial.model
+            posts = np.flatnonzero((m.geom_contype == 1) & np.isclose(m.geom_pos[:, 0], x / 1000))
+            tile = np.flatnonzero(m.geom_contype == 2)
+            hand = np.flatnonzero(m.geom_contype == 16)
+            for col, delta in enumerate((-0.10, -0.05, 0, 0.05, 0.10)):
+                index = int(np.argmin(abs(times - times[k] - delta)))
+                moment, _, _, qpos, _ = history[index]
+                data.qpos[:] = qpos
+                mj.mj_forward(trial.model, data)
+
+                def clearance(parts, posts=posts, m=m):
+                    return (
+                        min(
+                            mj.mj_geomDistance(m, data, int(part), int(post), 1.0, None)
+                            for post in posts
+                            for part in parts
+                        )
+                        * 1000
+                    )
+
+                frame_workbench(renderer, data, cam)
+                a, b = col * size, i * (size + 28)
+                draw.text(
+                    (a + 8, b + 6),
+                    f"{moment:.3f} s   Gaps mm   Tile {clearance(tile):.1f}   Hand {clearance(hand):.1f}",
+                    fill="white",
+                    font_size=14,
+                )
+                out.paste(Image.fromarray(capture(renderer)), (a, b + 28))
+    out.save(file)
+
+
 def _transfers(trial, history, file):
     """Track the hand through sustained manipulation, including airborne transport."""
     events = []
-    start = None
-    for i, (_, force, *_) in enumerate(history):
-        if force > 0.1:
-            if start is None:
-                start = i
-        elif start is not None:
-            if history[i][0] - history[start][0] >= 0.05:
-                events.append((start, i))
-            start = None
+    # Sliding often has brief losses of contact. Group samples for the camera
+    # only, keeping every actual force measurement and zero-force frame.
+    loaded = np.array([i for i, state in enumerate(history) if state[1] > 0.1])
+    if loaded.size:
+        times = np.array([history[i][0] for i in loaded])
+        for group in np.split(loaded, np.flatnonzero(np.diff(times) > 0.08) + 1):
+            start, end = group[0], min(group[-1] + 1, len(history) - 1)
+            if history[end][0] - history[start][0] >= 0.05:
+                events.append((start, end))
     if not events:
         return
     if len(events) > 5:
@@ -187,6 +248,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         _contact_strip(t, history, file.with_name("contacts.png"), inspection)
         if inspection:
             _transfers(t, history, file.with_name("transfers.png"))
+            _passages(t, history, file.with_name("passages.png"))
     out = Image.new("RGB", (len(frames) * 368, 398), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     for i, (label, view) in enumerate(frames):

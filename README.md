@@ -18,7 +18,7 @@ All policies receive a language prompt and proprioception. API agents also recei
 
 Tasks 01–04 each have **20 dev and 60 test episodes** per layout mode or difficulty level. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants. [Marble Maze precision](tasks/marble_maze/#precision-turns) adds narrow side exits where the marble can overshoot.
 
-The [16 experimental tasks](tasks/lab/) each have three levels and score individual seeds. The [design loop](tasks/lab/#design-loop) can generate new load-bearing structures, test policies, and send the actual simulated motion to a separate visual reviewer. [Watch Astra assemble five beams](tasks/lab/five-beams.mp4).
+The [16 experimental tasks](tasks/lab/) each have three levels and score individual seeds. The [design loop](tasks/lab/#design-loop) generates load-bearing structures, tests policies and sends the simulated motion to a separate visual reviewer. [Watch Astra assemble five beams](tasks/lab/beam-50.mp4) or [inspect the level-3 joint trials](docs/baselines/lab/seed-2/).
 
 ### Choosing a robot
 

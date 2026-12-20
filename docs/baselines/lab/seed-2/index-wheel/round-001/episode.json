@@ -1,0 +1,1313 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 6,
+  "feedback": [],
+  "task": "index-wheel",
+  "seed": 2,
+  "level": 3,
+  "scene": "4a051adcabb312551e839da1d84a95c0af182206b7653a9cba01d32773cd6275",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "joints",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Turn the brass wheel so the white pointer points to the teal dot on the rim within 3 degrees. The crank and pointer turn together around (0,0) mm. X points right and Y away from you. Each crank sweep starts at the numbered rotor angle and turns about 20 degrees clockwise (cw, positive) or counterclockwise (ccw, negative). Finish at rest.",
+  "initial": {
+    "measurements": {
+      "rotor_deg": 0.0,
+      "crank_xy_mm": [
+        0.0,
+        79.0
+      ],
+      "pointer_tip_xy_mm": [
+        92.57,
+        -16.32
+      ],
+      "rim_target_xy_mm": [
+        73.28,
+        87.33
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 25
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 9.403,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.175832,
+            -0.018893,
+            0.041511,
+            -2.647552,
+            0.001598,
+            2.628674,
+            0.649677,
+            0,
+            1250
+          ],
+          [
+            -0.175552,
+            0.288648,
+            0.032501,
+            -2.623032,
+            -0.040543,
+            2.911353,
+            0.680478,
+            0,
+            740
+          ],
+          [
+            -0.222068,
+            0.296076,
+            0.028987,
+            -2.608084,
+            -0.03592,
+            2.903895,
+            0.625968,
+            0,
+            460
+          ],
+          [
+            -0.247916,
+            0.305784,
+            0.027047,
+            -2.588634,
+            -0.03325,
+            2.894181,
+            0.595514,
+            0,
+            460
+          ],
+          [
+            -0.273881,
+            0.007876,
+            0.059543,
+            -2.612556,
+            -0.000941,
+            2.620418,
+            0.571875,
+            0,
+            760
+          ]
+        ]
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 13.694,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.264074,
+            0.003604,
+            0.069165,
+            -2.618194,
+            -0.000501,
+            2.621789,
+            0.590924,
+            0,
+            1250
+          ],
+          [
+            -0.261862,
+            0.303486,
+            0.053683,
+            -2.593881,
+            -0.066118,
+            2.896441,
+            0.638917,
+            0,
+            740
+          ],
+          [
+            -0.30157,
+            0.319772,
+            0.050743,
+            -2.561311,
+            -0.061742,
+            2.880223,
+            0.591652,
+            0,
+            460
+          ],
+          [
+            -0.319346,
+            0.336659,
+            0.049457,
+            -2.527703,
+            -0.059526,
+            2.863513,
+            0.569982,
+            0,
+            460
+          ],
+          [
+            -0.358908,
+            0.053799,
+            0.09873,
+            -2.551004,
+            -0.01036,
+            2.604518,
+            0.53398,
+            0,
+            760
+          ],
+          [
+            -0.287369,
+            0.048491,
+            0.046308,
+            -2.557978,
+            -0.004398,
+            2.606412,
+            0.548065,
+            0,
+            1250
+          ],
+          [
+            -0.28399,
+            0.332917,
+            0.03549,
+            -2.534742,
+            -0.042812,
+            2.867225,
+            0.576163,
+            0,
+            740
+          ],
+          [
+            -0.313791,
+            0.356,
+            0.033173,
+            -2.488916,
+            -0.0395,
+            2.844518,
+            0.540473,
+            0,
+            460
+          ],
+          [
+            -0.322023,
+            0.377748,
+            0.032541,
+            -2.445932,
+            -0.038352,
+            2.82328,
+            0.530051,
+            0,
+            460
+          ],
+          [
+            -0.342962,
+            0.112912,
+            0.058529,
+            -2.468112,
+            -0.012393,
+            2.580798,
+            0.511088,
+            0,
+            760
+          ]
+        ]
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.175832,
+        -0.018893,
+        0.041511,
+        -2.647552,
+        0.001598,
+        2.628674,
+        0.649677,
+        0,
+        1250
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": 0.0,
+          "crank_xy_mm": [
+            0.0,
+            79.0
+          ],
+          "pointer_tip_xy_mm": [
+            92.57,
+            -16.32
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          33.0,
+          79.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.175832,
+            -0.018893,
+            0.041511,
+            -2.647552,
+            0.001598,
+            2.628674,
+            0.649677
+          ],
+          "qvel": [
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ]
+        },
+        "remaining": 24
+      }
+    },
+    {
+      "action": [
+        -0.175552,
+        0.288648,
+        0.032501,
+        -2.623032,
+        -0.040543,
+        2.911353,
+        0.680478,
+        0,
+        740
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": 0.0,
+          "crank_xy_mm": [
+            0.0,
+            79.0
+          ],
+          "pointer_tip_xy_mm": [
+            92.57,
+            -16.32
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          33.0,
+          79.0,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.175552,
+            0.288648,
+            0.032501,
+            -2.623032,
+            -0.040543,
+            2.911353,
+            0.680478
+          ],
+          "qvel": [
+            -0.0,
+            -2e-06,
+            -0.0,
+            -1e-06,
+            0.0,
+            -1e-06,
+            0.0
+          ]
+        },
+        "remaining": 23
+      }
+    },
+    {
+      "action": [
+        -0.222068,
+        0.296076,
+        0.028987,
+        -2.608084,
+        -0.03592,
+        2.903895,
+        0.625968,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -10.32,
+          "crank_xy_mm": [
+            -14.16,
+            77.72
+          ],
+          "pointer_tip_xy_mm": [
+            94.0,
+            0.53
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          10.68,
+          77.8,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.222068,
+            0.296076,
+            0.028987,
+            -2.608084,
+            -0.03592,
+            2.903895,
+            0.625968
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 22
+      }
+    },
+    {
+      "action": [
+        -0.247916,
+        0.305784,
+        0.027047,
+        -2.588634,
+        -0.03325,
+        2.894181,
+        0.595514,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -20.26,
+          "crank_xy_mm": [
+            -27.36,
+            74.11
+          ],
+          "pointer_tip_xy_mm": [
+            92.5,
+            16.75
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -2.62,
+          74.24,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.247916,
+            0.305784,
+            0.027047,
+            -2.588634,
+            -0.03325,
+            2.894181,
+            0.595514
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 21
+      }
+    },
+    {
+      "action": [
+        -0.273881,
+        0.007876,
+        0.059543,
+        -2.612556,
+        -0.000941,
+        2.620418,
+        0.571875,
+        0,
+        760
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -20.26,
+          "crank_xy_mm": [
+            -27.36,
+            74.11
+          ],
+          "pointer_tip_xy_mm": [
+            92.5,
+            16.75
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -2.62,
+          74.24,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.273881,
+            0.007876,
+            0.059543,
+            -2.612556,
+            -0.000941,
+            2.620418,
+            0.571875
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 20
+      }
+    },
+    {
+      "action": [
+        -0.264074,
+        0.003604,
+        0.069165,
+        -2.618194,
+        -0.000501,
+        2.621789,
+        0.590924,
+        0,
+        1250
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -20.26,
+          "crank_xy_mm": [
+            -27.36,
+            74.11
+          ],
+          "pointer_tip_xy_mm": [
+            92.5,
+            16.75
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          5.98,
+          74.24,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.264074,
+            0.003604,
+            0.069165,
+            -2.618194,
+            -0.000501,
+            2.621789,
+            0.590924
+          ],
+          "qvel": [
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 19
+      }
+    },
+    {
+      "action": [
+        -0.261862,
+        0.303486,
+        0.053683,
+        -2.593881,
+        -0.066118,
+        2.896441,
+        0.638917,
+        0,
+        740
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -20.26,
+          "crank_xy_mm": [
+            -27.36,
+            74.11
+          ],
+          "pointer_tip_xy_mm": [
+            92.5,
+            16.75
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          5.98,
+          74.24,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.261862,
+            0.303486,
+            0.053683,
+            -2.593881,
+            -0.066118,
+            2.896441,
+            0.638917
+          ],
+          "qvel": [
+            -0.0,
+            -2e-06,
+            -0.0,
+            -1e-06,
+            0.0,
+            -1e-06,
+            0.0
+          ]
+        },
+        "remaining": 18
+      }
+    },
+    {
+      "action": [
+        -0.30157,
+        0.319772,
+        0.050743,
+        -2.561311,
+        -0.061742,
+        2.880223,
+        0.591652,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -30.35,
+          "crank_xy_mm": [
+            -39.92,
+            68.17
+          ],
+          "pointer_tip_xy_mm": [
+            88.13,
+            32.7
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -15.1,
+          68.42,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.30157,
+            0.319772,
+            0.050743,
+            -2.561311,
+            -0.061742,
+            2.880223,
+            0.591652
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 17
+      }
+    },
+    {
+      "action": [
+        -0.319346,
+        0.336659,
+        0.049457,
+        -2.527703,
+        -0.059526,
+        2.863513,
+        0.569982,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -40.28,
+          "crank_xy_mm": [
+            -51.07,
+            60.27
+          ],
+          "pointer_tip_xy_mm": [
+            81.18,
+            47.39
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -26.38,
+          60.52,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.319346,
+            0.336659,
+            0.049457,
+            -2.527703,
+            -0.059526,
+            2.863513,
+            0.569982
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 16
+      }
+    },
+    {
+      "action": [
+        -0.358908,
+        0.053799,
+        0.09873,
+        -2.551004,
+        -0.01036,
+        2.604518,
+        0.53398,
+        0,
+        760
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -43.86,
+          "crank_xy_mm": [
+            -54.74,
+            56.96
+          ],
+          "pointer_tip_xy_mm": [
+            78.06,
+            52.37
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -26.38,
+          60.52,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.358908,
+            0.053799,
+            0.09873,
+            -2.551004,
+            -0.01036,
+            2.604518,
+            0.53398
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 15
+      }
+    },
+    {
+      "action": [
+        -0.287369,
+        0.048491,
+        0.046308,
+        -2.557978,
+        -0.004398,
+        2.606412,
+        0.548065,
+        0,
+        1250
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -43.86,
+          "crank_xy_mm": [
+            -54.74,
+            56.96
+          ],
+          "pointer_tip_xy_mm": [
+            78.06,
+            52.37
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -17.78,
+          60.52,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.287369,
+            0.048491,
+            0.046308,
+            -2.557978,
+            -0.004398,
+            2.606412,
+            0.548065
+          ],
+          "qvel": [
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 14
+      }
+    },
+    {
+      "action": [
+        -0.28399,
+        0.332917,
+        0.03549,
+        -2.534742,
+        -0.042812,
+        2.867225,
+        0.576163,
+        0,
+        740
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -43.86,
+          "crank_xy_mm": [
+            -54.74,
+            56.96
+          ],
+          "pointer_tip_xy_mm": [
+            78.06,
+            52.37
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -17.78,
+          60.52,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.28399,
+            0.332917,
+            0.03549,
+            -2.534742,
+            -0.042812,
+            2.867225,
+            0.576163
+          ],
+          "qvel": [
+            -0.0,
+            -2e-06,
+            -0.0,
+            -1e-06,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 13
+      }
+    },
+    {
+      "action": [
+        -0.313791,
+        0.356,
+        0.033173,
+        -2.488916,
+        -0.0395,
+        2.844518,
+        0.540473,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -50.38,
+          "crank_xy_mm": [
+            -60.85,
+            50.38
+          ],
+          "pointer_tip_xy_mm": [
+            71.61,
+            60.89
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -36.12,
+          50.78,
+          57.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.313791,
+            0.356,
+            0.033173,
+            -2.488916,
+            -0.0395,
+            2.844518,
+            0.540473
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 12
+      }
+    },
+    {
+      "action": [
+        -0.322023,
+        0.377748,
+        0.032541,
+        -2.445932,
+        -0.038352,
+        2.82328,
+        0.530051,
+        0,
+        460
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -60.28,
+          "crank_xy_mm": [
+            -68.61,
+            39.17
+          ],
+          "pointer_tip_xy_mm": [
+            60.07,
+            72.3
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -44.0,
+          39.47,
+          57.02
+        ],
+        "opening_mm": -0.02,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.322,
+            0.377728,
+            0.032569,
+            -2.445913,
+            -0.038355,
+            2.823297,
+            0.53005
+          ],
+          "qvel": [
+            5e-06,
+            -4.8e-05,
+            4.6e-05,
+            1.6e-05,
+            -2e-06,
+            9e-05,
+            -1e-06
+          ]
+        },
+        "remaining": 11
+      }
+    },
+    {
+      "action": [
+        -0.342962,
+        0.112912,
+        0.058529,
+        -2.468112,
+        -0.012393,
+        2.580798,
+        0.511088,
+        0,
+        760
+      ],
+      "after": {
+        "measurements": {
+          "rotor_deg": -60.53,
+          "crank_xy_mm": [
+            -68.78,
+            38.86
+          ],
+          "pointer_tip_xy_mm": [
+            59.75,
+            72.56
+          ],
+          "rim_target_xy_mm": [
+            73.28,
+            87.33
+          ]
+        },
+        "tip_mm": [
+          -44.02,
+          39.5,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.342962,
+            0.112912,
+            0.058529,
+            -2.468112,
+            -0.012393,
+            2.580798,
+            0.511088
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 10
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "rotor_deg": -60.53,
+      "crank_xy_mm": [
+        -68.78,
+        38.86
+      ],
+      "pointer_tip_xy_mm": [
+        59.75,
+        72.56
+      ],
+      "rim_target_xy_mm": [
+        73.28,
+        87.33
+      ]
+    },
+    "tip_mm": [
+      -44.02,
+      39.5,
+      156.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.342962,
+        0.112912,
+        0.058529,
+        -2.468112,
+        -0.012393,
+        2.580798,
+        0.511088
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 10
+  },
+  "physics": {
+    "seconds": 15.96,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3602,
+    "penetration_mm": 0.1483,
+    "peak_hand_force_n": 31.123,
+    "contact_ms": 1412,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

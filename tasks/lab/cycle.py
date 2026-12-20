@@ -47,6 +47,7 @@ def review(model, folder, report, *, base_url=None):
                 folder / "review.png",
                 folder / "contacts.png",
                 folder / "transfers.png",
+                folder / "passages.png",
                 folder / "releases.png",
                 folder / "studio.png",
             )
@@ -133,7 +134,7 @@ def _attempt(state, folder, settings):
     return _assess(episode, folder, settings, inspection)
 
 
-def _assess(episode, folder, settings, inspection):
+def _assess(episode, folder, settings, inspection, previous=None):
     slug, seed, level = episode["task"], episode["seed"], episode["level"]
     actions = [step["action"] for step in episode["trajectory"]]
     if not episode["success"]:
@@ -168,6 +169,31 @@ def _assess(episode, folder, settings, inspection):
                 "observed": [r["final"] for r in measured["runs"]],
             },
         }
+    if previous is not None:
+        original = folder.parent / previous["folder"]
+        views = (
+            "review.png",
+            "contacts.png",
+            "transfers.png",
+            "passages.png",
+            "releases.png",
+            "studio.png",
+        )
+        # A reviewer may give a different answer when shown identical evidence.
+        # Do not reroll a borderline score. Keep the original veto on these views.
+        if (
+            (original / "audit.json").is_file()
+            and json.loads((original / "audit.json").read_text()) == measured
+            and all(
+                (original / name).exists() == (folder / name).exists()
+                and (
+                    not (folder / name).exists()
+                    or (folder / name).read_bytes() == (original / name).read_bytes()
+                )
+                for name in views
+            )
+        ):
+            return {"status": "revise", "issue": "No new inspection evidence. " + previous["issue"]}
     verdict = review(settings["reviewer"], folder, measured, base_url=settings["base_url"])
     dump(folder / "verdict.json", verdict)
     if verdict["verdict"] == "inspect" and not inspection:
@@ -195,7 +221,7 @@ def _reinspect(previous, state, trial, settings):
         raise ValueError("Inspection must match the preceding successful episode")
     _verify(source, row, None)
     state["blueprint"] = row.get("blueprint")
-    return {**_assess(row, trial, settings, True), "review_of": source}
+    return {**_assess(row, trial, settings, True, previous), "review_of": source}
 
 
 def iterate(

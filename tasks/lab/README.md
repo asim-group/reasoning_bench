@@ -1,6 +1,6 @@
 # Panda manipulation lab
 
-[Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch a generated structure](five-beams.mp4) · [Recorded results](../../docs/baselines/lab/) · [Design loop](#design-loop)
+[Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
 These 16 experimental tasks share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. The score is the percentage of individual episodes solved. Keep it separate from the paired score of tasks 01–04.
 

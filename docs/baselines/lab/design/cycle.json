@@ -15,13 +15,73 @@
     "task": "design",
     "level": 3,
     "seed": 0,
-    "interface": "hybrid",
+    "interface": "joints",
     "feedback": [],
-    "blueprint": null,
-    "inspection": true,
-    "done": false,
+    "blueprint": {
+      "seed": 0,
+      "level": 3,
+      "version": 1,
+      "height_mm": 36,
+      "feet_mm": [
+        -76,
+        76
+      ],
+      "sites": [
+        {
+          "tier": 1,
+          "y_mm": -76
+        },
+        {
+          "tier": 1,
+          "y_mm": 76
+        },
+        {
+          "tier": 2,
+          "y_mm": 0
+        },
+        {
+          "tier": 3,
+          "y_mm": -58
+        },
+        {
+          "tier": 3,
+          "y_mm": 58
+        }
+      ],
+      "beams": [
+        {
+          "length_mm": 88,
+          "mass_g": 82,
+          "finish": "teal"
+        },
+        {
+          "length_mm": 104,
+          "mass_g": 108,
+          "finish": "brass"
+        },
+        {
+          "length_mm": 100,
+          "mass_g": 94,
+          "finish": "ivory"
+        },
+        {
+          "length_mm": 96,
+          "mass_g": 102,
+          "finish": "blue"
+        },
+        {
+          "length_mm": 128,
+          "mass_g": 145,
+          "finish": "amber"
+        }
+      ],
+      "forks": 1,
+      "bridges": 1
+    },
+    "inspection": false,
+    "done": true,
     "blocked": false,
-    "revision": "The gripper obscures several contact interfaces during placement, limiting visual verification of fingertip clearance and material compliance. Both timesteps show stable support and release, but hardware behavior remains unvalidated."
+    "revision": null
   },
   "rounds": [
     {
@@ -79,6 +139,128 @@
       "interface": "hybrid",
       "status": "inspect",
       "issue": "The gripper obscures several contact interfaces during placement, limiting visual verification of fingertip clearance and material compliance. Both timesteps show stable support and release, but hardware behavior remains unvalidated."
+    },
+    {
+      "folder": "round-009",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "The gripper obscures fingertip contact during release, limiting assessment of clearance and compliance. Both integration steps show stable support, but hardware behavior remains unverified."
+    },
+    {
+      "folder": "round-010",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-011",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-012",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "Both integration steps show stable support and consistent releases, but gripper occlusion limits verification of fingertip clearance and contact compliance. Simplified materials and hard shadows reduce visual realism."
+    },
+    {
+      "folder": "round-013",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-014",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "The assembly remains supported after release at both integration steps, but gripper occlusion and visibly rigid contact surfaces limit assessment of fingertip compliance and material response under the 23.7 N peak load. Simplified lighting and hard shadows reduce visual realism."
+    },
+    {
+      "folder": "round-015",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-016",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "The gripper obscures initial contact, and the rigid-looking pads show little visible compliance under 23.8 N. Both integration steps agree closely, but hardware contact behavior remains unvalidated."
+    },
+    {
+      "folder": "round-017",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "The bridge remains stable after release at both integration steps, but gripper occlusion limits verification of fingertip clearance and contact compliance. Rigid-looking materials and simplified lighting reduce visual realism."
+    },
+    {
+      "folder": "round-018",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-019",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "revise",
+      "issue": "No stable assembly found within the bounded planner and rollout search"
+    },
+    {
+      "folder": "round-020",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "inspect",
+      "issue": "The gripper partially obscures contact interfaces during release, and the rigid-looking materials show little visible compliance. Both integration steps agree closely, but hardware behavior remains unvalidated."
+    },
+    {
+      "folder": "round-021",
+      "level": 3,
+      "interface": "hybrid",
+      "status": "accepted",
+      "caveat": "The gripper obscures portions of the contact interfaces, limiting assessment of pad compliance and transient slip. Both integration steps show stable, balanced support, but hardware behavior remains unvalidated.",
+      "review_of": "round-020"
+    },
+    {
+      "folder": "round-022",
+      "level": 3,
+      "interface": "joints",
+      "status": "inspect",
+      "issue": "Both integration steps show stable, balanced support and clean release. Gripper occlusion limits verification of fingertip clearance and contact compliance, while simplified materials and lighting reduce visual realism."
+    },
+    {
+      "folder": "round-023",
+      "level": 3,
+      "interface": "joints",
+      "status": "inspect",
+      "issue": "Both integration steps show stable, balanced support and clean gripper withdrawal. Contact compliance remains difficult to assess because the rigid-looking surfaces and gripper occlusion conceal small deformations. Simplified lighting and materials limit visual realism.",
+      "review_of": "round-022"
+    },
+    {
+      "folder": "round-024",
+      "level": 3,
+      "interface": "joints",
+      "status": "inspect",
+      "issue": "The overhanging upper blocks remain stable at both integration steps, but narrow support margins and limited visible contact compliance leave sensitivity to real-world placement errors unverified. Flat lighting and simplified materials reduce visual realism."
+    },
+    {
+      "folder": "round-025",
+      "level": 3,
+      "interface": "joints",
+      "status": "accepted",
+      "caveat": "The overhanging top blocks have narrow stability margins. Both integration steps agree, but the views show little contact compliance and cannot establish robustness to real-world placement errors or disturbances.",
+      "review_of": "round-024"
     }
   ]
 }
