@@ -13,7 +13,16 @@ from four_marbles import layout as four_marbles
 from linked_mazes.layout import MOVES
 
 from . import __version__
-from .protocol import BALANCE, FOUR_MARBLES, TASK, TASKS, TRAY_TASKS, action_budget, task_cases
+from .protocol import (
+    BALANCE,
+    FOUR_MARBLES,
+    TASK,
+    TASKS,
+    TRAY_TASKS,
+    action_budget,
+    policy_instructions,
+    task_cases,
+)
 from .robots import CONDITION_FIELDS, access, canonical, episode_identity, validate_robot
 
 _FIELDS = {
@@ -240,7 +249,8 @@ def read_run(folder):
     if (
         manifest["protocol"] != spec.protocol
         or track not in spec.budgets
-        or manifest["instructions"] != spec.instructions[track]
+        or manifest["instructions"]
+        != policy_instructions(task, track, manifest.get("camera_only", False))
         or type(manifest["budget"]) is not int
         or manifest["budget"] != action_budget(task, track, manifest.get("level"))
         or not isinstance(manifest["prompt"], str)
@@ -306,6 +316,8 @@ def display(summary):
     visibility = "privileged" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
     prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
     condition = f"  /  maze {summary['maze']}" if "maze" in summary else ""
+    if "maze" in summary and summary.get("camera_only"):
+        condition += "  /  camera-only"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"

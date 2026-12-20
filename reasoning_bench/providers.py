@@ -5,6 +5,7 @@ against the current robot state. Each request is independent and has no access t
 provider-side tools, a previous session or a simulator.
 """
 
+import base64
 import http.client
 import json
 import math
@@ -308,6 +309,58 @@ class Client:
             ) from None
 
 
-def resolve(model: str, *, base_url=None) -> Client:
+class CodexClient:
+    """Translate the same per-turn robot schemas to one isolated CLI decision."""
+
+    def __init__(self, model, base_url):
+        if base_url is not None or not re.fullmatch(r"codex/[a-zA-Z0-9][a-zA-Z0-9._-]*", model):
+            raise ValueError("Use codex/MODEL with the signed-in CLI and no --base-url")
+        self.model = model
+
+    def decide(self, *, system, prompt, images, tools, timeout):
+        from lab.agents import ask, choice, record
+
+        if not math.isfinite(timeout) or timeout <= 0 or not tools:
+            raise ValueError("Provide robot tools and a positive finite timeout")
+        alternatives = [
+            record(name=choice([tool["name"]]), arguments=tool["parameters"]) for tool in tools
+        ]
+        descriptions = {tool["name"]: tool["description"] for tool in tools}
+        system += (
+            " Return the selected robot operation in the JSON call field. "
+            "Use no external tools, files, shell or web. Available operations follow. "
+            + json.dumps(descriptions)
+        )
+        try:
+            answer, actual = ask(
+                self.model,
+                system,
+                prompt,
+                record(call={"anyOf": alternatives}),
+                [base64.b64decode(image, validate=True) for image in images],
+                timeout=timeout,
+            )
+        except OSError:
+            raise ValueError("Unable to run the signed-in Codex CLI") from None
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from None
+        except json.JSONDecodeError:
+            raise ToolResponseError("Expected a JSON robot command from Codex") from None
+        call = answer.get("call") if isinstance(answer, dict) else None
+        if (
+            not isinstance(call, dict)
+            or set(answer) != {"call"}
+            or set(call) != {"name", "arguments"}
+            or not isinstance(call["name"], str)
+            or call["name"] not in descriptions
+            or not isinstance(call["arguments"], dict)
+        ):
+            raise ToolResponseError("Expected one available robot command from Codex")
+        return {**call, "model": actual, "usage": {}}
+
+
+def resolve(model: str, *, base_url=None) -> Client | CodexClient:
     """Resolve the route and check credentials before the simulation starts."""
+    if isinstance(model, str) and model.startswith("codex/"):
+        return CodexClient(model, base_url)
     return Client(model, base_url=base_url)

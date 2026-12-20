@@ -59,6 +59,10 @@ Astra chooses experiments and distances. The local Panda controller handles the 
 
 Use `--level 1` for the marked positions or `--level 4` for the shifted reference and hidden ballast. The [published Balance results](../../tasks/balance/#measured-results) use a separate local predictor. The Astra adapter has offline interface tests.
 
+## Tracking the marble from images
+
+`sh examples/astra/run.sh --task marble-maze --maze precision --camera-only --occlusion simple --live` automatically selects direct tilt. The worker sends up to three timestamped overhead exposures, tray measurements and recent commands. It omits the nearest cell, ball coordinates and ball velocities from the prompt and previous outcomes. For a single operation per call with the same tools as other models, use [the shared model command](../../tasks/marble_maze/#tracking-without-ball-coordinates) instead. Report which interface you used.
+
 ## Four Marbles with two SO-101 arms
 
 Run `sh examples/astra/run.sh --task four-marbles --live`. The [tilt worker](tilt.py) closes both grips, lifts the tray and automatically switches to direct tilt. Astra chooses every subsequent tilt, including braking and the final hold.

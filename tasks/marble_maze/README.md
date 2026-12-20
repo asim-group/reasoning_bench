@@ -13,7 +13,7 @@
 | Default embodiment | Two SO-101 follower arms (`--robot so101`). Each arm has five powered joints and holds one side handle through a passive pivot. |
 | Default URDF | Two identical copies of [so101.urdf](../../reasoning_bench/assets/so101/so101.urdf) · `base_link` to `gripper_link`, with the [original meshes](../../reasoning_bench/assets/so101/). |
 | Intended modalities | Language, overhead RGB (`--rgb`), arm and tray proprioception, grip states and simulated wrist loads. |
-| Additional state | Every step supplies the marble's tray-relative position and velocity, even with RGB enabled. |
+| Additional state | The default includes tray-relative marble position and velocity. [Camera-only](#tracking-without-ball-coordinates) removes both and enables timestamped RGB. |
 | Alternatives | [Paired I2RT YAM or WidowX arms](../../examples/arms/), `--robot taku`, `--robot panda`, `--robot carriage` or a [custom pair](../../docs/robots.md#a-custom-arm). |
 
 ## What it tests
@@ -35,7 +35,7 @@ reasoning-bench run --task marble-maze --robot taku --rgb --policy my_policy.py:
 
 ## Precision turns
 
-The [API agent](../../docs/agents.md) chooses pickup and every timed tilt. Each decision receives the measured tray pose and marble motion. The controller leaves turning and braking to the model.
+The [API agent](../../docs/agents.md) chooses pickup and every timed tilt. Each decision receives the measured tray pose. By default it also receives marble motion. The controller leaves turning and braking to the model.
 
 ```bash
 reasoning-bench run --task marble-maze --maze precision --robot so101 --live \
@@ -101,7 +101,29 @@ sh examples/astra/run.sh --task marble-maze --robot so101 --occlusion medium --l
 
 The plates follow the tray and appear in the policy camera, live viewer and replay. Their placement is independent of the maze layout.
 
-**Only visibility changes.** The plates add no mass or collisions. A plate can hide the ball or the pit, but the policy still receives numeric marble position and velocity. This setting tests route inference under partial visibility. The oracle keeps its map access.
+The plates add no mass or collisions. A plate can hide the ball or the pit. With the default feedback the policy still knows the ball's position and velocity. Combine a cover with `--camera-only` to test tracking through a blind turn.
+
+## Tracking without ball coordinates
+
+The agent gets up to three consecutive overhead images 50 ms apart. It must estimate speed before a narrow exit and predict how long the ball can coast under a cover. The same arm controllers still use inverse kinematics to execute each tilt. The privileged oracle is excluded from this condition.
+
+| Default RGB after lift | Camera-only after lift | Camera-only under medium covers |
+| --- | --- | --- |
+| ![Default lighting](../../docs/research/trials/marble-camera/verification-samples/none-26-before.png) | ![Shorter shadows around the rail tips](../../docs/research/trials/marble-camera/verification-samples/none-26-after.png) | ![Opaque plates above the maze](../../docs/research/trials/marble-camera/verification-samples/medium-34-after.png) |
+
+These are 640 × 640 policy images. The [camera profile](optics.py) uses a single overhead shadow, indirect fill lights and a textured worktop. The [sensor and visibility checks](../../docs/research/campaign.md#marble-maze-without-ball-coordinates) include subpixel motion, hidden walls and an occluded moving ball.
+
+```bash
+reasoning-bench run --task marble-maze --maze precision --robot so101 --seeds 0 \
+  --occlusion simple --camera-only --model codex/gpt-6.3-astra \
+  --timeout 175 --max-calls 32 --save-frames --out runs/marble-camera --live
+
+reasoning-bench run --task marble-maze --maze precision --robot so101 --seeds 0 364 53 \
+  --occlusion simple --camera-only --policy examples/see_marble.py:Policy \
+  --out runs/visual-controller
+```
+
+The first command uses the signed-in Codex CLI. The second runs a [local vision controller](../../examples/see_marble.py) without a model account. Use `--occlusion medium` for larger covers and compare both members of each pair.
 
 ## Two-arm control
 
@@ -128,9 +150,11 @@ Start with `[1, 1, -1, -1, 0]` until both grips engage. Then `[1, 1, 0.42, 0.42,
 | `proprio` | Left wrist height above its zero reference, right wrist height, tray height, roll, pitch and the local X/Y angular velocities, in SI units |
 | `grips`, `grasped` | Two latch states and their conjunction |
 | `wrist_load_n` | Vertical reaction at each grasp in newtons |
-| `marble` | Tray-relative `[x, y, vx, vy]` in metres and m/s. The goal is at `[0.09, 0.09]`. |
+| `marble` | Omitted with `--camera-only`. Otherwise tray-relative `[x, y, vx, vy]` in metres and m/s. The goal is at `[0.09, 0.09]`. |
 | `robot` | Joint names, positions and velocities for both arms, left then right |
 | `rgb` | Optional 640 × 640 overhead view. The oblique view is for replay only. |
+
+With `--camera-only`, `rgb_history` contains up to two preceding frames, oldest first. `frame_times_ms` timestamps those frames followed by `rgb`. See [the policy interface](../../docs/policies.md#marble-maze-camera-feedback) for sensor precision and action timing.
 
 ## Physics and scoring
 

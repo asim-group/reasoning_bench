@@ -118,6 +118,18 @@ TASKS = {
 }
 
 
+def policy_instructions(task, track, camera_only):
+    """Keep the saved contract consistent with the channels sent to a policy."""
+    if task == MARBLE and camera_only:
+        return _TRAY_ACTIONS + (
+            "Estimate marble motion from overhead images. rgb_history contains up to two "
+            "preceding frames, oldest first. frame_times_ms covers those frames followed by rgb. "
+            "Each cell spans 36 mm. Dark plates can hide the ball. "
+            "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
+        )
+    return TASKS[task].instructions[track]
+
+
 def action_budget(task, track, level=None):
     """Reserve one final placement after the level-specific probe allowance."""
     if task == BALANCE:
@@ -150,6 +162,7 @@ def make_trial(
     robot="carriage",
     arm=None,
     occlusion="none",
+    camera_only=False,
 ):
     if task == BALANCE:
         from balance.control import BalanceTrial
@@ -162,7 +175,9 @@ def make_trial(
     elif task == MARBLE:
         from marble_maze.control import MarbleTrial
 
-        trial = MarbleTrial(layout, arm=arm, on_frame=on_frame, occlusion=occlusion)
+        trial = MarbleTrial(
+            layout, arm=arm, on_frame=on_frame, occlusion=occlusion, camera_only=camera_only
+        )
     else:
         factory = {"discrete": Trial, "continuous": ContinuousTrial}[track]
         trial = factory(layout, on_frame=on_frame, arm=arm, occlusion=occlusion)
@@ -177,7 +192,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         "task": task,
         "track": track,
         "prompt": prompt,
-        "instructions": TASKS[task].instructions[track],
+        "instructions": policy_instructions(task, track, camera_only),
         "step": step,
         "remaining": action_budget(task, track, readings.get("level")) - step,
         "proprio": trial.proprio(),
@@ -190,7 +205,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
             obs.pop("needle_deg", None)
     if task in TRAY_TASKS:
         if task == MARBLE:
-            obs["marble"] = trial.marble()
+            if not camera_only:
+                obs["marble"] = trial.marble()
         else:
             obs.update(marbles=trial.marbles(), pockets=trial.pockets(), occupied=trial.occupied())
         obs.update(
@@ -200,7 +216,11 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         )
     if task == TASK and track == "discrete":
         obs.update(state=list(trial.state), moved=moved)
-    if rgb or camera_only:
+    if task == MARBLE and camera_only:
+        from marble_maze.control import camera_readings
+
+        obs.update(camera_readings(trial, obs))
+    elif rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs
 

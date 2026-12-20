@@ -59,6 +59,8 @@ class LiveViewer:
             self.title = TASKS[self.task].title
         if manifest.get("maze") == "precision":
             self.title += " (precision)"
+        if "maze" in manifest and manifest.get("camera_only"):
+            self.title += " (camera-only)"
         if "level" in manifest:
             mode = (
                 manifest["interface"]

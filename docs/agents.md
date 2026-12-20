@@ -4,7 +4,12 @@ For tasks 05–20, use the [Panda lab guide](../tasks/lab/). It covers single-ep
 
 Every model gets the same public observations and robot tools for a given task. The model picks one operation at a time. MuJoCo executes the motion locally. The next request contains the measured outcome, so a model can change its plan after hitting a wall, seeing the needle swing or overshooting a turn.
 
-This interaction takes inspiration from [RoboCurve’s Inspect Robots agent](https://github.com/robocurve/inspect-robots/tree/main/plugins/inspect-robots-agent). Reasoning Bench implements its own [agent loop](../reasoning_bench/agent.py), [robot tools](../reasoning_bench/robot_tools.py) and [API clients](../reasoning_bench/providers.py). It runs against the four simulated tasks without ROS, hardware, a provider SDK or a Codex login.
+This interaction takes inspiration from [RoboCurve’s Inspect Robots agent](https://github.com/robocurve/inspect-robots/tree/main/plugins/inspect-robots-agent). Reasoning Bench implements its own [agent loop](../reasoning_bench/agent.py), [robot tools](../reasoning_bench/robot_tools.py) and [API clients](../reasoning_bench/providers.py). The API routes use no provider SDK or Codex login. For a signed-in Codex CLI, choose `--model codex/gpt-6.3-astra` on any task. On the four paired tasks the CLI receives the same current measurements, RGB and operation choices as other providers. A constrained JSON reply selects one robot operation.
+
+```bash
+reasoning-bench run --task marble-maze --maze precision --camera-only --occlusion simple \
+  --model codex/gpt-6.3-astra --seeds 0 --timeout 175 --max-calls 32 --live
+```
 
 ## One key for several models
 
@@ -59,7 +64,7 @@ reasoning-bench run --task four-marbles --model "$model" --live
 | Task | Model chooses | Controller and feedback |
 | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | `move` with `both_left`, `both_right`, `left_up`, `left_down`, `right_up` or `right_down` | Attempts one grid step and reports the resulting pin coordinates and whether they moved. |
-| [Marble Maze](../tasks/marble_maze/) | `pick_up`, then `tilt` with roll, pitch and duration | Grips and raises both handles over 26 ticks. Tilts from −8° to +8° per axis for 1–10 ticks of 50 ms each. Returns actual pose, wrist loads and marble position and velocity. |
+| [Marble Maze](../tasks/marble_maze/) | `pick_up`, then `tilt` with roll, pitch and duration | Grips and raises both handles over 26 ticks. Tilts from −8° to +8° per axis for 1–10 ticks of 50 ms each. Returns pose and wrist loads. By default it also supplies marble position and velocity. |
 | [Four Marbles](../tasks/four_marbles/) | The same pickup and timed tilts | Both hands move one shared tray. Feedback includes all four positions and velocities, pocket positions and occupancy. |
 | [Balance](../tasks/balance/) | `probe` or `place` with a zero-based cube index and distance in mm | Panda performs the grasp and transfer. A probe returns the needle response and puts the weight back. A placement commits the answer. Hidden masses and ballast remain private. |
 
@@ -74,11 +79,12 @@ The request contains the task goal, coordinate conventions, current measurements
 | `--images always` (default) | Current RGB frame at each decision. |
 | `--images on-demand` | The agent can call `look` once at the current pose before acting. This costs a request and zero simulation steps. |
 | `--images never` | Text measurements only. Useful with tool-calling models without vision. Cannot be combined with occlusion, `--camera-only`, `--rgb` or `--save-frames`. |
+| `--camera-only` on Marble Maze | Removes numerical marble state from requests and history. Each camera request returns the latest one to three frames at 20 Hz with `image_times_ms`. The pickup includes 10 extra settling ticks, using 36 in total. |
 | `--camera-only` on Balance | Removes numerical needle readings. Observed probe frames remain available in order. Goal, legal choices and proprioception are still supplied. |
 | `--camera-only` on Lab tasks | Withholds numerical object state, including in history and retry feedback. Keeps the goal, arm readings and control interface. |
 | `--renderer cycles` on Lab tasks | Renders RGB for the actor using Blender on PATH. The default is MuJoCo. |
 
-Tray tasks always report measured motion, including under visual covers. Occlusion hides geometry in the image. Compare runs with the same observation settings. The [Codex example](../examples/astra/) has a different action interface and can batch moves. To compare Astra against other models, run every participant through `--models`.
+Occlusion only changes visibility. Choose [camera-only Marble Maze](../tasks/marble_maze/#tracking-without-ball-coordinates) to withhold ball motion as well. Four Marbles keeps its numerical readings. Compare runs with the same observation settings. The [Codex example](../examples/astra/) has a different action interface and can batch moves. To compare Astra against other models, run every participant through `--models`.
 
 ## Direct API keys and private endpoints
 

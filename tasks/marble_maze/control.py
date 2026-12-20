@@ -1,6 +1,7 @@
 """Handle pickup, rigid tray motion and free rolling contact in MuJoCo."""
 
 import hashlib
+from collections import deque
 
 import mujoco as mj
 import numpy as np
@@ -28,10 +29,24 @@ class MarbleTrial:
 
     _scene = staticmethod(scene)
 
-    def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET, occlusion="none"):
+    def __init__(
+        self,
+        layout,
+        *,
+        arm=None,
+        on_frame=None,
+        step_limit=BUDGET,
+        occlusion="none",
+        camera_only=False,
+    ):
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
         source, self.model = self._scene(layout, arm, occlusion=occlusion)
+        if camera_only:
+            from .optics import configure
+
+            configure(self.model)
+        self.exposures = deque(maxlen=3)
         self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
         m = self.model
         self.data = d = mj.MjData(m)
@@ -49,12 +64,15 @@ class MarbleTrial:
                 ("roll", [LIFT, MAX_TILT, 0.0]),
                 ("pitch", [LIFT, 0.0, MAX_TILT]),
             ):
-                if self.drive.command(check) is None:
+                command = self.drive.command(check)
+                if command is None:
                     raise ValueError(
                         f"This arm cannot lift and tilt the tray (IK failed at {label}). "
                         "Check --home and the selected links. Each wrist must match "
                         "both the position and orientation of its rigid handle."
                     )
+                if label == "lift":
+                    self.encoder_zero = command.copy()
         self.grasped = self.lifted = False
         initial = self._command()
         if initial is None:
@@ -114,6 +132,12 @@ class MarbleTrial:
 
     def image(self):
         return self.cameras.observation(self.data)
+
+    def capture(self):
+        """One exposure per simulation instant, shared by requests and feedback."""
+        now = round(self.data.time * 1000)
+        if not self.exposures or self.exposures[-1][0] != now:
+            self.exposures.append((now, self.image().copy()))
 
     def video_frame(self):
         board = self.image()
@@ -244,6 +268,41 @@ class MarbleTrial:
             "dwell_ms": self.dwell,
             "scene_sha256": self.scene_hash,
         }
+
+
+def sensor_readings(trial, obs):
+    """Finite sensor bins limit position inference from microscopic load deflections."""
+
+    def quantize(values, spacing, origin=0):
+        counts = np.rint((np.asarray(values) - origin) / spacing)
+        return (np.round(origin + counts * spacing, 6) + 0.0).tolist()
+
+    sample = {
+        "proprio": quantize(obs["proprio"], [0.0005] * 3 + [0.001] * 2 + [0.01] * 2),
+        "wrist_load_n": quantize(obs["wrist_load_n"], 0.05),
+    }
+    if "robot" in obs:
+        arm = obs["robot"]
+        sample["robot"] = {
+            **arm,
+            # Encoder counts are relative to the nominal level carrying pose.
+            "qpos": quantize(arm["qpos"], 0.002, trial.encoder_zero),
+            "qvel": quantize(arm["qvel"], 0.02),
+        }
+    return sample
+
+
+def camera_readings(trial, obs):
+    """Robot measurements and a short image sequence, without object telemetry."""
+    trial.capture()
+    times, frames = zip(*trial.exposures, strict=True)
+    return {
+        **sensor_readings(trial, obs),
+        "rgb": frames[-1].copy(),
+        "rgb_history": [frame.copy() for frame in frames[:-1]],
+        "frame_times_ms": list(times),
+        "time_ms": times[-1],
+    }
 
 
 class MarbleReference:

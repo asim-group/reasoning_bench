@@ -105,7 +105,7 @@ def parser():
     evaluate.add_argument(
         "--camera-only",
         action="store_true",
-        help="Read the Balance needle or Lab object state from RGB. Keeps proprioception.",
+        help="Read Marble Maze motion, the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
         "--start-grasped",
@@ -246,6 +246,8 @@ def _compare(args, folder, options):
     comparison = {key: results[args.robots[0]][key] for key in shared}
     if args.task == MARBLE:
         comparison["maze"] = args.maze
+        if args.camera_only:
+            comparison["camera_only"] = True
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -259,6 +261,8 @@ def _compare(args, folder, options):
         labels = [comparison[k] for k in ("task", "track", "split", "policy")]
         if "maze" in comparison:
             labels.append(f"maze {comparison['maze']}")
+            if comparison.get("camera_only"):
+                labels.append("camera-only")
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -329,6 +333,7 @@ def dispatch(args):
         )
         for provider, names in KEYS.items():
             print(f"{provider + '/':14}  {' or '.join(names)}")
+        print("codex/          signed-in Codex CLI")
         print("For a shared key use openrouter/VENDOR/MODEL. For compatible/ specify --base-url.")
         return 0
     if args.command == "transcript":
@@ -427,7 +432,8 @@ def dispatch(args):
                 "where the marble can overshoot the opening."
                 "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
-                "Marble position and velocity remain available."
+                "Marble position and velocity remain available unless --camera-only is set."
+                "\nUse --camera-only for up to three consecutive overhead frames and robot sensors."
             )
         elif args.task == BALANCE:
             print(

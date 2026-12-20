@@ -66,7 +66,7 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 | Task | Policy returns | Extra observations |
 | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | A grid move or three rates | Discrete state and outcome, optional robot joints |
-| [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Marble position and velocity, grip states, wrist loads and optional robot joints |
+| [Marble Maze](../tasks/marble_maze/) | Two grip commands, two hand lifts and roll | Optional marble state, grip states, wrist loads and optional robot joints |
 | [Balance](../tasks/balance/) | A string such as `"probe 0 80"` or `"place 2 80"` | Probe budget, legal distances, scheduled reference position, optional needle trace and robot joints |
 | [Four Marbles](../tasks/four_marbles/) | Two grip commands, two hand lifts and roll | Four positions and velocities, pocket centres, occupancy flags, grip states, wrist loads and optional robot joints |
 
@@ -95,6 +95,14 @@ The [Offset Socket experiment](../tasks/lab/#offset-socket) supplies three 512 Ã
 | `rgb_detail` | Looking along +Y, increasing X to the right |
 
 With `--camera-only`, the policy still receives the task prompt, joint feedback, tool pose and simulated pad readings. The carrier pose is withheld. On screened level 3 trials, retain the low and high observations across calls. The [example policy](../examples/offset_socket.py) demonstrates this in `joints` mode. The `servo` interface accepts the same nine-number actions without providing a waypoint library.
+
+## Marble Maze camera feedback
+
+`--camera-only` includes overhead RGB and removes the `marble` field. Python policies receive the latest `rgb` and a list `rgb_history` with the previous two images when available. External workers receive each image as a base64 PNG. The ordered `frame_times_ms` includes the current `time_ms` as its last entry. A reset supplies one image at 0 ms. After a ten-tick tilt from 1800 ms the model receives frames at 2200, 2250 and 2300 ms. Repeating a camera request at the same instant creates no new exposure.
+
+Wrist heights and tray height use 0.5 mm increments, angles 0.001 rad, angular rates 0.01 rad/s and wrist loads 0.05 N. Joint angles use 0.002 rad increments around the nominal level carrying pose and joint rates use 0.02 rad/s. These are simulated sensor resolutions. Contact and load readings can still carry physical information about the ball.
+
+A [Python policy](../examples/see_marble.py) controls all five channels at 20 Hz. The [model interface](agents.md) provides one pickup operation including 500 ms for the arms to settle, followed by absolute tilt targets lasting 1â€“10 ticks. This uses the same 600-tick budget. The [Astra worker](../examples/astra/) has its own pickup and batching rules.
 
 ## Four Marbles
 

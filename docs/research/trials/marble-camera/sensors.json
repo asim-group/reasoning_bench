@@ -1,0 +1,205 @@
+{
+  "scope": "Precision Marble Maze, paired SO-101 arms and hard cover. Sensor audit only. An empty image replaces rendering for 20 Hz callbacks. Tick 26 is the regular pickup endpoint, tick 36 includes a 500 ms level hold.",
+  "mujoco": "3.14.0",
+  "rolling": {
+    "gravity_m_s2": 9.81,
+    "ball_mass_g": 3.0,
+    "max_contact_margin_mm": 0.0,
+    "max_contact_gap_mm": 0.0,
+    "slot_clearance_per_side_mm": 3.0,
+    "stand_columns": [
+      "pitch_deg",
+      "travel_750ms_mm",
+      "acceleration_ratio_to_ideal_rolling"
+    ],
+    "stand": [
+      {
+        "integration_ms": 1.0,
+        "fall_m_s2": 9.81,
+        "level_drift_mm": 0.0010272,
+        "slopes": [
+          [
+            0.02,
+            0.66817,
+            0.953041
+          ],
+          [
+            0.1,
+            3.34378,
+            0.95388
+          ],
+          [
+            0.15,
+            5.01603,
+            0.95395
+          ],
+          [
+            0.5,
+            16.721602,
+            0.954048
+          ]
+        ]
+      },
+      {
+        "integration_ms": 0.5,
+        "fall_m_s2": 9.81,
+        "level_drift_mm": 0.0010263,
+        "slopes": [
+          [
+            0.02,
+            0.667716,
+            0.953042
+          ],
+          [
+            0.1,
+            3.341492,
+            0.953881
+          ],
+          [
+            0.15,
+            5.012597,
+            0.953951
+          ],
+          [
+            0.5,
+            16.710157,
+            0.954049
+          ]
+        ]
+      }
+    ],
+    "so101_columns": [
+      "pitch_command_deg",
+      "final_pitch_deg",
+      "x_50ms_mm",
+      "x_250ms_mm",
+      "x_750ms_mm"
+    ],
+    "so101": [
+      [
+        0,
+        -0.0,
+        -0.00062,
+        -0.00307,
+        -0.008953
+      ],
+      [
+        0.02,
+        0.019987,
+        -0.00193,
+        0.065798,
+        0.653094
+      ],
+      [
+        0.1,
+        0.100008,
+        -0.007421,
+        0.338988,
+        3.294449
+      ],
+      [
+        0.15,
+        0.150021,
+        -0.011054,
+        0.507569,
+        4.938795
+      ],
+      [
+        0.5,
+        0.500085,
+        -0.039466,
+        1.63892,
+        16.302248
+      ]
+    ]
+  },
+  "placement": {
+    "scope": "Counterfactual initial cells on precision 0A, excluding the pit and goal. Raw Y estimates use a leave-one-cell-out linear fit. Counts describe distinguishable telemetry, independent of RGB.",
+    "cells": 34,
+    "max_motion_mm": 0.60471,
+    "snapshots_by_tick": {
+      "0": {
+        "six_decimal_states": 1,
+        "public_states": 1,
+        "public_group_sizes": [
+          34
+        ]
+      },
+      "26": {
+        "six_decimal_states": 34,
+        "public_states": 3,
+        "public_group_sizes": [
+          18,
+          11,
+          5
+        ],
+        "max_static_wrist_x_error_mm": 50.906071,
+        "max_fit_height_y_error_mm": 0.271895,
+        "max_fit_joint3_y_error_mm": 0.687538
+      },
+      "36": {
+        "six_decimal_states": 34,
+        "public_states": 1,
+        "public_group_sizes": [
+          34
+        ],
+        "max_static_wrist_x_error_mm": 0.014077,
+        "max_fit_height_y_error_mm": 0.341792,
+        "max_fit_joint3_y_error_mm": 0.43964
+      }
+    },
+    "public_histories_at_20hz": 20,
+    "public_states_by_tick": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      8,
+      4,
+      3,
+      3,
+      2,
+      2,
+      4,
+      2,
+      6,
+      5,
+      6,
+      1,
+      1,
+      2,
+      3,
+      2,
+      1,
+      4,
+      2,
+      3,
+      9,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "paired": {
+    "pairs": {
+      "dev": 10,
+      "test": 30
+    },
+    "samples_per_episode": 37,
+    "max_raw_difference": {
+      "wrist_n": 0.0,
+      "proprio": 0.0,
+      "joints": 0.0
+    },
+    "mismatched_seeds": []
+  }
+}

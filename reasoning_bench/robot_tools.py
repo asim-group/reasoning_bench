@@ -19,6 +19,7 @@ _MOVES = {
 # across arms, then allow 12 steps to raise the tray 64 mm at 110 mm/s.
 _LOWER = 14
 _LIFT = 12
+_SETTLE = 10
 _FIELDS = {
     TASK: ("state", "moved"),
     BALANCE: (
@@ -30,7 +31,7 @@ _FIELDS = {
         "probes_left",
         "needle_deg",
     ),
-    MARBLE: ("grasped", "grips", "wrist_load_n", "marble"),
+    MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms"),
     FOUR_MARBLES: ("grasped", "grips", "wrist_load_n", "marbles", "pockets", "occupied"),
 }
 
@@ -53,6 +54,12 @@ def _tool(name, description, **properties):
             "additionalProperties": False,
         },
     }
+
+
+def _lift_ticks(obs):
+    # Allow the paired arms to settle before the first post-pickup sensor
+    # reading. The 500 ms hold counts against the 600-action budget.
+    return _LIFT + (_SETTLE if obs["task"] == MARBLE and "marble" not in obs else 0)
 
 
 def _actions(task, obs):
@@ -80,8 +87,11 @@ def _actions(task, obs):
             yield _tool("probe", "Test one weight temporarily and observe the swing.", **fields)
         yield _tool("place", "Commit one weight and lever arm. This ends the episode.", **fields)
     elif not obs["grasped"]:
-        if remaining >= _LOWER + _LIFT:
-            yield _tool("pick_up", "Close both grips and lift the tray level for 26 ticks.")
+        duration = _LOWER + _lift_ticks(obs)
+        if remaining >= duration:
+            yield _tool(
+                "pick_up", f"Close both grips and lift the tray level for {duration} ticks."
+            )
     else:
         yield _tool(
             "tilt",
@@ -131,7 +141,9 @@ def commands(obs, name, arguments):
     if name in ("probe", "place"):
         return [f"{name} {arguments['cube']} {arguments['distance_mm']}"]
     if name == "pick_up":
-        return [handles(0) for _ in range(_LOWER)] + [handles(LIFT) for _ in range(_LIFT)]
+        return [handles(0) for _ in range(_LOWER)] + [
+            handles(LIFT) for _ in range(_lift_ticks(obs))
+        ]
     roll, pitch = radians(arguments["roll_deg"]), radians(arguments["pitch_deg"])
     return [handles(LIFT, roll, pitch) for _ in range(arguments["ticks"])]
 
@@ -191,12 +203,19 @@ def instructions(obs):
             )
             + readout
         )
+    sensing = (
+        "Estimate orange ball motion from overhead images in chronological order. "
+        "image_times_ms gives exposure times in simulated milliseconds. "
+        "Opaque covers can hide the ball. Dark narrow rails are walls. "
+        if task == MARBLE and "marble" not in obs
+        else "Measurements use tray-centred [x, y, vx, vy] in metres and m/s. "
+    )
     tray = (
         "Use pick_up once to grasp both handles and lift. Tilt keeps both grips closed. "
         "Target absolute angles in degrees. Positive pitch accelerates right (+x), positive "
         "roll accelerates down (-y). Zero levels the tray while marbles can still coast. "
         "The target slews at up to 1.2 rad/s. Each tick consumes one of the remaining "
-        "50 ms steps. Measurements use tray-centred [x, y, vx, vy] in metres and m/s. "
+        f"50 ms steps. {sensing}"
         "Proprio gives left, right and tray heights in metres, roll and pitch in radians, "
         "then their rates in rad/s. Wrist loads use newtons. "
     )

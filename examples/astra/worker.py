@@ -80,7 +80,8 @@ will follow. Return an empty moves array only to end this attempt."""
 
 def decide(obs, history, *, direct_tilt=False):
     """One fresh model call. Only public observations and action history cross the boundary."""
-    direct_tilt = direct_tilt or obs["task"] == "four-marbles"
+    visual_maze = obs["task"] == "marble-maze" and "marble" not in obs
+    direct_tilt = direct_tilt or obs["task"] == "four-marbles" or visual_maze
     if direct_tilt and obs["task"] not in tilt.TASKS:
         raise ValueError("--direct-tilt requires --task marble-maze or --task four-marbles")
     frame = base64.b64decode(obs["rgb"], validate=True)
@@ -96,11 +97,13 @@ def decide(obs, history, *, direct_tilt=False):
     elif obs["task"] in tilt.TASKS:
         interface = tilt if direct_tilt else tray
         prompt = interface.instructions(obs, history)
-        state = (
-            f"{sum(obs['occupied'])}/4 pockets occupied"
-            if obs["task"] == "four-marbles"
-            else list(tray.cell(obs))
-        )
+        if visual_maze:
+            previous_frames = [base64.b64decode(png, validate=True) for png in obs["rgb_history"]]
+            state = f"overhead images at {obs['frame_times_ms']} ms"
+        elif obs["task"] == "four-marbles":
+            state = f"{sum(obs['occupied'])}/4 pockets occupied"
+        else:
+            state = list(tray.cell(obs))
         schema_data, decode = interface.SCHEMA, interface.decode_plan
     else:
         prompt = instructions(obs, history)
@@ -246,7 +249,10 @@ def main(*, direct_tilt=False):
                 agent = None
                 reply = {"ok": True}
             elif request["op"] == "act":
-                if agent is None and direct_tilt:
+                visual_maze = (
+                    request["obs"]["task"] == "marble-maze" and "marble" not in request["obs"]
+                )
+                if agent is None and (direct_tilt or visual_maze):
                     agent = tilt.TiltAgent(partial(decide, direct_tilt=True))
                 elif agent is None:
                     factory = {

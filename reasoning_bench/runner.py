@@ -27,6 +27,7 @@ from .protocol import (
     finish,
     make_trial,
     observation,
+    policy_instructions,
     task_cases,
 )
 from .report import summarize, write_report
@@ -96,6 +97,7 @@ def episode(
         robot=robot,
         arm=arm,
         occlusion=occlusion,
+        camera_only=camera_only,
     )
     actions, moved = [], None
     try:
@@ -111,7 +113,11 @@ def episode(
             motion = action if isinstance(action, Motion) else None
             if motion:
                 start = trial.data.time
-            for command in motion.actions if motion else (action,):
+            batch = motion.actions if motion else (action,)
+            for index_in_batch, command in enumerate(batch):
+                if task == MARBLE and camera_only and index_in_batch >= len(batch) - 2:
+                    # Preserve the last two 20 Hz samples even for a long model command.
+                    trial.capture()
                 if viewer is not None:
                     viewer.action(len(actions) + 1, command)
                 try:
@@ -247,7 +253,7 @@ def run(
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "canonical_prompt": prompt == spec.prompt,
-        "instructions": spec.instructions[track],
+        "instructions": policy_instructions(task, track, camera_only),
         "versions": {
             "python": platform.python_version(),
             "mujoco": mujoco.__version__,

@@ -84,6 +84,23 @@ for earlier feedback. Return [] in moves only to quit."""
 def instructions(obs, history):
     if obs["task"] == "four-marbles":
         return _four_marbles_instructions(obs, history)
+    if "marble" not in obs:
+        return f"""Operate two robot arms carrying a 6 by 6 maze. Use only the overhead images,
+robot measurements and command history below. No tools, files, web or external code.
+Return only the moves object.
+
+{obs["prompt"]}
+The attached exposures are ordered oldest to newest at simulated times {obs["frame_times_ms"]} ms.
+Estimate the orange ball's motion from the images. Opaque plates may hide it.
+Cells are 36 mm apart. The bottom left cell is at [-0.09,-0.09] m.
+Avoid the red hole. Brake at the green target [0.09,0.09] m and hold within
+8 mm and below 15 mm/s for 400 ms. Proprio gives left, right and tray heights,
+roll, pitch and their rates in metres, radians and rad/s.
+{json.dumps({k: obs[k] for k in TRAY_FIELDS})}
+Recent commands and end poses
+{json.dumps(history)}
+{PULSE_INSTRUCTIONS}
+All pulses run before the next observation. Return an empty moves array only to quit."""
     fields = (*TRAY_FIELDS, "marble")
     return f"""You operate two simulated robot arms carrying a 6 by 6 marble maze.
 Use only the attached overhead RGB and the measurements below. Do not use any tools,
@@ -137,8 +154,10 @@ class TiltAgent:
                         "occupied_after": obs["occupied"],
                         "proprio_after": obs["proprio"],
                     }
-                else:
+                elif "marble" in obs:
                     outcome = {"marble_after": obs["marble"]}
+                else:
+                    outcome = {"time_ms": obs["time_ms"], "proprio_after": obs["proprio"]}
                 self.history.append({**self.pulse, **outcome})
             if not self.pending:
                 self.pending = list(self.decide(obs, self.history[-12:]))

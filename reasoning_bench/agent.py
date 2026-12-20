@@ -98,8 +98,8 @@ class RobotAgent:
         self.log.write(_json({"episode": self.case_id, **fields}) + "\n")
         self.log.flush()
 
-    def _camera(self, obs):
-        encoded = _wire_obs(obs)["rgb"]
+    def _camera(self, image):
+        encoded = _wire_obs({"rgb": image})["rgb"]
         raw = base64.b64decode(encoded)
         digest = hashlib.sha256(raw).hexdigest()
         if self.save_frames:
@@ -110,6 +110,9 @@ class RobotAgent:
                 file.write_bytes(raw)
         return digest, encoded
 
+    def _views(self, obs):
+        return [self._camera(frame) for frame in (*obs.get("rgb_history", []), obs["rgb"])]
+
     def act(self, obs, *, on_wait=None):
         from .providers import ToolResponseError
         from .robot_tools import commands, describe, instructions, tools_for
@@ -119,7 +122,7 @@ class RobotAgent:
         frames = []
         request = instructions(obs)
         if self.images == "always":
-            frames.append(self._camera(obs))
+            frames.extend(self._views(obs))
         elif self.images == "on-demand":
             tools = [*tools, LOOK]
         if obs["task"] == BALANCE and "needle_deg" not in obs:
@@ -140,6 +143,8 @@ class RobotAgent:
             }
             if error:
                 state["rejected"] = error
+            if frames and "frame_times_ms" in obs:
+                state["image_times_ms"] = obs["frame_times_ms"]
             event = {
                 "call": self.calls,
                 "step": obs["step"],
@@ -182,7 +187,7 @@ class RobotAgent:
                 )
             if name == "look" and args == {} and LOOK in tools:
                 tools = tools[:-1]
-                frames.append(self._camera(obs))
+                frames.extend(self._views(obs))
                 self._record(**event, status="camera", executed=0)
                 error = None
                 continue

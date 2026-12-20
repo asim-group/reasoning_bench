@@ -22,6 +22,9 @@ done
 name=GPT-6.3-Astra-RGB
 if [ "$task" = four-marbles ]; then
     name=GPT-6.3-Astra-Four-Marbles-Direct-Tilt
+elif [ "$task" = marble-maze ] && [ "$balance_mode" = RGB ]; then
+    worker_flag=" --direct-tilt"
+    name=GPT-6.3-Astra-Visual-Direct-Tilt
 elif [ -n "$worker_flag" ]; then
     if [ "$task" != marble-maze ]; then
         echo "--direct-tilt requires --task marble-maze or --task four-marbles" >&2

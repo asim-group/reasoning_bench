@@ -40,8 +40,10 @@ def access(task, track, builtin, *, rgb, occlusion, camera_only=False):
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
     if occlusion not in TASK_OCCLUSIONS[task]:
         raise ValueError(f"For {task} choose --occlusion from {', '.join(TASK_OCCLUSIONS[task])}")
-    if type(camera_only) is not bool or (camera_only and task != BALANCE):
-        raise ValueError("--camera-only requires --task balance")
+    if type(camera_only) is not bool or (camera_only and task not in (BALANCE, MARBLE)):
+        raise ValueError("--camera-only requires Balance or Marble Maze")
+    if camera_only and task == MARBLE and builtin:
+        raise ValueError("The Marble Maze oracle requires numeric ball motion. Omit --camera-only.")
     if camera_only and builtin == "predict":
         raise ValueError("The predict policy requires numeric needle readings. Omit --camera-only.")
     settings = {
@@ -54,7 +56,7 @@ def access(task, track, builtin, *, rgb, occlusion, camera_only=False):
             or (occlusion != "none" and builtin is None)
         ),
     }
-    if task == BALANCE:
+    if task == BALANCE or (task == MARBLE and camera_only):
         settings["camera_only"] = camera_only
     return settings
 
@@ -217,6 +219,9 @@ def validate_robot(manifest):
     # Older Marble Maze logs omit this field and use the original layouts.
     if manifest["task"] == MARBLE and "maze" in manifest:
         required.add("maze")
+        # Older and state-assisted recordings omit this field.
+        if manifest.get("camera_only") is True:
+            required.add("camera_only")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":
