@@ -9,7 +9,7 @@ from .assembly import box, drop, lift, mm, near, piece, xyz
 from .core import Design
 
 
-def sensor_readings(payload):
+def sensor_readings(payload, *, precision=False):
     """Apply finite sensor resolution to the actor's copy, including past observations."""
 
     def rounded(key, value):
@@ -22,6 +22,10 @@ def sensor_readings(payload):
         if type(value) is float:
             if key == "finger_contact_n":
                 return round(value * 2) / 2 + 0.0
+            if precision and key == "downward_n":
+                return round(value * 50) / 50 + 0.0
+            if precision and key == "moment_y_nm":
+                return round(value * 5000) / 5000 + 0.0
             if key in ("normal_n", "normal_impulse_ns", "opening_mm", "downward_n"):
                 return round(value, 1) + 0.0
             if key == "moment_y_nm":

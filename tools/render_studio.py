@@ -68,6 +68,8 @@ FINISHES = {
     "bridge_cut": ((0.52, 0.56, 0.60), 0.92, 0.29, 0.00),
     "bridge_grip": ((0.90, 0.295, 0.012), 0.00, 0.59, 0.01),
     "bridge_pier": ((0.009, 0.268, 0.246), 0.13, 0.38, 0.19),
+    "load_scale": ((0.79, 0.75, 0.65), 0.0, 0.52, 0.04),
+    "load_bench": ((0.31, 0.18, 0.086), 0.0, 0.49, 0.035),
     "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
@@ -82,6 +84,8 @@ def fixture_finish(item):
         return "scale_strip"
     if item["material"] == "shell" and item["body"] in ("cube0", "cube1", "cube2", "reference"):
         return "cube"
+    if item["material"] == "load_bench":
+        return "load_bench"
     if item["kind"] == "plane" or item["material"] == "oak":
         return "worktop"
     if item["material"]:
@@ -142,7 +146,36 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(axes.outputs[0], noise.inputs["Vector"])
         return noise.outputs["Fac"]
 
-    if name == "worktop":
+    if name == "load_bench":
+        # Edge-glued hardwood. Give each strip a different grain origin and
+        # tone using its local Y coordinate, independent of the episode.
+        axis = tree.nodes.new("ShaderNodeSeparateXYZ")
+        tree.links.new(origin, axis.inputs[0])
+        strip = tree.nodes.new("ShaderNodeTexVoronoi")
+        strip.voronoi_dimensions = "1D"
+        strip.inputs["Scale"].default_value = 15.6
+        strip.inputs["Randomness"].default_value = 0.34
+        tree.links.new(axis.outputs["Y"], strip.inputs["W"])
+        offset = tree.nodes.new("ShaderNodeVectorMath")
+        offset.operation = "ADD"
+        tree.links.new(origin, offset.inputs[0])
+        tree.links.new(strip.outputs["Color"], offset.inputs[1])
+        origin = offset.outputs[0]
+        growth = grain(5.3, (1, 23, 8), 0.72)
+        pores = grain(114, (1, 11, 6), 0.22)
+        tint = tree.nodes.new("ShaderNodeMixRGB")
+        tint.inputs[0].default_value = 0.28
+        tree.links.new(growth, tint.inputs[1])
+        tree.links.new(strip.outputs["Color"], tint.inputs[2])
+        ramp = tree.nodes.new("ShaderNodeValToRGB")
+        stops = ramp.color_ramp.elements
+        stops[0].position, stops[0].color = 0.22, (0.117, 0.063, 0.031, 1)
+        stops[1].position, stops[1].color = 0.78, (0.400, 0.278, 0.166, 1)
+        stops.new(0.47).color = (0.252, 0.148, 0.071, 1)
+        tree.links.new(tint.outputs[0], ramp.inputs["Fac"])
+        tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+        texture, distance, variation = pores, 0.000115, 0.24
+    elif name == "worktop":
         # Broad growth bands and narrow, open pores have distinct spatial scales.
         bands = grain(4.5, (1, 11, 7), 1.45)
         pores = grain(165, (1, 10, 4), 0.3)
@@ -493,7 +526,7 @@ def mounts(replay):
                 obj.location = (x, y, (high + low) / 2)
 
 
-def arm_view(scene, task, detail=False):
+def arm_view(scene, task, detail=False, *, load_rig=False):
     """A wider three-quarter view of each tabletop arm and its task."""
     # Both tray tasks share the same rig and the same two SO-101 arms.
     if task == "four-marbles":
@@ -512,7 +545,15 @@ def arm_view(scene, task, detail=False):
         eye, target, lens = (0.165, -1.02, 0.63), (0, 0.04, 0.167), 53
     elif detail:
         eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
-    if task == "lab":
+    if load_rig:
+        # A narrower window casts a legible penumbra under the thin bearings.
+        # Keep the sources fixed across all observation and gallery cameras.
+        center = (0, 0, 0.04)
+        scene.world.color = (0.064, 0.072, 0.085)
+        softbox("Window", (-0.73, -0.46, 0.9), (0.32, 0.59), 32, (1, 0.94, 0.85), center)
+        softbox("Fill", (0.81, -0.26, 0.71), (0.86, 0.92), 8, (0.72, 0.85, 1), center)
+        softbox("Strip", (0.12, 0.76, 0.64), (0.92, 0.14), 8, (0.86, 0.93, 1), center)
+    elif task == "lab":
         scene.world.color = (0.047, 0.054, 0.065)
         softbox("Window", (-0.80, -0.20, 0.84), (0.53, 0.70), 25, (1, 0.93, 0.83), target)
         softbox("Fill", (0.76, -0.54, 0.60), (0.68, 0.81), 7, (0.77, 0.88, 1), target)
@@ -617,7 +658,7 @@ def lab_camera(scene, view, cameras):
         bench_surround()
 
 
-def studio(samples, width, fps, task, view="studio"):
+def studio(samples, width, fps, task, view="studio", *, load_rig=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -638,7 +679,7 @@ def studio(samples, width, fps, task, view="studio"):
         or view == "arms"
         or (task == "marble-maze" and view == "detail")
     ):
-        arm_view(scene, task, detail=view == "detail")
+        arm_view(scene, task, detail=view == "detail", load_rig=load_rig)
         return scene
     if task == "linked-mazes":
         tabletop(scene)
@@ -693,7 +734,8 @@ def main(argv):
         parser.error("Use a positive sample count and a width of at least 16 pixels")
     path = args.out.resolve()
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
-    scene = studio(args.samples, args.width, replay["fps"], task, args.view)
+    load_rig = task == "lab" and any(o["material"] == "load_scale" for o in replay["objects"])
+    scene = studio(args.samples, args.width, replay["fps"], task, args.view, load_rig=load_rig)
     if task == "balance":
         printed_scales(replay.get("prints", {}))
     if args.view in LAB_CAMERAS:
@@ -719,6 +761,8 @@ def main(argv):
             continue
         if bridge:
             item = bridge_finish(item)
+        if load_rig and item["kind"] == "plane" and item["material"] == "oak":
+            item = {**item, "material": "load_bench"}
         objects.append(geometry(item, prototypes=prototypes, lab=task == "lab"))
     if task == "lab":
         join_fixture_faces(replay, objects)

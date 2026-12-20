@@ -48,6 +48,8 @@ class Design:
     reference_skills: dict[str, list[tuple]] | None = None
     # Build fresh contact history for each trial, even when reusing one design.
     contact_rule: Callable[[mj.MjModel], Callable[[mj.MjData], bool]] | None = None
+    describe_templates: bool = False
+    precision_load_cell: bool = False
 
 
 def scene(design):

@@ -206,6 +206,10 @@ def _summary(rows):
             pairs_solved=solved,
             score=round(100 * solved / len(pairs), 4),
         )
+    if first["task"] == "load-share":
+        from .load_share import result as load_result
+
+        result["pier_loads"] = [load_result(row) for row in rows]
     return result
 
 
@@ -226,6 +230,11 @@ def _show(result, as_json):
             print(
                 f"Both twins solved {result['pairs_solved']}/{result['pairs']}   "
                 f"Incomplete pairs {result['incomplete_pairs']}"
+            )
+        for reading in result.get("pier_loads", []):
+            print(
+                f"Seed {reading['seed']}   Pier carried {reading['load_percent']:.2f}%   "
+                f"Target {reading['target_percent']:g}%   Error {reading['error_pp']:+.2f} pp"
             )
         print("Outcomes  " + ", ".join(f"{n} {k}" for k, n in result["outcomes"].items()))
     return int(bool(result["outcomes"].get("invalid_action")))

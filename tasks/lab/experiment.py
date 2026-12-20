@@ -18,6 +18,8 @@ from .core import Trial, frame_workbench
 from .optics import capture
 from .pads import PadFeedback
 
+BRIDGES = ("ballast-bridge", "load-share")
+
 
 def dump(file, data):
     file = Path(file)
@@ -125,6 +127,19 @@ def joint_library(t, *, privileged=False):
     return library
 
 
+def joint_options(t):
+    """Name the intended tool coordinates of public templates on continuous placement tasks."""
+    spec = {"waypoint_library": joint_library(t)}
+    if t.design.describe_templates:
+        paths = t.design.joint_skills or t.design.skills
+        spec["waypoint_xyz_mm"] = {
+            name: [list(p[:3]) for p in path] for name, path in paths.items()
+        }
+    if t.pads is not None:
+        spec["pad_history"] = t.pads.history.copy()
+    return spec
+
+
 def _public_state(state, camera_only):
     return {k: v for k, v in state.items() if not (camera_only and k == "measurements")}
 
@@ -150,9 +165,7 @@ def decision_request(t, history, interface, feedback, *, camera_only=False):
         spec["mode"] = (
             "JOINTS ONLY. Send explicit numeric vectors. No skill execution is available."
         )
-        spec["waypoint_library"] = joint_library(t)
-        if t.pads is not None:
-            spec["pad_history"] = t.pads.history.copy()
+        spec.update(joint_options(t))
     if interface == "servo":
         spec["mode"] = "Joint servo only. Use numeric vectors. No skill or waypoint lookup."
         # A dropped aperture or duration must never shift the meaning of an entry.
@@ -188,6 +201,12 @@ normal_n and downward_n are the final 100 ms means in newtons. A positive downwa
 means a load pulls down on the pad. normal_impulse_ns integrates the normal force over the
 entire command including settling. Return empty arrays to stop."""
         )
+    if interface == "joints" and t.design.describe_templates:
+        role += (
+            " waypoint_xyz_mm gives intended tool positions for the numeric templates. "
+            "The two pier placements are calibration points. You can adjust any joint "
+            "vector to place the pier at a continuous position."
+        )
     if interface == "joints" and t.pads is not None:
         role += (
             " pad_history reports [left, right] finger forces after every command. "
@@ -196,12 +215,15 @@ entire command including settling. Return empty arrays to stop."""
             "including settling. When upright, the left finger is on the negative X side."
         )
     if t.pads is not None and t.pads.data is not None:
-        spec = ballast_bridge.sensor_readings(spec)
+        spec = ballast_bridge.sensor_readings(spec, precision=t.design.precision_load_cell)
         role += (
             " moment_y_nm is the signed moment of pad contact forces on the hand "
             "about the fingertip midpoint, world +Y axis, in N m over the same 100 ms. "
-            "Pad forces are rounded to 0.1 N and moments to 0.001 N m."
         )
+        if t.design.precision_load_cell:
+            role += "Resolution is 0.1 N in compression, 0.02 N downward and 0.0002 N m in pitch."
+        else:
+            role += "Pad forces are rounded to 0.1 N and moments to 0.001 N m."
     if camera_only:
         role += " Estimate object motion visually. Numeric object telemetry is withheld."
     return role, json.dumps(spec, allow_nan=False), schema
@@ -282,10 +304,10 @@ def run(
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
-    if (design.reference_skills is not None or slug == "ballast-bridge") and interface == "hybrid":
+    if (design.reference_skills is not None or slug in BRIDGES) and interface == "hybrid":
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
-    if interface != "hybrid" and (slug in assembly.TASKS or slug in ("design", "ballast-bridge")):
+    if interface != "hybrid" and (slug in assembly.TASKS or slug == "design" or slug in BRIDGES):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
@@ -313,10 +335,8 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "servo" or slug == "ballast-bridge":
-            t.pads = PadFeedback(
-                t.model, t.dt, moment_data=t.data if slug == "ballast-bridge" else None
-            )
+        if interface == "servo" or slug in BRIDGES:
+            t.pads = PadFeedback(t.model, t.dt, moment_data=t.data if slug in BRIDGES else None)
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
@@ -356,8 +376,10 @@ def run(
             "calls": [],
             "trajectory": [],
         }
-        if slug == "ballast-bridge":
-            record["sensor_profile"] = "bridge-rounded-v1"
+        if slug in BRIDGES:
+            record["sensor_profile"] = (
+                "bridge-precision-v1" if design.precision_load_cell else "bridge-rounded-v1"
+            )
         pending = list(
             actions if actions is not None else design.reference if model == "reference" else []
         )
@@ -384,7 +406,7 @@ def run(
                 or policy is not None
                 or model == "reference"
                 or previous["reason"] != "call_limit"
-                or slug != "ballast-bridge"
+                or slug not in BRIDGES
                 or interface != "servo"
                 or previous["max_calls"] != len(previous["calls"])
                 or calls <= previous["max_calls"]
@@ -442,13 +464,13 @@ def run(
                             "skills": sorted(design.skills) if interface == "hybrid" else [],
                         }
                         if interface == "joints":
-                            observation["waypoint_library"] = joint_library(t)
-                            if t.pads is not None:
-                                observation["pad_history"] = t.pads.history.copy()
+                            observation.update(joint_options(t))
                         if interface == "servo":
                             observation.update(servo_observation(t))
-                        if slug == "ballast-bridge":
-                            observation = ballast_bridge.sensor_readings(observation)
+                        if slug in BRIDGES:
+                            observation = ballast_bridge.sensor_readings(
+                                observation, precision=design.precision_load_cell
+                            )
                         if images:
                             observation["rgb"] = np.asarray(Image.open(io.BytesIO(images[0])))
                         action = policy.act(observation)

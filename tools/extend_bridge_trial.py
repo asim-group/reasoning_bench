@@ -5,14 +5,14 @@ from pathlib import Path
 
 from lab.agents import ASTRA
 from lab.cli import _read, _verify
-from lab.experiment import run
+from lab.experiment import BRIDGES, run
 
 
 def extend(episode, out, calls):
     row = _read(episode / "episode.json")
     if (
         row["model"] != ASTRA
-        or row["task"] != "ballast-bridge"
+        or row["task"] not in BRIDGES
         or row["interface"] != "servo"
         or row["reason"] != "call_limit"
         or row.get("feedback")
@@ -27,7 +27,7 @@ def extend(episode, out, calls):
     _verify(episode.name, row, None)
     out.mkdir(parents=True, exist_ok=False)
     result = run(
-        "ballast-bridge",
+        row["task"],
         row["seed"],
         row["level"],
         model=ASTRA,
