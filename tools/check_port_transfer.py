@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from lab.cameras import cycles
-from lab.catch_transfer import settings, variable
+from lab.catch_transfer import START, STOP, settings
 from lab.core import Trial
 from lab.experiment import decision_request, picture, sense
 from lab.moving_catch import Ride, build
@@ -112,7 +112,7 @@ if __name__ == "__main__":
     if (
         args.groups < 1
         or args.start % 4
-        or not (variable(args.start) and variable(args.start + 4 * args.groups - 1))
+        or not (START <= args.start and args.start + 4 * args.groups <= STOP)
     ):
         parser.error("Choose complete quartets within seeds 160–223")
     args.out.parent.mkdir(parents=True, exist_ok=True)

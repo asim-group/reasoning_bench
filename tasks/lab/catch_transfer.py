@@ -5,14 +5,33 @@ from random import Random
 
 START = 160
 STOP = 224
+# Each row is a real two-stage viscous damper, tuned for the public lift.
+# The two rows on each line coincide in the later exposure. Rows separated
+# by two have identical initial travel before the second shoe engages.
+CROSSED = (
+    (7.3576, 10.0, 84),
+    (6.1347, 14.0, 84),
+    (7.3576, 11.3122, 84),
+    (6.1347, 15.7626, 84),
+    (7.4467, 9.5390, 72),
+    (5.9911, 14.2330, 72),
+    (7.4467, 10.9124, 72),
+    (5.9911, 16.1812, 72),
+)
+
+
+def crossed(seed):
+    return STOP <= seed < STOP + len(CROSSED)
 
 
 def variable(seed):
-    return START <= seed < STOP
+    return START <= seed < STOP or crossed(seed)
 
 
 def settings(seed):
-    """Within a quartet, XOR 1 changes drag and XOR 2 moves only the port."""
+    """Before the crossed trials, XOR 1 changes drag and XOR 2 moves the port."""
+    if crossed(seed):
+        return CROSSED[seed - STOP]
     if not variable(seed):
         raise ValueError("Expected a variable port seed")
     group, offset = divmod(seed - START, 4)

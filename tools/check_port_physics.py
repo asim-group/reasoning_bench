@@ -187,11 +187,17 @@ def encode(report):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True)
+    cli.add_argument("--crossed", action="store_true", help="Audit seeds 224–231")
     args = cli.parse_args()
     if args.out.exists():
         cli.error("Choose a new file")
+    seeds = (
+        range(transfer.STOP, transfer.STOP + len(transfer.CROSSED))
+        if args.crossed
+        else range(transfer.START, transfer.STOP)
+    )
     with ProcessPoolExecutor(2) as pool:
-        rows = list(pool.map(pair, range(transfer.START, transfer.STOP)))
+        rows = list(pool.map(pair, seeds))
     report = summarize(rows)
     text = encode(report)
     args.out.parent.mkdir(parents=True, exist_ok=True)

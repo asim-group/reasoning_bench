@@ -9,7 +9,7 @@ from itertools import islice
 from pathlib import Path
 from unittest.mock import patch
 
-from lab.catch_transfer import START, STOP, reference_ms, settings
+from lab.catch_transfer import CROSSED, START, STOP, reference_ms, settings
 from lab.cli import _options, _summary, _verify
 from lab.core import Trial
 from lab.cycle import _policy_views
@@ -18,6 +18,7 @@ from lab.moving_catch import GRASP, build
 from lab.pads import PadFeedback
 
 from reasoning_bench.cli import parser
+from tools.check_crossed_exposures import cases as crossed_cases
 from tools.check_port_transfer import cases, replay
 
 TASK = "moving-catch"
@@ -33,7 +34,7 @@ class TransferTests(unittest.TestCase):
             self.assertGreater(abs(settings(seed ^ 1)[1] - final), 2)
             self.assertTrue(100 <= reference_ms(first, final, port) <= 5000)
         with self.assertRaises(ValueError):
-            settings(STOP)
+            settings(STOP + len(CROSSED))
 
     def test_port_and_drag_hidden_in_direct_and_grid_requests(self):
         requests = []
@@ -53,6 +54,25 @@ class TransferTests(unittest.TestCase):
         self.assertTrue(all(x == requests[0] for x in requests))
         self.assertNotIn("waypoint_library", requests[0][1][1])
         self.assertNotIn("measurements", requests[0][1][1])
+
+    def test_crossed_releases_change_timing_at_one_opening(self):
+        for seed in range(STOP, STOP + len(CROSSED)):
+            rates = settings(seed)
+            self.assertEqual(rates[0], settings(seed ^ 2)[0])
+            self.assertEqual(rates[2], settings(seed ^ 1)[2])
+            for other in (seed ^ 1, seed ^ 2):
+                self.assertGreater(abs(reference_ms(*rates) - reference_ms(*settings(other))), 300)
+
+    @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "requires OpenGL")
+    def test_each_exposure_has_an_identical_three_camera_twin(self):
+        rows = [info for seed, dt, actions, info in crossed_cases(STOP, "mujoco") if dt == 0.002]
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(len({r["requests_sha256"] for r in rows}), 1)
+        for i in range(0, len(rows), 3):
+            matched, early, late = rows[i : i + 3]
+            self.assertEqual(matched["frames_sha256"][2], early["frames_sha256"][2])
+            self.assertEqual(matched["frames_sha256"][1], late["frames_sha256"][1])
+            self.assertEqual(len({r["transfer_ms"] for r in (matched, early, late)}), 3)
 
     def test_grasped_start_is_charged_labeled_and_replayed(self):
         expected = [list(v) for v in GRASP]

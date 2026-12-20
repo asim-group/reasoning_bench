@@ -516,6 +516,8 @@ The [public CLI policy on 144 and 145](trials/catch-burst-public-001/) caught bo
 
 [Astra completed both remaining fixed-schedule trials](trials/catch-burst-servo-002/) with direct joint commands. At entry the cup was moving at 12.79 mm/s on 146 and 30.11 mm/s on 147. Each trial took seven decisions and nine commands. [Swapping the trajectories](trials/catch-burst-servo-002/cross-replay.json) caused one late catch and one early catch at both integration steps. Across all four fixed-schedule trials, Astra solved **3/4 episodes and 1/2 pairs**. The pre-pickup collision on 145 counts as a failure.
 
+**Separate pickup diagnostic.** With `--start-grasped`, we replayed the first three joint commands from 144 on both 144 and 145. The actor inherited the actual pose, command history and finger loads, with 12 commands remaining. [Astra then solved both](trials/catch-grasp-servo-001/) using direct joint control. [Exchanging those commands](trials/catch-grasp-servo-001/cross-replay.json) between brake settings failed at both steps. The new trial demonstrates a successful lift, timed release and withdrawal on 145 from an established grip. It leaves the original failure and the full-episode score unchanged.
+
 The visual reviewer found that grazing light washed out the 0.6 mm scale markings. The fixed-exposure rig uses 1.5 mm ivory ticks on a dark strip and highlights the split lip. In the 512 px overhead view the near ticks span about 1.8 pixels, up from 0.72. The last 210 mm tick is just outside its backing. The uniform worktop and shroud still need comparison to a real rig.
 
 One full-suite run failed the earlier MuJoCo image equality check on seeds 100 and 101. Six independent repeats gave identical held images with zero differing pixels. A second full run passed. The cause remains open. The comparison still requires byte equality and now reports pixel counts and peak channel differences on failure.
@@ -552,6 +554,29 @@ python -m tools.check_port_transfer --start 184 --groups 4 --out runs/ports.json
 python -m tools.check_port_transfer --start 160 --groups 1 --renderer cycles --out runs/ports-cycles.jsonl
 python tools/check_port_physics.py --out runs/port-physics.json
 reasoning-bench replay docs/research/trials/catch-variable-servo-001
+```
+
+### When either photo alone is ambiguous
+
+The [next eight cases](../../tasks/lab/#paired-exposures) test whether the controller combines exposures. For the standard six-command lift and hold, the first images on 224 and 226 match. The last images on 224 and 225 match. Each isolated exposure has a twin across all three cameras, although the two trials require different release times for this controller. The rig uses different physical brake settings to produce these coincidences at the existing 0.1 mm optical resolution. The simulator still integrates the unrounded state.
+
+The [camera audit](../../tools/check_crossed_exposures.py) records the model's actual requests with a local recorder. It checks all three camera PNGs, the two previous images, prompts, sensor history, exposure times and the joint commands up to the drop decision. Each intervention replaces one exposure with a real observation from the paired rig, leaving the rest of the input identical. The public controller reads the overhead opening and front stripe without access to the true port or brake settings.
+
+| Three-camera inputs | Both exposures | Substitute first only | Substitute last only |
+| --- | --- | --- | --- |
+| [MuJoCo 224–227, 84 mm opening](trials/catch-port/mujoco-224.jsonl) | 4/4 | 0/4 | 0/4 |
+| [MuJoCo 228–231, 72 mm opening](trials/catch-port/mujoco-228.jsonl) | 4/4 | 0/4 | 0/4 |
+| [Cycles 224–227, 84 mm opening](trials/catch-port/cycles-224.jsonl) | 4/4 | 0/4 | 0/4 |
+
+Both integration steps gave the same outcomes. On 224 and 225, with identical last images, the controller took 2.26 and 3.37 seconds to transfer the stop in MuJoCo. This result applies to the public controller's fixed pickup. An agent choosing a different lift may change the observed trajectory. General claims about what all policies must remember would require controlling that choice too.
+
+The [private physical check](trials/catch-port/crossed-physics.json) ran the same eight reference trajectories at both integration steps, with an extra 250 ms coast after scoring. All 16 passed. The largest change in cup position at entry was 0.156 mm. No exposure or camera reading participates in the grader's contact and carry checks.
+
+```bash
+python -m tools.check_crossed_exposures --start 224 --out runs/paired-images.jsonl
+python -m tools.check_crossed_exposures --start 228 --out runs/paired-images-transfer.jsonl
+python -m tools.check_crossed_exposures --start 224 --renderer cycles --out runs/paired-cycles.jsonl
+python tools/check_port_physics.py --crossed --out runs/paired-physics.json
 ```
 
 ## Continuing experiments

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from lab import cameras
-from lab.catch_transfer import variable
+from lab.catch_transfer import crossed, variable
 from lab.core import Trial
 from lab.experiment import completion_prompt, decision_request, picture, run, sense
 from lab.moving_catch import BURST, CABLE, CHUTE, SECOND_STAGE, Ride, build, history_case
@@ -165,6 +165,8 @@ def history_cases(start, pairs, renderer):
 
 
 def cases(start, pairs, renderer, *, bins=False, affine=False):
+    if any(crossed(i) for i in range(start, start + 2 * pairs)):
+        raise ValueError("Use tools.check_crossed_exposures for the paired photographs")
     if any(variable(i) for i in range(start, start + 2 * pairs)):
         raise ValueError("Use tools.check_port_transfer for the variable port conditions")
     if any(history_case(i) for i in range(start, start + 2 * pairs)):

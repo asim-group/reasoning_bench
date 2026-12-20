@@ -86,9 +86,9 @@ reasoning-bench run --task moving-catch --level 3 --seeds 144 145 146 147 \
 
 **Use seeds 160–163 to test whether a policy can adjust both aim and timing.** The opening moves between trials. Read its center from the two dark lines on the lid. The cup moves beneath it, and the camera takes just two exposures after lift, at 1.240 and 2.140 seconds. A good release needs both the location of the opening and an estimate of when the cup will get there.
 
-| Find the opening before pickup | Watch the moving cup after lift |
-| --- | --- |
-| ![Two center marks beside the square port](gallery/moving-catch/160-top.png) | ![Raised brass foot above the carriage beside the metal cover](gallery/moving-catch/160-5-side.png) |
+| Before pickup on 160 | Same brake, different opening on 162 | First exposure after lift on 160 |
+| --- | --- | --- |
+| ![Two center marks beside the square port](gallery/moving-catch/160-top.png) | ![Square opening shifted to the left along the ruler](gallery/moving-catch/162-top.png) | ![Raised brass foot above the carriage beside the metal cover](gallery/moving-catch/160-5-side.png) |
 
 These are unedited Cycles inputs to the [public camera controller](../../examples/port_catch.py) on 160. Across 160–223, each group of four trials crosses two openings with two brake settings. Compare 160 with 161 for the brake change and 160 with 162 for the opening change. The normal pair score counts both speeds at a single opening. [Camera and physics checks](../../docs/research/campaign.md#where-is-the-opening) report the two effects separately.
 
@@ -103,6 +103,16 @@ reasoning-bench run --task moving-catch --level 3 --seeds 160 161 162 163 \
 ```
 
 For a **separate diagnostic**, add `--start-grasped` to a Moving Catch run with `--camera-only --interface servo` and use a fresh output directory. Three fixed joint commands close the gripper around the stop. The runner checks load on both fingers, verifies the carriage is stationary and leaves 12 of 15 commands to the policy. The agent still controls the lift, timing, release and withdrawal. Reports label these starts separately. Omit the flag for a full evaluation.
+
+### Paired exposures
+
+**Try 224–227 and 228–231 for visual memory.** With the standard pickup, two different brake settings put the cup at the same visible position in the last picture. Two others match in the first. Each single view is ambiguous, including the side and overhead cameras. The [controlled comparison](../../docs/research/campaign.md#when-either-photo-alone-is-ambiguous) checks the images byte for byte. An agent using direct joint commands can choose its own pickup, which may change the timing.
+
+```bash
+reasoning-bench run --task moving-catch --level 3 --seeds 224 225 226 227 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 15 \
+  --camera-only --renderer cycles --save-frames --out runs/paired-servo --live
+```
 
 ## Keyhole Track
 
