@@ -80,6 +80,8 @@ For [Keyhole Track](../examples/keyhole_track.py), `rgb` is overhead, `rgb_side`
 
 For the [enclosed key](../examples/feel_key.py), seeds 160–175 require `--camera-only`. The only camera field is `rgb_side`. The `key-encoders-v1` profile rounds arm encoders to 0.0001 rad and velocities to 0.0001 rad/s. Tool pose and Jacobian are computed from these rounded angles. Aperture uses 0.1 mm, finger forces 0.01 N and impulses 0.001 N s. The same resolution applies to the model’s action history. The evaluator preserves higher precision in its logs.
 
+Seeds 192–207 repeat the enclosed geometry with the same `--camera-only` requirement. The `key-transient-v1` profile adds `transient_downward_n` to each `pad_history` entry. It gives simultaneous left and right mean forces from the 10 ms interval of greatest absolute difference during the command, including settling. A difference below 0.5 N yields `[0, 0]`. A brush against the roof, a gate or any other disturbance may register.
+
 For [Inertial Trim](../examples/inertial_trim.py), `rgb` and `rgb_side` show transport. Seeds 24 and above add `rgb_detail` for alignment with the bearings. The signed `moment_y_nm` in the finger readings helps estimate the change in load after a stroke. Internal travel and bearing reactions are recorded in `rail_trace` and `support_loads` after evaluation.
 
 ## Offset Socket

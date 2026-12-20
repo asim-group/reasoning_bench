@@ -30,8 +30,12 @@ TURN_CAMERAS = {
 }
 
 
+def transient(seed):
+    return 192 <= seed < 208
+
+
 def enclosed(seed):
-    return 160 <= seed < 176
+    return 160 <= seed < 176 or transient(seed)
 
 
 def eccentricity(seed):
@@ -67,7 +71,7 @@ def half_spacing(seed):
 def layout(seed, level):
     # In alternate quartets, pairs differ only in order or only in position.
     if enclosed(seed):
-        return layout(seed - 32, level)
+        return layout(seed - (64 if transient(seed) else 32), level)
     group, variant = divmod(seed, 2 if seed < 8 else 4)
     rng = Random(f"keyhole-{group}" if seed < 8 else f"keyhole-shift-{group}")
     side = rng.choice((-1, 1))
@@ -344,9 +348,11 @@ def build(slug, seed, level):
     )
     finish = "Set the stem axis" if ecc else "Set it"
     cameras = TURN_CAMERAS if ecc else CAMERAS
+    sensors = None
     view = "Views are overhead, oblique, and front looking under the roof with +X right."
     if enclosed(seed):
         cameras = {"side": TURN_CAMERAS["side"]}
+        sensors = "key-transient-v1" if transient(seed) else "key-encoders-v1"
         obstacle = (
             "centered at X=-18 and +18, each extending 28 mm forward and back from the bends. "
             "Keep total gate normal load below 75 N and cumulative normal impulse below 0.5 N s. "
@@ -382,6 +388,6 @@ def build(slug, seed, level):
         reference_yaw=yaw,
         cameras=cameras,
         concealed_bodies=("sill", "header") if enclosed(seed) else (),
-        sensor_profile="key-encoders-v1" if enclosed(seed) else None,
+        sensor_profile=sensors,
         template_hint="waypoint_xyz_mm contains a calibration grid. Adjust the vectors as needed.",
     )

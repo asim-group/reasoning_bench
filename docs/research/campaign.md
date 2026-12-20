@@ -452,6 +452,26 @@ python -m tools.check_feel_key --start 164 --groups 3 --out runs/feel-mujoco.jso
 reasoning-bench replay docs/research/trials/key-feel-servo-001
 ```
 
+With the new encoder profile, [Astra's second attempt](trials/key-feel-servo-002/summary.json) also solved 0/2. On [160](trials/key-feel-servo-002/keyhole-track-0160/episode.json) it reached the gate impulse limit on command 16. On [161](trials/key-feel-servo-002/keyhole-track-0161/episode.json) it exceeded the hand load limit on command 7 before making gate contact. Both outcomes [survived timestep refinement](trials/key-feel-servo-002/cross-replay.json). These are repeated attempts on one physical pair. They cannot establish a general model success rate.
+
+### Missed contacts and sensor timing
+
+The [contact audit](trials/key-feel/contacts.json) replays the pilot commands on both gate orders at 1 and 0.5 ms. On 160, command 10 brushed the underside gate for 8.0 and 8.5 ms. By the time the arm settled, this contact had disappeared from the last 100 ms of pad readings. The largest left/right difference between simultaneous 10 ms means was 2.290 and 2.888 N. Replaying the same motion under the opposite order gave 0.275 and 0.445 N. A scrape against the roof also produced a transient. The signal alone cannot identify a gate.
+
+On 161, the requested 18 mm aperture saturated both finger actuators. Before insertion, the tool reached approximately X = −63 mm while the foot was at −69.87 mm. Changing the grip command to 34 mm moved the foot to −62.94 mm and avoided overload at both integration steps. This control ended after insertion. It did not solve the episode.
+
+**Seeds 192–207 repeat the physical conditions of 160–175.** These repeats test a sensor change and add no new layouts to the count. The `key-transient-v1` profile returns the signed pair of downward pad readings in the 10 ms window with the greatest absolute left/right difference. It reports zeros below 0.5 N. That threshold was chosen after examining the pilot contacts. Forces use only the fingertip contact histories. The actor still has to wait for the command batch to end before reading them.
+
+In [128 replays across the two integration steps](trials/key-feel/transient.jsonl), the original grid controller ignored the new channel. Every action digest, outcome, crossing count, peak gate force and gate impulse matched the corresponding 160–175 result. This checks that the new measurement is passive.
+
+The [calibration sweep](trials/key-feel/calibration.jsonl) shifts the MuJoCo camera along its right axis from −5 to +5 mm in 1 mm steps at two flange offsets. With a fixed image location the detector read 10/22 correctly and abstained on 12. Comparing the foot to its shaft gave 22/22. Separately, moving the ninth command by −0.05, 0 or +0.05 mm along the approach produced 46/48 successful full episodes with the original policy. On the shallow probe, seeds 161 and 163 exceeded the gate limit later in the crossing. Adding 1 mm to entry Y and probing 0.08 mm farther gave 48/48. Both corrections were fitted on these fixtures. These numbers characterize sensitivity on a calibrated simulator. They provide no independent hardware validation.
+
+```bash
+python tools/check_key_probe.py --out runs/feel-contacts.json
+python -m tools.check_feel_calibration --complete --out runs/feel-calibration.jsonl
+python -m tools.check_feel_key --start 192 --groups 4 --out runs/feel-fast.jsonl
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

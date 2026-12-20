@@ -12,8 +12,8 @@ import numpy as np
 from lab import cameras
 from lab.core import Trial
 from lab.experiment import completion_prompt, decision_request, picture, sense
-from lab.keyhole_track import Passage, build, enclosed
-from lab.pads import PadFeedback
+from lab.keyhole_track import Passage, build, enclosed, transient
+from lab.pads import PadFeedback, TransientPads
 from PIL import Image
 
 from examples.feel_key import IgnoreTouch, Policy
@@ -32,7 +32,8 @@ def collect(seed, renderer, save=None):
         raise ValueError("Expected one oblique camera")
     with closing(Trial(design)) as t:
         t.budget *= max(map(len, design.skills.values()))
-        t.pads = PadFeedback(t.model, t.dt)
+        pads = TransientPads if transient(seed) else PadFeedback
+        t.pads = pads(t.model, t.dt)
         t.on_step = Passage(t, seed, 3, None)
         history, requests, scenes, frames = [], [], [], {}
         actor = Policy()
@@ -164,8 +165,12 @@ if __name__ == "__main__":
     cli.add_argument("--save", type=Path)
     args = cli.parse_args()
     stop = args.start + 4 * args.groups
-    if args.groups < 1 or args.start % 4 or args.start < 160 or stop > 176:
-        cli.error("Use complete quartets within seeds 160–175")
+    if (
+        args.groups < 1
+        or args.start % 4
+        or not all(enclosed(i) for i in range(args.start, stop, 4))
+    ):
+        cli.error("Use complete quartets within seeds 160–175 or 192–207")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream, ProcessPoolExecutor(2) as pool:
         for base in range(args.start, stop, 4):

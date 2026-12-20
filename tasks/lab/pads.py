@@ -60,3 +60,37 @@ class PadFeedback:
         if self.data is not None:
             mean_y = float(self.moment[:count].mean()) if count else 0.0
             self.history[-1]["moment_y_nm"] = round(mean_y, 5)
+
+
+class TransientPads(PadFeedback):
+    """Keep the strongest sustained left/right imbalance within a command."""
+
+    def __init__(self, model, dt):
+        super().__init__(model, dt)
+        self.samples = None
+
+    def begin_command(self):
+        super().begin_command()
+        self.samples = []
+
+    def begin_step(self):
+        # Contacts fill current after begin_step. Save the previous complete
+        # reading before the circular buffer reuses any of its slots.
+        if self.count and self.samples is not None:
+            self.samples.append(self.current[:, 1].copy())
+        super().begin_step()
+
+    def finish_command(self):
+        super().finish_command()
+        peak = [0.0, 0.0]
+        n = round(0.010 / self.dt)
+        if self.count >= n:
+            self.samples.append(self.current[:, 1].copy())
+            total = np.vstack(([0.0, 0.0], np.cumsum(self.samples, axis=0)))
+            means = (total[n:] - total[:-n]) / n
+            spread = abs(means[:, 0] - means[:, 1])
+            i = spread.argmax()
+            if spread[i] >= 0.5:
+                peak = means[i].round(3).tolist()
+        self.history[-1]["transient_downward_n"] = peak
+        self.samples = None

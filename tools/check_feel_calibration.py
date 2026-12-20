@@ -17,7 +17,7 @@ import mujoco as mj
 import numpy as np
 from lab.core import Trial
 from lab.experiment import decision_request, joint_options, picture, run
-from lab.keyhole_track import Passage, build, eccentricity, enclosed, layout
+from lab.keyhole_track import Passage, build, eccentricity, layout
 from lab.pads import PadFeedback
 from PIL import Image
 
@@ -145,7 +145,7 @@ if __name__ == "__main__":
     cli.add_argument("--dt", type=float, choices=(0.001, 0.002), default=0.002)
     cli.add_argument("--complete", action="store_true")
     args = cli.parse_args()
-    if any(not enclosed(seed) for seed in args.seeds or []):
+    if any(not 160 <= seed < 176 for seed in args.seeds or []):
         cli.error("Use enclosed seeds 160–175")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream:

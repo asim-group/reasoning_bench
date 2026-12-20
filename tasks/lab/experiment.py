@@ -16,7 +16,7 @@ from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
 from .optics import capture
-from .pads import PadFeedback
+from .pads import PadFeedback, TransientPads
 
 BRIDGES = ("ballast-bridge", "load-share")
 MOMENT_TASKS = (*BRIDGES, "inertial-trim")
@@ -240,12 +240,18 @@ entire command including settling. Return empty arrays to stop."""
             role += "Pad forces are rounded to 0.1 N and moments to 0.001 N m."
     if camera_only:
         role += " Estimate object motion visually. Numeric object telemetry is withheld."
-    if t.design.sensor_profile == "key-encoders-v1":
+    if t.design.sensor_profile in ("key-encoders-v1", "key-transient-v1"):
         spec = key_enclosure.readings(t, spec)
         role += (
             " Tool feedback uses 0.0001 rad joint encoders. Aperture resolution is 0.1 mm."
             " Finger forces are rounded to 0.01 N and impulses to 0.001 N s."
         )
+        if t.design.sensor_profile == "key-transient-v1":
+            role += (
+                " transient_downward_n records the pair of downward forces over the 10 ms"
+                " window with the largest difference during that command. [0,0] means the"
+                " difference stayed below 0.5 N. Any disturbance can trigger it."
+            )
     return role, json.dumps(spec, allow_nan=False), schema
 
 
@@ -422,7 +428,9 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if (
+        if design.sensor_profile == "key-transient-v1":
+            t.pads = TransientPads(t.model, t.dt)
+        elif (
             interface == "servo"
             or slug in MOMENT_TASKS
             or slug in ("offset-socket", "keyhole-track", "moving-catch")
@@ -639,7 +647,7 @@ def run(
                                 }
                         if interface == "servo":
                             observation.update(servo_observation(t))
-                        if design.sensor_profile == "key-encoders-v1":
+                        if design.sensor_profile in ("key-encoders-v1", "key-transient-v1"):
                             observation = key_enclosure.readings(t, observation)
                         if slug in MOMENT_TASKS:
                             observation = ballast_bridge.sensor_readings(
