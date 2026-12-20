@@ -102,7 +102,8 @@ class Trial:
             raise ValueError("Use a 1 or 2 ms integration step")
         m.opt.timestep = self.dt = dt
         self.data = d = mj.MjData(m)
-        self.arm = BalanceArm(m, PANDA)
+        self.arm = self.drive = BalanceArm(m, PANDA)
+        self._viewer = None
         self.pose = START.copy()
         self.arm.initialize(d, self.pose[:3] / 1000, self.pose[3] / 1000)
         self.on_frame = on_frame
@@ -117,8 +118,20 @@ class Trial:
         self._settle(0.2)
         self.initial = self.observe()
 
+    def video_frame(self):
+        if self._viewer is None:
+            self._viewer = mj.Renderer(self.model, height=640, width=640)
+        images = []
+        for camera in ("arm", "detail"):
+            self._viewer.update_scene(self.data, camera=camera)
+            images.append(self._viewer.render())
+        return np.hstack(images)
+
     def close(self):
         self.on_frame = None
+        if self._viewer is not None:
+            self._viewer.close()
+            self._viewer = None
 
     def observe(self):
         return self.design.observe(self.data)
@@ -146,7 +159,7 @@ class Trial:
             self.contacts += int(force > 0.1)
             self.peak_force = max(self.peak_force, force)
             self.stall = self.stall + 1 if force > 75 else 0
-            if self.stall * self.dt >= 0.008:
+            if force > 120 or self.stall * self.dt >= 0.008:
                 self.error = "overload"
         else:
             self.stall = 0

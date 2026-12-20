@@ -1,0 +1,275 @@
+"""Reproducible, bounded model experiments with time-synchronized evidence."""
+
+import io
+import json
+from contextlib import closing
+from pathlib import Path
+from time import monotonic
+
+import mujoco as mj
+import numpy as np
+from PIL import Image
+
+from . import agents
+from .catalog import build
+from .core import Trial
+
+
+def dump(file, data):
+    file = Path(file)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix(".tmp")
+    part.write_text(json.dumps(data, indent=2, allow_nan=False, ensure_ascii=False) + "\n")
+    part.replace(file)
+
+
+def picture(trial, camera="top", width=512):
+    with mj.Renderer(trial.model, height=width, width=width) as r:
+        r.update_scene(trial.data, camera=camera)
+        buffer = io.BytesIO()
+        Image.fromarray(r.render()).save(buffer, "PNG")
+        return buffer.getvalue()
+
+
+def sense(trial):
+    d = trial.data
+    return {
+        "measurements": trial.observe(),
+        "tip_mm": (trial.arm.tip(d) * 1000).round(2).tolist(),
+        "opening_mm": round(float(d.qpos[-2:].sum() * 1000), 2),
+        "joints": trial.arm.joint_state(d),
+        "remaining": trial.budget - trial.used,
+    }
+
+
+def telemetry(t):
+    return {
+        "seconds": round(float(t.data.time), 3),
+        "warnings": int(t.data.warning.number.sum()),
+        "peak_speed_ratio": round(float(t.peak_speed), 4),
+        "penetration_mm": round(float(t.penetration * 1000), 4),
+        "peak_hand_force_n": round(float(t.peak_force), 3),
+        "contact_ms": round(t.contacts * t.dt * 1000),
+        "final_hand_force_n": round(float(t.force), 4),
+        "terminal_speed": round(float(np.max(abs(t.data.qvel[:-9]))), 5),
+        "external": t.external,
+    }
+
+
+def joint_library(t):
+    """Offer the same unranked IK waypoints for every option, independent of the goal."""
+    library = {}
+    for name in sorted(t.design.skills):
+        t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
+        waypoints = []
+        for x, y, z, gap, ms in t.design.skills[name]:
+            q = t.arm.solve(np.array([x, y, z]) / 1000)
+            waypoints.append([*q.round(6).tolist(), gap, ms])
+        library[name] = waypoints
+    t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
+    return library
+
+
+def decide(t, model, history, images, interface, feedback, base_url):
+    remaining = t.budget - t.used
+    names = sorted(t.design.skills) if interface != "joints" else []
+    schema = agents.record(
+        skills={"type": "array", "items": agents.choice(names) if names else {"type": "string"}},
+        joints={"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+    )
+    spec = {
+        "goal": t.design.prompt,
+        "observation": sense(t),
+        "history": history,
+        "available": names,
+        "joint_limits_rad": np.stack((t.arm.ik.low, t.arm.ik.high), axis=-1).round(5).tolist(),
+    }
+    if interface == "joints":
+        spec["mode"] = (
+            "JOINTS ONLY. Send explicit numeric vectors. No skill execution is available."
+        )
+        spec["waypoint_library"] = joint_library(t)
+    if feedback:
+        spec["prior_attempt"] = feedback
+        spec["motor_paths_mm_and_ms"] = {k: t.design.skills[k] for k in names}
+    role = """Control a simulated Franka Panda. Use only this observation and image, no tools.
+Axes in mm: X right, Y toward the rear, Z up. Object xyz lists are centres.
+Return a JSON object with skills and joints arrays. Use one array and leave the other empty.
+Skills invoke named Cartesian strokes converted to joint drives by IK. For direct control,
+each joints entry contains 7 absolute joint angles (rad), gripper aperture (0-79 mm)
+and duration (100-5000 ms). In joints-only mode use direct control exclusively.
+A stroke costs one action. Stay within the remaining budget. You can send several strokes
+if predictable. After an uncertain operation, especially a probe or a test slide, end
+the batch to observe measured effects. On a joints-only setup, the unranked waypoint_library provides absolute candidate motor vectors for all operations. Select and transmit each desired numeric vector. The gripper closes along world X. Return both arrays empty to stop."""
+    start = monotonic()
+    answer, actual = agents.ask(
+        model, role, json.dumps(spec, allow_nan=False), schema, images, base_url=base_url
+    )
+    event = {"model": actual, "seconds": round(monotonic() - start, 3), "response": answer}
+    if type(answer) != dict or set(answer) != {"skills", "joints"}:
+        return None, event
+    skills, joints = answer["skills"], answer["joints"]
+    if not isinstance(skills, list) or not isinstance(joints, list) or (skills and joints):
+        return None, event
+    if len(skills or joints) > remaining or any(k not in names for k in skills):
+        return None, event
+    for target in joints:
+        if (
+            not isinstance(target, list)
+            or len(target) != 9
+            or not all(type(v) in (float, int) and np.isfinite(v) for v in target)
+            or not 0 <= target[-2] <= 79
+            or not 100 <= target[-1] <= 5000
+            or np.any(target[:7] < t.arm.ik.low)
+            or np.any(target[:7] > t.arm.ik.high)
+        ):
+            return None, event
+    return skills or joints, event
+
+
+def run(
+    slug,
+    seed,
+    level,
+    *,
+    model="reference",
+    rgb=True,
+    calls=3,
+    folder=None,
+    dt=0.002,
+    interface="hybrid",
+    feedback=None,
+    base_url=None,
+    viewer=None,
+    actions=None,
+    on_frame=None,
+    blueprint=None,
+    inspection=False,
+    policy=None,
+):
+    design = build(slug, seed, level, blueprint)
+    if interface not in ("hybrid", "joints") or calls < 1:
+        raise ValueError("Expected hybrid or joints and a positive call budget")
+    with closing(Trial(design, dt=dt)) as t:
+        if interface == "joints":
+            t.budget *= max(map(len, design.skills.values()))
+            if model == "reference" and actions is None:
+                library = joint_library(t)
+                actions = [v for key in design.reference for v in library[key]]
+            if actions is not None and any(not isinstance(a, list) for a in actions):
+                raise ValueError("Joint track requires explicit numeric joint vectors")
+        if viewer:
+            viewer.begin(slug, 1, t)
+        t.on_frame = viewer.frame if viewer else on_frame
+        if on_frame:
+            on_frame(t)
+        if t.error or t.success():
+            raise ValueError(f"{slug} has an invalid or solved initial state")
+        record = {
+            "protocol": "lab-v1",
+            "inspection": inspection,
+            "blueprint": blueprint,
+            "max_calls": calls,
+            "feedback": feedback,
+            "task": slug,
+            "seed": seed,
+            "level": level,
+            "scene": t.scene_hash,
+            "model": model,
+            "interface": interface,
+            "rgb": bool(rgb and model != "reference"),
+            "step_ms": dt * 1000,
+            "prompt": design.prompt,
+            "initial": sense(t),
+            "calls": [],
+            "trajectory": [],
+        }
+        pending = list(
+            actions if actions is not None else design.reference if model == "reference" else []
+        )
+        reason = "budget"
+        for step in range(t.budget):
+            if not pending:
+                if actions is not None or model == "reference":
+                    reason = "plan_ended"
+                    break
+                if len(record["calls"]) >= calls:
+                    reason = "call_limit"
+                    break
+                images = [picture(t), picture(t, "side")] if rgb else []
+                if inspection and images:
+                    images.append(picture(t, "detail"))
+                if images and folder:
+                    Path(folder).mkdir(parents=True, exist_ok=True)
+                    for idx, view in enumerate(images):
+                        (Path(folder) / f"observation-{step}-{idx}.png").write_bytes(view)
+
+                def request(images=images):
+                    if policy is not None:
+                        observation = {
+                            "task": slug,
+                            "prompt": design.prompt,
+                            **sense(t),
+                            "skills": sorted(design.skills) if interface == "hybrid" else [],
+                        }
+                        if interface == "joints":
+                            observation["waypoint_library"] = joint_library(t)
+                        if images:
+                            observation["rgb"] = np.asarray(Image.open(io.BytesIO(images[0])))
+                        action = policy.act(observation)
+                        if isinstance(action, np.ndarray):
+                            action = action.tolist()
+                        if interface == "joints" and isinstance(action, str) and action != "stop":
+                            raise ValueError("No skill shortcuts on joints track")
+                        return ([] if action == "stop" else [action]), {
+                            "model": model,
+                            "response": action,
+                        }
+                    return decide(
+                        t, model, record["trajectory"], images, interface, feedback, base_url
+                    )
+
+                if viewer:
+                    from concurrent.futures import ThreadPoolExecutor, wait
+
+                    with ThreadPoolExecutor(1) as pool:
+                        future = pool.submit(request)
+                        while not wait([future], timeout=0.06).done:
+                            viewer.waiting()
+                        pending, event = future.result()
+                else:
+                    pending, event = request()
+                record["calls"].append(event)
+                if not pending:
+                    reason = "invalid_action" if pending is None else "stop"
+                    break
+            action = pending.pop(0)
+            if viewer:
+                viewer.action(step + 1, action)
+            t.act(action)
+            record["trajectory"].append({"action": action, "after": sense(t)})
+            if t.error:
+                reason = t.error
+                break
+            if t.success():
+                # Require the success predicate to hold continuously for 250 ms.
+                sustained = True
+                for _ in range(round(0.25 / dt)):
+                    t._step()
+                    if not t.success():
+                        sustained = False
+                        break
+                if sustained and t.contacts:
+                    reason = "success"
+                    break
+                if t.error:
+                    reason = t.error
+                    break
+        record.update(
+            reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
+        )
+        if viewer:
+            viewer.end(t, record)
+        if folder:
+            dump(Path(folder) / "episode.json", record)
+        return record
