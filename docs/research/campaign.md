@@ -272,6 +272,16 @@ A physics reviewer found that slowly pitching the wrist by 5.197° could solve s
 
 The visual review caught clipping near the ends of the stroke and ruler marks narrower than one pixel. The overhead camera now spans 34°. A separate close-up faces the supports on level-transport trials. The reviewer counted all 29 ticks at 10.79 pixels per 5 mm on the [approach](trials/trim-checks/approach.png) and [seated](trials/trim-checks/seated.png) images. Top and side views cover pickup, which is partly outside this close-up. The 34° view covers neutral strokes to ±100 mm. Longer sweeps can leave this frame. The paired RGB test compares the actual camera outputs after lifting, before lateral motion. The images use simulated materials and lighting. There is no matched physical footage yet.
 
+### Wide joint sweeps
+
+On seed 24, direct servo control took the tool to X = −322 mm. Projecting the carrier corners throughout that trajectory showed partial clipping in the top view for 3.835 simulated seconds. The side view retained the case. Seeds 48–71 duplicate the 24–47 physics with a 62° overhead lens so the same motion can be compared under two views. The wider camera trades pixel density near the grip for coverage. Report camera conditions separately.
+
+| Seed 24, 34° policy input | Seed 48, 62° fixed-command replay |
+| --- | --- |
+| ![Only one end of the carrier remains in the left of the frame](trials/trim-checks/sweep-34.png) | ![The wide camera includes the carrier at the same instant](trials/trim-checks/sweep-62.png) |
+
+The images show command 11. The replay matched the original joint trajectory, fingertip observations, slider trace and final bearing forces. A new model run would be needed to measure any effect on decisions.
+
 ### Does this controller use the measured moment?
 
 The [public controller](../../examples/inertial_trim.py) moves 60 mm in 240 ms and returns in another 240 ms. It uses the settled pitch moment from the outbound motion to choose the duration of a longer acceleration and braking stroke. For example, seeds 24 and 25 gave −0.0164 and −0.0074 N·m. The controller chose 620 and 510 ms, yielding 61.905% and 61.972% on the right at 0.5 ms. The times and response thresholds are calibrated on the simulator.

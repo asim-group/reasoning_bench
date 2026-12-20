@@ -18,6 +18,7 @@ ASSETS = """
 HOME = (0, -85, 48)
 SUPPORTS = ("left_stop", "right_stop")
 LEVEL_TRANSPORT_START = 24
+WIDE_VIEW_START = 48
 MIN_UP = cos(radians(1.5))
 
 
@@ -106,6 +107,10 @@ PULSES = {
 
 
 def layout(seed, level):
+    # Keep one paired set physically identical so the camera change can
+    # be measured without changing the guide, targets or support position.
+    if WIDE_VIEW_START <= seed < WIDE_VIEW_START + 24:
+        seed -= 24
     group, variant = divmod(seed, 8)
     rng = Random(f"trim-{level}-{group // 3}")
     y = rng.choice((70, 80, 90))
@@ -224,7 +229,7 @@ def build(slug, seed, level):
         "Use the settled pad moment to estimate the shift. Grip the amber handle at (0,-85,48) mm. "
         "It is 33 mm above the carrier center. Finish in the original orientation within 1.5 degrees."
     )
-    cameras = {"top": {"fovy": "34"}, "side": {}}
+    cameras = {"top": {"fovy": "62" if seed >= WIDE_VIEW_START else "34"}, "side": {}}
     if seed >= LEVEL_TRANSPORT_START:
         prompt += " Keep the carrier level throughout. Tilt beyond 1.5 degrees ends the trial immediately."
         prompt += (

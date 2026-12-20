@@ -46,6 +46,8 @@ The first image is an Astra input on seed 0. The other two use the front policy 
 
 **Use seeds 24 and above for level transport.** The default pair is 24 and 25. Tilting beyond 1.5° at any physics step ends the episode. Earlier calibration seeds 0–23 permit wrist tilting while moving. All seeds stop at rail speeds above 0.8 m/s or simulated stop compression above 1.3 mm.
 
+Seeds 48–71 repeat the physical conditions of 24–47 with a 62° overhead view. Compare the same seed plus 24 to study framing. Count the two camera conditions separately. Later seeds retain the wide view and vary the rig again.
+
 Run direct control with the signed-in CLI and Blender on PATH, or run the [calibrated feedback policy](../../examples/inertial_trim.py) locally.
 
 ```bash

@@ -20,6 +20,22 @@ TASK = "inertial-trim"
 
 
 class InertialTrimTests(unittest.TestCase):
+    def test_camera_ablation_preserves_physical_cases(self):
+        for i in range(24, 48):
+            narrow, wide = (build(TASK, seed, 3) for seed in (i, i + 24))
+            self.assertEqual(narrow.world, wide.world)
+            self.assertEqual(narrow.prompt, wide.prompt)
+            self.assertEqual(narrow.reference_skills, wide.reference_skills)
+            self.assertEqual(narrow.cameras["detail"], wide.cameras["detail"])
+            self.assertEqual(wide.cameras["top"]["fovy"], "62")
+        # A recorded direct joint sweep put the tool near X = -322 mm.
+        with closing(Trial(build(TASK, 48, 3))) as t:
+            camera = t.data.camera("top")
+            for x in (-0.42, 0.42):
+                position = [x, 0.075, 0.14]
+                local = camera.xmat.reshape(3, 3).T @ (position - camera.xpos)
+                self.assertLess(max(abs(local[:2])), -local[2] * np.tan(np.deg2rad(31)))
+
     def test_paired_conditions_and_targets(self):
         for level in (1, 2, 3):
             for start in range(0, 144, 24):
