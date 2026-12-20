@@ -173,7 +173,9 @@ def build(slug, seed, level, *, original_reference=False):
         grade,
         2,
         assets='<material name="guard" rgba=".55 .84 .95 .19" specular=".82"/>',
-        substeps=4,
+        # The 70 mm group has the fastest strikes. Halve the step for every
+        # member of that group, including repeats, to resolve bumper contact.
+        substeps=8 if transfer and target == 70 and not original_reference else 4,
         reference_skills={
             "probe": _stroke(62, 270),
             "launch": _stroke(-62, duration, endpoint=endpoint),

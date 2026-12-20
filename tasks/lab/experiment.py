@@ -278,6 +278,13 @@ def run(
     if replay_integration_ms is not None:
         if actions is None:
             raise ValueError("A recorded time step requires a recorded trajectory")
+        # Preserve the original 70 mm recordings at their measured resolution.
+        if (
+            slug == "blind-brake"
+            and design.substeps == 8
+            and replay_integration_ms == dt * 1000 / 4
+        ):
+            design.substeps = 4
         # Early insertion and sliding trials used a single integration step.
         if (
             slug == "twin-pin" or slug in pucks.FINE_CONTACT

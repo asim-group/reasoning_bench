@@ -55,7 +55,9 @@ class CameraTests(unittest.TestCase):
             for lane, (k, force) in impacts.items():
                 timestamp, _, _, _, point = history[k]
                 self.assertGreater(force, 0)
-                self.assertAlmostEqual(timestamp / 0.0005, round(timestamp / 0.0005), places=5)
+                step = record["integration_ms"] / 1000
+                self.assertEqual(step, 0.00025)
+                self.assertAlmostEqual(timestamp / step, round(timestamp / step), places=5)
                 self.assertEqual(point[1] > 0, lane == "rear")
 
     @unittest.skipUnless(os.environ.get("BENCH_CYCLES") == "1", "requires Blender")

@@ -79,6 +79,8 @@ class BrakeTransferTests(unittest.TestCase):
         for seed in range(12, 16):
             now = build("blind-brake", seed, 3)
             old = build("blind-brake", seed, 3, original_reference=True)
+            self.assertEqual((now.substeps, old.substeps), (8, 4))
+            self.assertEqual(build("blind-brake", seed + 8, 3).substeps, 8)
             self.assertEqual(
                 (now.world, now.skills, now.prompt), (old.world, old.skills, old.prompt)
             )

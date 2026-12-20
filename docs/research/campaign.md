@@ -48,6 +48,8 @@ Linux CI later found a miss on seed 13, a successful transfer of seed 12's comma
 
 After this adjustment, replaying each of the four private launches on all four conditions at both steps on Apple Silicon gave **8/8** successes on the intended condition and **0/24** on other conditions. A near miss remained. Seed 14's 230 ms launch landed at (74.8, −60.9) mm on seed 12 at the coarser step, about 0.4 mm outside the 4.5 mm radius. This small margin warrants caution across hosts.
 
+The [next Linux run](https://github.com/asim-group/reasoning_bench/actions/runs/50667647843) passed on Python 3.12. On the 3.11 runner, seed 14 still moved from 69.2 to 71.4 mm with the finer step, exceeding the 2 mm convergence limit. New 70 mm runs use eight substeps, giving **0.25 ms** per integration step and **0.125 ms** for the audit. On Apple Silicon the corresponding seed 14 endpoints were 70.98 and 71.53 mm. An extra check at 0.0625 ms yielded 71.90 mm. Archived episodes and the sensitivity worker retain their original steps. The landing radius and convergence limit are unchanged.
+
 ### Can one sequence explain the successes?
 
 On the [70 mm transfer group](trials/transfer-001/) Astra received byte-identical initial Cycles images, the language goal, joint feedback and candidate IK poses. Numeric object telemetry was withheld. It made two calls per episode. In seed order 12–15, it chose 230, 250, 230 and 210 ms. The last two launches succeeded for a **pair score of 1/2**.

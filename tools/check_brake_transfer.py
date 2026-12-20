@@ -14,7 +14,16 @@ def cross_replay(folder):
     if seeds not in ([8, 9, 10, 11], [12, 13, 14, 15]):
         raise ValueError("Select exactly one original level 3 transfer group")
     first = rows[0]
-    fields = ("prompt", "initial", "model", "interface", "rgb", "camera_only", "renderer")
+    fields = (
+        "prompt",
+        "initial",
+        "model",
+        "interface",
+        "rgb",
+        "camera_only",
+        "renderer",
+        "integration_ms",
+    )
     for r in rows:
         if (
             r["task"] != "blind-brake"
@@ -38,6 +47,7 @@ def cross_replay(folder):
                     3,
                     actions=commands,
                     dt=dt,
+                    replay_integration_ms=r["integration_ms"] * (dt / 0.002),
                     interface=r["interface"],
                     model="frozen",
                     rgb=False,

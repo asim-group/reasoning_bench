@@ -211,6 +211,7 @@ def contrasts(result, pair):
     """Compare within-block outcomes. Each source generates one independent draw."""
     worlds = (pair, pair + 1)
     target = build("blind-brake", pair, 3)
+    fine_ms = 1.0 / target.substeps
     with closing(Trial(target)) as t:
         goal = t.initial["target_mm"]
     choices = {
@@ -229,10 +230,10 @@ def contrasts(result, pair):
             wins = []
             for world, source in zip(worlds, sources, strict=True):
                 samples = [r for r in items[source]["runs"] if r["seed"] == world]
-                if {row["integration_ms"] for row in samples} != {0.25, 0.5}:
+                if {row["integration_ms"] for row in samples} != {fine_ms, 2 * fine_ms}:
                     raise ValueError("Missing physical replay")
                 wins.append(all(r["success"] for r in samples))
-                fine = next(r for r in samples if r["integration_ms"] == 0.25)
+                fine = next(r for r in samples if r["integration_ms"] == fine_ms)
                 if fine["valid"]:
                     errors.append(math.dist(fine["xy_mm"], goal))
             blocks.append(sum(wins))
