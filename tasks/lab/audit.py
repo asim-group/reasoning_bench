@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .catalog import build
-from .core import Trial
+from .core import Trial, frame_workbench
 from .experiment import dump, picture, run, telemetry
 
 
@@ -46,7 +46,7 @@ def _contact_strip(trial, history, file, inspection):
                 moment, force, _, qpos, _ = history[idx]
                 d.qpos[:] = qpos
                 mj.mj_forward(trial.model, d)
-                renderer.update_scene(d, camera=cam)
+                frame_workbench(renderer, d, cam)
                 x, y = j * size, i * (size + 28)
                 label = ("First load", "Last load", "Part contact", "Reverse")[i]
                 draw.text(
@@ -92,7 +92,7 @@ def _releases(trial, history, file):
                 moment, force, _, qpos, _ = history[idx]
                 data.qpos[:] = qpos
                 mj.mj_forward(trial.model, data)
-                renderer.update_scene(data, camera=cam)
+                frame_workbench(renderer, data, cam)
                 x, y = j * size, i * (size + 28)
                 draw.text(
                     (x + 8, y + 6),

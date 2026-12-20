@@ -12,7 +12,7 @@ from PIL import Image
 
 from . import agents
 from .catalog import build
-from .core import Trial
+from .core import Trial, frame_workbench
 
 
 def dump(file, data):
@@ -25,7 +25,7 @@ def dump(file, data):
 
 def picture(trial, camera="top", width=512):
     with mj.Renderer(trial.model, height=width, width=width) as r:
-        r.update_scene(trial.data, camera=camera)
+        frame_workbench(r, trial.data, camera)
         buffer = io.BytesIO()
         Image.fromarray(r.render()).save(buffer, "PNG")
         return buffer.getvalue()

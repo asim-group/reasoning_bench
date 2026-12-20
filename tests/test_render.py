@@ -19,6 +19,25 @@ from reasoning_bench.robots import select_robot
 
 @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
 class RenderTests(unittest.TestCase):
+    def test_lab_profile_has_a_backdrop_and_preserves_simulation(self):
+        import mujoco as mj
+        from lab.catalog import build
+        from lab.core import Trial as LabTrial
+        from lab.core import frame_workbench
+
+        with closing(LabTrial(build("twin-pin", 0, 3))) as t:
+            before = t.data.qpos.copy()
+            count = t.model.ngeom
+            with mj.Renderer(t.model, height=256, width=256) as renderer:
+                renderer.update_scene(t.data, camera="side")
+                original = renderer.render().copy()
+                frame_workbench(renderer, t.data, "side")
+                profile = renderer.render()
+            np.testing.assert_array_equal(profile[110:], original[110:])
+            self.assertLess((profile[:16].max(axis=2) < 10).mean(), 0.1)
+            self.assertEqual(t.model.ngeom, count)
+            np.testing.assert_array_equal(t.data.qpos, before)
+
     def board(self, layout, mode):
         with closing(Trial(layout, occlusion=mode)) as trial:
             frame = trial.image()

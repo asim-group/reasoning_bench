@@ -29,7 +29,7 @@ The [eight-round design log](design/cycle.json) includes the level-1 and level-2
 
 [![Side views of each release in the joint demonstration](development/five-beams-joints/inspection/releases.png)](development/five-beams-joints/inspection/)
 
-The camera sheets show simulated states and measured hand forces. The gripper occludes some support surfaces, the contact model approximates compliance, and lighting differs from hardware. No physical robot was tested.
+The camera sheets show simulated states and measured hand forces. The gripper occludes some support surfaces, the contact model approximates compliance, and lighting differs from hardware. No physical robot was tested. The archived runs predate the addition of a bench surround to the profile and close-up cameras. This render-only change replaces the black horizon outside the work area.
 
 ## Verify the evidence
 

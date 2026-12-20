@@ -93,6 +93,44 @@ def scene(design):
     return ET.tostring(root, encoding="unicode")
 
 
+def frame_workbench(renderer, data, camera):
+    """Draw the bench surround outside the workspace without adding collision bodies."""
+    renderer.update_scene(data, camera=camera)
+    if isinstance(camera, str) and camera != "side":
+        return
+    view = renderer.scene
+
+    # The low profile and macro lenses can see beyond the top of the table.
+    # Mount the painted panels and aluminium trim on the render scene only.
+    def panel(axis, side, distance, span, z, thickness, height, color, offset=0.0):
+        if view.ngeom >= view.maxgeom:
+            return
+        size = np.array([span / 2, span / 2, height / 2])
+        size[axis] = thickness / 2
+        pos = np.array([offset, offset, z])
+        pos[axis] = side * distance
+        geom = view.geoms[view.ngeom]
+        mj.mjv_initGeom(
+            geom,
+            mj.mjtGeom.mjGEOM_BOX,
+            size,
+            pos,
+            np.eye(3).ravel(),
+            np.array([*color, 1], dtype=np.float32),
+        )
+        geom.specular = 0.06
+        geom.category = mj.mjtCatBit.mjCAT_DECOR
+        view.ngeom += 1
+
+    for axis in (0, 1):
+        for side in (-1, 1):
+            panel(axis, side, 1.235, 2.48, 0.42, 0.016, 0.86, (0.74, 0.75, 0.74))
+            panel(axis, side, 1.214, 2.44, 0.023, 0.026, 0.046, (0.22, 0.25, 0.27))
+            panel(axis, side, 1.213, 2.44, 0.047, 0.029, 0.004, (0.62, 0.66, 0.68))
+            for offset in (-0.9, -0.3, 0.3, 0.9):
+                panel(axis, side, 1.226, 0.003, 0.45, 0.003, 0.8, (0.49, 0.50, 0.49), offset)
+
+
 class Trial:
     def __init__(self, design, *, dt=0.002, on_frame=None):
         self.design = design
@@ -127,7 +165,7 @@ class Trial:
             self._viewer = mj.Renderer(self.model, height=640, width=640)
         images = []
         for camera in ("arm", "detail"):
-            self._viewer.update_scene(self.data, camera=camera)
+            frame_workbench(self._viewer, self.data, camera)
             images.append(self._viewer.render())
         return np.hstack(images)
 
