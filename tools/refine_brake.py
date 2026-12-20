@@ -16,7 +16,7 @@ def refine(row):
         if row[k] != trial[k]:
             raise ValueError(f"Original pair {row['index']} changed in {k}")
     solves = [*trial["runs"], *trial["refinement"]]
-    return {
+    result = {
         "index": row["index"],
         "seed": row["seed"],
         "level": row["level"],
@@ -27,6 +27,14 @@ def refine(row):
         "initial_shift_mm": row["step_shift_mm"],
         "resolution": trial["resolution"],
     }
+    if row["status"] == "invalid":
+        result["invalid_reasons"] = [run["invalid"] for run in solves]
+    return result
+
+
+def _flipped(first, second):
+    """Physics rejections have no score, so neither verdict can be missing."""
+    return first is not None and second is not None and first != second
 
 
 def audit(count, journal=None):
@@ -43,19 +51,25 @@ def audit(count, journal=None):
         ):
             raise ValueError("Expected a complete, sequential prefix of the current study")
         flagged = [r for r in rows if r["status"] == "step_sensitive"]
+        invalid = [r for r in rows if r["status"] == "invalid"]
         refined = list(pool.map(refine, flagged))
-    return {
+        rejected = list(pool.map(refine, invalid))
+    result = {
         "study": VERSION,
         "scope": "Fixed simulation stress cases. Only the flagged pairs are rerun at all four steps.",
         "pairs": count,
         "counts": dict(Counter(r["status"] for r in rows)),
         "families": dict(Counter(r["factors"]["family"] for r in rows)),
         "integration_ms": [0.5, 0.25, 0.125, 0.0625],
-        "initial_flips": sum(r["held"][0] != r["held"][1] for r in refined),
-        "finest_flips": sum(r["held"][2] != r["held"][3] for r in refined),
+        "initial_flips": sum(_flipped(*r["held"][:2]) for r in refined),
+        "finest_flips": sum(_flipped(*r["held"][2:]) for r in refined),
         "unresolved": sum(r["resolution"]["unresolved"] for r in refined),
         "refined": refined,
     }
+    if rejected:
+        # A None verdict is a physics rejection. Never count it as a flip.
+        result["invalid_refinements"] = rejected
+    return result
 
 
 if __name__ == "__main__":

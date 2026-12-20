@@ -56,6 +56,17 @@ class ContinuousLabTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "commands_sha256"):
                 refine_brake.refine({**original, "commands_sha256": "wrong"})
 
+    def test_invalid_coarse_record_retains_its_reason(self):
+        path = Path(__file__).resolve().parents[1] / "docs/research/trials/refined-208.json"
+        row = json.loads(path.read_text())
+        with patch.object(refine_brake, "sample", return_value=row):
+            report = refine_brake.refine(row)
+        self.assertEqual(report["held"], [None, True, True, True])
+        self.assertEqual(report["invalid_reasons"], [["penetration"], [], [], []])
+        self.assertFalse(refine_brake._flipped(*report["held"][:2]))
+        self.assertFalse(refine_brake._flipped(False, None))
+        self.assertTrue(refine_brake._flipped(False, True))
+
     def test_matched_factors_and_recompiled_physics(self):
         size = len(study.CONDITIONS)
         self.assertEqual(len(set(study.CONDITIONS)), 32)
