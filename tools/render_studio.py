@@ -70,6 +70,9 @@ FINISHES = {
     "bridge_pier": ((0.009, 0.268, 0.246), 0.13, 0.38, 0.19),
     "load_scale": ((0.79, 0.75, 0.65), 0.0, 0.52, 0.04),
     "load_bench": ((0.31, 0.18, 0.086), 0.0, 0.49, 0.035),
+    "socket_plate": ((0.013, 0.126, 0.405), 0.57, 0.37, 0.11),
+    "socket_pin": ((0.89, 0.50, 0.105), 0.91, 0.28, 0.04),
+    "socket_land": ((0.61, 0.64, 0.66), 0.73, 0.41, 0.04),
     "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
@@ -208,6 +211,15 @@ def lab_surface(tree, bsdf, name, roughness):
     elif name == "bridge_grip":
         # Matte, moulded stipple under the gripper jaws.
         texture, distance, variation = grain(1250), 0.000095, 0.22
+    elif name in ("socket_plate", "socket_pin", "socket_land"):
+        # The extrusion runs along Y, the brass key is polished vertically
+        # and the bearing lands are face-milled along X. All scales are local.
+        direction = {
+            "socket_plate": (29, 1, 21),
+            "socket_pin": (35, 35, 1),
+            "socket_land": (1, 28, 17),
+        }[name]
+        texture, distance, variation = grain(83, direction), 0.000012, 0.24
     elif name in ("steel", "brass", "case", "panda_alloy", "panda_flange", "bridge_cut"):
         # Brushed aluminium and brass, with tooling marks parallel to the long axis.
         texture, distance, variation = grain(185, (1, 22, 16)), 0.000010, 0.20
@@ -222,7 +234,16 @@ def lab_surface(tree, bsdf, name, roughness):
     gloss = tree.nodes.new("ShaderNodeMapRange")
     gloss.inputs["To Min"].default_value = roughness - variation
     gloss.inputs["To Max"].default_value = roughness + variation
-    tree.links.new(texture, gloss.inputs["Value"])
+    if name in ("socket_plate", "socket_pin", "socket_land"):
+        # Irregular hand polishing modulates only the gloss. No painted marks,
+        # object IDs or camera-dependent coordinates are baked into the surface.
+        wear = tree.nodes.new("ShaderNodeMixRGB")
+        wear.inputs[0].default_value = 0.43
+        tree.links.new(texture, wear.inputs[1])
+        tree.links.new(grain(57, (1.3, 0.72, 1.1), 0.7), wear.inputs[2])
+        tree.links.new(wear.outputs[0], gloss.inputs["Value"])
+    else:
+        tree.links.new(texture, gloss.inputs["Value"])
     tree.links.new(gloss.outputs["Result"], bsdf.inputs["Roughness"])
     bump = tree.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.42
@@ -736,6 +757,15 @@ def main(argv):
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
     load_rig = task == "lab" and any(o["material"] == "load_scale" for o in replay["objects"])
     scene = studio(args.samples, args.width, replay["fps"], task, args.view, load_rig=load_rig)
+    if task == "lab" and any(o["material"] == "socket_plate" for o in replay["objects"]):
+        # Low, warm bounce across the underside without shining into the bore.
+        softbox(
+            "Bench bounce", (0.71, 0.23, 0.11), (0.54, 0.12), 1.6, (1, 0.85, 0.66), (0, 0, 0.06)
+        )
+        # Both inspection cameras are horizontal on this rig. Use the same
+        # panel reflections in all three views. lab_camera handles the side.
+        if args.view in ("top", "inspection"):
+            bench_surround()
     if task == "balance":
         printed_scales(replay.get("prints", {}))
     if args.view in LAB_CAMERAS:

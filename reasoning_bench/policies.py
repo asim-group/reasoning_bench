@@ -86,9 +86,13 @@ def _wire_obs(obs):
         return obs
     from PIL import Image
 
-    buf = io.BytesIO()
-    Image.fromarray(obs["rgb"]).save(buf, format="PNG")
-    return {**obs, "rgb": base64.b64encode(buf.getvalue()).decode("ascii")}
+    wire = dict(obs)
+    for name in ("rgb", "rgb_side", "rgb_detail"):
+        if name in obs:
+            buf = io.BytesIO()
+            Image.fromarray(obs[name]).save(buf, format="PNG")
+            wire[name] = base64.b64encode(buf.getvalue()).decode("ascii")
+    return wire
 
 
 class _Worker:

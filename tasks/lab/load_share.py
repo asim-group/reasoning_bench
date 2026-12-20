@@ -197,6 +197,10 @@ def build(slug, seed, level):
         ),
         reference_skills=private,
         contact_rule=_weigh_before_moving,
-        describe_templates=True,
+        template_hint=(
+            "waypoint_xyz_mm gives intended tool positions for the numeric templates. "
+            "The two pier placements are calibration points. You can adjust any joint "
+            "vector to place the pier at a continuous position."
+        ),
         precision_load_cell=transfer,
     )

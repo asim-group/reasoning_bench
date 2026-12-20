@@ -48,8 +48,10 @@ class Design:
     reference_skills: dict[str, list[tuple]] | None = None
     # Build fresh contact history for each trial, even when reusing one design.
     contact_rule: Callable[[mj.MjModel], Callable[[mj.MjData], bool]] | None = None
-    describe_templates: bool = False
+    template_hint: str = ""
     precision_load_cell: bool = False
+    cameras: dict[str, dict[str, str]] | None = None
+    remember_inspection: bool = False
 
 
 def scene(design):
@@ -87,6 +89,8 @@ def scene(design):
       <actuator/>
     </mujoco>""")
     )
+    for name, settings in (design.cameras or {}).items():
+        root.find(f"worldbody/camera[@name='{name}']").attrib.update(settings)
     for name, color in COLORS.items():
         metal = name in ("steel", "brass")
         ET.SubElement(
@@ -104,7 +108,11 @@ def scene(design):
 def frame_workbench(renderer, data, camera):
     """Draw the bench surround outside the workspace without adding collision bodies."""
     renderer.update_scene(data, camera=camera)
-    if isinstance(camera, str) and camera != "side":
+    front = (
+        camera == "detail"
+        and mj.mj_name2id(data.model, mj.mjtObj.mjOBJ_MATERIAL, "socket_pin") >= 0
+    )
+    if isinstance(camera, str) and camera != "side" and not front:
         return
     view = renderer.scene
 
@@ -157,6 +165,7 @@ class Trial:
         self.pose = START.copy()
         self.arm.initialize(d, self.pose[:3] / 1000, self.pose[3] / 1000)
         self.on_frame = on_frame
+        self.on_step = None
         self.ticks = self.contacts = self.stall = self.used = 0
         self.peak_speed = self.penetration = self.peak_force = 0.0
         self.error = ""
@@ -231,6 +240,8 @@ class Trial:
             self.stall = 0
         if d.warning.number.any() or self.penetration > 0.006:
             self.error = "invalid_physics"
+        if self.on_step is not None:
+            self.on_step(self)
         if self.on_frame and self.ticks % round(0.04 / self.dt) == 0:
             self.on_frame(self)
 

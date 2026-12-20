@@ -130,7 +130,7 @@ def joint_library(t, *, privileged=False):
 def joint_options(t):
     """Name the intended tool coordinates of public templates on continuous placement tasks."""
     spec = {"waypoint_library": joint_library(t)}
-    if t.design.describe_templates:
+    if t.design.template_hint:
         paths = t.design.joint_skills or t.design.skills
         spec["waypoint_xyz_mm"] = {
             name: [list(p[:3]) for p in path] for name, path in paths.items()
@@ -201,12 +201,8 @@ normal_n and downward_n are the final 100 ms means in newtons. A positive downwa
 means a load pulls down on the pad. normal_impulse_ns integrates the normal force over the
 entire command including settling. Return empty arrays to stop."""
         )
-    if interface == "joints" and t.design.describe_templates:
-        role += (
-            " waypoint_xyz_mm gives intended tool positions for the numeric templates. "
-            "The two pier placements are calibration points. You can adjust any joint "
-            "vector to place the pier at a continuous position."
-        )
+    if interface == "joints" and t.design.template_hint:
+        role += " " + t.design.template_hint
     if interface == "joints" and t.pads is not None:
         role += (
             " pad_history reports [left, right] finger forces after every command. "
@@ -229,10 +225,26 @@ entire command including settling. Return empty arrays to stop."""
     return role, json.dumps(spec, allow_nan=False), schema
 
 
-def decide(t, model, history, images, interface, feedback, base_url, *, camera_only=False):
+def decide(
+    t,
+    model,
+    history,
+    images,
+    interface,
+    feedback,
+    base_url,
+    *,
+    camera_only=False,
+    previous_view_step=None,
+):
     role, prompt, schema = decision_request(
         t, history, interface, feedback, camera_only=camera_only
     )
+    if previous_view_step is not None:
+        role += (
+            " Images 1–3 are current. Images 4 and 5 repeat the right and front views "
+            f"from your previous decision after {previous_view_step} commands."
+        )
     start = monotonic()
     answer, actual = agents.ask(model, role, prompt, schema, images, base_url=base_url)
     event = {"model": actual, "seconds": round(monotonic() - start, 3), "response": answer}
@@ -292,6 +304,7 @@ def run(
     viewer=None,
     actions=None,
     on_frame=None,
+    on_step=None,
     blueprint=None,
     inspection=False,
     policy=None,
@@ -307,11 +320,15 @@ def run(
     if (design.reference_skills is not None or slug in BRIDGES) and interface == "hybrid":
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
-    if interface != "hybrid" and (slug in assembly.TASKS or slug == "design" or slug in BRIDGES):
+    if interface != "hybrid" and (
+        slug in assembly.TASKS or slug in ("design", "offset-socket") or slug in BRIDGES
+    ):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
+        if slug == "offset-socket" and replay_completion != completion:
+            raise ValueError("Offset Socket requires withdrawal after release")
         completion = replay_completion
     clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
     design.prompt = completion_prompt(design.prompt, completion)
@@ -335,7 +352,7 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "servo" or slug in BRIDGES:
+        if interface == "servo" or slug in BRIDGES or slug == "offset-socket":
             t.pads = PadFeedback(t.model, t.dt, moment_data=t.data if slug in BRIDGES else None)
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
@@ -349,6 +366,7 @@ def run(
         if viewer:
             viewer.begin(slug, 1, t)
         t.on_frame = viewer.frame if viewer else on_frame
+        t.on_step = on_step
         if on_frame:
             on_frame(t)
         if t.error or t.success():
@@ -424,6 +442,7 @@ def run(
         def complete():
             return t.success() and (not clearance or t.arm.tip(t.data)[2] >= clearance)
 
+        previous_views = None
         for step in range(t.budget):
             if not pending:
                 if continue_from is not None:
@@ -440,9 +459,12 @@ def run(
                 if len(record["calls"]) >= calls:
                     reason = "call_limit"
                     break
-                views = ["top"] if policy is not None else ["top", "side"]
-                if inspection and policy is None:
-                    views.append("detail")
+                if design.cameras:
+                    views = list(design.cameras)
+                else:
+                    views = ["top"] if policy is not None else ["top", "side"]
+                    if inspection and policy is None:
+                        views.append("detail")
                 images = []
                 if rgb and renderer == "cycles":
                     from .cameras import cycles
@@ -450,12 +472,21 @@ def run(
                     images = cycles(t, views)
                 elif rgb:
                     images = [picture(t, view) for view in views]
+                previous_step = None
+                if images and design.remember_inspection and policy is None:
+                    # The CLI/API starts a fresh request on every decision. Repeat the
+                    # previous pair regardless of pose, contact or action quality.
+                    current = (step, images[1:])
+                    if previous_views is not None:
+                        previous_step, pair = previous_views
+                        images.extend(pair)
+                    previous_views = current
                 if images and folder:
                     Path(folder).mkdir(parents=True, exist_ok=True)
                     for idx, view in enumerate(images):
                         (Path(folder) / f"observation-{step}-{idx}.png").write_bytes(view)
 
-                def request(images=images):
+                def request(images=images, views=views, previous_step=previous_step):
                     if policy is not None:
                         observation = {
                             "task": slug,
@@ -471,8 +502,9 @@ def run(
                             observation = ballast_bridge.sensor_readings(
                                 observation, precision=design.precision_load_cell
                             )
-                        if images:
-                            observation["rgb"] = np.asarray(Image.open(io.BytesIO(images[0])))
+                        for view, image in zip(views, images):
+                            field = "rgb" if view == "top" else f"rgb_{view}"
+                            observation[field] = np.asarray(Image.open(io.BytesIO(image)))
                         action = policy.act(observation)
                         if isinstance(action, np.ndarray):
                             action = action.tolist()
@@ -491,6 +523,7 @@ def run(
                         feedback,
                         base_url,
                         camera_only=camera_only,
+                        previous_view_step=previous_step,
                     )
 
                 if viewer:
@@ -505,6 +538,8 @@ def run(
                     pending, event = request()
                 if images:
                     event["image_sha256"] = [sha256(view).hexdigest() for view in images]
+                if previous_step is not None:
+                    event["previous_view_step"] = previous_step
                 record["calls"].append(event)
                 if not pending:
                     reason = "invalid_action" if pending is None else "stop"

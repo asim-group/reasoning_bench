@@ -8,6 +8,7 @@ EXPERIMENTS = {
     "blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike"),
     "ballast-bridge": ("Ballast Bridge", "Infer a hidden load and share it across two supports"),
     "load-share": ("Load Share", "Place a bearing to divide a hidden load in a specified ratio"),
+    "offset-socket": ("Offset Socket", "Inspect a concealed pin and register a two-axis insertion"),
 }
 
 
@@ -23,6 +24,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "offset-socket":
+        from . import offset_socket
+
+        return offset_socket.build(slug, seed, level)
     if slug == "load-share":
         from . import load_share
 

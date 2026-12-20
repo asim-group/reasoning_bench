@@ -63,15 +63,18 @@ def _deck(x, y, offset, end_g, center_g):
     return f'<body name="beam" pos="{mm(x, y, 9)}"><freejoint/>{shell}{grip}{insert}{trim}</body>'
 
 
-def reactions(d):
-    """Signed vertical forces on the beam from its two intended supports."""
-    beam = d.body("beam").id
-    supports = {d.body(name).id: name for name in ("pedestal", "pier")}
+def reactions(d, part="beam", names=("pedestal", "pier"), *, face=None):
+    """Signed vertical support forces on a free part in world coordinates."""
+    beam = d.body(part).id
+    supports = {d.body(name).id: name for name in names}
     loads = dict.fromkeys(supports.values(), 0.0)
     f = np.zeros(6)
+    material = d.model.material(face).id if face else None
     for i, c in enumerate(d.contact):
         a, b = d.model.geom_bodyid[c.geom]
         if a != beam and b != beam:
+            continue
+        if material is not None and d.model.geom_matid[c.geom[0 if a == beam else 1]] != material:
             continue
         other = a if b == beam else b
         if other in supports:
