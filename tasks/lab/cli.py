@@ -368,7 +368,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
-        *(k for k in ("support_loads", "normal_impulse_ns") if k in row),
+        *(k for k in ("support_loads", "normal_impulse_ns", "pad_history") if k in row),
         "prompt",
         "initial",
         "trajectory",

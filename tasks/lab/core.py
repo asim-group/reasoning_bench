@@ -163,6 +163,7 @@ class Trial:
         self.normal_impulse = 0.0
         self.budget = design.budget
         self._force = np.zeros(6)
+        self.pads = None
         self._is_arm = m.geom_contype == 16
         self._contact_rule = design.contact_rule(m) if design.contact_rule else None
         self._contacts_valid = self._contact_rule is None
@@ -203,6 +204,8 @@ class Trial:
         self.ticks += 1
         self.peak_speed = max(self.peak_speed, np.max(np.abs(d.qvel[-9:]) / RATES))
         self.force = 0.0
+        if self.pads is not None:
+            self.pads.begin_step()
         if d.ncon:
             if self._contact_rule is not None:
                 self._contacts_valid = self._contact_rule(d)
@@ -213,6 +216,8 @@ class Trial:
             for i in ids:
                 mj.mj_contactForce(m, d, i, self._force)
                 force += self._force[0]
+                if self.pads is not None:
+                    self.pads.contact(d.contact[i], self._force)
             self.force = force
             self.normal_impulse += force * self.dt
             self.contacts += int(force > 0.1)
@@ -295,9 +300,13 @@ class Trial:
         else:
             raise ValueError("Use a skill or seven joint targets, aperture and duration")
         self.used += 1
+        if self.pads is not None:
+            self.pads.begin_command()
         for waypoint in path:
             self._stroke(waypoint, joint=joint)
             if self.error:
                 break
         self._settle(0.3)
+        if self.pads is not None:
+            self.pads.finish_command()
         return self.observe()

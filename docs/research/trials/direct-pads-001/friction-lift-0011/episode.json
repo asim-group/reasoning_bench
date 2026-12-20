@@ -1,0 +1,515 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-165mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "friction-lift",
+  "seed": 11,
+  "level": 3,
+  "scene": "586ac4e5a4d67db016011854ccc99efcaf827054bc9498207d928d3427f8af73",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "mujoco",
+  "camera_only": false,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Find the single light case among 3 sealed cases and place it on the rear mark at (0,105) mm. Leave the others at their original positions. sample_I attempts a weak lift of case I from 20 to 30 mm. Observe the height before using return_I to lower and release it. collect_I uses a strong grip at home. deliver places the held case on the mark. You can identify a case by elimination. After the final release, withdraw the tool tip to Z at least 165 mm. The assembled objects must remain stable while the hand is clear.",
+  "initial": {
+    "measurements": {
+      "case0": [
+        -119.0,
+        -86.0,
+        20.0
+      ],
+      "case1": [
+        0.0,
+        -86.0,
+        20.0
+      ],
+      "case2": [
+        119.0,
+        -86.0,
+        20.0
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 35
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 21.619,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.15239,
+            0.568,
+            0,
+            -2.044,
+            0,
+            2.612,
+            0.63301,
+            60,
+            2200
+          ]
+        ]
+      },
+      "image_sha256": [
+        "d3c547a95849bbe82156e4e233f272b58de2b0a4ca3fe9b576cf1b96a8c46bd3",
+        "30db676d7519ca0749a2b5e0c8cdc908795c7940db722e2c027d817281734f8b"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 22.468,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.15239,
+            0.6725,
+            0,
+            -2.0134,
+            0,
+            2.6859,
+            0.63301,
+            60,
+            1300
+          ],
+          [
+            -0.15239,
+            0.6725,
+            0,
+            -2.0134,
+            0,
+            2.6859,
+            0.63301,
+            40,
+            700
+          ]
+        ]
+      },
+      "image_sha256": [
+        "a9b6cd7dbe1f18c393d0761a701f9bb3dc8951b4f129200c0412c884eb1d3cca",
+        "25075a8d2acfdd6a5774cbc01886bb1044fc2c6bd7024be711a4fae5a2fe0007"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 11.054,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.15239,
+            0.6725,
+            0,
+            -2.0134,
+            0,
+            2.6859,
+            0.63301,
+            39,
+            500
+          ],
+          [
+            -0.15239,
+            0.6484,
+            0,
+            -2.0218,
+            0,
+            2.6702,
+            0.63301,
+            800
+          ]
+        ]
+      },
+      "image_sha256": [
+        "cebaf52793c97207bf9a6baffe1b96d41616ee43f4185d625430b442cd495848",
+        "9df609a9ac9b604bc3b12b05b5dbda3b77f5cd1d43b0198b6d11087713575fd4"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.15239,
+        0.568,
+        0,
+        -2.044,
+        0,
+        2.612,
+        0.63301,
+        60,
+        2200
+      ],
+      "after": {
+        "measurements": {
+          "case0": [
+            -119.0,
+            -86.0,
+            20.0
+          ],
+          "case1": [
+            0.0,
+            -86.0,
+            20.0
+          ],
+          "case2": [
+            119.0,
+            -86.0,
+            20.0
+          ]
+        },
+        "tip_mm": [
+          0.02,
+          -85.86,
+          64.88
+        ],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.15239,
+            0.568,
+            0.0,
+            -2.044,
+            -0.0,
+            2.612,
+            0.63301
+          ],
+          "qvel": [
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 34
+      }
+    },
+    {
+      "action": [
+        -0.15239,
+        0.6725,
+        0,
+        -2.0134,
+        0,
+        2.6859,
+        0.63301,
+        60,
+        1300
+      ],
+      "after": {
+        "measurements": {
+          "case0": [
+            -119.0,
+            -86.0,
+            20.0
+          ],
+          "case1": [
+            0.0,
+            -86.0,
+            20.0
+          ],
+          "case2": [
+            119.0,
+            -86.0,
+            20.0
+          ]
+        },
+        "tip_mm": [
+          0.06,
+          -85.6,
+          19.9
+        ],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.15239,
+            0.6725,
+            -0.0,
+            -2.0134,
+            0.0,
+            2.6859,
+            0.63301
+          ],
+          "qvel": [
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ]
+        },
+        "remaining": 33
+      }
+    },
+    {
+      "action": [
+        -0.15239,
+        0.6725,
+        0,
+        -2.0134,
+        0,
+        2.6859,
+        0.63301,
+        40,
+        700
+      ],
+      "after": {
+        "measurements": {
+          "case0": [
+            -119.0,
+            -86.0,
+            20.0
+          ],
+          "case1": [
+            0.0,
+            -86.0,
+            20.0
+          ],
+          "case2": [
+            119.0,
+            -86.0,
+            20.0
+          ]
+        },
+        "tip_mm": [
+          0.03,
+          -85.59,
+          19.9
+        ],
+        "opening_mm": 40.05,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.152414,
+            0.672502,
+            -2.8e-05,
+            -2.013394,
+            -2e-06,
+            2.685907,
+            0.633008
+          ],
+          "qvel": [
+            -2e-06,
+            -9e-06,
+            -3e-06,
+            -6e-06,
+            1e-06,
+            -1e-05,
+            3e-06
+          ]
+        },
+        "remaining": 32
+      }
+    }
+  ],
+  "reason": "invalid_action",
+  "success": false,
+  "final": {
+    "measurements": {
+      "case0": [
+        -119.0,
+        -86.0,
+        20.0
+      ],
+      "case1": [
+        0.0,
+        -86.0,
+        20.0
+      ],
+      "case2": [
+        119.0,
+        -86.0,
+        20.0
+      ]
+    },
+    "tip_mm": [
+      0.03,
+      -85.59,
+      19.9
+    ],
+    "opening_mm": 40.05,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.152414,
+        0.672502,
+        -2.8e-05,
+        -2.013394,
+        -2e-06,
+        2.685907,
+        0.633008
+      ],
+      "qvel": [
+        -2e-06,
+        -9e-06,
+        -3e-06,
+        -6e-06,
+        1e-06,
+        -1e-05,
+        3e-06
+      ]
+    },
+    "remaining": 32
+  },
+  "physics": {
+    "seconds": 5.3,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3059,
+    "penetration_mm": 0.0392,
+    "peak_hand_force_n": 0.267,
+    "contact_ms": 348,
+    "final_hand_force_n": 0.1975,
+    "terminal_speed": 2e-05,
+    "external": false
+  },
+  "normal_impulse_ns": 0.071055,
+  "pad_history": [
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        0.198,
+        0.0
+      ],
+      "downward_n": [
+        0.067,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.07106,
+        0.0
+      ]
+    }
+  ],
+  "support_loads": {
+    "weight_n": 7.10547,
+    "max_relative_residual": 0.0,
+    "vertical_contacts_n": [
+      {
+        "support": "jaw_left",
+        "part": "case1",
+        "force_n": 0.058351
+      },
+      {
+        "support": "world",
+        "part": "case0",
+        "force_n": 2.96552
+      },
+      {
+        "support": "world",
+        "part": "case1",
+        "force_n": 3.159459
+      },
+      {
+        "support": "world",
+        "part": "case2",
+        "force_n": 0.92214
+      }
+    ]
+  }
+}

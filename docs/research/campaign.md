@@ -42,7 +42,11 @@ The [transfer cases](../../tasks/lab/brake_transfer.py) cross friction with ball
 | 14 | 70 | −23.0 | 28.6 | 230 |
 | 15 | 70 | −16.4 | 38.3 | 210 |
 
-All 16 private reference runs passed across the two steps. The largest endpoint shift was 1.1 mm. Swapping the reference launches within each four-condition group failed 48/48 times across both steps. The original −6 mm decision threshold cannot distinguish any of seeds 12–15. A larger table can still memorize these finite conditions.
+On the original Apple Silicon run, all 16 private references passed across the two steps. The largest endpoint shift was 1.1 mm. Swapping the reference launches within each four-condition group failed 48/48 times across both steps. The original −6 mm decision threshold cannot distinguish any of seeds 12–15. A larger table can still memorize these finite conditions.
+
+Linux CI later found a miss on seed 13, a successful transfer of seed 12's commands to seed 14 on one runner, and a 2.6 mm shift between integration steps on another. We moved the private launch and withdrawal endpoints on seeds 12, 13 and 14 to −80.75, −79.35 and −80.84 mm respectively. The table above describes the original stroke. The public launch still ends at −80.15 mm. The target, scoring tolerance, convergence test and ongoing sensitivity study retain their original settings. See [CI history](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) for host-specific results.
+
+After this adjustment, replaying each of the four private launches on all four conditions at both steps on Apple Silicon gave **8/8** successes on the intended condition and **0/24** on other conditions. A near miss remained. Seed 14's 230 ms launch landed at (74.8, −60.9) mm on seed 12 at the coarser step, about 0.4 mm outside the 4.5 mm radius. This small margin warrants caution across hosts.
 
 ### Can one sequence explain the successes?
 
@@ -61,6 +65,41 @@ python tools/check_brake_transfer.py docs/research/trials/transfer-001 --out run
 ```
 
 The [initial critic](trials/transfer-001/blind-brake-0012/initial-verdict.json) flagged a blocked view of the impacts. The [updated inspection sheet](trials/transfer-001/blind-brake-0012/contacts.png) follows the same failed commands with separate views of the rear and front collisions. Each peak comes from summed normal forces at a physics substep and uses the corresponding pre-integration pose. The critic's rating concerns the presentation and simulation. The [failed rollout](trials/transfer-001/blind-brake-0012/audit.json) stays in the evaluation.
+
+### Does the agent use the probe images?
+
+In the [first camera experiment](trials/image-swap-001/) the Panda executed the same six public calibration commands on seeds 8 and 9. Both use a 50 g front receiver and a 47 mm target. Sliding friction is 0.18 or 0.12. We held the language, action schema, joint feedback, action history and public waypoints byte-identical. The actor never received object coordinates. Only the two camera images varied.
+
+| [Higher friction](trials/image-swap-001/8-top.png) | [Lower friction](trials/image-swap-001/9-top.png) | [Stale camera](trials/image-swap-001/frozen-top.png) |
+| --- | --- | --- |
+| ![Shorter slide after calibration](trials/image-swap-001/8-top.png) | ![Longer slide after calibration](trials/image-swap-001/9-top.png) | ![Initial gripper and puck positions](trials/image-swap-001/frozen-top.png) |
+
+We sampled **nine independent Astra decisions** in three blocks, once per image set in each block. Each decision was replayed on both physical variants at 0.50 and 0.25 ms, for 36 simulations. A matched replay uses the world that produced the camera images. A swapped replay uses the other world. Both share the exact same model decision. A stale input repeats both initial frames, including the open gripper, despite the post-probe proprioception. The two fixed controls reuse one post-probe decision across both worlds within each block.
+
+| Input assignment | Wins at both resolutions | Both variants solved | Mean radial error at 0.25 ms |
+| --- | --- | --- | --- |
+| Matched | 0/6 | 0/3 | 28.7 mm |
+| Swapped | 1/6 | 0/3 | 35.0 mm |
+| Stale full frames | 1/6 | 0/3 | 12.8 mm |
+| Fixed higher-friction images | 0/6 | 0/3 | 44.1 mm |
+| Fixed lower-friction images | 1/6 | 0/3 | 19.6 mm |
+
+Astra chose 250, 230 and 220 ms on the higher-friction images and 260, 280 and 260 ms on the lower-friction images. The direction of the adjustment was consistent across the three blocks, but all six matched launches missed. These data do not establish reliable visual calibration. This trial varied friction only. The first randomized order put seed 8 last in every block, so position effects remain possible. New runs counterbalance each condition across the three positions. Every three-block group uses each position exactly once per condition.
+
+```bash
+python tools/check_probe_feedback.py --verify --out docs/research/trials/image-swap-001
+python tools/check_probe_feedback.py --pair 14 --repeats 3 --out runs/ballast-probe
+```
+
+Verification checks saved camera digests, reconstructs the common request and reruns the recorded joint vectors offline. The second command makes new model calls and requires Blender. A public IK library supplies the stroke paths in this diagnostic. The agent must send the six numeric launch vectors in a single response.
+
+## Can Astra weigh a case with direct joint control?
+
+On Friction Lift level 3, seed 11, Astra received MuJoCo RGB, object positions, joint feedback, a local Jacobian and simulated forces from the two rubber finger pads. It had eight calls, with no supplied IK vectors or executable skills. The [first run](trials/direct-pads-001/) stopped after three commands when a later vector omitted the gripper opening. We kept that failure and required nine entries per vector in the response schema.
+
+In the [second run](trials/direct-pads-002/), the fourth command lifted the middle case. The simulated pads carried 1.850 and 1.368 N over the last 100 ms. Their sum of **3.218 N** matches the model weight of that heavy case. The light case on the right weighs 0.922 N. Astra moved the middle case to within **2.2 mm** of the mark in 14 commands and stopped without testing another case. Both trials scored zero. The [side view](trials/direct-pads-002/friction-lift-0011/observation-9-1.png) shows the placement attempt.
+
+This separates a successful transport from a failed choice on one layout. The policy had no prior mass scale. Comparing two lifts could supply a relative reference. The force readings are simulated contact reactions. Hardware noise, drift and pad compliance still need measurement.
 
 ## Continuing experiments
 

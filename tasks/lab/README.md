@@ -87,9 +87,11 @@ Every model receives the language goal, public measurements such as object centr
 | --- | --- | --- |
 | `hybrid` | Named strokes or numeric commands | Inverse kinematics converts strokes into joint targets. |
 | `joints` | Numeric commands only | The model sees unranked candidate joint trajectories for all strokes. It must choose and send each vector. |
-| `servo` | Numeric commands only | The model gets a local geometric Jacobian, joint limits, hand rotation and contact force. No candidate trajectories are provided. IK sets the initial pose. |
+| `servo` | Numeric commands only | The model gets a local geometric Jacobian, joint limits, hand rotation, contact force and per-command fingertip readings. No candidate trajectories are provided. IK sets the initial pose. |
 
 Each numeric command is `[q1, q2, q3, q4, q5, q6, q7, opening_mm, duration_ms]`. Use absolute radians, a jaw opening from 0 to 79 mm and 100 to 5000 ms per command. The first three Jacobian rows give world displacement in mm per radian. The last three give world angular displacement in radians per radian. The initial jaws close along X.
+
+In servo mode `pad_history` contains one reading per completed command, even when the actor batches several commands. Every array is ordered left, right. The two rubber fingertips report mean compression `normal_n` and signed downward load `downward_n` in newtons over the final 100 ms. Positive load indicates a downward pull on the finger. `normal_impulse_ns` integrates compression over the full command and settling time so a brief touch remains observable after release. These are idealized contact measurements from MuJoCo. The legacy `finger_contact_n` is the instantaneous sum over arm contacts. The actor receives no object labels or masses through the pad channel. The `--camera-only` switch hides object measurements and preserves robot sensors.
 
 ```bash
 reasoning-bench run --task twin-pin --level 3 --interface servo \

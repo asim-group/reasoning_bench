@@ -15,6 +15,7 @@ from . import agents, assembly, pucks
 from .catalog import build
 from .core import Trial, frame_workbench
 from .optics import capture
+from .pads import PadFeedback
 
 
 def dump(file, data):
@@ -102,6 +103,7 @@ def servo_observation(t):
         "tool_rotation_world": data.xmat[arm.hand].reshape(3, 3).round(6).tolist(),
         "joint_limits_rad": np.stack((arm.ik.low, arm.ik.high), axis=-1).round(6).tolist(),
         "finger_contact_n": round(float(t.force), 3),
+        "pad_history": t.pads.history.copy() if t.pads else [],
     }
 
 
@@ -126,8 +128,8 @@ def _public_state(state, camera_only):
     return {k: v for k, v in state.items() if not (camera_only and k == "measurements")}
 
 
-def decide(t, model, history, images, interface, feedback, base_url, *, camera_only=False):
-    remaining = t.budget - t.used
+def decision_request(t, history, interface, feedback, *, camera_only=False):
+    """Build the public text and action schema separately from camera evidence."""
     names = sorted(t.design.skills) if interface == "hybrid" else []
     schema = agents.record(
         skills={"type": "array", "items": agents.choice(names) if names else {"type": "string"}},
@@ -150,6 +152,8 @@ def decide(t, model, history, images, interface, feedback, base_url, *, camera_o
         spec["waypoint_library"] = joint_library(t)
     if interface == "servo":
         spec["mode"] = "Joint servo only. Use numeric vectors. No skill or waypoint lookup."
+        # A dropped aperture or duration must never shift the meaning of an entry.
+        schema["properties"]["joints"]["items"].update(minItems=9, maxItems=9)
         spec.update(servo_observation(t))
     if feedback:
         spec["prior_attempt"] = (
@@ -175,22 +179,37 @@ the batch to observe measured effects. On a joints-only setup, the unranked wayp
 You must issue absolute joint commands yourself. The six world-frame Jacobian rows
 map small joint changes to dx,dy,dz in mm and angular displacement in radians.
 Gripper opening and duration are the final two entries of each nine-number vector.
-Initially the jaws close along X. Return empty arrays to stop."""
+Repeat the jaw aperture on every vector even when unchanged. Initially the jaws close along X.
+pad_history gives [left, right] readings after each command.
+normal_n and downward_n are the final 100 ms means in newtons. A positive downward reading
+means a load pulls down on the pad. normal_impulse_ns integrates the normal force over the
+entire command including settling. Return empty arrays to stop."""
         )
     if camera_only:
         role += " Estimate object motion visually. Numeric object telemetry is withheld."
-    start = monotonic()
-    answer, actual = agents.ask(
-        model, role, json.dumps(spec, allow_nan=False), schema, images, base_url=base_url
+    return role, json.dumps(spec, allow_nan=False), schema
+
+
+def decide(t, model, history, images, interface, feedback, base_url, *, camera_only=False):
+    role, prompt, schema = decision_request(
+        t, history, interface, feedback, camera_only=camera_only
     )
+    start = monotonic()
+    answer, actual = agents.ask(model, role, prompt, schema, images, base_url=base_url)
     event = {"model": actual, "seconds": round(monotonic() - start, 3), "response": answer}
+    return validate_reply(t, interface, answer), event
+
+
+def validate_reply(t, interface, answer):
+    remaining = t.budget - t.used
+    names = sorted(t.design.skills) if interface == "hybrid" else []
     if type(answer) != dict or set(answer) != {"skills", "joints"}:
-        return None, event
+        return None
     skills, joints = answer["skills"], answer["joints"]
     if not isinstance(skills, list) or not isinstance(joints, list) or (skills and joints):
-        return None, event
+        return None
     if len(skills or joints) > remaining or any(k not in names for k in skills):
-        return None, event
+        return None
     for target in joints:
         if (
             not isinstance(target, list)
@@ -201,8 +220,19 @@ Initially the jaws close along X. Return empty arrays to stop."""
             or np.any(target[:7] < t.arm.ik.low)
             or np.any(target[:7] > t.arm.ik.high)
         ):
-            return None, event
-    return list(skills or joints), event
+            return None
+    return list(skills or joints)
+
+
+def completion_prompt(prompt, completion):
+    if completion == "withdraw-165mm":
+        return prompt + (
+            " After the final release, withdraw the tool tip to Z at least 165 mm. "
+            "The assembled objects must remain stable while the hand is clear."
+        )
+    if completion == "withdraw-80mm":
+        return prompt + " Finish by withdrawing the tool tip to Z at least 80 mm."
+    return prompt
 
 
 def run(
@@ -244,13 +274,7 @@ def run(
             raise ValueError("Invalid recorded completion rule")
         completion = replay_completion
     clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
-    if completion == "withdraw-165mm":
-        design.prompt += (
-            " After the final release, withdraw the tool tip to Z at least 165 mm. "
-            "The assembled objects must remain stable while the hand is clear."
-        )
-    elif completion == "withdraw-80mm":
-        design.prompt += " Finish by withdrawing the tool tip to Z at least 80 mm."
+    design.prompt = completion_prompt(design.prompt, completion)
     if replay_integration_ms is not None:
         if actions is None:
             raise ValueError("A recorded time step requires a recorded trajectory")
@@ -264,6 +288,8 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
+        if interface == "servo":
+            t.pads = PadFeedback(t.model, t.dt)
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
@@ -410,6 +436,8 @@ def run(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
         )
         record["normal_impulse_ns"] = round(float(t.normal_impulse), 6)
+        if t.pads is not None:
+            record["pad_history"] = t.pads.history
         if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:
