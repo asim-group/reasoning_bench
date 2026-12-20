@@ -103,6 +103,56 @@ In the [second run](trials/direct-pads-002/), the fourth command lifted the midd
 
 This separates a successful transport from a failed choice on one layout. The policy had no prior mass scale. Comparing two lifts could supply a relative reference. The force readings are simulated contact reactions. Hardware noise, drift and pad compliance still need measurement.
 
+## Ballast Bridge
+
+The [new paired experiment](../../tasks/lab/#ballast-bridge) tests whether the robot can use a test lift to distribute a load. On the first design a simple controller could always put the pier on the side indicated by pitch torque. We moved the pedestal off center and put a second insert inside some beams. Now the same torque can require **opposite placements**.
+
+On level 3 seeds 8 and 9 the pedestal stands at X = −22 mm. The target deck center is at X = 0. Both beams carry a 75 g insert at −73 mm. Adding 255 g at the center preserves the first moment about the grip. It moves the center of mass from −33.2 mm to −13.0 mm, across the pedestal. The first beam needs the pier at −85 mm. The second needs it at +41 mm.
+
+### Results with Astra
+
+All rows used Cycles images and 30 available motor commands. The first two runs used the original fine-grained sensor outputs and hid object coordinates. The last two used the rounded readings described below and supplied object coordinates. Only compare interfaces within those last two rows. The last column replays each action sequence on the other member of the pair. A replay counts only if it succeeds at both 2 and 1 ms.
+
+| Trials | Interface | Seeds | Calls allowed per episode | Episodes solved | Pairs solved | Swapped |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Central pedestal](trials/bridge-astra-001/) | IK options | 0–1 | 5 | 2/2 | 1/1 | 0/2 |
+| [Offset pedestal](trials/bridge-astra-002/) | IK options | 8–11 | 5 | 4/4 | 2/2 | 0/4 |
+| [Rounded sensors](trials/bridge-joints-003/) | IK options | 8–9 | 8 | 2/2 | 1/1 | 0/2 |
+| [Rounded sensors](trials/bridge-direct-001/) | Direct joints | 8–9 | 8 | 1/2 | 0/1 | 0/2 |
+
+With direct joint control, Astra generated the seven joint positions, jaw aperture and duration for each motion. It had a local Jacobian and no proposed arm poses. Both first lifts gave a signed pitch moment of −0.054 N·m at the policy's resolution. It placed the pier on the correct side both times. On seed 9 it finished in 24 commands. On seed 8 it ran out of calls after command 20 while still holding the beam 40.5 mm above the goal.
+
+For a [separate continuation](trials/bridge-more-001/ballast-bridge-0008/episode.json) we replayed the same 20 commands and checked the full trajectory, fingertip history and physics before resuming. Astra completed seed 8 using **11 calls and 25 commands in total**. The original eight-call result remains a failure. The pedestal and movable pier carried 1.370 and 0.249 N after withdrawal. The same 25 commands succeeded again at 1 ms. Replaying them on seed 9 at 1 ms let one end fall onto the worktop.
+
+| Seed 8 · 165 g · 11 calls including continuation | Seed 9 · 420 g · 8 calls |
+| --- | --- |
+| ![Pier on the left after release](trials/bridge-more-001/ballast-bridge-0008/after-release.png) | ![Pier on the right after release](trials/bridge-direct-001/ballast-bridge-0009/after-release.png) |
+
+These are post-run renders of the measured final poses. The [task guide](../../tasks/lab/#ballast-bridge) shows two actual policy frames. The camera reviewer checked that the sealed insert stays invisible and that both renders match on the initial pair. The new Cycles materials use brushed alloy, a cut edge, recessed fasteners and a stippled grip. The light, wood and finish are synthetic. We have no measured real camera or material reference.
+
+### What the critics caught
+
+- **A partial lift could pass.** An independent physics reviewer tilted the beam by 6.8° until its center reached 20.2 mm. A corner was still loaded by the table. The revised check requires 100 continuous milliseconds with both fingertips carrying the beam and no other contact above 0.05 N. The [regression test](../../tests/test_ballast_bridge.py) replays the tilted motion and a second attempt that moves the pier first.
+- **Pressure before lift could identify the insert.** On seeds 8–15 at two time steps, a fitted rule using only the initial squeezing pressure chose correctly in 16/16 simulations. After limiting sensor precision it scored 8/16 and solved zero complete pairs. At the same precision the controller using the ratio of moment to weight solved 16/16. The [public example](../../examples/ballast_bridge.py) implements that estimate. These are checks on known cases, with supplied IK options.
+- **Camera pixels could leak load.** Settling produced micrometre differences. Both cameras now render a scratch pose with rounded beam, arm and finger coordinates. The controller and scoring still integrate the original state. We verified identical post-squeeze images for seeds 8 and 9, and identical public requests for seeds 8–11. This check covers the prescribed motion. Different probing actions may produce legitimate differences.
+
+The chosen sensors and public motion library still make this task solvable. Swapping complete trajectories establishes sensitivity to the hidden condition. It cannot tell us whether Astra used torque, proprioception or other cues. We need tests with a continuously variable support position, unfamiliar contact materials and a target load split to assess transfer.
+
+Reproduce the stored outcomes offline with the following commands. The cross-replay tool records the mechanical outcome after the last stored command. A log ending at the agent's call limit therefore appears as `plan_ended` during that replay.
+
+```bash
+reasoning-bench replay docs/research/trials/bridge-direct-001
+reasoning-bench replay docs/research/trials/bridge-more-001/ballast-bridge-0008
+python tools/check_bridge_transfer.py docs/research/trials/bridge-direct-001 --out runs/bridge-cross.json
+```
+
+The following command makes new Astra calls. It keeps the original motor budget and requires a separate directory.
+
+```bash
+python tools/extend_bridge_trial.py docs/research/trials/bridge-direct-001/ballast-bridge-0008 \
+  --total-calls 14 --out runs/bridge-continuation
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.
@@ -116,7 +166,7 @@ The offline `--refine-index` diagnostic now sums the horizontal force on the blu
 The development loop is separate from the worker. On each pass, check pending results and Git changes, retain failed trials, run a new control or fix a specific defect, and have an independent critic inspect the evidence. Verify replay before publishing. A single accepted inspection closes only that trial.
 
 1. Compare frozen, swapped and image-based probe feedback on unseen contact conditions. Keep level, control mode and action budget fixed.
-2. Prototype the [hidden ballast bridge](difficulty-review.md#ranked-experiments). Require a physical probe, disjoint stable support intervals and independently measured support loads.
+2. Replace the two marked locations on the [ballast bridge](#ballast-bridge) with a continuous rail. Score the actual load split after withdrawal and test whether a small positioning error changes the outcome. Include direct joint runs with a sufficient call budget.
 3. Measure contact force sensitivity and film the same camera pose on a real setup before inferring transfer. Compare camera calibration, puck trajectories, stop distances, force traces and repeatability. Record the measurement uncertainty. Keep appearance, physical fidelity and task difficulty as separate findings.
 
 The checked-in trials replay offline. For example, `reasoning-bench replay docs/research/trials/vision-001` checks the recorded actions and physical outcomes. New model evaluations are stochastic.

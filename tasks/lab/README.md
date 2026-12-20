@@ -25,6 +25,32 @@ reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
 
+## Ballast Bridge
+
+The Panda must balance a sealed beam on a fixed pedestal and **one movable pier**. The beam looks identical across a pair, but moving its internal weight changes where the pier has to go. The initial camera images and motor options match. The model receives language, RGB, joint feedback and two simulated fingertip sensors. Use `--camera-only` to remove object coordinates while keeping the robot's own sensors.
+
+| Before contact | Weighing the beam |
+| --- | --- |
+| ![Beam with amber handle, fixed pedestal and two possible pier positions](../../docs/research/trials/bridge-joints-003/ballast-bridge-0008/observation-0-0.png) | ![Actual oblique policy camera showing the Panda holding the beam clear of the bench](../../docs/research/trials/bridge-joints-003/ballast-bridge-0008/observation-5-1.png) |
+
+Lift the deck center to at least 20 mm for 100 ms before moving the pier more than 2 mm on any axis. Only the two pads may carry the beam during that interval. A contact counts above 0.05 N. Place the pier on one of the marked sites, set the beam down level and withdraw to 165 mm. Both supports must each carry at least 10% of the beam's weight and together account for it to within 2%. The result must hold for 250 ms. The budget is 30 commands. Only complete pairs earn credit.
+
+Levels 1, 2 and 3 allow placement errors below 7, 5 and 3 mm per axis. The first pairs use a central pedestal. At level 3 from seed 8 onward, each group of four seeds shares one **off-center** pedestal. On seeds 8 and 9 the beam twists the hand in the same direction with nearly the same torque, but each requires a different support position. Read the [experiment log](../../docs/research/campaign.md#ballast-bridge) for the numerical checks.
+
+Both interfaces report `pad_history`. Its `moment_y_nm` field measures the total signed contact moment on the hand about the pad midpoint along world Y. The averaging window is the last 100 ms. The policy sees forces in 0.1 N steps, moments in 0.001 N·m steps, normal impulses in 0.1 N·s steps and jaw aperture in 0.1 mm steps. The servo arm's aggregate contact force uses 0.5 N steps. These resolutions suppress simulator fingerprints. They are engineering choices pending sensor calibration. Replay records keep finer values.
+
+Run the [public load estimator](../../examples/ballast_bridge.py) locally or compare Astra under the two control interfaces. The estimator and `joints` receive candidate joint paths. The `servo` model generates each nine-number vector from its own observations. Remove `--renderer cycles` to use MuJoCo RGB without Blender.
+
+```bash
+reasoning-bench run --task ballast-bridge --level 3 --seeds 8 9 10 11 \
+  --interface joints --policy examples/ballast_bridge.py:Policy --out runs/bridge-load
+reasoning-bench run --task ballast-bridge --level 3 --seeds 8 9 --interface joints \
+  --model codex/gpt-6.3-astra --renderer cycles --max-calls 8 --live --out runs/bridge-joints
+reasoning-bench run --task ballast-bridge --level 3 --seeds 8 9 --interface servo \
+  --model codex/gpt-6.3-astra --renderer cycles --max-calls 8 --live --out runs/bridge-servo
+reasoning-bench replay runs/bridge-servo
+```
+
 ## Blind Brake
 
 This additional experiment sits outside the original 20 tasks. The Panda strikes an amber puck on the rear lane. A collision sends the covered blue puck sliding. The robot must infer how much speed to use in the front lane, where the blue puck carries a different hidden load. The numerical reference uses a private calibration. The public waypoints give the same deliberately slow launch on both trials.
