@@ -176,7 +176,8 @@ def sample(index, *, refine=False):
     if type(index) is not int or index < 0:
         raise ValueError("Expected a nonnegative sample index")
     level, seed = CONDITIONS[index % len(CONDITIONS)]
-    nominal = build("blind-brake", seed, level)
+    # Preserve the original stroke on resume and when refining earlier journal entries.
+    nominal = build("blind-brake", seed, level, original_reference=True)
     with closing(Trial(nominal)) as trial:
         library = joint_library(trial, privileged=True)
         actions = [v for name in nominal.reference for v in library[name]]

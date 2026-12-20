@@ -50,8 +50,8 @@ def _track(name, y, friction, grams, start, target, radius, *, transfer=False):
     return track
 
 
-def _stroke(y, ms):
-    return _sweep((-184, y), (-80.15, y), lead=(-160.15, y), ms=ms)
+def _stroke(y, ms, *, endpoint=-80.15):
+    return _sweep((-184, y), (endpoint, y), lead=(-160.15, y), ms=ms)
 
 
 def _calibrated(d):
@@ -99,7 +99,7 @@ def _impact_rule(model):
     return check
 
 
-def build(slug, seed, level):
+def build(slug, seed, level, *, original_reference=False):
     if (
         slug != "blind-brake"
         or type(seed) is not int
@@ -108,10 +108,13 @@ def build(slug, seed, level):
     ):
         raise ValueError("Invalid task, seed or level")
     transfer = level == 3 and seed >= 8
+    endpoint = -80.15
     if transfer:
-        from .brake_transfer import config
+        from .brake_transfer import config, reference_endpoint
 
         target, friction, front_g, duration = config(seed)
+        if not original_reference:
+            endpoint = reference_endpoint(seed)
     else:
         pair, parity = divmod(seed, 2)
         index = pair % len(_MARKS)
@@ -171,6 +174,9 @@ def build(slug, seed, level):
         2,
         assets='<material name="guard" rgba=".55 .84 .95 .19" specular=".82"/>',
         substeps=4,
-        reference_skills={"probe": _stroke(62, 270), "launch": _stroke(-62, duration)},
+        reference_skills={
+            "probe": _stroke(62, 270),
+            "launch": _stroke(-62, duration, endpoint=endpoint),
+        },
         contact_rule=_impact_rule,
     )

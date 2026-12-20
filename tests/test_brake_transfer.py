@@ -72,7 +72,19 @@ class BrakeTransferTests(unittest.TestCase):
                 nominal["final"]["measurements"]["front_blue_mm"],
                 fine["final"]["measurements"]["front_blue_mm"],
                 atol=2,
+                err_msg=f"Seed {seed} reference is sensitive to the time step",
             )
+
+    def test_reference_calibration_preserves_every_public_input(self):
+        for seed in range(12, 16):
+            now = build("blind-brake", seed, 3)
+            old = build("blind-brake", seed, 3, original_reference=True)
+            self.assertEqual(
+                (now.world, now.skills, now.prompt), (old.world, old.skills, old.prompt)
+            )
+            self.assertEqual(old.reference_skills["launch"][-1][0], -80.15)
+            self.assertEqual(now.skills["launch"][-1][0], -80.15)
+            self.assertEqual(now.reference_skills["probe"], old.reference_skills["probe"])
 
     def test_amber_threshold_cannot_choose_between_the_four_launches(self):
         # The same mark and the same side of the -6 mm threshold produce four
