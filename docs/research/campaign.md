@@ -472,6 +472,17 @@ python -m tools.check_feel_calibration --complete --out runs/feel-calibration.js
 python -m tools.check_feel_key --start 192 --groups 4 --out runs/feel-fast.jsonl
 ```
 
+### Astra with the 10 ms pressure signal
+
+The [first direct joint trial with the extra channel](trials/key-feel-servo-003/) used 27 model calls and solved **0/2**. On 192 the gripper overloaded before insertion (128.36 N peak). On 193 the key crossed both gates at 1 ms. The next requested aperture was 1100 mm, outside the permitted 0–79 mm. The runner rejected command 23 before executing it. [Fixed-command replay](trials/key-feel-servo-003/cross-replay.json) hit the gate limit on the opposite layout at 1 ms. Both layouts overloaded before either crossing at 0.5 ms. These trials cannot isolate the effect of the sensor change.
+
+The [offline diagnosis](trials/key-feel/rejection.json) reproduced the rejected command and all 22 earlier states. Keeping the last valid aperture of 26 mm on that command would finish at 1 ms, with a jaw speed of 0.222 m/s against a 0.20 m/s rating. At 0.5, 0.25 and 0.125 ms the stem jammed against opposite edges of the roof on command 15. The left jaw travelled about **3.52 mm beyond its modeled limit**. At command 8 the combined opening rounded to 39.9 mm at all four steps, hiding a shift in the grasp center. The simulation needs a check of jaw coupling and compliance before these runs can support a hardware claim. The edited command contributes no score.
+
+```bash
+reasoning-bench replay docs/research/trials/key-feel-servo-003
+python tools/check_key_transient.py --out runs/rejection.json
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.
