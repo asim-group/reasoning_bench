@@ -528,6 +528,32 @@ python -m tools.check_moving_catch --start 144 --pairs 2 --renderer cycles --out
 python tools/check_socket_transfer.py docs/research/trials/catch-chute-servo-001 --out runs/chute-contact.json
 ```
 
+### Where is the opening?
+
+The [variable rig](../../tasks/lab/#variable-opening) combines two problems. A robot must locate a 36 mm square opening on the lid, then hit a moving 40 mm cup under it. A centered 32 mm foot clears the lid by 2 mm on each side. Both the aperture and the alignment marks move between trials. The cover has separate metal panels, fasteners and feet. These exterior details affect the policy cameras only. The actual aperture, rails, chute walls and moving cup participate in contact.
+
+Seeds 160–223 form 16 groups of four. Each group samples initial drag, two final drag values and two opening positions. Flipping the low bit of the seed changes only the final drag. Flipping the next bit moves only the opening and attached hardware. The policy receives the same instructions and proprioception at reset. It gets no numerical value for the exact opening or either drag coefficient. The two exposures after lift stay fixed at 1.240 and 2.140 seconds.
+
+The [public controller](../../examples/port_catch.py) uses a joint grid for motion. It projects two center marks from the reset image onto the known lid plane and fits a damped spring model to the cup stripe in two front images. It uses a calibrated camera, known rig dimensions and an approximate release delay. Its largest opening measurement error was 0.048 mm or less on these clean simulated frames. Sensor noise and calibration drift could dominate that error in a real camera.
+
+| Level 3 | Correct images | Swap the overhead reset image only | Swap both front motion images only |
+| --- | --- | --- | --- |
+| [MuJoCo 184–199](trials/catch-port/held-out.jsonl) | 16/16 | 0/16 | 0/16 |
+| [Cycles 160–163](trials/catch-port/cycles.jsonl) | 4/4 | 0/4 | 0/4 |
+
+The [comparison](../../tools/check_port_transfer.py) checks for matching public requests before and after the same six commands. For the motion swaps, both reset images also match by hash. All 20 wrong opening images caused lid contact. With wrong motion images, ten drops were early, eight were late and two missed the cup. Every outcome repeated when replaying the commands at 0.25 ms instead of 0.5 ms. This identifies which pixels the **public controller** needs. It leaves open whether a model can find a shortcut with one exposure.
+
+[Astra on 160 and 161](trials/catch-variable-servo-001/) controlled the seven Panda joints and gripper directly with Cycles cameras and no IK waypoints. Both trials had an 82 mm port. It solved both in nine commands each, with 0.935 and 2.667 mm of cup clearance at entry. [Neither action stream](trials/catch-variable-servo-001/cross-replay.json) worked on the other brake setting. The [public controller](trials/catch-variable-public-001/) also solved both through the CLI. This pair tests speed variation at one opening.
+
+The [independent physics audit](trials/catch-port/physics.json) ran 64 private feasibility trajectories and replayed each at half the integration step. All 128 runs passed and carried the payload for an extra 250 ms. The greatest change in cup position at entry was 0.177 mm. Minimum projected port clearance was 1.903 mm. Simulated liner overlap reached 1.142 mm and peak deck load reached 89.24 N. These checks cover numerical stability of the reference. Contact compliance, lighting and real camera accuracy still need measurements on hardware.
+
+```bash
+python -m tools.check_port_transfer --start 184 --groups 4 --out runs/ports.jsonl
+python -m tools.check_port_transfer --start 160 --groups 1 --renderer cycles --out runs/ports-cycles.jsonl
+python tools/check_port_physics.py --out runs/port-physics.json
+reasoning-bench replay docs/research/trials/catch-variable-servo-001
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.

@@ -92,6 +92,13 @@ def _cases(task, seeds):
 
 
 def _options(args):
+    grasped = getattr(args, "start_grasped", False)
+    if grasped:
+        args.interface = args.interface or "servo"
+        if args.task != "moving-catch" or args.interface != "servo" or not args.camera_only:
+            raise ValueError(
+                "--start-grasped needs Moving Catch, --interface servo and --camera-only"
+            )
     if args.task in EXPERIMENTS:
         if args.interface == "hybrid":
             raise ValueError("This experiment requires numeric joint commands")
@@ -178,6 +185,7 @@ def _options(args):
         "budget": budget,
         "policy": label,
         "custom": custom,
+        **({"start_grasped": True} if grasped else {}),
         "rgb": bool(
             (args.model and args.images != "never")
             or args.camera_only
@@ -191,6 +199,8 @@ def _options(args):
 
 def _summary(rows):
     first = rows[0]
+    if any(row.get("setup_steps", 0) != first.get("setup_steps", 0) for row in rows):
+        raise ValueError("Score grasped starts separately from full episodes")
     succeeded = sum(row["success"] for row in rows)
     result = {
         "protocol": PROTOCOL,
@@ -215,6 +225,7 @@ def _summary(rows):
         "score": round(100 * succeeded / len(rows), 4),
         "outcomes": dict(Counter(r["reason"] for r in rows)),
         "calls": sum(len(r["calls"]) for r in rows),
+        **({"setup_steps": first["setup_steps"]} if "setup_steps" in first else {}),
     }
     if first["task"] in EXPERIMENTS:
         by_seed = {row["seed"]: row["success"] for row in rows}
@@ -243,6 +254,8 @@ def _show(result, as_json):
         print(json.dumps(result, indent=2, allow_nan=False))
     else:
         access = "   /   privileged plan" if result["privileged"] else ""
+        if "setup_steps" in result:
+            access += f"   /   grasped start ({result['setup_steps']} setup commands)"
         print(
             f"Lab   /   {result['task']}   /   level {result['level']}   /   "
             f"Panda   /   {result['interface']}   /   {result['policy']}{access}"
@@ -311,6 +324,7 @@ def evaluate(args):
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
                 camera_only=manifest["camera_only"],
+                start_grasped=manifest.get("start_grasped", False),
                 folder=target if args.save_frames else None,
                 base_url=args.base_url,
                 viewer=viewer,
@@ -360,6 +374,8 @@ def _logs(folder):
             raise ValueError(f"Lab renderer mismatch for {case}")
         if row.get("camera_only", False) != manifest.get("camera_only", False):
             raise ValueError(f"Lab camera access mismatch for {case}")
+        if bool(row.get("setup_steps")) != manifest.get("start_grasped", False):
+            raise ValueError(f"Lab start condition mismatch for {case}")
         if canonical({k: row[k] for k in expected}) != canonical(expected):
             raise ValueError(f"Lab metadata mismatch for {case}")
         rows[case] = row
@@ -391,6 +407,7 @@ def _verify(case, row, video):
             dt=row["step_ms"] / 1000,
             replay_integration_ms=row.get("integration_ms", row["step_ms"]),
             replay_completion=row.get("completion", "release"),
+            start_grasped=bool(row.get("setup_steps")),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],
@@ -407,6 +424,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),

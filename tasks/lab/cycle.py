@@ -150,7 +150,9 @@ def _policy_views(episode, folder):
         return []
     calls = episode["calls"]
     last = calls[-1]
-    step = sum(len(c["response"]["joints"] or c["response"]["skills"]) for c in calls[:-1])
+    step = episode.get("setup_steps", 0) + sum(
+        len(c["response"]["joints"] or c["response"]["skills"]) for c in calls[:-1]
+    )
     views = []
     for idx, digest in enumerate(last["image_sha256"]):
         data = (folder / f"observation-{step}-{idx}.png").read_bytes()

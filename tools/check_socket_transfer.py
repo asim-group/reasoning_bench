@@ -5,6 +5,7 @@ from pathlib import Path
 
 import mujoco as mj
 import numpy as np
+from lab.catch_transfer import settings, variable
 from lab.cli import _logs
 from lab.experiment import dump, run
 from lab.moving_catch import chute_index
@@ -54,8 +55,9 @@ class ContactTrace:
 class PortTrace:
     """Measure the first lid contact before the simulator ends an episode."""
 
-    def __init__(self):
+    def __init__(self, seed):
         self.strike = None
+        self.port = settings(seed)[2] if variable(seed) else 74
 
     def __call__(self, trial):
         # A simultaneous jaw overload takes priority over the task error.
@@ -65,7 +67,7 @@ class PortTrace:
         lid = m.body("chute").id
         foot = d.body("latch")
         rotation = foot.xmat.reshape(3, 3)
-        delta = 1000 * foot.xpos[:2] - [74, -65]
+        delta = 1000 * foot.xpos[:2] - [self.port, -65]
         clearance = 18 - abs(delta) - abs(rotation[:2]) @ [16, 16, 8]
         loads = {}
         wrench = np.zeros(6)
@@ -91,7 +93,7 @@ class PortTrace:
 def replay(row, dest, dt):
     trace = ContactTrace() if row["task"] == "offset-socket" else None
     if row["task"] == "moving-catch" and chute_index(dest) is not None:
-        trace = PortTrace()
+        trace = PortTrace(dest)
     result = run(
         row["task"],
         dest,
@@ -99,6 +101,7 @@ def replay(row, dest, dt):
         model="replay",
         interface=row["interface"],
         actions=[s["action"] for s in row["trajectory"]],
+        start_grasped=bool(row.get("setup_steps")),
         rgb=False,
         dt=dt,
         replay_integration_ms=row["integration_ms"] * dt * 1000 / row["step_ms"],
@@ -155,6 +158,8 @@ def compare(folder):
     report = []
     for i, row in sorted(rows.items()):
         twin = rows[i ^ 1]
+        if row.get("setup_steps") != twin.get("setup_steps"):
+            raise ValueError("Cannot swap trials with different pickup conditions")
         if row["task"] not in (
             "offset-socket",
             "inertial-trim",

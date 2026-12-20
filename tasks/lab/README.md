@@ -45,7 +45,7 @@ These are Cycles camera frames from the reference trajectory on seed 100. Two te
 
 **Start with seeds 100 and 101**, the default pair. At the end of the reference hold the three cameras show the same scene in both episodes, but the measured speeds are 32.2 and 19.7 mm/s. Look back at the lift to tell them apart. Seeds 102 and 103 give the converse comparison with 100 and 101 respectively. The lift images match and the next images differ. For seeds 100–111 the model receives two images from its previous decision alongside the three current views. Custom policies manage their own image history.
 
-Seeds 0–23 use an open track. Seeds 24–47 add a loading guard. On 48–63 the second brake changes the speed after the standard lift. Seeds 64–99 add intermediate drag values. Seed 100 introduces the cable mechanism, with 100–111 reserved for the [timed image comparisons](../../docs/research/campaign.md#when-two-speeds-look-identical). Higher seeds use randomized second-stage drag except for the two chute groups below.
+Seeds 0–23 use an open track. Seeds 24–47 add a loading guard. On 48–63 the second brake changes the speed after the standard lift. Seeds 64–99 add intermediate drag values. Seed 100 introduces the cable mechanism, with 100–111 reserved for the [timed image comparisons](../../docs/research/campaign.md#when-two-speeds-look-identical). Higher seeds use randomized second-stage drag except for the chute groups below.
 
 ```bash
 reasoning-bench run --task moving-catch --level 3 --seeds 100 101 \
@@ -81,6 +81,28 @@ reasoning-bench run --task moving-catch --level 3 --seeds 144 145 146 147 \
   --interface joints --policy examples/catch_history.py:Chute \
   --camera-only --renderer cycles --save-frames --out runs/chute-rgb
 ```
+
+### Variable opening
+
+**Use seeds 160–163 to test whether a policy can adjust both aim and timing.** The opening moves between trials. Read its center from the two dark lines on the lid. The cup moves beneath it, and the camera takes just two exposures after lift, at 1.240 and 2.140 seconds. A good release needs both the location of the opening and an estimate of when the cup will get there.
+
+| Find the opening before pickup | Watch the moving cup after lift |
+| --- | --- |
+| ![Two center marks beside the square port](gallery/moving-catch/160-top.png) | ![Raised brass foot above the carriage beside the metal cover](gallery/moving-catch/160-5-side.png) |
+
+These are unedited Cycles inputs to the [public camera controller](../../examples/port_catch.py) on 160. Across 160–223, each group of four trials crosses two openings with two brake settings. Compare 160 with 161 for the brake change and 160 with 162 for the opening change. The normal pair score counts both speeds at a single opening. [Camera and physics checks](../../docs/research/campaign.md#where-is-the-opening) report the two effects separately.
+
+```bash
+reasoning-bench run --task moving-catch --level 3 --seeds 160 161 162 163 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 15 \
+  --camera-only --renderer cycles --save-frames --out runs/port-servo --live
+
+reasoning-bench run --task moving-catch --level 3 --seeds 160 161 162 163 \
+  --interface joints --policy examples/port_catch.py:Policy \
+  --camera-only --renderer cycles --save-frames --out runs/port-rgb
+```
+
+For a **separate diagnostic**, add `--start-grasped` to a Moving Catch run with `--camera-only --interface servo` and use a fresh output directory. Three fixed joint commands close the gripper around the stop. The runner checks load on both fingers, verifies the carriage is stationary and leaves 12 of 15 commands to the policy. The agent still controls the lift, timing, release and withdrawal. Reports label these starts separately. Omit the flag for a full evaluation.
 
 ## Keyhole Track
 

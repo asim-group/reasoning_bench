@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import mujoco as mj
 import numpy as np
 
-from . import catch_rail
+from . import catch_rail, catch_transfer
 from .assembly import box, lift, mm, xyz
 from .ballast_bridge import reactions
 from .core import Design
@@ -39,8 +39,34 @@ _TRANSFERS = (1810, 3250, 4760, 1130)
 OBSERVATION_SECONDS = 2.30
 EXPOSURES = (1.240, 2.140)
 
+# The first three direct joint commands from the published Astra run on 144.
+# These move and close the hand. The agent still has to lift the latch.
+GRASP = (
+    (-0.15797, 0.382, 0, -2.142, 0, 2.524, 0.62743, 60, 1300),
+    (-0.15797, 0.51855, 0, -2.12578, 0, 2.64433, 0.62743, 60, 650),
+    (-0.15797, 0.51855, 0, -2.12578, 0, 2.64433, 0.62743, 34, 350),
+)
+
+
+def check_grasp(t):
+    """Require bilateral load and a stationary carriage before handing over."""
+    data = t.data
+    pads = t.pads.history[-1]["normal_n"]
+    if (
+        t.error
+        or min(pads) < 1
+        or t.on_step.lifted
+        or t.on_step.trigger is not None
+        or abs(data.joint("travel").qvel[0]) > 0.001
+        or abs(data.body("carriage").xpos[0] + 0.084) > 0.0001
+        or np.linalg.norm(xyz(data, "latch") - [0, Y, 8]) > 0.5
+    ):
+        raise ValueError("Grasp did not reach a stable handoff before launch")
+
 
 def chute_index(seed):
+    if catch_transfer.variable(seed):
+        return seed - catch_transfer.START
     for base in (CHUTE, BURST):
         if base <= seed < base + len(_TRANSFERS):
             return seed - base
@@ -66,6 +92,8 @@ HISTORY = (
 
 
 def history_case(seed):
+    if catch_transfer.variable(seed):
+        return catch_transfer.settings(seed)
     if (index := chute_index(seed)) is not None:
         return HISTORY[index]
     if CABLE <= seed < CABLE + len(HISTORY):
@@ -324,6 +352,8 @@ def build(slug, seed, level):
     staged = seed >= SECOND_STAGE
     cable = seed >= CABLE
     case = history_case(seed)
+    variable = catch_transfer.variable(seed)
+    port = case[2] if variable else 74
     first = case[0] if case else 6.5 if staged else drag
     start = 28 if seed >= TRANSFER else 20 if staged else -15
     duration = 900
@@ -336,7 +366,7 @@ def build(slug, seed, level):
     if staged:
         world += _second_shoe(drag, first, cable)
     if chute:
-        world += catch_rail.chute(Y, high_contrast=burst)
+        world += catch_rail.chute(Y, high_contrast=burst, port=port if variable else None)
     skills = {"lift": lift(0, Y, 68)}
     for x in range(-80, 121, 20):
         skills[f"drop{x}"] = [
@@ -350,11 +380,12 @@ def build(slug, seed, level):
         target = case[2] if case else round(366 - 376 * np.exp(-0.85 * 2.12 / drag))
         route = [(0, Y, 195, 34, 600)] + [(target, *p[1:]) for p in route]
     if chute:
+        ms = catch_transfer.reference_ms(*case) if variable else _TRANSFERS[index]
         route = [
             route[0],
-            (74, Y, 120, 34, _TRANSFERS[index]),
-            (74, Y, 120, 68, 310),
-            (74, Y, 195, 68, 1000),
+            (port, Y, 120, 34, ms),
+            (port, Y, 120, 68, 310),
+            (port, Y, 195, 68, 1000),
         ]
 
     def observe(d):
@@ -395,6 +426,12 @@ def build(slug, seed, level):
             "engages at cup X=-10. Total drag then increases to between 7.8 and 19.5 N s/m. "
             "The same location can correspond to different speeds. Estimate motion over time. "
         )
+    if variable:
+        dynamics = (
+            "rest X=366. Two cables supply the spring force. Total drag after the first shoe "
+            "engages is between 5 and 7.5 N s/m. A second 80 g shoe engages at cup X=-10. "
+            "Total drag then increases to between 8 and 17 N s/m. Estimate motion over time. "
+        )
     prompt = (
         "Lift the orange stop and drop it upright into the moving blue cup. Units mm. "
         "Grip at (0,-65,68). The 32 x 32 x 16 brass foot rests on the table and blocks a "
@@ -418,9 +455,15 @@ def build(slug, seed, level):
             f"the green marks at X={start}."
         )
     if chute:
+        location = (
+            "on Y=-65. Read its X from the two dark center lines on the lid, "
+            "between X=68 and 88. The first long tick on the lid is X=50"
+            if variable
+            else "centered at (74,-65)"
+        )
         prompt += (
             " A fixed metal lid spans X=42 to 212, Z=43 to 49. Drop vertically through"
-            " the 36 mm square port centered at (74,-65). The shaft exits along a 22 mm slot."
+            f" the 36 mm square port {location}. The shaft exits along a 22 mm slot."
             " Any contact with the lid fails. All cameras stop updating 2.30 s after the foot"
             " clears Z=13 or moves laterally by 3 mm, whichever comes first. After that,"
             " estimate arrival from earlier images. Joint and finger sensors stay live."

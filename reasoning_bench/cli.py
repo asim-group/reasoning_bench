@@ -108,6 +108,11 @@ def parser():
         help="Read the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
+        "--start-grasped",
+        action="store_true",
+        help="Moving Catch servo diagnostic. Replay a fixed grasp before the first decision.",
+    )
+    evaluate.add_argument(
         "--occlusion",
         choices=OCCLUSIONS,
         default="none",
@@ -304,6 +309,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.start_grasped and args.task != "moving-catch":
+        raise ValueError("--start-grasped is available only on Moving Catch")
     if args.command == "rsi":
         return cycle.dispatch(args)
     if args.command in ("run", "describe") and args.task in lab_cli.TASKS:

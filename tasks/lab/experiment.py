@@ -344,6 +344,7 @@ def run(
     replay_integration_ms=None,
     replay_completion=None,
     continue_from=None,
+    start_grasped=False,
 ):
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
@@ -352,6 +353,20 @@ def run(
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
+    if start_grasped:
+        from .moving_catch import GRASP, check_grasp
+
+        if slug != "moving-catch" or interface != "servo" or model == "reference":
+            raise ValueError("A grasped start requires a Moving Catch servo actor")
+        if actions is None and not camera_only:
+            raise ValueError("Use --camera-only for a grasped start")
+        pickup = [list(a) for a in GRASP]
+        if actions is not None and list(actions[: len(pickup)]) != pickup:
+            raise ValueError("Recorded grasp differs from the fixed pickup")
+        design.prompt += (
+            " The first three commands have already placed the hand and closed the fingers"
+            " around the stop. The carriage is stationary. You control the lift and all later motion."
+        )
     if (design.reference_skills is not None or slug in BRIDGES) and interface == "hybrid":
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
@@ -464,6 +479,10 @@ def run(
         pending = list(
             actions if actions is not None else design.reference if model == "reference" else []
         )
+        if start_grasped:
+            record["setup_steps"] = len(pickup)
+            if actions is None:
+                pending = pickup.copy()
         if continue_from is not None:
             previous = continue_from
             fields = (
@@ -657,6 +676,8 @@ def run(
             if viewer:
                 viewer.action(step + 1, action)
             t.act(action)
+            if start_grasped and t.used == len(pickup):
+                check_grasp(t)
             if rail is not None:
                 rail.sample(t)
             if ride is not None:
