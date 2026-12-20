@@ -32,6 +32,14 @@ def fast_drop():
 
 
 class MovingCatchTests(unittest.TestCase):
+    def test_intermediate_drag_is_paired_without_a_prompt_cue(self):
+        for seed in range(64, 128, 2):
+            low, high = sorted([damping(seed), damping(seed + 1)])
+            self.assertGreaterEqual(low, 6.6)
+            self.assertLessEqual(high, 16)
+            self.assertGreater(high / low, 1.52)
+            self.assertEqual(build(TASK, seed, 3).prompt, build(TASK, seed + 1, 3).prompt)
+
     def test_spring_stays_latched_and_first_lift_is_uninformative(self):
         requests, positions = [], []
         self.assertEqual(_default_seeds(TASK), [48, 49])
@@ -112,3 +120,15 @@ class MovingCatchTests(unittest.TestCase):
         self.assertNotEqual(matched[3]["post_hold_sha256"], wrong[3]["post_hold_sha256"])
         self.assertEqual(replay(matched)["outcome"], "success")
         self.assertEqual(replay(wrong)["outcome"], "missed_cup")
+
+    @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "requires OpenGL")
+    def test_intermediate_rate_defeats_the_two_target_control(self):
+        matched = next(
+            case
+            for case in cases(64, 1, "mujoco")
+            if case[0] == 65 and case[3]["mode"] == "matched"
+        )
+        shortcut = next(case for case in cases(64, 1, "mujoco", bins=True) if case[0] == 65)
+        self.assertEqual(matched[3]["post_hold_sha256"], shortcut[3]["post_hold_sha256"])
+        self.assertEqual(replay(matched)["outcome"], "success")
+        self.assertEqual(replay(shortcut)["outcome"], "missed_cup")
