@@ -164,3 +164,41 @@ class FixedCenter(Policy):
         side = super().choose_side(obs)
         self.midpoint = 0.0
         return side
+
+
+class TouchProbe:
+    """Test the first gate by touch on the fixed 54 mm calibration layouts."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.queue = None
+        self.imbalance = None
+
+    def act(self, obs):
+        if self.queue is None:
+            if obs["task"] != "keyhole-track" or "waypoint_xyz_mm" not in obs:
+                raise ValueError("Use --task keyhole-track --interface joints")
+            start = _coordinates(obs["prompt"])[0][0]
+            side = 1 if start > 0 else -1
+            self.low = route(obs, -side)
+            self.high = route(obs, side)
+            self.queue = deque(self.low[:8])
+            # Approach the near face with the foot low. A fixed endpoint
+            # only probes the intended surface on the original gate spacing.
+            bank, middle = (np.array(p[:7]) for p in self.low[7:9])
+            q = middle + (bank - middle) * (46.5 / abs(start))
+            self.queue.append([*q.round(6).tolist(), 34, 500])
+        if self.queue:
+            return self.queue.popleft()
+        if self.imbalance is not None:
+            return "stop"
+        left, right = obs["pad_history"][-1]["normal_n"]
+        self.imbalance = abs(left - right)
+        if self.imbalance > 0.1:
+            self.queue.append(self.low[7])
+            self.queue.extend(self.high[7:])
+        else:
+            self.queue.extend(self.low[8:])
+        return self.queue.popleft()

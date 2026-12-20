@@ -12,7 +12,7 @@ from lab.experiment import decision_request, joint_library, run
 from lab.keyhole_track import half_spacing, layout, offset
 from lab.pads import PadFeedback
 
-from examples.keyhole_track import FixedHeight, Policy
+from examples.keyhole_track import FixedHeight, Policy, TouchProbe
 
 TASK = "keyhole-track"
 
@@ -91,6 +91,19 @@ class KeyholeTests(unittest.TestCase):
             self.assertEqual(wrong["reason"], "gate_limit")
             self.assertLess(wrong["passage"]["peak_gate_normal_n"], 20)
             self.assertGreaterEqual(wrong["passage"]["gate_impulse_ns"], 0.5)
+
+    def test_pad_feedback_only_on_fixed_layouts(self):
+        readings = []
+        for seed in (0, 1):
+            probe = TouchProbe()
+            row = run(
+                TASK, seed, 3, interface="joints", policy=probe, model="probe", rgb=False, calls=25
+            )
+            self.assertTrue(row["success"])
+            self.assertFalse(row["rgb"])
+            readings.append(probe.imbalance)
+        self.assertLess(min(readings), 0.1)
+        self.assertGreater(max(readings), 0.1)
 
     def test_blind_constant_height_control(self):
         for level in (1, 3):

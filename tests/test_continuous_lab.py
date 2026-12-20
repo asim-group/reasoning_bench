@@ -9,9 +9,38 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import continuous_lab as study
+from tools import refine_brake
 
 
 class ContinuousLabTests(unittest.TestCase):
+    def test_refine_complete_prefix_without_touching_live_journal(self):
+        row = {
+            "index": 0,
+            "version": study.VERSION,
+            "status": "held",
+            "factors": {"family": "mass"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "journal.jsonl"
+            original = json.dumps(row) + '\n{"index":1'
+            path.write_text(original)
+            report = refine_brake.audit(1, path)
+            self.assertEqual(report["counts"], {"held": 1})
+            self.assertEqual(report["refined"], [])
+            with self.assertRaisesRegex(ValueError, "complete"):
+                refine_brake.audit(2, path)
+            self.assertEqual(path.read_text(), original)
+
+    def test_refinement_rejects_an_unreproduced_plan(self):
+        path = Path(__file__).resolve().parents[1] / "docs/research/trials/refined-013.json"
+        original = json.loads(path.read_text())
+        with patch.object(refine_brake, "sample", return_value=original):
+            report = refine_brake.refine(original)
+            self.assertEqual(report["held"], [True, False, True, False])
+            self.assertTrue(report["resolution"]["unresolved"])
+            with self.assertRaisesRegex(ValueError, "commands_sha256"):
+                refine_brake.refine({**original, "commands_sha256": "wrong"})
+
     def test_matched_factors_and_recompiled_physics(self):
         size = len(study.CONDITIONS)
         self.assertEqual(len(set(study.CONDITIONS)), 32)

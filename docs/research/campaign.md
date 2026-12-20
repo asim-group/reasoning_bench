@@ -344,6 +344,17 @@ From seed 8, the evaluator limits the total normal impulse between the key and b
 
 From seed 16, the centers are 46 mm apart. Subtracting the 32 mm foot width and 8 mm gate thickness leaves a 6 mm window for an upright height change. The two candidate windows can now lie on the same side of the center line. In the default pair, the midpoint moves from +5 to +17 mm while the order stays fixed.
 
+### Testing by touch
+
+The [TouchProbe controller](../../examples/keyhole_track.py) starts low and approaches the first obstacle at a fixed X distance of 46.5 mm from center. A difference above 0.1 N between the two pad compression readings triggers a retreat and a higher second approach. The policy reads the task description, joint templates and pad forces. It ignores object telemetry.
+
+On the [fixed-position cases](trials/key-checks/probe.jsonl), it solved 8/8 at both integration steps without RGB. Peak gate contact stayed below 6 N. The same probe solved 0/4 on seeds 20–23 at both steps. Two of those trials reached the contact budget before the probe finished. A more adaptive tactile controller could still succeed.
+
+```bash
+reasoning-bench run --task keyhole-track --interface joints --level 3 --seeds 0 1 \
+  --policy examples/keyhole_track.py:TouchProbe --out runs/key-touch
+```
+
 ### What one front image changes
 
 The [public RGB controller](../../examples/keyhole_track.py) locates the outside edge of a visible gate, estimates its position from camera calibration and interpolates the public joint grid. The [full CLI run](trials/key-public-001/) solved both default episodes. For the controlled comparison below, only the first front image enters the script. The prompt, numeric request and physical setup stay fixed. The intervention replaces that frame with its twin's before planning.
@@ -359,6 +370,10 @@ Every matched path cleared both gates without contact. All swaps hit the contact
 
 With ray-traced RGB, joint feedback and no numeric object measurements, [Astra using the calibration grid](trials/key-joints-001/) solved both fixed layouts on seeds 0 and 1. It used 18 and 16 motor commands in 9 and 7 calls. The foot crossed the first gate at 59.916 and 18.709 mm respectively. Neither run registered gate contact. The [matched commands passed at both resolutions](trials/key-joints-001/cross-replay.json). Swapping the physical gate order caused all four replays to fail. A replay tests the trajectory's sensitivity to geometry. It cannot identify which evidence drove the model's decision.
 
+[Direct servo](trials/key-servo-001/) also solved both fixed layouts without any IK candidates. The two trajectories used 18 and 23 commands in 13 and 15 calls. Both passed again at the finer step and [neither transferred to the opposite gate order](trials/key-servo-001/cross-replay.json).
+
+On the [narrower windows with the calibration grid](trials/key-precision-joints-001/), Astra solved seeds 20 and 21 in 19 and 18 commands, using 8 calls each. The tool started the height change at X = 4.55 and 16.82 mm, close to the physical midpoints at +5 and +17 mm. [Both trajectories passed at both integration steps](trials/key-precision-joints-001/cross-replay.json) with zero gate force. Every swapped replay hit the gate contact budget. This pair remains solvable with the grid and the initial images despite the narrower window.
+
 ```bash
 python -m tools.check_keyhole --start 8 --pairs 8 --out runs/key-mujoco.jsonl
 python -m tools.check_keyhole --renderer cycles --start 20 --pairs 2 --out runs/key-cycles.jsonl
@@ -369,6 +384,10 @@ python tools/check_socket_transfer.py docs/research/trials/key-joints-001 --out 
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.
+
+In the [first 160 Blind Brake sensitivity samples](trials/brake-160.json), 122 held, 24 missed and 14 were sensitive to step size. Of those 14, twelve changed verdict between 0.5 and 0.25 ms. Two others shifted by more than 2 mm. All 14 flagged cases were replayed at 0.125 and 0.0625 ms after checking the original scene, commands and coarse results. **Four remain unresolved.** Samples 13 and 28 flipped verdict again. For 30 and 155, the two finest landings moved farther apart than the smaller margin to the scoring boundary. No conclusions about finer steps follow for the 146 cases outside this selection.
+
+Recompute this prefix with `python -m tools.refine_brake --pairs 160 --out runs/brake-160.json`. To reuse a local journal, add `--journal runs/continuous/physics-v2/journal.jsonl`. This reads only completed rows and leaves the worker running.
 
 The worker flagged [sample 5](trials/refined-005.json), a mass perturbation of level 3 seed 5. The same commands missed the 4.5 mm radius at 0.50 ms and passed at three finer resolutions. Radial errors were 4.6854, 4.2706, 3.7257 and 3.5881 mm at 0.50, 0.25, 0.125 and 0.0625 ms respectively. The original classification remains step-sensitive. This is a stress case outside the scored presets. Reproduce the four integrations without modifying the running journal using `python tools/continuous_lab.py --refine-index 5`.
 
