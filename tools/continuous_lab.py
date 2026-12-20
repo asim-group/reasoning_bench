@@ -67,7 +67,29 @@ def perturb(design, factors):
     return replace(design, world="".join(ET.tostring(g, encoding="unicode") for g in root))
 
 
-def replay(design, actions, dt):
+def _hold_failure(trial, step):
+    """Capture the first rejected sample before a later step can hide motion."""
+    data = trial.data
+    pucks = {}
+    for name in ("rear_amber", "rear_blue", "front_amber", "front_blue"):
+        body = data.body(name)
+        pucks[name] = {
+            "xyz_mm": (1000 * body.xpos).round(5).tolist(),
+            "up_z": float(body.xmat[8]),
+            "speed_mm_s": float(1000 * np.linalg.norm(body.cvel[3:])),
+            "spin_rad_s": float(np.linalg.norm(body.cvel[:3])),
+        }
+    return {
+        "elapsed_ms": round(1000 * trial.dt * step, 6),
+        "contacts_valid": bool(trial._contacts_valid),
+        "hand_force_n": float(trial.force),
+        "tip_z_mm": float(1000 * trial.arm.tip(data)[2]),
+        "grade": bool(trial.design.grade(data)),
+        "pucks": pucks,
+    }
+
+
+def replay(design, actions, dt, *, hold=None):
     with closing(Trial(design, dt=dt)) as trial:
         trial.budget = len(actions)
         for action in actions:
@@ -75,11 +97,20 @@ def replay(design, actions, dt):
                 break
             trial.act(action)
         held = True
+        if hold is not None:
+            hold.update(steps=0, failed_steps=0, first_failure=None)
         for _ in range(round(0.25 / trial.dt)):
             if trial.error:
                 break
             trial._step()
-            held &= bool(trial.success() and trial.arm.tip(trial.data)[2] >= 0.08)
+            accepted = bool(trial.success() and trial.arm.tip(trial.data)[2] >= 0.08)
+            if hold is not None:
+                hold["steps"] += 1
+                if not accepted:
+                    hold["failed_steps"] += 1
+                    if held:
+                        hold["first_failure"] = _hold_failure(trial, hold["steps"])
+            held &= accepted
         if not np.isfinite(trial.data.qpos).all() or not np.isfinite(trial.data.qvel).all():
             raise FloatingPointError("Nonfinite terminal state")
         physics = telemetry(trial)
@@ -187,12 +218,14 @@ def sample(index, *, refine=False):
     if refine:
         # Keep original run records intact so they can be compared verbatim
         # against a previously completed journal pair.
-        impacts = []
+        impacts, holds = [], []
 
         def inspect(scene, dt):
             trace = {"integration_ms": 1000 * dt / scene.substeps}
             impacts.append(trace)
-            return replay(_trace_bumper(scene, trace), actions, dt)
+            hold = {"integration_ms": trace["integration_ms"]}
+            holds.append(hold)
+            return replay(_trace_bumper(scene, trace), actions, dt, hold=hold)
 
         a, b = [inspect(design, dt) for dt in (0.002, 0.001)]
     else:
@@ -220,6 +253,7 @@ def sample(index, *, refine=False):
         # A diagnostic must preserve the initial classification and commands.
         result["refinement"] = [inspect(replace(design, substeps=n), 0.001) for n in (8, 16)]
         result["impacts"] = impacts
+        result["holds"] = holds
         result["resolution"] = _resolution(
             *result["refinement"], trial.initial["target_mm"], trial.initial["radius_mm"]
         )

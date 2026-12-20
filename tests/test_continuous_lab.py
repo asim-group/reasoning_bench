@@ -68,7 +68,7 @@ class ContinuousLabTests(unittest.TestCase):
             self.assertEqual(study.sample(1)["status"], "step_sensitive")
 
     def test_refinement_keeps_original_classification_and_same_commands(self):
-        def replay(design, actions, dt):
+        def replay(design, actions, dt, *, hold):
             return {
                 "integration_ms": 1000 * dt / design.substeps,
                 "landing_mm": [50, 0],
@@ -116,6 +116,10 @@ class ContinuousLabTests(unittest.TestCase):
         )
         self.assertEqual(study._resolution(*row["refinement"], [60, -62], 6), row["resolution"])
         self.assertEqual([r["integration_ms"] for r in row["impacts"]], [0.5, 0.25, 0.125, 0.0625])
+        for hold, run in zip(row["holds"], row["runs"] + row["refinement"], strict=True):
+            self.assertEqual(hold["steps"] * hold["integration_ms"], 250)
+            self.assertEqual(hold["failed_steps"] == 0, run["held"])
+            self.assertEqual(hold["first_failure"] is None, run["held"])
         for trace in row["impacts"][-2:]:
             self.assertAlmostEqual(trace["front_bumper_x_impulse_ns"], 0.0295, delta=0.002)
             self.assertAlmostEqual(trace["blue_exit_x_m_s"], 0.400, delta=0.03)
