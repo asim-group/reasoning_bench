@@ -8,11 +8,26 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+import mujoco as mj
+
 from tools import continuous_lab as study
 from tools import refine_brake
 
 
 class ContinuousLabTests(unittest.TestCase):
+    def test_cylinder_overlap_uses_axis_and_plane_pose(self):
+        model = mj.MjModel.from_xml_string("""
+        <mujoco><worldbody>
+          <geom type="plane" size="1 1 .01" pos="0 0 .1"/>
+          <geom type="cylinder" size=".02 .012" pos="0 0 .111"/>
+          <geom type="cylinder" size=".02 .012" euler="90 0 0" pos=".1 0 .121"/>
+        </worldbody></mujoco>""")
+        data = mj.MjData(model)
+        mj.mj_forward(model, data)
+        self.assertEqual(study._plane_cylinder_mm(model, data, (0, 1)), 1.0)
+        self.assertEqual(study._plane_cylinder_mm(model, data, (2, 0)), -1.0)
+        self.assertIsNone(study._plane_cylinder_mm(model, data, (1, 2)))
+
     def test_refine_complete_prefix_without_touching_live_journal(self):
         row = {
             "index": 0,
@@ -145,6 +160,13 @@ class ContinuousLabTests(unittest.TestCase):
         )
         self.assertEqual(study._resolution(*row["refinement"], [60, -62], 6), row["resolution"])
         self.assertEqual([r["integration_ms"] for r in row["impacts"]], [0.5, 0.25, 0.125, 0.0625])
+        for trace, run in zip(row["impacts"], row["runs"] + row["refinement"], strict=True):
+            peak = trace["deepest_contact"]
+            self.assertEqual(peak["penetration_mm"], run["physics"]["penetration_mm"])
+            self.assertGreater(peak["normal_force_n"], 0)
+            self.assertGreater(peak["step_end_s"], 0)
+            self.assertEqual(len(peak["bodies"]), 2)
+            self.assertTrue(all(peak["geoms"]))
         for hold, run in zip(row["holds"], row["runs"] + row["refinement"], strict=True):
             self.assertEqual(hold["steps"] * hold["integration_ms"], 250)
             self.assertEqual(hold["failed_steps"] == 0, run["held"])

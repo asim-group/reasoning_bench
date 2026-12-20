@@ -142,8 +142,27 @@ def replay(design, actions, dt, *, hold=None):
         }
 
 
+def _plane_cylinder_mm(model, data, ids):
+    """Signed overlap from the cylinder support function at the contact-generation pose."""
+    plane, cylinder = ids
+    if model.geom_type[cylinder] == mj.mjtGeom.mjGEOM_PLANE:
+        plane, cylinder = cylinder, plane
+    if (
+        model.geom_type[plane] != mj.mjtGeom.mjGEOM_PLANE
+        or model.geom_type[cylinder] != mj.mjtGeom.mjGEOM_CYLINDER
+    ):
+        return None
+    normal = data.geom_xmat[plane, 2::3]
+    axis = data.geom_xmat[cylinder, 2::3]
+    radius, half_height = model.geom_size[cylinder, :2]
+    # A cross product preserves tiny tilts even when the dot product rounds to one.
+    extent = half_height * abs(axis @ normal) + radius * np.linalg.norm(np.cross(axis, normal))
+    height = (data.geom_xpos[cylinder] - data.geom_xpos[plane]) @ normal
+    return round(float(1000 * (extent - height)), 8)
+
+
 def _trace_bumper(design, trace):
-    """Observe loaded bumper contacts after each integration step during refinement."""
+    """Track the deepest overlap anywhere on the rig and the front bumper impulse."""
 
     def bind(model):
         check = design.contact_rule(model)
@@ -151,14 +170,34 @@ def _trace_bumper(design, trace):
         bodies = model.geom_bodyid[[amber, blue]]
         dofs = model.body_dofadr[bodies]
         force = np.zeros(6)
+        closest = 0.0
         trace.update(
+            deepest_contact=None,
             front_bumper_x_impulse_ns=0.0,
             blue_exit_x_m_s=None,
             separation_speed_m_s=None,
         )
 
         def watch(data):
+            nonlocal closest
             valid = check(data)
+            # Trial calls us after mj_step only when contacts are present.
+            distances = data.contact.dist
+            k = int(distances.argmin())
+            if distances[k] < closest:
+                closest = float(distances[k])
+                ids = data.contact[k].geom
+                mj.mj_contactForce(model, data, k, force)
+                trace["deepest_contact"] = {
+                    "step_end_s": round(data.time, 7),
+                    "bodies": [model.body(model.geom_bodyid[g]).name for g in ids],
+                    "geoms": [model.geom(g).name or f"geom-{g}" for g in ids],
+                    "penetration_mm": round(-1000 * closest, 4),
+                    "normal_force_n": round(float(force[0]), 5),
+                }
+                overlap = _plane_cylinder_mm(model, data, ids)
+                if overlap is not None:
+                    trace["deepest_contact"]["analytic_overlap_mm"] = overlap
             first, second = data.contact.geom.T
             pairs = ((first == amber) & (second == blue)) | ((first == blue) & (second == amber))
             for i in np.flatnonzero(pairs):
