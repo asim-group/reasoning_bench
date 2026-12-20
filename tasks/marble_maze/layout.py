@@ -21,6 +21,8 @@ class Layout:
     edges: frozenset[Edge]
     pit: Cell | None = None
     slots: frozenset[Edge] = frozenset()
+    # Directed pairs from a turn towards the cell directly past it.
+    runoff: tuple[Edge, ...] = ()
 
 
 def xy(cell: Cell) -> tuple[float, float]:
@@ -44,6 +46,7 @@ def solve(layout: Layout) -> list[Cell]:
     """Shortest cell route including both endpoints, avoiding the pit."""
     queue = deque([[START]])
     seen = {START, layout.pit}
+    seen.update(past for _, past in layout.runoff)
     while queue:
         path = queue.popleft()
         if path[-1] == GOAL:
@@ -95,8 +98,12 @@ def pair(seed: int, *, maze: str = "classic") -> tuple[Layout, Layout]:
         from .precision import precision_pair
 
         return precision_pair(seed)
+    if maze == "runoff":
+        from .runoff import runoff_pair
+
+        return runoff_pair(seed)
     if maze != "classic":
-        raise ValueError(f"Unknown maze {maze!r}. Choose classic or precision")
+        raise ValueError(f"Unknown maze {maze!r}. Choose classic, precision or runoff")
     rng = Random(seed)
     north, east = rng.choice(_routes()[rng.choice((12, 14, 16))])
     edges = {_edge(a, b) for path in (north, east) for a, b in pairwise(path)}
@@ -167,19 +174,29 @@ class Case:
     layout: Layout
     family: str
     maze: str = "classic"
+    # Only the inertia comparison pairs two constructions on the same board.
+    paired_ball: str | None = None
 
     @property
     def id(self) -> str:
-        prefix = "mp" if self.maze == "precision" else "mm"
+        prefix = {"classic": "mm", "precision": "mp", "runoff": "mr"}[self.maze]
+        if self.paired_ball:
+            prefix = "mi"
         return f"{prefix}-{self.seed:04d}-{self.variant}"
 
 
 def cases(
-    split: str = "smoke", seeds: tuple[int, ...] | None = None, *, maze: str = "classic"
+    split: str = "smoke",
+    seeds: tuple[int, ...] | None = None,
+    *,
+    maze: str = "classic",
+    ball: str | None = None,
 ) -> list[Case]:
     """Return both variants. A family is the sorted pair of route turn counts."""
     suites = SUITES
-    if maze == "precision":
+    if ball is not None and (maze != "runoff" or ball not in ("solid", "shell", "paired")):
+        raise ValueError("Choose solid, shell or paired balls with --maze runoff")
+    if maze in ("precision", "runoff"):
         from .precision import PRECISION_SUITES
 
         suites = PRECISION_SUITES
@@ -196,6 +213,14 @@ def cases(
     episodes = []
     for seed in seeds:
         layouts = pair(seed, maze=maze)
+        if ball == "paired":
+            # Draw the route and order independently of evaluation order.
+            rng = Random(f"inertia:{seed}")
+            layout = rng.choice(layouts)
+            turns = _turns(solve(layout))
+            for label, kind in zip("AB", rng.sample(("solid", "shell"), 2), strict=True):
+                episodes.append(Case(seed, label, layout, f"{turns}-{turns}", maze, kind))
+            continue
         low, high = sorted(_turns(solve(layout)) for layout in layouts)
         for variant, layout in zip("AB", layouts, strict=True):
             episodes.append(Case(seed, variant, layout, f"{low}-{high}", maze))

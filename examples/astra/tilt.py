@@ -84,6 +84,7 @@ for earlier feedback. Return [] in moves only to quit."""
 def instructions(obs, history):
     if obs["task"] == "four-marbles":
         return _four_marbles_instructions(obs, history)
+    hazard = "red-bordered openings" if obs.get("maze") == "runoff" else "red hole"
     if "marble" not in obs:
         return f"""Operate two robot arms carrying a 6 by 6 maze. Use only the overhead images,
 robot measurements and command history below. No tools, files, web or external code.
@@ -93,7 +94,7 @@ Return only the moves object.
 The attached exposures are ordered oldest to newest at simulated times {obs["frame_times_ms"]} ms.
 Estimate the orange ball's motion from the images. Opaque plates may hide it.
 Cells are 36 mm apart. The bottom left cell is at [-0.09,-0.09] m.
-Avoid the red hole. Brake at the green target [0.09,0.09] m and hold within
+Avoid the {hazard}. Brake at the green target [0.09,0.09] m and hold within
 8 mm and below 15 mm/s for 400 ms. Proprio gives left, right and tray heights,
 roll, pitch and their rates in metres, radians and rad/s.
 {json.dumps({k: obs[k] for k in TRAY_FIELDS})}
@@ -112,7 +113,7 @@ Current measurements
 Marble is [x,y,vx,vy] in tray-local metres and m/s. Proprio is [left height, right
 height, tray height, roll, pitch, roll rate, pitch rate] in metres, radians and rad/s.
 The nearest cell is {list(tray.cell(obs))}. Cell (0,0) is bottom left at [-0.09,-0.09].
-Dots are cell centres spaced 0.036 m apart. Dark strips are walls. Avoid the red hole.
+Dots are cell centres spaced 0.036 m apart. Dark strips are walls. Avoid the {hazard}.
 Recent pulses and measured marble state after each
 {json.dumps(history)}
 

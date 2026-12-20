@@ -24,6 +24,7 @@ from .protocol import (
     TASKS,
     action_budget,
     apply,
+    default_prompt,
     finish,
     make_trial,
     observation,
@@ -87,6 +88,7 @@ def episode(
     occlusion="none",
     camera_only=False,
     lighting=None,
+    ball=None,
     viewer=None,
     index=1,
 ):
@@ -100,6 +102,7 @@ def episode(
         occlusion=occlusion,
         camera_only=camera_only,
         lighting=lighting,
+        ball=case.paired_ball if task == MARBLE and case.paired_ball else ball,
     )
     actions, moved = [], None
     try:
@@ -173,6 +176,7 @@ def run(
     level=None,
     camera_only=False,
     lighting=None,
+    ball=None,
     occlusion="none",
     split="smoke",
     seeds=None,
@@ -194,7 +198,8 @@ def run(
         raise ValueError(f"Unknown task {task!r}")
     spec = TASKS[task]
     track = spec.default_track if track is None else track
-    prompt = spec.prompt if prompt is None else prompt
+    standard = default_prompt(task, maze)
+    prompt = standard if prompt is None else prompt
     if track not in spec.budgets:
         raise ValueError(f"{task} supports these tracks: {', '.join(spec.budgets)}")
     if not isinstance(prompt, str) or not prompt.strip():
@@ -226,9 +231,11 @@ def run(
     )
     if task == BALANCE and level is None:
         level = 1
-    suite = task_cases(task, split, seeds, maze=maze, level=level)
+    suite = task_cases(task, split, seeds, maze=maze, level=level, ball=ball)
     if task == MARBLE:
         settings["maze"] = maze
+        if maze == "runoff":
+            settings["ball"] = ball or "solid"
     if task == BALANCE:
         settings["level"] = level
     out = Path(out)
@@ -263,7 +270,7 @@ def run(
         "builtin": builtin,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
-        "canonical_prompt": prompt == spec.prompt,
+        "canonical_prompt": prompt == standard,
         "instructions": policy_instructions(task, track, camera_only),
         "versions": {
             "python": platform.python_version(),
@@ -302,6 +309,7 @@ def run(
                     occlusion=occlusion,
                     camera_only=camera_only,
                     lighting=lighting,
+                    ball=ball,
                     viewer=viewer,
                     index=i,
                 )

@@ -85,7 +85,7 @@ def evaluate(case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--maze", choices=("classic", "precision"), default="classic")
+    parser.add_argument("--maze", choices=("classic", "precision", "runoff"), default="classic")
     parser.add_argument("--split", choices=SUITES, default="smoke")
     parser.add_argument("--jobs", type=int, default=1)
     args = parser.parse_args()

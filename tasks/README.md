@@ -10,7 +10,7 @@ Seven paired Panda experiments sit outside the original 20 tasks. [Moving Catch]
 | [Trossen WidowX 250](../reasoning_bench/assets/wx250s/wx250s.urdf) · 6 joints | [Two SO-101 followers](../reasoning_bench/assets/so101/so101.urdf) · 2 × 5 joints |
 | [![The gripper moves the orange and blue pins together](linked_mazes/detail.png)](linked_mazes/) | [![The arms tilt the maze under the orange marble](marble_maze/detail.png)](marble_maze/) |
 | **Inputs** · RGB, tool pose and move feedback | **Inputs** · RGB, wrist loads and [optional ball coordinates](marble_maze/#tracking-without-ball-coordinates) |
-| Move the bar or one pin at a time. Plan both paths together and infer hidden walls. | Roll one cell at a time or control tilt and duration. Brake before [narrow side exits](marble_maze/#precision-turns). |
+| Move the bar or one pin at a time. Plan both paths together and infer hidden walls. | Brake before [narrow side exits](marble_maze/#precision-turns). Adapt to [hidden rolling inertia](marble_maze/#runoff) on a perforated deck. |
 | [Watch the replay](linked_mazes/replay.mp4) | [Watch the replay](marble_maze/replay.mp4) |
 
 | [03 · Balance](balance/) | [04 · Four Marbles](four_marbles/) |

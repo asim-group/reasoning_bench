@@ -2,6 +2,7 @@
 
 import hashlib
 from collections import deque
+from functools import partial
 
 import mujoco as mj
 import numpy as np
@@ -10,7 +11,7 @@ from reasoning_bench.workbench import Cameras
 
 from .bimanual import ANCHORS, HEIGHT, MAX_TILT, SIDES, TwoArms, scene, tray_angles
 from .layout import GOAL, _edge, solve, xy
-from .scene import HALF_SPAN, WALL_HEIGHT
+from .scene import HALF_SPAN, WALL_HEIGHT, xml
 
 GOAL_XY = np.array(xy(GOAL))
 LIFT = 0.064
@@ -39,13 +40,22 @@ class MarbleTrial:
         occlusion="none",
         camera_only=False,
         lighting=None,
+        ball="solid",
     ):
         if lighting is not None and (lighting != "panel" or not camera_only):
             raise ValueError("Panel lighting requires camera-only Marble Maze")
         self.lighting = lighting
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
-        source, self.model = self._scene(layout, arm, occlusion=occlusion)
+        self.runoff = bool(getattr(layout, "runoff", ()))
+        if ball == "shell" and self.runoff:
+            source, self.model = self._scene(
+                layout, arm, occlusion=occlusion, build_xml=partial(xml, ball=ball)
+            )
+        elif ball == "solid":
+            source, self.model = self._scene(layout, arm, occlusion=occlusion)
+        else:
+            raise ValueError("Choose solid, or shell on a runoff board")
         if camera_only:
             from .optics import configure
 

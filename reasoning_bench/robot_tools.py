@@ -219,9 +219,10 @@ def instructions(obs):
         "Proprio gives left, right and tray heights in metres, roll and pitch in radians, "
         "then their rates in rad/s. Wrist loads use newtons. "
     )
+    holes = "red-bordered openings" if obs.get("maze") == "runoff" else "red hole"
     goal = (
         "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
-        "Avoid the red hole. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."
+        f"Avoid the {holes}. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."
         if task == MARBLE
         else "All four marbles share the tilt. Pockets give [x, y] in metres. "
         "Each occupied flag indicates a settled marble in that pocket. Hold one marble "

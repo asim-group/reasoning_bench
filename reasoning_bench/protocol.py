@@ -118,6 +118,16 @@ TASKS = {
 }
 
 
+def default_prompt(task, maze):
+    if task == MARBLE and maze == "runoff":
+        return (
+            "Grasp both side handles, lift the tray and tilt it to roll the orange marble "
+            "through the maze to the green target. Avoid the red-bordered openings and "
+            "hold the marble still with both hands raised."
+        )
+    return TASKS[task].prompt
+
+
 def policy_instructions(task, track, camera_only):
     """Keep the saved contract consistent with the channels sent to a policy."""
     if task == MARBLE and camera_only:
@@ -139,15 +149,17 @@ def action_budget(task, track, level=None):
     return TASKS[task].budgets[track]
 
 
-def task_cases(task, split, seeds, *, maze="classic", level=None):
+def task_cases(task, split, seeds, *, maze="classic", level=None, ball=None):
     """Resolve the same layout suite for new evaluations and saved runs."""
     spec = TASKS[task]
     if level is not None and task != BALANCE:
         raise ValueError("--level requires --task balance")
     if task == MARBLE:
-        return spec.cases(split, seeds, maze=maze)
+        return spec.cases(split, seeds, maze=maze, ball=ball)
+    if ball is not None:
+        raise ValueError("--ball requires --task marble-maze --maze runoff")
     if maze != "classic":
-        raise ValueError("--maze precision requires --task marble-maze")
+        raise ValueError(f"--maze {maze} requires --task marble-maze")
     if task == BALANCE:
         return spec.cases(split, seeds, level=1 if level is None else level)
     return spec.cases(split, seeds)
@@ -164,6 +176,7 @@ def make_trial(
     occlusion="none",
     camera_only=False,
     lighting=None,
+    ball=None,
 ):
     if task == BALANCE:
         from balance.control import BalanceTrial
@@ -183,6 +196,7 @@ def make_trial(
             occlusion=occlusion,
             camera_only=camera_only,
             lighting=lighting,
+            ball=ball if ball is not None else "solid",
         )
     else:
         factory = {"discrete": Trial, "continuous": ContinuousTrial}[track]
@@ -211,6 +225,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
             obs.pop("needle_deg", None)
     if task in TRAY_TASKS:
         if task == MARBLE:
+            if trial.runoff:
+                obs["maze"] = "runoff"
             if not camera_only:
                 obs["marble"] = trial.marble()
         else:
@@ -268,4 +284,6 @@ def finish(case, trial, track, actions, *, task=TASK):
             first_left_optimal=None if first is None else first == optimal,
             efficiency=len(path) / len(actions) if row["success"] else 0.0,
         )
+    if task == MARBLE and case.paired_ball:
+        row["construction"] = case.paired_ball
     return row

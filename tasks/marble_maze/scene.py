@@ -118,15 +118,48 @@ def _perforated_deck(tray, pit):
             )
 
 
-def _deck(tray, pit):
-    if pit is None:
+def _runoff_deck(tray, turns):
+    from .runoff import apertures, slabs
+
+    holes = list(apertures(turns))
+    for i, (a, b, c, d) in enumerate(slabs(holes, _HALF + WALL / 2)):
+        _geom(
+            tray,
+            "box",
+            ((a + c) / 2, (b + d) / 2, -0.004),
+            ((c - a) / 2, (d - b) / 2, 0.004),
+            "deck",
+            solid=True,
+            name=f"deck_{i}",
+        )
+    for a, b, c, d in holes:
+        x, y = (a + c) / 2, (b + d) / 2
+        w, h = (c - a) / 2, (d - b) / 2
+        for sign in (-1, 1):
+            _geom(
+                tray,
+                "box",
+                (x + sign * (w + 0.0009), y, 0.00008),
+                (0.0007, h + 0.0016, 0.00008),
+                "warning",
+            )
+            _geom(
+                tray, "box", (x, y + sign * (h + 0.0009), 0.00008), (w, 0.0007, 0.00008), "warning"
+            )
+
+
+def _deck(tray, pit, runoff=()):
+    if runoff:
+        _runoff_deck(tray, runoff)
+    elif pit is None:
         h = _HALF + WALL / 2
         _geom(tray, "box", (0, 0, -0.004), (h, h, 0.004), "deck", solid=True, name="deck_0")
     else:
         _perforated_deck(tray, pit)
+    unmarked = {START, GOAL, pit} | {past for _, past in runoff}
     for i in range(N):
         for j in range(N):
-            if (i, j) not in (START, GOAL, pit):
+            if (i, j) not in unmarked:
                 _geom(tray, "cylinder", (*xy((i, j)), 0.00006), (0.00085, 0.00006), "dot")
     for i, (size, material) in enumerate(((0.0109, "ink"), (0.009, "goal"), (0.0022, "deck"))):
         _geom(
@@ -342,26 +375,50 @@ def tray_scene():
     return root, world, tray
 
 
-def xml(layout, occlusion="none"):
+def xml(layout, occlusion="none", *, ball="solid"):
     """The tray and the sphere both have six free degrees of freedom."""
     root, world, tray = tray_scene()
-    _deck(tray, layout.pit)
+    _deck(tray, layout.pit, layout.runoff)
     for i, (pos, size) in enumerate(walls(layout.edges)):
-        _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
+        _geom(tray, "box", pos, size, "ink", solid=not layout.runoff, name=f"wall_{i}")
     for i, (pos, size) in enumerate(slot_walls(layout.slots)):
-        _geom(tray, "box", pos, size, "ink", solid=True, name=f"slot_{i}")
+        _geom(tray, "box", pos, size, "ink", solid=not layout.runoff, name=f"slot_{i}")
+    if layout.runoff:
+        from .rails import disjoint
+
+        # Keep visible wall pieces local to each cell. Splitting a long
+        # collision box at a hidden gate must not change its visible shading.
+        for i, (pos, size) in enumerate(disjoint(walls(layout.edges), slot_walls(layout.slots))):
+            ET.SubElement(
+                tray,
+                "geom",
+                name=f"rail_{i}",
+                type="box",
+                mass="0",
+                pos=_vec(pos),
+                size=_vec(size),
+                group="5",
+                rgba="0 0 0 0",
+                contype="1",
+                conaffinity="2",
+            )
     _frame(tray)
     _handles(tray)
     _covers(tray, occlusion)
-    ball = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
-    ET.SubElement(ball, "freejoint", name="marble")
+    sphere = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
+    ET.SubElement(sphere, "freejoint", name="marble")
+    if ball == "shell":
+        # A uniform 1.2 mm shell with unchanged outside radius, mass and finish.
+        ratio = 0.8
+        inertia = 0.4 * 0.003 * RADIUS**2 * (1 - ratio**5) / (1 - ratio**3)
+        ET.SubElement(sphere, "inertial", pos="0 0 0", mass=".003", diaginertia=_vec([inertia] * 3))
     ET.SubElement(
-        ball,
+        sphere,
         "geom",
         name="marble",
         type="sphere",
         size=str(RADIUS),
-        mass=".003",
+        mass="0" if ball == "shell" else ".003",
         material="enamel",
         contype="2",
         conaffinity="1",

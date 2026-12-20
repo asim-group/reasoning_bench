@@ -559,6 +559,50 @@ python -m tools.check_covered_marble --out runs/covered-study --seeds 364
 python -m tools.check_covered_marble --out runs/covered-transfer --seeds 0 53 401 --conditions live
 ```
 
+## Runoff
+
+The [two-arm tray](../../tasks/marble_maze/#runoff) keeps the precision maze routes. At a narrow side exit the floor now ends 12 mm beyond the turn center. Every overshoot opening is 24 mm wide and 30 mm long. The two gate orders share all the cuts. A trajectory can fail by physically falling through the deck even when the controller knows the route. We kept the assumed tray mass and inertia, the 3 g marble, gravity, time budget and 400 ms goal hold fixed. The deck mass distribution has yet to be measured on a physical tray.
+
+### Can the marble bounce off every rail?
+
+The [impact audit](trials/runoff/audit.json) replayed Astra's earlier simple-cover precision run on the original deck. Its successful 0A used 18 cell transitions along a route with 12 required transitions. We counted 18 impacts on 0A and 21 on 0B with incoming normal speed at least 100 mm/s, separated by more than 10 ms. The local visual controller recorded zero on both. This diagnostic has no effect on the score.
+
+In the original geometry one rail tip and a wall could contact the same point on the ball. We counted 50 and 59 integration steps with such repeated contact positions at 1 ms. [Runoff partitions the same occupied volume](../../tasks/marble_maze/rails.py) into disjoint collision boxes. The rendered walls retain their original segmentation, including under covers. On the original precision deck with only the collision partition changed, the repeated contacts dropped to zero on all four archived trajectories. Astra's frozen 0A commands then missed by 46.79 mm. At 0.5 ms even the previously successful visual command streams missed the target. Giving that controller [fresh RGB at each step](trials/runoff/feedback.json) solved both precision layouts at 0.5 ms on both rail geometries. The published model scores stay unchanged.
+
+### Tilt schedules with a known route
+
+These runs use the solid marble. Both pulse schedules receive the full route. They can use measured feedback for up to two seconds at the goal after the final pulse. Neither uses feedback to steer around corners.
+
+| Controller | [Dev solved](trials/runoff/dev.csv) | [Test solved](trials/runoff/test.csv) | Test falls |
+| --- | ---: | ---: | ---: |
+| Full tilt for 750 ms per straight corridor | 0/20 | 0/60 | 60 |
+| Full tilt timed by corridor length at exposed turns | 1/20 | 0/60 | 56 |
+| Privileged reference braking from measured position and velocity | 20/20 | 60/60 | 0 |
+
+The one timed success on 833B required final feedback. Four timed test traces ended without a fall or a hold. This comparison tests two specific schedules. It leaves open whether another fixed policy can solve both variants.
+
+### Two marbles that look alike
+
+For `--ball paired`, each seed selects one of its two Runoff routes. Both runs use that route with different rolling inertia. The ratio of inertia to mass times radius squared is 0.4 for the solid sphere and about 0.5511 for the shell. The policy sees the same initial camera image and robot readings. The evaluator stores the construction in the episode log after the attempt.
+
+The [inertia audit](trials/runoff/inertia.json) separately tested **both** routes of seed 0 at 1 and 0.5 ms. At each resolution, continuous feedback and same-construction replay succeeded on all four combinations. Swapping the two marble command streams within each layout failed all four times at each resolution. Replaying a successful 1 ms trace at 0.5 ms on its original marble worked only once in four attempts. The servo and its filters stayed at 1 kHz. Report closed-loop outcomes and numerical sensitivity separately.
+
+### Learning from failures on the camera input
+
+The [first RGB implementation](trials/runoff/attempts.jsonl) mistook the near red rim for a blocked turn. Separating orange from red and inspecting only the center of each cell exposed a second problem. Long approaches left too little room to stop. The [updated controller](../../examples/runoff_marble.py) brakes one cell ahead of exposed turns and can attempt a two-cell blind crossing after visible routes fail. It completed [12/12 development episodes](trials/runoff/results.jsonl) on 0, 364 and 401, including six under simple covers. On 364B it replanned once and predicted 32 observations while the ball was hidden. [The panel-lit replay](trials/runoff-panel-001/) uses the simple cover on seed 0.
+
+On the [ten uncovered development pairs](trials/runoff-twins-001/) the camera-only controller solved 20/20. [Exchanging the action sequences](trials/runoff-twins-001/cross.json) produced 15 physical falls and five misses even after allowing an extra two seconds level. Reset RGB matched within every pair. In this experiment the first pixel difference was at step 5, and the first command difference was at step 18. Public numerical measurements matched up to that decision. These differences can be smaller than a pixel of ball motion and may depend on rendering precision.
+
+```bash
+python -m tools.check_marble_impacts --out runs/impacts.json
+python -m tools.check_marble_impacts --feedback --out runs/feedback.json
+python -m tools.check_marble_control --maze runoff --split test --jobs 3
+python -m tools.check_runoff_inertia --out runs/inertia.json --seeds 0
+reasoning-bench replay docs/research/trials/runoff-twins-001
+python -m tools.check_runoff_twins docs/research/trials/runoff-twins-001 --out runs/cross.json
+reasoning-bench replay docs/research/trials/runoff-panel-001 --case mr-0000-B --video runs/runoff.mp4
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

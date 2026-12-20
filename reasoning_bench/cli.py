@@ -97,9 +97,14 @@ def parser():
     )
     evaluate.add_argument(
         "--maze",
-        choices=("classic", "precision"),
+        choices=("classic", "precision", "runoff"),
         default="classic",
-        help="Marble Maze layouts. Choose precision for side turns that require braking.",
+        help="Marble Maze layouts. Runoff places through-holes beyond the precision turns.",
+    )
+    evaluate.add_argument(
+        "--ball",
+        choices=("solid", "shell", "paired"),
+        help="Runoff ball. Use paired for two visually identical 3 g balls on one layout.",
     )
     evaluate.add_argument(
         "--level",
@@ -251,6 +256,8 @@ def _compare(args, folder, options):
     comparison = {key: results[args.robots[0]][key] for key in shared}
     if args.task == MARBLE:
         comparison["maze"] = args.maze
+        if args.maze == "runoff":
+            comparison["ball"] = args.ball or "solid"
         if args.camera_only:
             comparison["camera_only"] = True
             if args.lighting:
@@ -268,6 +275,8 @@ def _compare(args, folder, options):
         labels = [comparison[k] for k in ("task", "track", "split", "policy")]
         if "maze" in comparison:
             labels.append(f"maze {comparison['maze']}")
+            if "ball" in comparison:
+                labels.append(f"ball {comparison['ball']}")
             if comparison.get("camera_only"):
                 labels.append("camera-only")
             if "lighting" in comparison:
@@ -322,6 +331,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.ball and (args.task != MARBLE or args.maze != "runoff"):
+        raise ValueError("--ball requires --task marble-maze --maze runoff")
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
         raise ValueError("--lighting panel requires --task marble-maze --camera-only")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
@@ -441,6 +452,8 @@ def dispatch(args):
             print(
                 "\nUse --maze classic (default) or --maze precision for more side turns "
                 "where the marble can overshoot the opening."
+                "\nUse --maze runoff for through-holes after the turns. Try --ball shell to vary rolling inertia."
+                "\nUse --ball paired to keep the route fixed and change only rolling inertia."
                 "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
                 "Marble position and velocity remain available unless --camera-only is set."
@@ -492,6 +505,7 @@ def dispatch(args):
             "level": args.level,
             "camera_only": args.camera_only,
             "lighting": args.lighting,
+            "ball": args.ball,
             "occlusion": args.occlusion,
             "split": args.split,
             "seeds": tuple(args.seeds) if args.seeds else None,

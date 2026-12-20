@@ -16,10 +16,12 @@ from . import __version__
 from .protocol import (
     BALANCE,
     FOUR_MARBLES,
+    MARBLE,
     TASK,
     TASKS,
     TRAY_TASKS,
     action_budget,
+    default_prompt,
     policy_instructions,
     task_cases,
 )
@@ -255,7 +257,8 @@ def read_run(folder):
         or manifest["budget"] != action_budget(task, track, manifest.get("level"))
         or not isinstance(manifest["prompt"], str)
         or not manifest["prompt"].strip()
-        or manifest["canonical_prompt"] is not (manifest["prompt"] == spec.prompt)
+        or manifest["canonical_prompt"]
+        is not (manifest["prompt"] == default_prompt(task, manifest.get("maze", "classic")))
         or manifest["prompt_sha256"] != hashlib.sha256(manifest["prompt"].encode()).hexdigest()
         or not isinstance(manifest["policy"], str)
         or not manifest["policy"]
@@ -284,12 +287,14 @@ def read_run(folder):
         manifest["seeds"],
         maze=manifest.get("maze", "classic"),
         level=manifest.get("level"),
+        ball=manifest.get("ball"),
     )
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
         raise ValueError("Incomplete run or mismatched suite")
     for case, row in zip(suite, rows, strict=True):
         if (
             row["id"] != case.id
+            or (task == MARBLE and row.get("construction") != case.paired_ball)
             or row["family"] != case.family
             or canonical({k: row[k] for k in CONDITION_FIELDS.intersection(row)}) != identity
             or type(row["seed"]) is not int
@@ -317,6 +322,8 @@ def display(summary):
     visibility = "privileged" if summary["privileged"] else ("RGB" if summary["rgb"] else "no RGB")
     prompt = "standard prompt" if summary["canonical_prompt"] else "custom prompt"
     condition = f"  /  maze {summary['maze']}" if "maze" in summary else ""
+    if "ball" in summary:
+        condition += f"  /  ball {summary['ball']}"
     if "maze" in summary and summary.get("camera_only"):
         condition += "  /  camera-only"
         if "lighting" in summary:

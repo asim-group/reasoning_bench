@@ -24,7 +24,7 @@
 
 **What the score can show.** Pair success measures whether the policy can steer and settle the marble on two routes. Explicit ball state allows feedback control without visual tracking. A successful rollout alone cannot establish that the policy learned a predictive physics model, tracked an occluded object or discovered a finger grasp.
 
-Each 6 × 6 maze has a partner with the same start, goal and pit. A distant gate swap changes the correct first corridor. The [classic generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
+Each 6 × 6 maze has a partner with the same start, goal and openings in the deck. In route pairs a distant gate swap changes the correct first corridor. [Inertia pairs](#runoff) instead keep the entire maze fixed. The [classic generator](layout.py) creates 12, 14 or 16 cell transitions with 7–13 turns. Dev and test hold out different combinations of turn counts.
 
 ```bash
 reasoning-bench describe marble-maze
@@ -79,6 +79,36 @@ These are engineering checks on two specific schedules. We used an early failure
 python tools/check_marble_control.py --maze classic --split test --jobs 4
 python tools/check_marble_control.py --maze precision --split test --jobs 4
 ```
+
+## Runoff
+
+![Two SO-101 arms approaching a drop on the perforated tray, with a two-cell cover and overhead camera](runoff.png)
+
+[Watch the camera-controlled replay](runoff.mp4) · [Recorded commands](../../docs/research/trials/runoff-panel-001/) · [Physics and control checks](../../docs/research/campaign.md#runoff)
+
+**Brake before turning.** The 12 mm marble has to turn through an 18 mm gap. The floor ends 12 mm beyond the turn center. Each red border surrounds a real 24 × 30 mm hole through the deck. A fast pulse can carry the marble past the exit and into the opening. The simulator checks whether the ball falls below the deck. No speed penalty is added.
+
+Run the signed-in Astra agent live on two physically different marbles, then compare with a [local vision controller](../../examples/runoff_marble.py) on the same pair.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --maze runoff --ball paired \
+  --camera-only --lighting panel --seeds 0 --model codex/gpt-6.3-astra \
+  --max-calls 72 --timeout 175 --save-frames --out runs/inertia-agent --live
+
+reasoning-bench run --task marble-maze --robot so101 --maze runoff --ball paired \
+  --camera-only --lighting panel --seeds 0 --policy examples/runoff_marble.py:Policy \
+  --out runs/inertia-vision --live
+```
+
+| Construction | What changes across A and B |
+| --- | --- |
+| `--ball solid` (default) | Same solid marble, two different routes. IDs start with `mr-`. |
+| `--ball shell` | Same hollow marble, the same two routes as the solid run. |
+| `--ball paired` | One route per seed. The two marbles have the same appearance, radius and mass. Their mass distributions differ. IDs start with `mi-`. |
+
+Both marbles weigh 3 g. For the hollow one the material lies in a uniform 1.2 mm shell. Its larger moment of inertia means less linear acceleration at the same slope during rolling. The operator can select the comparison, but the policy gets no construction label. The motion after a tilt is evidence. Add `--occlusion simple` for two covered cells or `--occlusion medium` for nine.
+
+The [development study](../../docs/research/trials/runoff-twins-001/) gives an example. The local visual controller solved all 20 uncovered episodes. Swapping the two command histories on the same board produced 15 falls and five misses. This demonstrates sensitivity to timing for this controller. It does not rule out more conservative fixed schedules.
 
 ## Visual covers
 

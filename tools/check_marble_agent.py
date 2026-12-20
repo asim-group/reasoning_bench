@@ -108,6 +108,7 @@ def audit(folder):
             occlusion=meta["occlusion"],
             camera_only=True,
             lighting=meta.get("lighting"),
+            ball=meta.get("ball"),
             seeds=meta["seeds"],
             split=meta["split"],
             prompt=meta["prompt"],

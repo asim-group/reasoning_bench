@@ -38,6 +38,7 @@ def cell(obs):
 
 
 def instructions(obs, history):
+    hazard = "red-bordered openings" if obs.get("maze") == "runoff" else "red outlined hole"
     fields = ("step", "remaining", "grasped", "grips", "wrist_load_n", "proprio", "marble")
     return f"""You operate two simulated robot arms carrying a 6 by 6 marble maze.
 Use only the attached overhead RGB and the measurements below. Do not use any tools,
@@ -53,7 +54,7 @@ Begin with pick_up if not grasped. This closes both grips and raises the tray.
 Once grasped use only up, down, left, right. Each rolls the orange marble exactly
 ONE cell in the image using tilt and braking feedback. Dots mark cell centres.
 Cells run from (0,0) at bottom left to (5,5) at top right. Right increases x,
-up increases y. Dark strips are walls. Avoid the red outlined hole. The controller
+up increases y. Dark strips are walls. Avoid the {hazard}. The controller
 holds the ball automatically on the green goal at (5,5).
 Trace the entire route before acting, checking each edge for a wall. Backtracking
 is allowed. A stalled move cancels the rest of the plan. Use feedback to revise

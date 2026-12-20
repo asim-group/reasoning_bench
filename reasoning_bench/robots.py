@@ -22,6 +22,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "level",
     "camera_only",
     "lighting",
+    "ball",
 }
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
 TASK_OCCLUSIONS = {
@@ -221,6 +222,7 @@ def episode_identity(manifest):
         "level",
         "camera_only",
         "lighting",
+        "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
 
@@ -239,6 +241,10 @@ def validate_robot(manifest):
     # Older Marble Maze logs omit this field and use the original layouts.
     if manifest["task"] == MARBLE and "maze" in manifest:
         required.add("maze")
+        if manifest["maze"] == "runoff":
+            required.add("ball")
+            if manifest.get("ball") not in ("solid", "shell", "paired"):
+                raise ValueError("Invalid runoff ball")
         # Older and state-assisted recordings omit this field.
         if manifest.get("camera_only") is True:
             required.add("camera_only")
