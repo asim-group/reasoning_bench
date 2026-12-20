@@ -146,8 +146,8 @@ class Trial:
         finish_wood(m)
         if dt not in (0.001, 0.002):
             raise ValueError("Use a 1 or 2 ms integration step")
-        if type(design.substeps) is not int or design.substeps not in (1, 2, 4):
-            raise ValueError("Use 1, 2 or 4 physics substeps per nominal step")
+        if type(design.substeps) is not int or design.substeps not in (1, 2, 4, 8, 16):
+            raise ValueError("Use 1, 2, 4, 8 or 16 physics substeps per nominal step")
         m.opt.timestep = self.dt = dt / design.substeps
         self.data = d = mj.MjData(m)
         self.arm = self.drive = BalanceArm(m, PANDA)

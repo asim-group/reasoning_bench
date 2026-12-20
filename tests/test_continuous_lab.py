@@ -65,6 +65,28 @@ class ContinuousLabTests(unittest.TestCase):
         ):
             self.assertEqual(study.sample(1)["status"], "step_sensitive")
 
+    def test_refinement_keeps_original_classification_and_same_commands(self):
+        def replay(design, actions, dt):
+            return {
+                "integration_ms": 1000 * dt / design.substeps,
+                "landing_mm": [50, 0],
+                "invalid": [],
+                "held": dt == 0.001,
+            }
+
+        with patch.object(study, "replay", side_effect=replay) as simulate:
+            row = study.sample(5, refine=True)
+            self.assertEqual(row["status"], "step_sensitive")
+            self.assertEqual(
+                [r["integration_ms"] for r in row["runs"] + row["refinement"]],
+                [0.5, 0.25, 0.125, 0.0625],
+            )
+            self.assertTrue(
+                all(c.args[1] == simulate.call_args.args[1] for c in simulate.call_args_list)
+            )
+        with self.assertRaises(ValueError):
+            study.sample(-1, refine=True)
+
     def test_pause_resume_recover_partial_and_exclude_second_writer(self):
         def fake(index):
             return {

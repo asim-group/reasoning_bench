@@ -110,7 +110,9 @@ def replay(design, actions, dt):
         }
 
 
-def sample(index):
+def sample(index, *, refine=False):
+    if type(index) is not int or index < 0:
+        raise ValueError("Expected a nonnegative sample index")
     level, seed = CONDITIONS[index % len(CONDITIONS)]
     nominal = build("blind-brake", seed, level)
     with closing(Trial(nominal)) as trial:
@@ -127,7 +129,7 @@ def sample(index):
         status = "step_sensitive"
     else:
         status = "held" if a["held"] else "missed"
-    return {
+    result = {
         "version": VERSION,
         "index": index,
         "seed": seed,
@@ -139,6 +141,12 @@ def sample(index):
         "step_shift_mm": round(shift, 4),
         "runs": [a, b],
     }
+    if refine:
+        # A diagnostic must preserve the initial classification and commands.
+        result["refinement"] = [
+            replay(replace(design, substeps=n), actions, 0.001) for n in (8, 16)
+        ]
+    return result
 
 
 def worker(out, hours=24, interval=45, samples=None):
@@ -213,4 +221,17 @@ if __name__ == "__main__":
     parser.add_argument("--hours", type=float, default=24)
     parser.add_argument("--interval", type=float, default=45)
     parser.add_argument("--samples", type=int, help="Limit new pairs this invocation")
-    print(json.dumps(worker(**vars(parser.parse_args()))))
+    parser.add_argument(
+        "--refine-index",
+        type=int,
+        help="Inspect one sample at four resolutions without writing to the journal",
+    )
+    options = vars(parser.parse_args())
+    idx = options.pop("refine_index")
+    print(
+        json.dumps(
+            worker(**options) if idx is None else sample(idx, refine=True),
+            indent=2,
+            allow_nan=False,
+        )
+    )
