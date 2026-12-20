@@ -493,6 +493,16 @@ The [200-sample extension](trials/brake-200.json) has 151 stable successes, 30 m
 
 [Sample 208](trials/refined-208.json) remains **invalid** despite a landing shift of just 0.0283 mm. At 8.910 s in the 0.5 ms run, MuJoCo reported 2.6002 mm of table penetration under the front amber puck and a 4.331 N normal force. Projecting the cylinder's half-height and radius onto the table normal at the contact pose gives only 0.001914 mm of overlap. An independent replay measured an upward velocity jump of 22 mm/s. At the three finer steps, the deepest contact was between the rear bumpers, below 0.41 mm. The new offline trace records both shapes, step time, force and an independent geometry check for plane–cylinder pairs. Reproduce with `python -m tools.continuous_lab --refine-index 208`. The original two journal runs reproduced exactly. The spurious impulse remains an open simulation issue.
 
+### Three-point support for Blind Brake
+
+The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
+
+On [the same sample 208 commands](trials/glides.json), all four integrations held. The core never contacted the table. At 8.910 s each foot supported 0.26323 N and the vertical velocity was zero. Maximum table overlap across the four runs was 0.01677 mm. The finest two landings still differed by 0.553 mm. All 48 nominal reference cases passed at both tested resolutions with at most 0.487 mm penetration anywhere on the rig.
+
+We also repeated four previously unresolved perturbations. At the two finest steps, samples 13, 30 and 155 had stable verdicts by the radial margin test. All three still flipped at coarser steps. Sample 28 remains unresolved with a 0.217 mm shift against a 0.166 mm margin. These results test a different physical geometry. Friction, inertia and compliance still need hardware measurements. Reproduce with `python -m tools.check_brake_glides --out runs/glides.json`.
+
+### Earlier boundary cases
+
 The worker flagged [sample 5](trials/refined-005.json), a mass perturbation of level 3 seed 5. The same commands missed the 4.5 mm radius at 0.50 ms and passed at three finer resolutions. Radial errors were 4.6854, 4.2706, 3.7257 and 3.5881 mm at 0.50, 0.25, 0.125 and 0.0625 ms respectively. The original classification remains step-sensitive. This is a stress case outside the scored presets. Reproduce the four integrations without modifying the running journal using `python tools/continuous_lab.py --refine-index 5`.
 
 The [next boundary case](trials/refined-013.json) remains **unresolved**. In sample 13 the amber masses increased by 4.81% and the blue masses fell by 3.28%. The 6 mm scoring radius yielded pass, miss, pass, miss as integration steps halved. The finest two simulations put the receiver 5.931 and 6.416 mm from the target. Their landing positions differed by 0.493 mm, larger than the smaller 0.069 mm margin to the cutoff.

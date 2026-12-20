@@ -6,6 +6,8 @@ velocity or external force. All four pucks slide freely on the same worktop.
 """
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
+from math import cos, sin, tau
 from random import Random
 
 import mujoco as mj
@@ -18,6 +20,7 @@ from .pucks import _geom, _landed, _lane, _metres, _post, _relay_puck, _sweep, _
 # stroke durations for the four target marks. Only the private reachability
 # witness uses these durations. Success depends entirely on measured motion.
 _MARKS = (50, 55, 60, 65)
+GLIDES = 128
 _WITNESSES = {
     1: ((0.10, 50, (330, 320, 310, 300)), (0.18, 50, (250, 250, 240, 230))),
     2: ((0.10, 50, (350, 340, 320, 320)), (0.18, 75, (240, 230, 220, 220))),
@@ -48,6 +51,51 @@ def _track(name, y, friction, grams, start, target, radius, *, transfer=False):
         puck.set("pos", _metres((x, y, 12)))
         track += ET.tostring(puck, encoding="unicode")
     return track
+
+
+def with_glides(design):
+    """Recess each core by 1 mm and expose three fixed spherical sliding feet."""
+    root = ET.fromstring(f"<scene>{design.world}</scene>")
+    for puck in root.findall("body"):
+        core = puck.find("geom")
+        name = puck.get("name")
+        mass = float(core.get("mass"))
+        if mass <= 0 or puck.find("inertial") is not None:
+            raise ValueError("Expected an unmodified relay puck")
+        core.set("size", ".0188 .0115")
+        core.set("pos", "0 0 .0005")
+        # Compare contact shapes at equal total mass, COM and nominal inertia.
+        # Like the bumper, the glides are part of the specified assembly mass.
+        moment = mass * (3 * 0.0188**2 + 0.024**2) / 12
+        ET.SubElement(
+            puck,
+            "inertial",
+            pos="0 0 0",
+            mass=str(mass),
+            diaginertia=f"{moment} {moment} {mass * 0.0188**2 / 2}",
+        )
+        for i in range(3):
+            angle = tau * i / 3
+            x, y = 0.0168 * cos(angle), 0.0168 * sin(angle)
+            ET.SubElement(
+                puck,
+                "geom",
+                name=f"{name}_glide{i}",
+                type="sphere",
+                size=".0018",
+                pos=f"{x:.11f} {y:.11f} -.0102",
+                material="ivory",
+                mass="0",
+                contype="2",
+                conaffinity="3",
+                priority="2",
+                friction=core.get("friction"),
+            )
+    return replace(
+        design,
+        world="".join(ET.tostring(item, encoding="unicode") for item in root),
+        prompt=design.prompt + " Each puck slides on three fixed rounded feet.",
+    )
 
 
 def _stroke(y, ms, *, endpoint=-80.15):
@@ -107,6 +155,9 @@ def build(slug, seed, level, *, original_reference=False):
         or level not in _WITNESSES
     ):
         raise ValueError("Invalid task, seed or level")
+    if GLIDES <= seed < GLIDES + 16:
+        base = build(slug, seed - GLIDES, level, original_reference=original_reference)
+        return with_glides(base)
     transfer = level == 3 and seed >= 8
     endpoint = -80.15
     if transfer:

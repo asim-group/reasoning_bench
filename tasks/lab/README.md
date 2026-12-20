@@ -222,7 +222,9 @@ This additional experiment sits outside the original 20 tasks. The Panda strikes
 
 The two starting observations match across seeds `2k` and `2k+1`. A pair earns credit only if **both** variants pass. An incomplete pair earns zero. The rear collision must leave the blue puck stationary past the calibration mark before the front collision. Direct contact between the arm and either blue puck invalidates the outcome. Both strikers must stay behind their red lines at rest. The tool must withdraw and the result must hold for 250 ms. Level 3 allows a radial error below 4.5 mm.
 
-At level 3, seeds 0–7 are calibration pairs. Seeds 8–11 share a 47 mm target and seeds 12–15 share a 70 mm target. Within each group, two frictions cross with two ballast assignments. The clear cover extends over the entire receiver at reset. Seeds above 15 cycle through the same eight transfer conditions. Count each condition once when comparing generalization.
+At level 3, seeds 0–7 are calibration pairs. Seeds 8–11 share a 47 mm target and seeds 12–15 share a 70 mm target. Within each group, two frictions cross with two ballast assignments. The clear cover extends over the entire receiver at reset. Higher seeds cycle through the same eight transfer conditions except for 128–143. Count each condition once when comparing generalization.
+
+**Seeds 128–143** repeat conditions 0–15 on pucks with three rounded sliding feet. These keep the cylindrical base clear of the table during ordinary motion. The change addresses a [spurious contact found in a stress test](../../docs/research/campaign.md#three-point-support-for-blind-brake). Report the two geometries separately.
 
 ```bash
 reasoning-bench run --task blind-brake --level 3 --seeds 0 1 --policy reference --out runs/control

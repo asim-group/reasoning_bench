@@ -14,6 +14,32 @@ from lab.experiment import joint_library, picture, run, sense
 
 
 class BlindBrakeTests(unittest.TestCase):
+    def test_recessed_base_preserves_inertia_and_supports_weight(self):
+        with (
+            closing(Trial(build("blind-brake", 0, 1))) as old,
+            closing(Trial(build("blind-brake", 128, 1))) as t,
+        ):
+            np.testing.assert_allclose(t.model.body_mass, old.model.body_mass)
+            np.testing.assert_allclose(t.model.body_inertia, old.model.body_inertia)
+            np.testing.assert_allclose(t.model.body_ipos, old.model.body_ipos)
+            m, d = t.model, t.data
+            table = m.geom("table").id
+            for name in ("front_amber", "rear_amber", "rear_blue", "front_blue"):
+                body = m.body(name)
+                expected = {m.geom(f"{name}_glide{i}").id for i in range(3)}
+                supports = set()
+                for j, contact in enumerate(d.contact):
+                    if table not in contact.geom:
+                        continue
+                    geom = next(g for g in contact.geom if g != table)
+                    if m.geom_bodyid[geom] != body.id:
+                        continue
+                    supports.add(geom)
+                    force = np.zeros(6)
+                    mj.mj_contactForce(m, d, j, force)
+                    self.assertAlmostEqual(float(force[0]), 9.81 * body.mass[0] / 3, places=5)
+                self.assertEqual(supports, expected)
+
     def test_matched_public_inputs(self):
         for level in (1, 2, 3):
             targets = set()
