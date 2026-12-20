@@ -32,6 +32,9 @@ def list_tasks(start):
 
 
 def _default_seeds(task):
+    if task == "keyhole-track":
+        # A matched order and two distinct positions on the same side.
+        return [20, 21]
     if task == "inertial-trim":
         from .inertial_trim import LEVEL_TRANSPORT_START
 
@@ -396,6 +399,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
         *(k for k in ("support_loads", "normal_impulse_ns", "pad_history") if k in row),
         "prompt",

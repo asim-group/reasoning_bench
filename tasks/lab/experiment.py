@@ -125,7 +125,7 @@ def joint_library(t, *, privileged=False):
     paths = t.design.joint_skills or t.design.skills
     if privileged and t.design.reference_skills is not None:
         paths = t.design.reference_skills
-    for name in sorted(t.design.skills):
+    for name in sorted(paths):
         t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
         waypoints = []
         for x, y, z, gap, ms in paths[name]:
@@ -330,13 +330,18 @@ def run(
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
-        slug in assembly.TASKS or slug in ("design", "offset-socket") or slug in MOMENT_TASKS
+        slug in assembly.TASKS
+        or slug in ("design", "offset-socket", "keyhole-track")
+        or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
-        if slug in ("offset-socket", "inertial-trim") and replay_completion != completion:
+        if (
+            slug in ("offset-socket", "inertial-trim", "keyhole-track")
+            and replay_completion != completion
+        ):
             raise ValueError("This task requires withdrawal after release")
         completion = replay_completion
     clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
@@ -361,7 +366,11 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "servo" or slug in MOMENT_TASKS or slug == "offset-socket":
+        if (
+            interface == "servo"
+            or slug in MOMENT_TASKS
+            or slug in ("offset-socket", "keyhole-track")
+        ):
             t.pads = PadFeedback(
                 t.model, t.dt, moment_data=t.data if slug in MOMENT_TASKS else None
             )
@@ -379,6 +388,11 @@ def run(
         t.on_frame = viewer.frame if viewer else on_frame
         t.on_step = on_step
         rail = None
+        passage = None
+        if slug == "keyhole-track":
+            from .keyhole_track import Passage
+
+            t.on_step = passage = Passage(t, seed, level, on_step)
         if slug == "inertial-trim":
             from .inertial_trim import LEVEL_TRANSPORT_START, RailTrace
 
@@ -456,6 +470,8 @@ def run(
         reason = "budget"
 
         def complete():
+            if passage is not None and len(passage.crossings) != 2:
+                return False
             return t.success() and (not clearance or t.arm.tip(t.data)[2] >= clearance)
 
         previous_views = None
@@ -592,6 +608,8 @@ def run(
             record["pad_history"] = t.pads.history
         if rail is not None:
             record["rail_trace"] = rail.result(t)
+        if passage is not None:
+            record["passage"] = passage.result()
         if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:

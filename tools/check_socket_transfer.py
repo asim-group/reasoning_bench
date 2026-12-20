@@ -1,4 +1,4 @@
-"""Swap the hidden pin or rail while replaying fixed Offset Socket or Inertial Trim commands."""
+"""Swap the pin, rail or keyhole gates while replaying a pair of fixed joint trajectories."""
 
 import argparse
 from pathlib import Path
@@ -73,12 +73,15 @@ def replay(row, dest, dt):
             "trajectory",
             "physics",
             "support_loads",
-            *(("rail_trace",) if trace is None else ()),
+            *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
+            *(("passage",) if row["task"] == "keyhole-track" else ()),
         ):
             if row[field] != result[field]:
                 raise ValueError(f"Nominal replay differs in {field}")
     p = result["physics"]
-    if trace is None:
+    if row["task"] == "keyhole-track":
+        payload = {"passage": result["passage"]}
+    elif row["task"] == "inertial-trim":
         from lab.inertial_trim import result as load_result
 
         payload = {
@@ -107,7 +110,7 @@ def compare(folder):
     report = []
     for i, row in sorted(rows.items()):
         twin = rows[i ^ 1]
-        if row["task"] not in ("offset-socket", "inertial-trim") or any(
+        if row["task"] not in ("offset-socket", "inertial-trim", "keyhole-track") or any(
             row[k] != twin[k]
             for k in (
                 "task",
@@ -120,14 +123,21 @@ def compare(folder):
                 "max_calls",
                 "renderer",
                 "rgb",
+                "step_ms",
+                "integration_ms",
             )
         ):
             raise ValueError("Unmatched task, hardware or actor settings")
-        if row["rgb"] and (
-            not row["calls"][0].get("image_sha256")
-            or row["calls"][0]["image_sha256"] != twin["calls"][0].get("image_sha256")
-        ):
-            raise ValueError("Different initial camera evidence")
+        if row["rgb"]:
+            first = row["calls"][0].get("image_sha256")
+            other = twin["calls"][0].get("image_sha256")
+            if not first or not other:
+                raise ValueError("Missing initial camera evidence")
+            if row["task"] == "keyhole-track":
+                if len(first) != 3 or len(other) != 3 or first[2] == other[2]:
+                    raise ValueError("Expected distinct front views of the gates")
+            elif first != other:
+                raise ValueError("Different initial camera evidence")
         report.append(
             {
                 "source": i,
