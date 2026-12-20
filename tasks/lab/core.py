@@ -59,6 +59,28 @@ class Design:
     # Internal parts retain their collision geometry but do not enter policy images.
     concealed_bodies: tuple[str, ...] = ()
     sensor_profile: str | None = None
+    # Older trials used independently driven fingers. Keep their scenes replayable.
+    coupled_jaws: bool = False
+
+
+def _couple_jaws(root):
+    """Approximate the Panda URDF's finger mimic with a compliant constraint."""
+    # The joint axes already point in opposite directions, so travel is 1:1.
+    # Use the same response as workbench contacts for the linkage and stops.
+    ref, imp = ".004 1", ".99 .999 .0004"
+    ET.SubElement(
+        ET.SubElement(root, "equality"),
+        "joint",
+        name="finger_mimic",
+        joint1="jaw_right",
+        joint2="jaw_left",
+        polycoef="0 1 0 0 0",
+        solref=ref,
+        solimp=imp,
+    )
+    for side in ("left", "right"):
+        joint = root.find(f".//joint[@name='jaw_{side}']")
+        joint.attrib.update(solreflimit=ref, solimplimit=imp)
 
 
 def scene(design):
@@ -114,6 +136,8 @@ def scene(design):
             shininess=".48" if metal else ".22",
         )
     add_arm(root, PANDA)
+    if design.coupled_jaws:
+        _couple_jaws(root)
     return ET.tostring(root, encoding="unicode")
 
 

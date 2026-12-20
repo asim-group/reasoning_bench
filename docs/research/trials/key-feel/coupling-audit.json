@@ -1,0 +1,74 @@
+{
+  "scope": "Offline comparison of independent (193) and linked (225) fingers. Both use the same enclosed jig. Source 129 used an open jig. Only accepted commands replay, so plan_ended can replace invalid_action. No new scores.",
+  "mujoco": "3.14.0",
+  "archives": {
+    "key-feel-servo-003": {
+      "seed": 193,
+      "sha256": "26cba913c2a487a1be105ca4e78efcd6d46af92c31da7c5cde72db2352dee4e1",
+      "outcome": "invalid_action"
+    },
+    "key-turn-servo-001": {
+      "seed": 129,
+      "sha256": "b95e54d973ad6bd31ff9468c9a571ebcc6725c5a1b96b66244ec8e6a4743dc67",
+      "outcome": "success"
+    }
+  },
+  "fixed_wrist": "79 mm target aperture. Ramp an independent outward load on the left slide to 10 N over 1 s, then hold for 1 s.",
+  "travel_tests": [
+    {
+      "seed": 193,
+      "integration_ms": 1.0,
+      "static_jaws_mm": [
+        40.921084,
+        39.5
+      ],
+      "max_overtravel_mm": 0.92248
+    },
+    {
+      "seed": 193,
+      "integration_ms": 0.5,
+      "static_jaws_mm": [
+        40.921084,
+        39.5
+      ],
+      "max_overtravel_mm": 0.921555
+    },
+    {
+      "seed": 225,
+      "integration_ms": 1.0,
+      "static_jaws_mm": [
+        40.009374,
+        40.000837
+      ],
+      "max_overtravel_mm": 0.009375
+    },
+    {
+      "seed": 225,
+      "integration_ms": 0.5,
+      "static_jaws_mm": [
+        40.009374,
+        40.000837
+      ],
+      "max_overtravel_mm": 0.009374
+    }
+  ],
+  "commands_sha256": {
+    "reference": "205dc76051a1f55ed211cb3f64317f5f27132a5bff823697f9cc59ba5830c4b8",
+    "key-feel-servo-003": "01cb9f8925d1021b8492d527fb5a4112b3e783004063d6697265e7fccd3008c5",
+    "key-turn-servo-001": "ec5f52f25c52fb73abd8053466f6bd0233c98c35ab0b1632d8f17f03124b37d8"
+  },
+  "runs": [
+    {"source":"reference","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":1.0,"executed":17,"outcome":"success","max_jaw_difference_mm":0.086988,"max_overtravel_mm":0.0,"physics":{"seconds":21.62,"warnings":0,"peak_speed_ratio":0.8682,"penetration_mm":0.1538,"peak_hand_force_n":23.63,"contact_ms":15443,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":58.305,"yaw_deg":89.998,"flange_x_mm":-12.934},{"command":12,"x_mm":18,"flange_z_mm":17.135,"yaw_deg":89.954,"flange_x_mm":23.013}],"peak_gate_normal_n":0.0}},
+    {"source":"reference","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":0.5,"executed":17,"outcome":"success","max_jaw_difference_mm":0.085226,"max_overtravel_mm":0.0,"physics":{"seconds":21.62,"warnings":0,"peak_speed_ratio":0.8682,"penetration_mm":0.1217,"peak_hand_force_n":23.632,"contact_ms":15443,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":58.313,"yaw_deg":90.005,"flange_x_mm":-12.966},{"command":12,"x_mm":18,"flange_z_mm":17.143,"yaw_deg":89.965,"flange_x_mm":23.028}],"peak_gate_normal_n":0.0}},
+    {"source":"reference","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":1.0,"executed":17,"outcome":"success","max_jaw_difference_mm":0.001529,"max_overtravel_mm":0.0,"physics":{"seconds":21.62,"warnings":0,"peak_speed_ratio":0.8682,"penetration_mm":0.1538,"peak_hand_force_n":23.629,"contact_ms":15443,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":58.305,"yaw_deg":89.998,"flange_x_mm":-12.933},{"command":12,"x_mm":18,"flange_z_mm":17.135,"yaw_deg":89.954,"flange_x_mm":23.013}],"peak_gate_normal_n":0.0}},
+    {"source":"reference","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":0.5,"executed":17,"outcome":"success","max_jaw_difference_mm":0.001495,"max_overtravel_mm":0.0,"physics":{"seconds":21.62,"warnings":0,"peak_speed_ratio":0.8682,"penetration_mm":0.1217,"peak_hand_force_n":23.635,"contact_ms":15443,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":58.313,"yaw_deg":90.005,"flange_x_mm":-12.965},{"command":12,"x_mm":18,"flange_z_mm":17.143,"yaw_deg":89.965,"flange_x_mm":23.028}],"peak_gate_normal_n":0.0}},
+    {"source":"key-feel-servo-003","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":1.0,"executed":22,"outcome":"plan_ended","max_jaw_difference_mm":17.343702,"max_overtravel_mm":0.0,"physics":{"seconds":39.85,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.2252,"peak_hand_force_n":32.129,"contact_ms":35182,"final_hand_force_n":32.0,"terminal_speed":0.00056,"external":false},"passage":{"gate_impulse_ns":0.001919,"insertions":1,"engaged":true,"crossings":[{"command":16,"x_mm":-18,"flange_z_mm":55.456,"yaw_deg":89.996,"flange_x_mm":-12.99},{"command":18,"x_mm":18,"flange_z_mm":17.712,"yaw_deg":89.971,"flange_x_mm":23.009}],"peak_gate_normal_n":1.0382}},
+    {"source":"key-feel-servo-003","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":0.5,"executed":15,"outcome":"overload","max_jaw_difference_mm":30.523661,"max_overtravel_mm":3.523723,"physics":{"seconds":24.786,"warnings":0,"peak_speed_ratio":0.4677,"penetration_mm":0.7596,"peak_hand_force_n":76.967,"contact_ms":20118,"final_hand_force_n":76.9666,"terminal_speed":0.11468,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[],"peak_gate_normal_n":0.0}},
+    {"source":"key-feel-servo-003","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":1.0,"executed":18,"outcome":"gate_limit","max_jaw_difference_mm":0.054069,"max_overtravel_mm":0.0,"physics":{"seconds":30.673,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.2751,"peak_hand_force_n":39.284,"contact_ms":26005,"final_hand_force_n":33.2358,"terminal_speed":0.65679,"external":false},"passage":{"gate_impulse_ns":0.509264,"insertions":1,"engaged":true,"crossings":[{"command":16,"x_mm":-18,"flange_z_mm":55.407,"yaw_deg":89.997,"flange_x_mm":-12.994}],"peak_gate_normal_n":20.3122}},
+    {"source":"key-feel-servo-003","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":0.5,"executed":18,"outcome":"gate_limit","max_jaw_difference_mm":0.053626,"max_overtravel_mm":0.0,"physics":{"seconds":30.688,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.2773,"peak_hand_force_n":36.296,"contact_ms":26020,"final_hand_force_n":34.0797,"terminal_speed":0.47879,"external":false},"passage":{"gate_impulse_ns":0.500723,"insertions":1,"engaged":true,"crossings":[{"command":16,"x_mm":-18,"flange_z_mm":55.423,"yaw_deg":89.999,"flange_x_mm":-12.994}],"peak_gate_normal_n":13.6067}},
+    {"source":"key-turn-servo-001","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":1.0,"executed":19,"outcome":"success","max_jaw_difference_mm":0.086194,"max_overtravel_mm":0.0,"physics":{"seconds":39.6,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.133,"peak_hand_force_n":31.568,"contact_ms":31383,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":56.419,"yaw_deg":90.003,"flange_x_mm":-12.965},{"command":13,"x_mm":18,"flange_z_mm":18.758,"yaw_deg":89.998,"flange_x_mm":23.003}],"peak_gate_normal_n":0.0}},
+    {"source":"key-turn-servo-001","seed":193,"scene":"95cd7f304dcf9d34a03480508f094d6193fcd7f5abd044f3bbc5f74dbaf5a895","integration_ms":0.5,"executed":19,"outcome":"success","max_jaw_difference_mm":0.095823,"max_overtravel_mm":0.0,"physics":{"seconds":39.6,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.1442,"peak_hand_force_n":31.575,"contact_ms":31382,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":56.42,"yaw_deg":90.003,"flange_x_mm":-12.988},{"command":13,"x_mm":18,"flange_z_mm":18.76,"yaw_deg":89.999,"flange_x_mm":23.0}],"peak_gate_normal_n":0.0}},
+    {"source":"key-turn-servo-001","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":1.0,"executed":19,"outcome":"success","max_jaw_difference_mm":0.001683,"max_overtravel_mm":0.0,"physics":{"seconds":39.6,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.1346,"peak_hand_force_n":31.573,"contact_ms":31383,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":56.417,"yaw_deg":90.003,"flange_x_mm":-12.967},{"command":13,"x_mm":18,"flange_z_mm":18.756,"yaw_deg":89.998,"flange_x_mm":23.001}],"peak_gate_normal_n":0.0}},
+    {"source":"key-turn-servo-001","seed":225,"scene":"0232fda6db30c1be13c25353ca8edf7e94bb58077a86e964829a2f173ede3efb","integration_ms":0.5,"executed":19,"outcome":"success","max_jaw_difference_mm":0.001794,"max_overtravel_mm":0.0,"physics":{"seconds":39.6,"warnings":0,"peak_speed_ratio":0.4702,"penetration_mm":0.1461,"peak_hand_force_n":31.576,"contact_ms":31382,"final_hand_force_n":0.0,"terminal_speed":0.0,"external":false},"passage":{"gate_impulse_ns":0.0,"insertions":1,"engaged":true,"crossings":[{"command":10,"x_mm":-18,"flange_z_mm":56.417,"yaw_deg":90.003,"flange_x_mm":-12.987},{"command":13,"x_mm":18,"flange_z_mm":18.757,"yaw_deg":89.999,"flange_x_mm":23.0}],"peak_gate_normal_n":0.0}}
+  ]
+}

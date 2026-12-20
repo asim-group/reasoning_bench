@@ -483,6 +483,21 @@ reasoning-bench replay docs/research/trials/key-feel-servo-003
 python tools/check_key_transient.py --out runs/rejection.json
 ```
 
+### Panda finger linkage
+
+The [Panda URDF](../../reasoning_bench/assets/panda/panda.urdf) specifies a 1:1 mimic relationship between the two finger joints. The original implementation drove both slides to the same target independently. When one finger saturated under contact, the grasp could shift several millimetres even though the total aperture appeared correct.
+
+**Seeds 224–239 repeat 192–207** with a compliant MuJoCo joint equality and firmer end stops on both slides. The original motors, limits, camera, contact sensors and gate order are retained. The [fixed-wrist test](trials/key-feel/coupling-audit.json) commands a 79 mm aperture and ramps an outward force on one slide to 10 N. At 1 and 0.5 ms the loaded slide settled 0.921 mm beyond the stop with independent fingers and 0.0094 mm beyond it with the linkage and stronger limits.
+
+We replayed the accepted commands from 193 on 225. At both integration steps the same sequence reached command 18 and exceeded the gate limit. The largest left/right difference fell below 0.055 mm with no observed overtravel. **The peak gate force still changed from 20.31 N to 13.61 N** when the integration step halved. Both the reference and the previously successful Astra trajectory from seed 129 succeeded at both steps on 193 and 225. These are frozen-command diagnostics. The physical compliance of a real gripper remains unmeasured.
+
+The [128 sensor interventions](trials/key-feel/coupled.jsonl) used the same scripted joint controller on all 16 linked configurations. At each step size the calibrated inputs produced 16/16 successes. Replacing the offset image with its opposite triggered 16 overloads, and swapping the fingertip readings triggered 16 gate failures. Ignoring touch yielded 8/16. All command hashes matched the corresponding independent-finger study. The grid controller has access to predefined joint configurations, unlike the direct servo agent.
+
+```bash
+python tools/check_key_coupling.py --out runs/key-coupling.json
+python -m tools.check_feel_key --start 224 --groups 4 --out runs/coupled.jsonl
+```
+
 ## Marble Maze without ball coordinates
 
 The [camera-only condition](../../tasks/marble_maze/#tracking-without-ball-coordinates) removes ball coordinates, velocity and nearest-cell feedback, including from earlier results in the model's context. Each model call with images receives the latest three 20 Hz exposures when available. It still gets arm and tray measurements. This is a timed tilt experiment with inverse kinematics underneath. The model picks absolute roll, pitch and duration, including when to brake.

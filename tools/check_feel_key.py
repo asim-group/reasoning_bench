@@ -170,7 +170,7 @@ if __name__ == "__main__":
         or args.start % 4
         or not all(enclosed(i) for i in range(args.start, stop, 4))
     ):
-        cli.error("Use complete quartets within seeds 160–175 or 192–207")
+        cli.error("Use complete quartets within seeds 160–175, 192–207 or 224–239")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream, ProcessPoolExecutor(2) as pool:
         for base in range(args.start, stop, 4):

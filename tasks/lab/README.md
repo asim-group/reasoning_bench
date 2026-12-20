@@ -205,6 +205,8 @@ reasoning-bench run --task keyhole-track --level 3 --seeds 160 161 162 163 \
 
 To compare [brief tactile events](../../docs/research/campaign.md#missed-contacts-and-sensor-timing), use `--seeds 192 193` with either command. The physical setup matches 160 and 161. A 10 ms force window captures taps that disappear from the final 100 ms average while the hand settles. For the calibrated script that locates the foot relative to its shaft, use `--policy examples/feel_key.py:Calibrated`.
 
+Use **`--seeds 224 225`** for the [linked Panda fingers](../../docs/research/campaign.md#panda-finger-linkage). Seeds 224–239 repeat 192–207 with compliant 1:1 finger coupling and firmer travel stops. The command still specifies the total aperture. The linkage reduces grasp drift under asymmetric contact. Report the seed range because this changes the physics. Earlier runs retain the original independent fingers.
+
 ## Inertial Trim
 
 The Panda picks up a sealed carrier by its amber handle. A 130 g mass can slide 55 mm either way along an internal rail. Accelerating and braking shifts the load. The robot must control that shift, place the carrier level on two bearings, release it and withdraw. Identical carriers can react differently to the same motion.

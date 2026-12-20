@@ -30,8 +30,12 @@ TURN_CAMERAS = {
 }
 
 
+def coupled(seed):
+    return 224 <= seed < 240
+
+
 def transient(seed):
-    return 192 <= seed < 208
+    return 192 <= seed < 208 or coupled(seed)
 
 
 def enclosed(seed):
@@ -71,7 +75,8 @@ def half_spacing(seed):
 def layout(seed, level):
     # In alternate quartets, pairs differ only in order or only in position.
     if enclosed(seed):
-        return layout(seed - (64 if transient(seed) else 32), level)
+        # Each enclosed series repeats the same sixteen eccentric layouts.
+        return layout(128 + seed % 32, level)
     group, variant = divmod(seed, 2 if seed < 8 else 4)
     rng = Random(f"keyhole-{group}" if seed < 8 else f"keyhole-shift-{group}")
     side = rng.choice((-1, 1))
@@ -389,5 +394,6 @@ def build(slug, seed, level):
         cameras=cameras,
         concealed_bodies=("sill", "header") if enclosed(seed) else (),
         sensor_profile=sensors,
+        coupled_jaws=coupled(seed),
         template_hint="waypoint_xyz_mm contains a calibration grid. Adjust the vectors as needed.",
     )
