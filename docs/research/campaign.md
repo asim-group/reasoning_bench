@@ -470,6 +470,8 @@ On [staged seeds 48 and 49](trials/catch-staged-joints-001/), Astra with the gri
 
 [Astra with direct joint control on 100 and 101](trials/catch-history-servo-001/) also solved both in 9 and 10 commands, without IK candidates. The landings were at X = 65.251 and 66.268 mm. Each decision after the first included the previous side and front PNGs, verified by hash. [Only matched motor replays succeeded](trials/catch-history-servo-001/cross-replay.json) at both integration steps. Since Astra chose its own timing, these successes alone cannot establish that it used the earlier images.
 
+[The second direct pair](trials/catch-history-servo-002/) on 102 and 103 succeeded in 10 and 9 commands. [Matched replays](trials/catch-history-servo-002/cross-replay.json) moved the landing by less than 0.03 mm when the integration step halved. Neither swapped trajectory landed. Four successes in four live trials leave the unrestricted task too easy to distinguish stronger controllers on these seeds.
+
 ```bash
 python -m tools.check_moving_catch --start 48 --pairs 4 --out runs/catch-staged.jsonl
 python -m tools.check_moving_catch --start 64 --pairs 2 --out runs/catch-transfer.jsonl
