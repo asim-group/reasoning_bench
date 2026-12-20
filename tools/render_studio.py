@@ -918,6 +918,13 @@ def main(argv):
         if bridge:
             item = bridge_finish(item)
         if (
+            catch
+            and item["body"] in ("carriage", "guides", "damper", "second_damper")
+            and item["material"] == "steel"
+            and item["kind"] == "cylinder"
+        ):
+            item = {**item, "socket": True}
+        if (
             trim
             and item["body"] == "carrier"
             and item["kind"] == "cylinder"

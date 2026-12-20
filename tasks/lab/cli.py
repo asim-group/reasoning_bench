@@ -33,8 +33,8 @@ def list_tasks(start):
 
 def _default_seeds(task):
     if task == "moving-catch":
-        # A second dashpot changes drag after the calibration lift.
-        return [48, 49]
+        # Equal late positions at different speeds after the standard hold.
+        return [100, 101]
     if task == "keyhole-track":
         # A matched order and two distinct positions on the same side.
         return [20, 21]

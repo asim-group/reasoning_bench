@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import sysconfig
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,13 +17,22 @@ from reasoning_bench.studio import geometry
 
 
 def camera_data(t, *, forward=False):
-    """Keep subpixel contact deformation out of both bridge cameras."""
+    """Apply the optical pose resolution only to a copy of the simulation."""
     m = t.model
     sealed = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "sealed_insert") >= 0
-    if not (sealed or forward):
+    rail = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TENDON, "spring_front") >= 0
+    if not (sealed or rail or forward):
         return t.data
     d = mj.MjData(m)
     d.qpos[:] = t.data.qpos
+    if rail:
+        # Match the instrument's 0.1 mm resolution and its sampling instant.
+        # After mj_step, qpos is one integration step ahead of the displayed
+        # body transforms. All three rail slides run along world X.
+        for name in ("travel", "dashpot", "second_dashpot"):
+            body = m.jnt_bodyid[m.joint(name).id]
+            travel = t.data.xpos[body, 0] - m.body_pos[body, 0]
+            d.joint(name).qpos[0] = round(float(travel), 4) + 0.0
     if sealed:
         # A few micrometres of settling and microradians of lean can encode
         # the insert position in individual pixels before the first contact.
@@ -36,6 +46,32 @@ def camera_data(t, *, forward=False):
         d.qpos[-9:-2] = d.qpos[-9:-2].round(6) + 0.0
     mj.mj_forward(m, d)
     return d
+
+
+def _cables(objects, poses, m, d):
+    """Use MuJoCo's actual spatial tendon path for each frozen Cycles pose."""
+    for i in range(m.ntendon):
+        begin = d.ten_wrapadr[i]
+        points = d.wrap_xpos.reshape(-1, 3)[begin : begin + d.ten_wrapnum[i]]
+        mat = m.material(m.tendon_matid[i])
+        for j, (a, b) in enumerate(pairwise(points)):
+            length = float(np.linalg.norm(b - a))
+            if length < 1e-8:
+                continue
+            quat = np.zeros(4)
+            mj.mju_quatZ2Vec(quat, (b - a) / length)
+            objects.append(
+                {
+                    "name": f"{m.tendon(i).name}_{j}",
+                    "body": "tendon",
+                    "kind": "capsule",
+                    "size": [float(m.tendon_width[i]), length / 2, 0.0],
+                    "material": mat.name,
+                    "rgba": mat.rgba.tolist(),
+                    "mesh": None,
+                }
+            )
+            poses.append([*((a + b) / 2).tolist(), *quat.tolist()])
 
 
 def snapshot(t):
@@ -58,11 +94,13 @@ def snapshot(t):
         if insert >= 0:
             del objects[insert]
             pose = np.delete(pose, insert, axis=0)
+    poses = pose.tolist()
+    _cables(objects, poses, m, d)
     return {
         "task": "lab",
         "fps": 25,
         "objects": objects,
-        "frames": [pose.tolist()],
+        "frames": [poses],
         "cameras": {
             name: {
                 "pos": d.camera(name).xpos.tolist(),

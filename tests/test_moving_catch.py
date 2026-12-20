@@ -6,6 +6,7 @@ import unittest
 from contextlib import closing
 
 import numpy as np
+from lab.cameras import snapshot
 from lab.catalog import build
 from lab.cli import _default_seeds, _summary, _verify
 from lab.core import Trial
@@ -35,14 +36,20 @@ class MovingCatchTests(unittest.TestCase):
     def test_intermediate_drag_is_paired_without_a_prompt_cue(self):
         for seed in range(64, 128, 2):
             low, high = sorted([damping(seed), damping(seed + 1)])
-            self.assertGreaterEqual(low, 6.6)
-            self.assertLessEqual(high, 16)
+            if 100 <= seed <= 111:
+                # Both drag stages change in the timed comparisons.
+                self.assertGreaterEqual(low, 7.8)
+                self.assertLessEqual(high, 19.5)
+                self.assertTrue(build(TASK, seed, 3).remember_inspection)
+            else:
+                self.assertGreaterEqual(low, 6.6)
+                self.assertLessEqual(high, 16)
+                self.assertFalse(build(TASK, seed, 3).remember_inspection)
             self.assertGreater(high / low, 1.52)
             self.assertEqual(build(TASK, seed, 3).prompt, build(TASK, seed + 1, 3).prompt)
 
     def test_spring_stays_latched_and_first_lift_is_uninformative(self):
         requests, positions = [], []
-        self.assertEqual(_default_seeds(TASK), [48, 49])
         for seed in (48, 49):
             with closing(Trial(build(TASK, seed, 3))) as t:
                 t.pads = PadFeedback(t.model, t.dt)
@@ -73,6 +80,56 @@ class MovingCatchTests(unittest.TestCase):
                 self.assertFalse(t.external)
         self.assertEqual(requests[0], requests[1])
         self.assertGreater(abs(positions[1] - positions[0]), 16)
+
+    def test_return_cables_and_history_ambiguity(self):
+        self.assertEqual(_default_seeds(TASK), [100, 101])
+        states = {}
+        for seed in (100, 101, 102, 103):
+            with closing(Trial(build(TASK, seed, 3))) as t:
+                m, d = t.model, t.data
+                self.assertEqual(m.ntendon, 2)
+                self.assertEqual(m.joint("travel").stiffness[0], 0)
+                t.budget = 15
+                t.on_step = Ride(t, 3, None)
+                lift = joint_library(t)["lift"]
+                frames = []
+                for i, action in enumerate([*lift, [*lift[-1][:-1], 600]]):
+                    t.act(action)
+                    self.assertFalse(t.error)
+                    # Check the spring law independently of both drag terms.
+                    force = (d.ten_length - m.tendon_lengthspring[:, 0]) * m.tendon_stiffness
+                    x = d.body("carriage").xpos[0]
+                    np.testing.assert_allclose(force, 0.425 * (0.366 - x), atol=1e-10)
+                    self.assertEqual(d.joint("travel").qfrc_actuator[0], 0)
+                    if i < 4:
+                        continue
+                    before = d.qpos.copy()
+                    out = snapshot(t)
+                    np.testing.assert_array_equal(before, d.qpos)
+                    self.assertEqual(len(out["objects"]), len(out["frames"][0]))
+                    for j, name in enumerate(("spring_front", "spring_rear")):
+                        length = sum(
+                            2 * o["size"][1] for o in out["objects"] if o["name"].startswith(name)
+                        )
+                        self.assertAlmostEqual(length, d.ten_length[j], delta=0.000051)
+                    frames.append(out)
+                states[seed] = (*frames, float(d.joint("travel").qvel[0]))
+        for a, b in ((100, 102), (101, 103)):
+            self.assertEqual(states[a][0], states[b][0])
+            self.assertNotEqual(states[a][1], states[b][1])
+        self.assertNotEqual(states[100][0], states[101][0])
+        self.assertEqual(states[100][1], states[101][1])
+        self.assertGreater(states[100][2] - states[101][2], 0.012)
+
+    @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "requires OpenGL")
+    def test_only_the_earlier_image_changes_the_intercept(self):
+        trials = list(cases(100, 1, "mujoco"))
+        matched, swapped = trials[0], trials[2]
+        self.assertEqual(matched[3]["post_hold_sha256"], swapped[3]["post_hold_sha256"])
+        self.assertNotEqual(matched[3]["lifted_sha256"], swapped[3]["lifted_sha256"])
+        np.testing.assert_array_equal(matched[2][:6], swapped[2][:6])
+        self.assertEqual(replay(matched)["outcome"], "success")
+        self.assertEqual(replay(swapped)["outcome"], "missed_cup")
 
     def test_same_fast_drop_lands_on_the_guard(self):
         actions = fast_drop()

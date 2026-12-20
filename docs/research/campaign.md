@@ -403,7 +403,7 @@ On the staged rig the reference lift ends at X = −15.53 mm for both cups, befo
 | --- | --- |
 | ![Fast carriage after second contact](../../tasks/lab/gallery/moving-catch/64-6-top.png) | ![Carriage slowed by the second slider](../../tasks/lab/gallery/moving-catch/65-6-top.png) |
 
-The initial vertical camera hid the carriage behind the wrist. The revised 45° camera exposes the white center marks. The primary images for 64 and 65 matched byte for byte through the lift. The stripes then separated by about 14 pixels. Position estimates from ten rendered frames differed from the corresponding simulation poses by at most 0.19 mm. This measures readability within the renderer. The spring and dashpots are idealized joints without visible mechanical linkages. Liner compression and damping have no hardware calibration.
+The initial vertical camera hid the carriage behind the wrist. The revised 45° camera exposes the white center marks. The primary images for 64 and 65 matched byte for byte through the lift. The stripes then separated by about 14 pixels. Position estimates from ten rendered frames differed from the corresponding simulation poses by at most 0.19 mm. This measures readability within the renderer. Seeds below 100 use an idealized joint spring. Liner compression and damping have no hardware calibration.
 
 The intervention swaps only the latest front image between twins. Everything else visible to the controller stays fixed. On the staged cases, the first two images remain unchanged. The table gives level 3 episodes solved at 0.5 ms. Replaying the same commands at 0.25 ms reproduced every verdict.
 
@@ -420,6 +420,42 @@ A difficulty reviewer found that [one threshold on the latest image](trials/catc
 
 On the next eight pairs, seeds 68–83, [the same controller](trials/catch-checks/variable-mujoco.jsonl) solved 16/16 with the correct image and 0/16 with the swapped image at both resolutions. Doubling X after lifting solved 4/16. [The two-target policy](trials/catch-checks/variable-bins.jsonl) solved 8/16. Neither shortcut solved both members of any pair.
 
+A stronger [single-frame policy](../../examples/catch_history.py) solved [all 16 episodes at both steps](trials/catch-history/affine.jsonl). It estimates the blue face center once after the hold. A straight line fitted to the earlier targets on 48–55 maps that one pixel coordinate to a drop position. The smallest entry margin was 6.71 mm. This exposed a shortcut in the observation schedule.
+
+### When two speeds look identical
+
+The new pairs vary drag both before and after the second shoe engages. Compare two reference runs with the same commands through pickup and a 600 ms hold followed by the standard 300 ms settling time.
+
+| Seed 100 after lifting | Seed 101 after lifting | Both seeds after the hold |
+| --- | --- | --- |
+| ![Cup farther left on the first run](../../tasks/lab/gallery/moving-catch/100-5-top.png) | ![Cup farther right on the second run](../../tasks/lab/gallery/moving-catch/101-5-top.png) | ![Both marks aligned at X of 8 mm](../../tasks/lab/gallery/moving-catch/100-6-top.png) |
+
+At the end of the hold all three Cycles images match byte for byte. The unrounded carriage positions are 8.005 and 8.042 mm. The speeds are 32.20 and 19.67 mm/s. All three sliders are rendered at 0.1 mm resolution on every frame, synchronized to the body transforms used by the position readout. The simulator retains its full precision. This is a designed observation ambiguity. It has not been validated with a physical camera.
+
+The [motion estimator](../../examples/catch_history.py) estimates drag from the front images at pickup and after the hold. Swapping one exposure keeps the other images, joint commands up to the hold and nonvisual inputs fixed. Seeds 100 and 101 match at the hold. Seeds 100 and 102 match at the lift, as do 101 and 103. The additional four pairs on seeds 104–111 match at the hold. The results below held at both 0.5 and 0.25 ms integration steps with fixed motor replays.
+
+| Input and seeds | Correct frames | Only lift swapped | Only hold swapped |
+| --- | --- | --- | --- |
+| [MuJoCo 100–111](trials/catch-history/mujoco.jsonl) | 12/12 | 0/10 | 0/4 |
+| [Cycles 100–103](trials/catch-history/cycles.jsonl) | 4/4 | 0/2 | 0/4 |
+
+The two interventions use different subsets because only one exposure may change. The swaps reproduced the other trajectory's command hash. These controls demonstrate temporal dependence for the scripted estimator at these observation times. An unrestricted agent can change its timing or take another look. The model harness supplies its previous side and front views on every decision after the first on seeds 100–111.
+
+### Does the carriage actually need different releases?
+
+Starting at seed 100, two MuJoCo spatial tendons pull the carriage through fixed guides under the end caps. Each contributes 0.425 N/m. The original slide spring is disabled. The Cycles camera constructs its cables from the simulated wrap points. The shoes and deck collide, while the cable paths themselves have no collision volume. The guides approximate a return bend with fixed points. They do not model bearing losses, cable wear or a deforming pulley.
+
+The [rail audit](trials/catch-history/rails.json) found no carriage actuator force. Summed spring force agreed with the analytical force to within 3 × 10⁻¹⁵ N. All 24 level 3 reference runs passed across the two steps. The worst simulated penetration was 1.10 mm. Agreement with the force law checks the implementation, while hardware agreement remains unmeasured.
+
+For each trial the audit repeats the same first six commands and keeps the payload suspended. Every unloaded carriage passed the deadline. Among the first four cases, the closest centers were **17.031 mm apart** during simultaneous legal entry. A 32 mm upright foot fits the 48 mm opening with 8 mm on either side. The two acceptance intervals therefore do not overlap at the tested times. This argument assumes the same release schedule and an undisturbed carriage up to entry. Wider levels have different clearances.
+
+```bash
+python -m tools.check_moving_catch --start 68 --pairs 8 --affine --out runs/catch-affine.jsonl
+python -m tools.check_moving_catch --start 100 --pairs 6 --out runs/catch-history.jsonl
+python -m tools.check_moving_catch --start 100 --pairs 2 --renderer cycles --out runs/catch-history-cycles.jsonl
+python -m tools.check_catch_rails --out runs/catch-rails.json
+```
+
 ### Astra trials
 
 All trials used Cycles, finger feedback and no numeric object positions. On seeds 0 and 1, [Astra with the joint grid](trials/catch-joints-001/) solved 2/2. [Direct servo](trials/catch-servo-001/) solved 1/2. On the faster episode the foot landed at X = 88.75 mm, then the moving handle hit the right finger during withdrawal. [That failure repeated at the finer step](trials/catch-servo-001/cross-replay.json).
@@ -427,6 +463,8 @@ All trials used Cycles, finger feedback and no numeric object positions. On seed
 On [staged seeds 48 and 49](trials/catch-staged-joints-001/), Astra with the grid succeeded in 9 and 11 commands. [Matched replays](trials/catch-staged-joints-001/cross-replay.json) passed at both steps. Swapping the dynamics yielded no successes. That comparison tests motor trajectories. It does not isolate which images the model used.
 
 [Astra with direct joint control](trials/catch-transfer-servo-001/) also solved both transfer seeds 64 and 65 without IK candidates. The faster carriage received the foot at X = 75.958 mm after 8 commands and the slower one at X = 96.932 mm after 11. Withdrawal took one further command each. [Both physical replays passed at both steps](trials/catch-transfer-servo-001/cross-replay.json). Neither trajectory worked on its opposite twin.
+
+[Astra with the grid on 100 and 101](trials/catch-history-joints-001/) solved both in 9 and 10 commands. It chose different timings and landed at X = 59.886 and 59.384 mm. Its camera observations therefore differ from the controlled image comparisons above. [Neither motor trajectory transferred to the opposite dynamics](trials/catch-history-joints-001/cross-replay.json).
 
 ```bash
 python -m tools.check_moving_catch --start 48 --pairs 4 --out runs/catch-staged.jsonl
@@ -444,6 +482,8 @@ The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, slidi
 In the [first 160 Blind Brake sensitivity samples](trials/brake-160.json), 122 held, 24 missed and 14 were sensitive to step size. Of those 14, twelve changed verdict between 0.5 and 0.25 ms. Two others shifted by more than 2 mm. All 14 flagged cases were replayed at 0.125 and 0.0625 ms after checking the original scene, commands and coarse results. **Four remain unresolved.** Samples 13 and 28 flipped verdict again. For 30 and 155, the two finest landings moved farther apart than the smaller margin to the scoring boundary. No conclusions about finer steps follow for the 146 cases outside this selection.
 
 Recompute this prefix with `python -m tools.refine_brake --pairs 160 --out runs/brake-160.json`. To reuse a local journal, add `--journal runs/continuous/physics-v2/journal.jsonl`. This reads only completed rows and leaves the worker running.
+
+The [200-sample extension](trials/brake-200.json) has 151 stable successes, 30 misses and 19 step-sensitive cases. Five new cases triggered refinement, including two verdict flips. All five retained their verdicts at the two finest steps and satisfied the landing stability check. The original four unresolved cases remain open. Use the same command with `--pairs 200` and a fresh output file.
 
 The worker flagged [sample 5](trials/refined-005.json), a mass perturbation of level 3 seed 5. The same commands missed the 4.5 mm radius at 0.50 ms and passed at three finer resolutions. Radial errors were 4.6854, 4.2706, 3.7257 and 3.5881 mm at 0.50, 0.25, 0.125 and 0.0625 ms respectively. The original classification remains step-sensitive. This is a stress case outside the scored presets. Reproduce the four integrations without modifying the running journal using `python tools/continuous_lab.py --refine-index 5`.
 

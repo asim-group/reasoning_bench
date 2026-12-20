@@ -5,6 +5,7 @@ from random import Random
 import mujoco as mj
 import numpy as np
 
+from . import catch_rail
 from .assembly import box, lift, mm, xyz
 from .ballast_bridge import reactions
 from .core import Design
@@ -27,9 +28,34 @@ Y = -65
 GUARDED = 24
 SECOND_STAGE = 48
 TRANSFER = 64
+CABLE = 100
+# First and final total drag in N s/m, plus the private drop target in mm.
+# The first quartet crosses matched lift positions with a matched later pose.
+HISTORY = (
+    (7.815, 9.5, 90),
+    (6.1611, 15.5, 61),
+    (7.815, 19.5, 43),
+    (6.1611, 8.3, 111),
+    (6.5863, 8.0, 99),
+    (3.7631, 14.0, 68),
+    (6.5026, 8.5, 94),
+    (3.5396, 15.0, 64),
+    (6.5436, 7.8, 102),
+    (3.3296, 14.4, 67),
+    (6.3121, 8.0, 101),
+    (2.6815, 15.2, 66),
+)
+
+
+def history_case(seed):
+    if CABLE <= seed < CABLE + len(HISTORY):
+        return HISTORY[seed - CABLE]
+    return None
 
 
 def damping(seed):
+    if case := history_case(seed):
+        return case[1]
     if seed >= TRANSFER:
         # Cover the interior of the range, keeping adjacent rates separated.
         pair, order = divmod(seed - TRANSFER, 2)
@@ -92,16 +118,19 @@ def _guard(start):
     return f'<body name="loading_guard">{parts}</body>'
 
 
-def _second_shoe(drag):
-    shoe = box(0, 0, 15.15, 14, 15, 13.7, "catch_stop", 0.08)
+def _shoe(cable):
+    return catch_rail.shoe() if cable else box(0, 0, 15.15, 14, 15, 13.7, "catch_stop", 0.08)
+
+
+def _second_shoe(drag, first, cable):
     return (
         f'<body name="second_damper" pos="{mm(31, Y + 48, 0)}">'
-        f'<joint name="second_dashpot" type="slide" axis="1 0 0" range="0 .198" damping="{drag - 6.5:.4f}"/>'
-        f"{shoe}</body>"
+        f'<joint name="second_dashpot" type="slide" axis="1 0 0" range="0 .198" damping="{drag - first:.4f}"/>'
+        f"{_shoe(cable)}</body>"
     )
 
 
-def _cart(width, drag):
+def _cart(width, drag, attachment):
     # The carriage hits a separate dashpot shoe after 6 mm of free travel.
     # While parked, neither its pose nor its contact forces depend on the damper.
     # Model the receiving face separately from the rigid base. Approximately
@@ -116,14 +145,14 @@ def _cart(width, drag):
         parts += box(0, s * 48, 22.1, 3, 15, 0.2, "catch_index", paint=True)
         parts += box(s * (width + 6) / 2, 0, 31, 6, width + 12, 18, "catch_cup", 0.0245)
         parts += box(0, s * (width + 6) / 2, 31, width, 6, 18, "catch_cup", 0.0245)
-    shoe = box(0, 0, 15.15, 14, 15, 13.7, "catch_stop", 0.08)
+    spring = "" if attachment else 'stiffness=".85" springref=".45" '
     return (
         f'<body name="carriage" pos="{mm(-84, Y, 0)}">'
         '<joint name="travel" type="slide" axis="1 0 0" range="0 .265" '
-        'stiffness=".85" springref=".45" damping="1"/>'
-        f'{parts}</body><body name="damper" pos="{mm(-37, Y - 48, 0)}">'
+        f'{spring}damping="1"/>'
+        f'{parts}{attachment}</body><body name="damper" pos="{mm(-37, Y - 48, 0)}">'
         f'<joint name="dashpot" type="slide" axis="1 0 0" range="0 .266" damping="{drag - 1:.4f}"/>'
-        f"{shoe}</body>"
+        f"{_shoe(bool(attachment))}</body>"
     )
 
 
@@ -245,19 +274,30 @@ def build(slug, seed, level):
     width = (64, 56, 48)[level - 1]
     drag = damping(seed)
     staged = seed >= SECOND_STAGE
+    cable = seed >= CABLE
+    case = history_case(seed)
+    first = case[0] if case else 6.5 if staged else drag
     start = 28 if seed >= TRANSFER else 20 if staged else -15
-    world = _track() + _cart(width, 6.5 if staged else drag) + _latch()
+    duration = 900
+    if case:
+        start, duration = (40, 2450) if seed < CABLE + 4 else (58, 2000)
+    guides, attachment, tendons = catch_rail.returns(Y) if cable else ("", "", "")
+    world = _track() + _cart(width, first, attachment) + _latch() + guides
     if seed >= GUARDED:
         world += _guard(start)
     if staged:
-        world += _second_shoe(drag)
+        world += _second_shoe(drag, first, cable)
     skills = {"lift": lift(0, Y, 68)}
     for x in range(-80, 121, 20):
-        skills[f"drop{x}"] = [(x, Y, 120, 34, 900), (x, Y, 120, 68, 310), (x, Y, 195, 68, 1000)]
+        skills[f"drop{x}"] = [
+            (x, Y, 120, 34, duration),
+            (x, Y, 120, 68, 310),
+            (x, Y, 195, 68, 1000),
+        ]
     target = round(-84 + 450 * (1 - np.exp(-0.85 * 2.6 / drag)) + 2)
-    route = [(target, Y, 120, 34, 900), (target, Y, 120, 68, 310), (target, Y, 195, 68, 1000)]
+    route = [(target, Y, 120, 34, duration), (target, Y, 120, 68, 310), (target, Y, 195, 68, 1000)]
     if staged:
-        target = round(366 - 376 * np.exp(-0.85 * 2.12 / drag))
+        target = case[2] if case else round(366 - 376 * np.exp(-0.85 * 2.12 / drag))
         route = [(0, Y, 195, 34, 600)] + [(target, *p[1:]) for p in route]
 
     def observe(d):
@@ -291,6 +331,13 @@ def build(slug, seed, level):
         if staged
         else "rest X=366, total drag 4.85 to 13.1 N s/m after engagement. "
     )
+    if case:
+        dynamics = (
+            "rest X=366. Two cables supply the spring force. Total drag after the first shoe "
+            "engages is unknown between 2.6 and 8 N s/m. A second dashpot with an 80 g shoe "
+            "engages at cup X=-10. Total drag then increases to between 7.8 and 19.5 N s/m. "
+            "The same location can correspond to different speeds. Estimate motion over time. "
+        )
     prompt = (
         "Lift the orange stop and drop it upright into the moving blue cup. Units mm. "
         "Grip at (0,-65,68). The 32 x 32 x 16 brass foot rests on the table and blocks a "
@@ -325,5 +372,7 @@ def build(slug, seed, level):
         substeps=4,
         reference_skills={**skills, "intercept": route},
         cameras=CAMERAS,
+        tendons=tendons,
+        remember_inspection=bool(case),
         template_hint="Drop templates span X in 20 mm steps. Adjust position and timing.",
     )

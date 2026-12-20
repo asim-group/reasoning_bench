@@ -52,6 +52,7 @@ class Design:
     precision_load_cell: bool = False
     cameras: dict[str, dict[str, str]] | None = None
     remember_inspection: bool = False
+    tendons: str = ""
 
 
 def scene(design):
@@ -89,6 +90,8 @@ def scene(design):
       <actuator/>
     </mujoco>""")
     )
+    if design.tendons:
+        root.append(ET.fromstring(f"<tendon>{design.tendons}</tendon>"))
     for name, settings in (design.cameras or {}).items():
         root.find(f"worldbody/camera[@name='{name}']").attrib.update(settings)
     for name, color in COLORS.items():

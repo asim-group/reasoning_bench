@@ -29,11 +29,11 @@ reasoning-bench run --task twin-pin --level 3 --interface joints \
 
 The orange handle and its brass foot hold back the blue carriage. Lifting the handle starts the clock. The robot must drop the same object into the moving cup, then get its fingers out of the way. A second damper on the far rail can slow the carriage after the pickup. At level 3 an upright foot has only 8 mm of clearance on each side.
 
-| Grasp the stop | Lead the cup | Let go | Clear the moving load |
+| Lift the stop | Lead the cup | Let go | Clear the moving load |
 | --- | --- | --- | --- |
-| ![Fingers gripping the stop on the table](gallery/moving-catch/64-4-top.png) | ![Foot positioned ahead of the carriage](gallery/moving-catch/64-7-side.png) | ![Brass foot resting on the dark liner](gallery/moving-catch/64-8-top.png) | ![Carriage crossing the finish with the gripper clear](gallery/moving-catch/64-final-top.png) |
+| ![Raised brass stop and exposed return cables](gallery/moving-catch/100-5-side.png) | ![Foot positioned ahead of the carriage](gallery/moving-catch/100-7-side.png) | ![Brass foot resting on the dark liner](gallery/moving-catch/100-8-top.png) | ![Carriage crossing the finish with the gripper clear](gallery/moving-catch/100-final-top.png) |
 
-These are Cycles camera frames from the reference trajectory on seed 64. The white stripes mark the cup center. The timing window runs from the green marks to the red marks.
+These are Cycles camera frames from the reference trajectory on seed 100. Two tensioned cables pull the carriage through fixed guides. The white stripes mark its center. The timing window runs from the green marks to the red marks.
 
 | Evaluation setup | Details |
 | --- | --- |
@@ -43,15 +43,17 @@ These are Cycles camera frames from the reference trajectory on seed 64. The whi
 | Control | Up to 15 commands of seven joint angles, aperture and duration. Servo supplies a local Jacobian. Joints adds pickup and placement templates. Every command adds 300 ms of simulated hold time. Inference pauses the simulation. |
 | Success | Release above the rim. The foot must enter the opening and land before X = 114 mm. Withdraw above 165 mm and maintain an upright, supported ride at 10 mm/s or faster for 250 ms. Both members of a pair must succeed. |
 
-**Start with seeds 48 and 49**, the default pair. The two scenes look identical through the reference lift. For a harder transfer test, try seeds 64–67. They include intermediate drag values that defeat a two-target shortcut. Seeds 0–23 are the original open track. Seeds 24–47 repeat those dynamics with a guard against early drops. The [experiment log](../../docs/research/campaign.md#moving-catch) includes failed attempts and paired replays.
+**Start with seeds 100 and 101**, the default pair. At the end of the reference hold the three cameras show the same scene in both episodes, but the measured speeds are 32.2 and 19.7 mm/s. Look back at the lift to tell them apart. Seeds 102 and 103 give the converse comparison with 100 and 101 respectively. The lift images match and the next images differ. For seeds 100–111 the model receives two images from its previous decision alongside the three current views. Custom policies manage their own image history.
+
+Seeds 0–23 use an open track. Seeds 24–47 add a loading guard. On 48–63 the second brake changes the speed after the standard lift. Seeds 64–99 add intermediate drag values. Seed 100 introduces the cable mechanism, with 100–111 reserved for the [timed image comparisons](../../docs/research/campaign.md#when-two-speeds-look-identical). From seed 112 the cable mechanism uses randomized second-stage drag.
 
 ```bash
-reasoning-bench run --task moving-catch --level 3 --seeds 64 65 \
+reasoning-bench run --task moving-catch --level 3 --seeds 100 101 \
   --interface servo --model codex/gpt-6.3-astra --max-calls 15 \
   --camera-only --renderer cycles --save-frames --out runs/catch-servo --live
 
-reasoning-bench run --task moving-catch --level 3 --seeds 48 49 \
-  --interface joints --policy examples/moving_catch.py:TwoStage \
+reasoning-bench run --task moving-catch --level 3 --seeds 100 101 \
+  --interface joints --policy examples/catch_history.py:Policy \
   --rgb --camera-only --max-calls 15 --out runs/catch-rgb
 reasoning-bench replay runs/catch-rgb
 ```
