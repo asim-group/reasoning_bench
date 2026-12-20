@@ -187,15 +187,18 @@ def encode(report):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True)
-    cli.add_argument("--crossed", action="store_true", help="Audit seeds 224–231")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--crossed", action="store_true", help="Audit seeds 224–231")
+    group.add_argument("--resistance", action="store_true", help="Audit seeds 240–247")
     args = cli.parse_args()
     if args.out.exists():
         cli.error("Choose a new file")
-    seeds = (
-        range(transfer.STOP, transfer.STOP + len(transfer.CROSSED))
-        if args.crossed
-        else range(transfer.START, transfer.STOP)
-    )
+    seeds = range(transfer.START, transfer.STOP)
+    if args.crossed:
+        seeds = range(transfer.STOP, transfer.STOP + len(transfer.CROSSED))
+    if args.resistance:
+        start = transfer.RESISTANCE_START
+        seeds = range(start, start + len(transfer.RESISTANCE_SOURCES))
     with ProcessPoolExecutor(2) as pool:
         rows = list(pool.map(pair, seeds))
     report = summarize(rows)

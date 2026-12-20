@@ -61,22 +61,26 @@ def _modes(distance, speed, mass, drag):
     return slow, fast, amplitude, distance - amplitude
 
 
-def _predict(first, second, port):
+def _predict(first, second, port, *, resistance=False):
     """Spring relaxation in mm after each shoe joins the moving carriage."""
-    free = sqrt(2 * 6 * 0.4 / (0.85 * 450))
-    a, b, u, v = _modes(444, (12 / free) * 0.4 / 0.48, 0.48, first)
-    engagement = free + log(u / 376) / a
-    c, d, p, q = _modes(376, a * 376 * 0.48 / 0.56, 0.56, second)
+    # Cumulative slide resistance in mN divided by stiffness in N/m gives
+    # the reduction in equilibrium position in millimetres.
+    dry = (10, 12, 14) if resistance else (0, 0, 0)
+    x0, x1, x2 = (366 - loss / 0.85 for loss in dry)
+    free = sqrt(2 * 6 * 0.4 / (0.85 * (x0 + 84)))
+    a, b, u, v = _modes(x1 + 78, (12 / free) * 0.4 / 0.48, 0.48, first)
+    engagement = free + log(u / (x1 + 10)) / a
+    c, d, p, q = _modes(x2 + 10, a * (x1 + 10) * 0.48 / 0.56, 0.56, second)
 
     def position(t):
         if t < engagement:
-            return 366 - u * exp(-a * (t - free)) - v * exp(-b * (t - free))
-        return 366 - p * exp(-c * (t - engagement)) - q * exp(-d * (t - engagement))
+            return x1 - u * exp(-a * (t - free)) - v * exp(-b * (t - free))
+        return x2 - p * exp(-c * (t - engagement)) - q * exp(-d * (t - engagement))
 
-    return position(1.240), position(2.140), engagement + log(p / (366 - port)) / c
+    return position(1.240), position(2.140), engagement + log(p / (x2 - port)) / c
 
 
-def estimate(x1, x2, port):
+def estimate(x1, x2, port, *, resistance=False):
     """Fit the initial drag to frame one for each candidate final drag."""
     low, high = 8.0, 17.0
     for _ in range(14):
@@ -84,7 +88,7 @@ def estimate(x1, x2, port):
         lo, hi = 5.0, 7.5
         for _ in range(14):
             first = (lo + hi) / 2
-            early, late, arrival = _predict(first, second, port)
+            early, late, arrival = _predict(first, second, port, resistance=resistance)
             if early > x1:
                 lo = first
             else:
@@ -101,6 +105,7 @@ class Policy(_Catch):
 
     def act(self, obs):
         if self.options is None:
+            self.resistance = "10 mN of dry sliding resistance" in obs["prompt"]
             self.port = port_center(obs["rgb"])
             self.start = stripe(obs["rgb_detail"])
         elif not self.queue and not self.holding:
@@ -113,7 +118,7 @@ class Policy(_Catch):
     def target(self, frame, duration):
         self.observed_x = self.measure(frame)
         self.first_drag, self.second_drag, arrival = estimate(
-            self.lifted_x, self.observed_x, self.port
+            self.lifted_x, self.observed_x, self.port, resistance=self.resistance
         )
         opening = 0.30 * self.options["waypoint_library"]["drop0"][1][-1] / 1000
         transit = arrival - 2.140 - 0.300 - opening - sqrt(2 * (52 - 31) / 9810)

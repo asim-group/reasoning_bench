@@ -1,0 +1,422 @@
+{
+  "scope": "Level 3 reference sensitivity. Forces and angles are hypothetical stress tests.",
+  "mujoco": "3.14.0",
+  "slides": [
+    "travel",
+    "dashpot",
+    "second_dashpot"
+  ],
+  "dry_friction_n": [
+    0.01,
+    0.002,
+    0.002
+  ],
+  "inclination": "Gravity rotates after the standard reset. Positive is downhill along +X.",
+  "measurements": "Pre-lift slide displacements follow slide order. Cup offset and signed fit margin are measured at rim crossing. Extra 250 ms coast is checked only after success.",
+  "groups": [
+    {
+      "control": 183,
+      "dry": 241,
+      "port_mm": 87,
+      "cases": [
+        {
+          "condition": "level",
+          "seed": 183,
+          "inclination_deg": 0,
+          "transfer_ms": 4590,
+          "commands_sha256": "aa40edafde9bf0eb131900adf9ebc2bb5d925857ae83fdbe4a0b8c6ce24bec3b",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00712,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -0.00495,
+              "rim_margin_mm": 3.90721,
+              "peak_penetration_mm": 0.9313,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00712,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.07966,
+              "rim_margin_mm": 3.91001,
+              "peak_penetration_mm": 1.0383,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "dry",
+          "seed": 241,
+          "inclination_deg": 0,
+          "transfer_ms": 4590,
+          "commands_sha256": "aa40edafde9bf0eb131900adf9ebc2bb5d925857ae83fdbe4a0b8c6ce24bec3b",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -4.81549,
+              "rim_margin_mm": -0.81605,
+              "peak_penetration_mm": 0.1346,
+              "extra_coast": null
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -4.79958,
+              "rim_margin_mm": -0.80015,
+              "peak_penetration_mm": 0.1317,
+              "extra_coast": null
+            }
+          ]
+        },
+        {
+          "condition": "dry_retimed",
+          "seed": 241,
+          "inclination_deg": 0,
+          "transfer_ms": 4950,
+          "commands_sha256": "468bf9a0d488255ec6a0370f0ace424ef5602e963a021a59cbe24ad43a98e47c",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.08446,
+              "rim_margin_mm": 3.906,
+              "peak_penetration_mm": 0.9522,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.09668,
+              "rim_margin_mm": 3.90368,
+              "peak_penetration_mm": 1.0593,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "uphill",
+          "seed": 183,
+          "inclination_deg": -0.1,
+          "transfer_ms": 4590,
+          "commands_sha256": "aa40edafde9bf0eb131900adf9ebc2bb5d925857ae83fdbe4a0b8c6ce24bec3b",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00694,
+                -0.00076,
+                -0.00076
+              ],
+              "cup_minus_port_mm": -3.35706,
+              "rim_margin_mm": 0.66348,
+              "peak_penetration_mm": 0.9315,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00694,
+                -0.00076,
+                -0.00076
+              ],
+              "cup_minus_port_mm": -3.31668,
+              "rim_margin_mm": 0.70413,
+              "peak_penetration_mm": 1.0384,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "downhill",
+          "seed": 183,
+          "inclination_deg": 0.1,
+          "transfer_ms": 4590,
+          "commands_sha256": "aa40edafde9bf0eb131900adf9ebc2bb5d925857ae83fdbe4a0b8c6ce24bec3b",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00731,
+                0.98233,
+                0.58313
+              ],
+              "cup_minus_port_mm": 3.9705,
+              "rim_margin_mm": 0.05073,
+              "peak_penetration_mm": 1.1045,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00731,
+                0.98233,
+                0.58313
+              ],
+              "cup_minus_port_mm": 3.95945,
+              "rim_margin_mm": 0.06216,
+              "peak_penetration_mm": 1.123,
+              "extra_coast": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "control": 206,
+      "dry": 242,
+      "port_mm": 69,
+      "cases": [
+        {
+          "condition": "level",
+          "seed": 206,
+          "inclination_deg": 0,
+          "transfer_ms": 1120,
+          "commands_sha256": "24e44386bf100f49d9a7fc0e0071e6bbd18af0c012e86d39a432498dd446639d",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00712,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -0.11189,
+              "rim_margin_mm": 3.8827,
+              "peak_penetration_mm": 1.0247,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00712,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.05879,
+              "rim_margin_mm": 3.94495,
+              "peak_penetration_mm": 1.1267,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "dry",
+          "seed": 242,
+          "inclination_deg": 0,
+          "transfer_ms": 1120,
+          "commands_sha256": "24e44386bf100f49d9a7fc0e0071e6bbd18af0c012e86d39a432498dd446639d",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -4.89734,
+              "rim_margin_mm": -0.90275,
+              "peak_penetration_mm": 0.2109,
+              "extra_coast": null
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": -4.8768,
+              "rim_margin_mm": -0.8826,
+              "peak_penetration_mm": 0.1318,
+              "extra_coast": null
+            }
+          ]
+        },
+        {
+          "condition": "dry_retimed",
+          "seed": 242,
+          "inclination_deg": 0,
+          "transfer_ms": 1290,
+          "commands_sha256": "bc34d2771c20cd076b1d8d6ea52afffa0ebdceebf6d77e0bac2f9a8b577771b4",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.20916,
+              "rim_margin_mm": 3.78095,
+              "peak_penetration_mm": 1.0337,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00711,
+                0.0,
+                0.0
+              ],
+              "cup_minus_port_mm": 0.22927,
+              "rim_margin_mm": 3.77564,
+              "peak_penetration_mm": 1.0304,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "uphill",
+          "seed": 206,
+          "inclination_deg": -0.1,
+          "transfer_ms": 1120,
+          "commands_sha256": "24e44386bf100f49d9a7fc0e0071e6bbd18af0c012e86d39a432498dd446639d",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00694,
+                -0.00076,
+                -0.00076
+              ],
+              "cup_minus_port_mm": -3.515,
+              "rim_margin_mm": 0.4858,
+              "peak_penetration_mm": 1.0258,
+              "extra_coast": true
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "success",
+              "invalid": [],
+              "executed": 9,
+              "pre_lift_mm": [
+                0.00694,
+                -0.00076,
+                -0.00076
+              ],
+              "cup_minus_port_mm": -3.44104,
+              "rim_margin_mm": 0.57487,
+              "peak_penetration_mm": 1.127,
+              "extra_coast": true
+            }
+          ]
+        },
+        {
+          "condition": "downhill",
+          "seed": 206,
+          "inclination_deg": 0.1,
+          "transfer_ms": 1120,
+          "commands_sha256": "24e44386bf100f49d9a7fc0e0071e6bbd18af0c012e86d39a432498dd446639d",
+          "runs": [
+            {
+              "integration_ms": 0.5,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00731,
+                0.91546,
+                6.61369
+              ],
+              "cup_minus_port_mm": 4.67275,
+              "rim_margin_mm": -0.66069,
+              "peak_penetration_mm": 0.2054,
+              "extra_coast": null
+            },
+            {
+              "integration_ms": 0.25,
+              "outcome": "missed_cup",
+              "invalid": [],
+              "executed": 8,
+              "pre_lift_mm": [
+                0.00731,
+                0.91546,
+                6.61369
+              ],
+              "cup_minus_port_mm": 4.63268,
+              "rim_margin_mm": -0.60637,
+              "peak_penetration_mm": 0.1486,
+              "extra_coast": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

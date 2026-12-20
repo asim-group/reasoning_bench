@@ -556,6 +556,32 @@ python tools/check_port_physics.py --out runs/port-physics.json
 reasoning-bench replay docs/research/trials/catch-variable-servo-001
 ```
 
+[Astra on the 69 mm opening](trials/catch-variable-servo-002/) solved 162 in ten commands with 3.264 mm of rim clearance. On 163 the gripped stop moved sideways against the carriage before clearing it. The trial ended on command five at 4.032 s. [Both outcomes repeated](trials/catch-variable-servo-002/cross-replay.json) at the finer step. Across 160–163 this gives **3/4 full episodes and 1/2 complete pairs**. The failed lift preceded the first exposure.
+
+### How much does dry resistance change a catch?
+
+The original carriage has viscous damping but no dry friction in the slide joints. The [stress variant](../../tasks/lab/#rail-resistance) adds 10 mN of dry resistance to the carriage and 2 mN per shoe, on top of the original drag. This is a hypothetical disturbance. The 14 mN total is about 0.25% of the moving assembly's weight. During forward motion it shifts the effective spring equilibrium by 16.47 mm.
+
+The [independent audit](trials/catch-port/rail-resistance.json) selected the longest transfer and the highest entry speed from the original 64 runs. The checks below use identical numeric commands at 0.5 and 0.25 ms integration steps. Retiming changes only the duration of the seventh command.
+
+| Condition | Original 183, dry 241 | Original 206, dry 242 |
+| --- | --- | --- |
+| Level track, original commands | 2/2 | 2/2 |
+| Dry track, original commands | 0/2 | 0/2 |
+| Dry track, adjusted transfer | 2/2 at 4,950 ms, up from 4,590 ms | 2/2 at 1,290 ms, up from 1,120 ms |
+| Original track, 0.10° downhill | 2/2 | 0/2 |
+| Original track, 0.10° uphill | 2/2 | 2/2 |
+
+With dry resistance, the original trajectories missed by a center offset of 4.80–4.90 mm against a nominal 4 mm tolerance. The tilt test rotates gravity in the rig's frame after reset, preserving its magnitude. On 206 downhill, the rear shoe had already moved 6.61 mm before pickup. On 183 downhill the remaining clearance was as little as 0.051 mm. Every successful test included an additional 250 ms coast.
+
+[All eight dry reference trajectories](trials/catch-port/resistance-physics.json) passed at both steps with at least 3.776 mm of rim clearance. The [public RGB controller](trials/catch-port/resistance-mujoco.jsonl) also solved 8/8 at both steps. Ignoring dry resistance while refitting viscous drag from the same images still solved 8/8. At 0.5 ms the worst clearance fell from 3.067 to 1.027 mm. Swapping the two motion photographs across the paired brake settings gave 0/8. These controls separate open-loop sensitivity from a controller's ability to adapt using observed motion. No hardware coast curve is available for calibration.
+
+```bash
+python tools/check_rail_resistance.py --out runs/rail-resistance.json
+python tools/check_port_physics.py --resistance --out runs/dry-physics.json
+python -m tools.check_port_transfer --start 240 --groups 2 --out runs/dry-rgb.jsonl
+```
+
 ### When either photo alone is ambiguous
 
 The [next eight cases](../../tasks/lab/#paired-exposures) test whether the controller combines exposures. For the standard six-command lift and hold, the first images on 224 and 226 match. The last images on 224 and 225 match. Each isolated exposure has a twin across all three cameras, although the two trials require different release times for this controller. The rig uses different physical brake settings to produce these coincidences at the existing 0.1 mm optical resolution. The simulator still integrates the unrounded state.

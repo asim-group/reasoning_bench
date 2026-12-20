@@ -170,15 +170,20 @@ def _shoe(cable):
     return catch_rail.shoe() if cable else box(0, 0, 15.15, 14, 15, 13.7, "catch_stop", 0.08)
 
 
-def _second_shoe(drag, first, cable):
+def _loss(resistance, slide):
+    return f' frictionloss="{catch_transfer.SLIDE_LOSS[slide]}"' if resistance else ""
+
+
+def _second_shoe(drag, first, cable, *, resistance=False):
     return (
         f'<body name="second_damper" pos="{mm(31, Y + 48, 0)}">'
-        f'<joint name="second_dashpot" type="slide" axis="1 0 0" range="0 .198" damping="{drag - first:.4f}"/>'
+        f'<joint name="second_dashpot" type="slide" axis="1 0 0" range="0 .198" '
+        f'damping="{drag - first:.4f}"{_loss(resistance, 2)}/>'
         f"{_shoe(cable)}</body>"
     )
 
 
-def _cart(width, drag, attachment):
+def _cart(width, drag, attachment, *, resistance=False):
     # The carriage hits a separate dashpot shoe after 6 mm of free travel.
     # While parked, neither its pose nor its contact forces depend on the damper.
     # Model the receiving face separately from the rigid base. Approximately
@@ -197,9 +202,10 @@ def _cart(width, drag, attachment):
     return (
         f'<body name="carriage" pos="{mm(-84, Y, 0)}">'
         '<joint name="travel" type="slide" axis="1 0 0" range="0 .265" '
-        f'{spring}damping="1"/>'
+        f'{spring}damping="1"{_loss(resistance, 0)}/>'
         f'{parts}{attachment}</body><body name="damper" pos="{mm(-37, Y - 48, 0)}">'
-        f'<joint name="dashpot" type="slide" axis="1 0 0" range="0 .266" damping="{drag - 1:.4f}"/>'
+        f'<joint name="dashpot" type="slide" axis="1 0 0" range="0 .266" '
+        f'damping="{drag - 1:.4f}"{_loss(resistance, 1)}/>'
         f"{_shoe(bool(attachment))}</body>"
     )
 
@@ -353,6 +359,7 @@ def build(slug, seed, level):
     cable = seed >= CABLE
     case = history_case(seed)
     variable = catch_transfer.variable(seed)
+    resistance = catch_transfer.resistance(seed)
     port = case[2] if variable else 74
     first = case[0] if case else 6.5 if staged else drag
     start = 28 if seed >= TRANSFER else 20 if staged else -15
@@ -360,11 +367,11 @@ def build(slug, seed, level):
     if case:
         start, duration = (40, 2450) if seed < CABLE + 4 else (58, 2000)
     guides, attachment, tendons = catch_rail.returns(Y) if cable else ("", "", "")
-    world = _track() + _cart(width, first, attachment) + _latch() + guides
+    world = _track() + _cart(width, first, attachment, resistance=resistance) + _latch() + guides
     if seed >= GUARDED:
         world += _guard(start)
     if staged:
-        world += _second_shoe(drag, first, cable)
+        world += _second_shoe(drag, first, cable, resistance=resistance)
     if chute:
         world += catch_rail.chute(Y, high_contrast=burst, port=port if variable else None)
     skills = {"lift": lift(0, Y, 68)}
@@ -380,7 +387,11 @@ def build(slug, seed, level):
         target = case[2] if case else round(366 - 376 * np.exp(-0.85 * 2.12 / drag))
         route = [(0, Y, 195, 34, 600)] + [(target, *p[1:]) for p in route]
     if chute:
-        ms = catch_transfer.reference_ms(*case) if variable else _TRANSFERS[index]
+        ms = (
+            catch_transfer.reference_ms(*case, resistance=resistance)
+            if variable
+            else _TRANSFERS[index]
+        )
         route = [
             route[0],
             (port, Y, 120, 34, ms),
@@ -431,6 +442,11 @@ def build(slug, seed, level):
             "rest X=366. Two cables supply the spring force. Total drag after the first shoe "
             "engages is between 5 and 7.5 N s/m. A second 80 g shoe engages at cup X=-10. "
             "Total drag then increases to between 8 and 17 N s/m. Estimate motion over time. "
+        )
+    if resistance:
+        dynamics += (
+            "The carriage also has 10 mN of dry sliding resistance. "
+            "Each shoe adds 2 mN of dry resistance once engaged. "
         )
     prompt = (
         "Lift the orange stop and drop it upright into the moving blue cup. Units mm. "

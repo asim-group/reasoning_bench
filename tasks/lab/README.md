@@ -114,6 +114,16 @@ reasoning-bench run --task moving-catch --level 3 --seeds 224 225 226 227 \
   --camera-only --renderer cycles --save-frames --out runs/paired-servo --live
 ```
 
+### Rail resistance
+
+Seeds **240–247** add dry friction to the moving carriage and both damper shoes. They repeat the opening and viscous drag settings of 182, 183, 206, 207 and 160–163 in that order. The prompt specifies the added forces. This tests how a controller adapts its timing when a small persistent load slows the cup. The [rail measurements](../../docs/research/campaign.md#how-much-does-dry-resistance-change-a-catch) include a separate test of a slightly tilted table. Both disturbances are simulated assumptions.
+
+```bash
+reasoning-bench run --task moving-catch --level 3 --seeds 240 241 242 243 \
+  --interface joints --policy examples/port_catch.py:Policy \
+  --camera-only --renderer cycles --out runs/dry-ports --live
+```
+
 ## Keyhole Track
 
 The Panda must put a square brass foot through the only opening large enough to admit it. A narrower slot guides the stem. Under the roof, one obstacle rises from the floor and another hangs down. The arm has to lift the foot over one and duck under the other, in the right order. The goal is to set the foot down at the closed end and let go.

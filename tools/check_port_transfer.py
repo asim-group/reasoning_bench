@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from lab.cameras import cycles
-from lab.catch_transfer import START, STOP, settings
+from lab.catch_transfer import START, STOP, resistance, settings
 from lab.core import Trial
 from lab.experiment import decision_request, picture, sense
 from lab.moving_catch import Ride, build
@@ -50,7 +50,7 @@ def collect(seed, renderer):
         return (initial, public()), images, probes
 
 
-def command_plan(spec, images):
+def command_plan(spec, images, *, omit_loss=False):
     actor = Policy()
     initial = json.loads(spec)
     obs = {k: initial[k] for k in ("waypoint_library", "waypoint_xyz_mm")}
@@ -61,6 +61,10 @@ def command_plan(spec, images):
         if step in (5, 6):
             obs = {"rgb_detail": early if step == 5 else late}
         action = actor.act(obs)
+        if step == 0 and omit_loss:
+            if not actor.resistance:
+                raise ValueError("This control requires a dry track")
+            actor.resistance = False
         if action == "stop":
             break
         commands.append(action)
@@ -74,18 +78,21 @@ def cases(start, groups, renderer):
         for seed, (spec, images, probe) in scenes.items():
             if any(s != spec or p != probe for s, _, p in scenes.values()):
                 raise ValueError("The public prompt, joint library, probe or sensors leaked a cue")
+            dry = resistance(seed)
             other_port = scenes[seed ^ 2][1]
             other_speed = scenes[seed ^ 1][1]
             if images[:2] != other_speed[:2] or images[0] == other_port[0]:
                 raise ValueError("Unexpected reset images")
             if images[2:] == other_speed[2:]:
                 raise ValueError("The brake change produced no visible motion difference")
+            # On the dry track the first quartet crosses distinct drag
+            # distributions. Isolate modeling error with exactly the same images.
             for mode, inputs in [
                 ("matched", images),
-                ("swap-port", [other_port[0], *images[1:]]),
+                ("omit-loss", images) if dry else ("swap-port", [other_port[0], *images[1:]]),
                 ("swap-motion", [*images[:2], *other_speed[2:]]),
             ]:
-                actions, actor = command_plan(spec[0], inputs)
+                actions, actor = command_plan(spec[0], inputs, omit_loss=mode == "omit-loss")
                 if actions[:6] != probe:
                     raise ValueError("Commands before the last observation changed")
                 info = {
@@ -109,12 +116,10 @@ if __name__ == "__main__":
     parser.add_argument("--groups", type=int, default=1)
     parser.add_argument("--renderer", choices=("mujoco", "cycles"), default="mujoco")
     args = parser.parse_args()
-    if (
-        args.groups < 1
-        or args.start % 4
-        or not (START <= args.start and args.start + 4 * args.groups <= STOP)
-    ):
-        parser.error("Choose complete quartets within seeds 160–223")
+    end = args.start + 4 * args.groups - 1
+    valid = START <= args.start <= end < STOP or (resistance(args.start) and resistance(end))
+    if args.groups < 1 or args.start % 4 or not valid:
+        parser.error("Choose complete quartets within 160–223 or 240–247")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream, ProcessPoolExecutor(2) as pool:
         for row in pool.map(replay, cases(args.start, args.groups, args.renderer)):
