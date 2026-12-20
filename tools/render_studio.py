@@ -5,6 +5,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
 
 Use --frame all --out runs/frames to write a zero-based sequence of PNG files.
 Use --view arms or --view detail for the two task directory views.
+Use --view top, side or inspection for square Lab camera RGB.
 The default still selects frame 50 for Linked Mazes and frame 0 for other tasks.
 """
 
@@ -14,12 +15,14 @@ import json
 import sys
 import tempfile
 from functools import cache
-from math import radians
+from math import radians, tan
 from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
+
+LAB_CAMERAS = {"top": "top", "side": "side", "inspection": "detail"}
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
@@ -119,8 +122,65 @@ def finish(item):
     return "rubber" if r > 0.15 else "graphite"
 
 
+def lab_surface(tree, bsdf, name, roughness):
+    """Keep texture mapping in local metres so highlights follow the moving parts."""
+    origin = tree.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def grain(scale, stretch=(1, 1, 1), distortion=0.0):
+        axes = tree.nodes.new("ShaderNodeVectorMath")
+        axes.operation = "MULTIPLY"
+        axes.inputs[1].default_value = stretch
+        tree.links.new(origin, axes.inputs[0])
+        noise = tree.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = scale
+        noise.inputs["Detail"].default_value = 3
+        noise.inputs["Distortion"].default_value = distortion
+        tree.links.new(axes.outputs[0], noise.inputs["Vector"])
+        return noise.outputs["Fac"]
+
+    if name == "worktop":
+        # Broad growth bands and narrow, open pores have distinct spatial scales.
+        bands = grain(4.5, (1, 11, 7), 1.45)
+        pores = grain(165, (1, 10, 4), 0.3)
+        tint = tree.nodes.new("ShaderNodeMixRGB")
+        tint.blend_type = "MULTIPLY"
+        tint.inputs[0].default_value = 0.38
+        tree.links.new(bands, tint.inputs[1])
+        tree.links.new(pores, tint.inputs[2])
+        ramp = tree.nodes.new("ShaderNodeValToRGB")
+        stops = ramp.color_ramp.elements
+        stops[0].position, stops[0].color = 0.18, (0.134, 0.069, 0.035, 1)
+        stops[1].position, stops[1].color = 0.63, (0.355, 0.219, 0.125, 1)
+        stops.new(0.40).color = (0.243, 0.132, 0.066, 1)
+        tree.links.new(tint.outputs[0], ramp.inputs["Fac"])
+        tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+        texture, distance, variation = pores, 0.000115, 0.27
+        roughness = 0.52
+    elif name in ("steel", "brass", "case", "panda_alloy", "panda_flange"):
+        # Brushed aluminium and brass, with tooling marks parallel to the long axis.
+        texture, distance, variation = grain(185, (1, 22, 16)), 0.000010, 0.20
+        roughness = 0.31 if name != "case" else 0.38
+    elif name in ("rubber", "panda_graphite", "panda_slate"):
+        texture, distance, variation = grain(1750), 0.000060, 0.15
+    else:
+        # Fine orange peel in the coating on shells and coloured workpieces.
+        texture, distance, variation = grain(780), 0.000040, 0.17
+        if name in ("red", "blue", "teal", "amber", "ivory", "panda_shell"):
+            bsdf.inputs["Metallic"].default_value = 0.0
+    gloss = tree.nodes.new("ShaderNodeMapRange")
+    gloss.inputs["To Min"].default_value = roughness - variation
+    gloss.inputs["To Max"].default_value = roughness + variation
+    tree.links.new(texture, gloss.inputs["Value"])
+    tree.links.new(gloss.outputs["Result"], bsdf.inputs["Roughness"])
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.42
+    bump.inputs["Distance"].default_value = distance
+    tree.links.new(texture, bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 @cache
-def material(name):
+def material(name, lab=False):
     color, metallic, roughness, coat = FINISHES[name]
     mat = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):
@@ -136,7 +196,9 @@ def material(name):
         # A frosted sheet would hide the receiver under Impact Relay's clear guard.
         bsdf.inputs["Transmission Weight"].default_value = 1.0 if name == "clear_acrylic" else 0.70
         bsdf.inputs["IOR"].default_value = 1.49
-    if name == "cube":
+    if lab and name not in ("acrylic", "clear_acrylic"):
+        lab_surface(tree, bsdf, name, roughness)
+    elif name == "cube":
         # Fine directional brushing under the reflected strip lights.
         source = tree.nodes.new("ShaderNodeTexCoord").outputs["Object"]
         stretch = tree.nodes.new("ShaderNodeVectorMath")
@@ -234,7 +296,7 @@ def printed_scales(prints):
                 continue
             path = Path(directory) / (name + ".png")
             path.write_bytes(base64.b64decode(prints[name]))
-            tree = material("scale_strip" if name == "case" else name).node_tree
+            tree = material("scale_strip" if name == "case" else name, lab=False).node_tree
             image = tree.nodes.new("ShaderNodeTexImage")
             image.image = bpy.data.images.load(str(path))
             image.image.pack()
@@ -245,7 +307,7 @@ def printed_scales(prints):
             )
 
 
-def geometry(item, *, prototypes=None):
+def geometry(item, *, prototypes=None, lab=False):
     """MuJoCo includes the mesh compiler's local transform in each world pose."""
     kind = item["kind"]
     a, b, c = item["size"]
@@ -257,7 +319,7 @@ def geometry(item, *, prototypes=None):
             obj.name = item["name"]
             bpy.context.collection.objects.link(obj)
             obj.material_slots[0].link = "OBJECT"
-            obj.material_slots[0].material = material(fixture_finish(item))
+            obj.material_slots[0].material = material(fixture_finish(item), lab=lab)
             return obj
     data = bpy.data.meshes.new(item["name"])
     if kind == "plane":
@@ -288,7 +350,7 @@ def geometry(item, *, prototypes=None):
     if prototypes is None:
         data.materials.append(material(finish(item)))
     else:
-        data.materials.append(material(fixture_finish(item)))
+        data.materials.append(material(fixture_finish(item), lab=lab))
         prototypes[key] = obj
     if kind not in ("box", "plane"):
         data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
@@ -390,9 +452,16 @@ def arm_view(scene, task, detail=False):
         eye, target, lens = (0.165, -1.02, 0.63), (0, 0.04, 0.167), 53
     elif detail:
         eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
-    softbox("Window", (-0.62, -0.46, 1.07), (0.54, 0.82), 34, (1, 0.9, 0.8), target)
-    softbox("Fill", (0.74, -0.31, 0.73), (0.4, 0.7), 12, (0.77, 0.88, 1), target)
-    softbox("Strip", (-0.1, 0.54, 0.82), (0.8, 0.14), 13, (0.89, 0.94, 1), target)
+    if task == "lab":
+        scene.world.color = (0.047, 0.054, 0.065)
+        softbox("Window", (-0.80, -0.20, 0.84), (0.53, 0.70), 25, (1, 0.93, 0.83), target)
+        softbox("Fill", (0.76, -0.54, 0.60), (0.68, 0.81), 7, (0.77, 0.88, 1), target)
+        softbox("Strip", (0.22, 0.65, 0.58), (0.85, 0.09), 11, (0.89, 0.94, 1), target)
+        softbox("Rake", (0.61, 0.08, 0.24), (0.045, 0.55), 1.5, (1, 0.95, 0.89), target)
+    else:
+        softbox("Window", (-0.62, -0.46, 1.07), (0.54, 0.82), 34, (1, 0.9, 0.8), target)
+        softbox("Fill", (0.74, -0.31, 0.73), (0.4, 0.7), 12, (0.77, 0.88, 1), target)
+        softbox("Strip", (-0.1, 0.54, 0.82), (0.8, 0.14), 13, (0.89, 0.94, 1), target)
     camera = bpy.data.cameras.new("Workstation")
     scene.camera = bpy.data.objects.new("Camera", camera)
     bpy.context.collection.objects.link(scene.camera)
@@ -401,6 +470,91 @@ def arm_view(scene, task, detail=False):
     camera.dof.use_dof = True
     camera.dof.aperture_fstop = 16
     camera.dof.focus_distance = (scene.camera.location - Vector((0, 0, 0.07))).length
+
+
+def join_fixture_faces(replay, objects):
+    """Keep the exact union of overlapping box rails without coincident shadow faces."""
+    groups = {}
+    for spec, pose, obj in zip(replay["objects"], replay["frames"][0], objects, strict=True):
+        if obj is None or spec["body"] != "world" or spec["kind"] != "box":
+            continue
+        if abs(pose[3]) != 1 or spec["rgba"][3] != 1:
+            continue
+        x, y, z = spec["size"]
+        key = (fixture_finish(spec), pose[2], z)
+        groups.setdefault(key, []).append((obj, pose[0], pose[1], x, y))
+    for boxes in groups.values():
+        while boxes:
+            root = boxes.pop()
+            connected = [root]
+            for _, x, y, a, b in connected:
+                for part in boxes.copy():
+                    other, u, v, c, d = part
+                    if abs(x - u) >= a + c - 1e-8 or abs(y - v) >= b + d - 1e-8:
+                        continue
+                    boxes.remove(part)
+                    connected.append(part)
+                    # Combine unrounded solids first, then bevel the exposed edges.
+                    other.modifiers.clear()
+                    other.hide_render = True
+                    mods = root[0].modifiers
+                    union = mods.new("Coplanar rails", "BOOLEAN")
+                    union.operation = "UNION"
+                    union.solver = "EXACT"
+                    union.object = other
+                    mods.move(len(mods) - 1, 0)
+
+
+def bench_surround():
+    """Match the render-only panels in lab.core.frame_workbench for the low camera."""
+    for axis in (0, 1):
+        for side in (-1, 1):
+            for distance, span, z, thickness, height, finish_name, offsets in (
+                (1.235, 2.48, 0.42, 0.016, 0.86, "backdrop", (0.0,)),
+                (1.214, 2.44, 0.023, 0.026, 0.046, "anodized", (0.0,)),
+                (1.213, 2.44, 0.047, 0.029, 0.004, "steel", (0.0,)),
+                (1.226, 0.003, 0.45, 0.003, 0.8, "seam", (-0.9, -0.3, 0.3, 0.9)),
+            ):
+                size = [span / 2, span / 2, height / 2]
+                size[axis] = thickness / 2
+                for offset in offsets:
+                    pos = [offset, offset, z]
+                    pos[axis] = side * distance
+                    obj = geometry(
+                        {"name": "Panel", "kind": "box", "size": size, "material": finish_name}
+                    )
+                    obj.location = pos
+
+
+def lab_camera(scene, view, cameras):
+    """Reproduce MuJoCo's right-handed camera pose and vertical field of view."""
+    name = LAB_CAMERAS[view]
+    if cameras is not None:
+        spec = cameras[name]
+        pos, fovy = spec["pos"], spec["fovy"]
+        mat = spec["mat"]
+        orientation = Matrix((mat[:3], mat[3:6], mat[6:9]))
+    else:
+        # Older export_lab.py files predate camera metadata. Match their MJCF xyaxes.
+        pos, x, y, fovy = {
+            "top": ((0, -0.29, 0.82), (1, 0, 0), (0, 0.943, 0.333), 32),
+            "side": ((0.69, -0.23, 0.265), (0.316, 0.949, 0), (-0.28, 0.094, 0.955), 38),
+            "detail": ((0.36, -0.66, 0.52), (0.878, 0.479, 0), (-0.27, 0.49, 0.83), 35),
+        }[name]
+        right = Vector(x).normalized()
+        back = right.cross(Vector(y)).normalized()
+        orientation = Matrix((right, back.cross(right), back)).transposed()
+    scene.camera.location = pos
+    scene.camera.rotation_euler = orientation.to_euler()
+    camera = scene.camera.data
+    camera.dof.use_dof = False
+    camera.sensor_fit = "VERTICAL"
+    camera.lens = camera.sensor_height / (2 * tan(radians(fovy) / 2))
+    camera.clip_start = 0.002
+    scene.render.resolution_y = scene.render.resolution_x
+    scene.render.image_settings.color_mode = "RGB"
+    if name == "side":
+        bench_surround()
 
 
 def studio(samples, width, fps, task, view="studio"):
@@ -452,9 +606,9 @@ def main(argv):
     parser.add_argument("--width", type=int, default=1280)
     parser.add_argument(
         "--view",
-        choices=("studio", "arms", "detail"),
+        choices=("studio", "arms", "detail", *LAB_CAMERAS),
         default="studio",
-        help="Default replay camera, tabletop arms, or close-up of the task",
+        help="Studio, arms, detail or square Lab RGB (inspection matches MuJoCo detail)",
     )
     parser.add_argument(
         "--device", default="CPU", choices=("CPU", "METAL", "CUDA", "OPTIX", "HIP", "ONEAPI")
@@ -466,6 +620,8 @@ def main(argv):
     task = replay.get("task", "marble-maze")
     if task not in ("linked-mazes", "marble-maze", "balance", "four-marbles", "lab"):
         parser.error(f"Unsupported task {task!r}")
+    if args.view in LAB_CAMERAS and task != "lab":
+        parser.error(f"{args.view} is only available for Lab tasks")
     if args.frame is None:
         preferred = 50 if task == "linked-mazes" else 0
         args.frame = str(min(preferred, len(frames) - 1))
@@ -480,7 +636,9 @@ def main(argv):
     scene = studio(args.samples, args.width, replay["fps"], task, args.view)
     if task == "balance":
         printed_scales(replay.get("prints", {}))
-    if args.view != "studio" or task == "four-marbles":
+    if args.view in LAB_CAMERAS:
+        lab_camera(scene, args.view, replay.get("cameras"))
+    elif args.view != "studio" or task == "four-marbles":
         mounts(replay)
     if args.device != "CPU":
         prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -498,7 +656,9 @@ def main(argv):
         if item["rgba"][3] == 0:
             objects.append(None)
             continue
-        objects.append(geometry(item, prototypes=prototypes))
+        objects.append(geometry(item, prototypes=prototypes, lab=task == "lab"))
+    if task == "lab":
+        join_fixture_faces(replay, objects)
     for i in indices:
         for obj, pose in zip(objects, frames[i], strict=True):
             if obj is None:

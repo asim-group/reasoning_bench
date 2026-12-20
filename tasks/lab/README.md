@@ -25,6 +25,25 @@ reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
 
+## Blind Brake
+
+This additional experiment sits outside the original 20 tasks. The Panda strikes an amber puck on the rear lane. A collision sends the covered blue puck sliding. The robot must infer how much speed to use in the front lane, where the blue puck carries a different hidden load. The numerical reference uses a private calibration. The public waypoints give the same deliberately slow launch on both trials.
+
+The two starting observations match across seeds `2k` and `2k+1`. A pair earns credit only if **both** variants pass. An incomplete pair earns zero. The rear collision must leave the blue puck stationary past the calibration mark before the front collision. Direct contact between the arm and either blue puck invalidates the outcome. Both strikers must stay behind their red lines at rest. The tool must withdraw and the result must hold for 250 ms. Level 3 allows a radial error below 4.5 mm.
+
+At level 3, seeds 0–7 are calibration pairs. Seeds 8–11 share a 47 mm target and seeds 12–15 share a 70 mm target. Within each group, two frictions cross with two ballast assignments. The clear cover extends over the entire receiver at reset. Seeds above 15 cycle through the same eight transfer conditions. Count each condition once when comparing generalization.
+
+```bash
+reasoning-bench run --task blind-brake --level 3 --seeds 0 1 --policy reference --out runs/control
+reasoning-bench run --task blind-brake --level 3 --seeds 0 1 --model codex/gpt-6.3-astra \
+  --interface joints --camera-only --renderer cycles --save-frames --out runs/brake
+reasoning-bench replay runs/brake
+```
+
+The `joints` interface gives candidate poses. Use `--interface servo` for direct control without suggestions. Both require nine numbers per command. The `--camera-only` option on Lab tasks removes numerical object readings from the current input, action history and retry feedback. It preserves the language goal, joint feedback, tool pose and the chosen interface. The full evaluator log still records physical measurements for replay.
+
+With Blender on PATH, `--renderer cycles` renders the current MuJoCo pose at every decision. The model receives overhead and oblique RGB views. A local policy receives the overhead view. Rendering pauses simulation time. The live spectator and video replay still use MuJoCo. The optional renderer fails explicitly if unavailable. The [campaign log](../../docs/research/campaign.md) gives measured results, shortcuts and limitations.
+
 ## Tasks
 
 Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.
@@ -127,4 +146,4 @@ blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
   runs/wheel.json --width 960 --samples 24 --view detail --out runs/wheel.png
 ```
 
-Policy and review images use MuJoCo with sampled directional lighting and depth-based ambient occlusion. The interactive spectator and replay video use a faster single pass. The gallery uses offline Cycles shading. Finger compliance, friction, fixture geometry and drive gains are estimates. Collision geometry is simplified and arm self-collision coverage is incomplete. Matching two simulation steps checks numerical sensitivity. Physical transfer still requires measurements on a real rig.
+Default policy and review images use MuJoCo with sampled directional lighting and depth-based ambient occlusion. With `rsi --renderer cycles` the critic also receives the last decision images, checked against their recorded SHA-256 digests. The interactive spectator and replay video use a faster single pass. Finger compliance, friction, fixture geometry and drive gains are estimates. Collision geometry is simplified and arm self-collision coverage is incomplete. Matching two simulation steps checks numerical sensitivity. Physical transfer still requires measurements on a real rig.

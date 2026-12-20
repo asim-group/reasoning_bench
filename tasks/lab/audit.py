@@ -271,6 +271,8 @@ def audit(
     replay_completion=None,
 ):
     design = build(slug, seed, level, blueprint)
+    if design.reference_skills is not None and interface == "hybrid":
+        interface = "joints"
     if actions is None and interface == "servo":
         raise ValueError("Servo audit requires recorded actions")
     if actions is None:
@@ -278,7 +280,7 @@ def audit(
             from .experiment import joint_library
 
             with closing(Trial(design)) as t:
-                library = joint_library(t)
+                library = joint_library(t, privileged=True)
                 actions = [v for name in design.reference for v in library[name]]
         else:
             actions = design.reference

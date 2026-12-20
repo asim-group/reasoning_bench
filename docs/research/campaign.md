@@ -1,0 +1,57 @@
+# Physical reasoning experiments
+
+The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
+
+## What changed in Blind Brake
+
+The [task guide](../../tasks/lab/#blind-brake) describes the two-lane collision experiment. An independent [review](blind-brake-review.md) reproduced a bypass by reversing the two impacts. Scoring now checks the collision order, requires the rear receiver to settle, rejects hand contact with either blue puck and scores paired outcomes. Two templates describe the same setup on both variants. The launch timing is up to the actor.
+
+### First attempts
+
+Each row below used seeds 0 and 1, level 3 and a 50 mm target with a 4.5 mm radial tolerance. The actor sent 12 numeric joint commands per trial and could use the public IK templates. Every Astra run took two model calls per episode. Logs retain unsuccessful attempts. The summaries below use the updated pair score over the original action records.
+
+| Policy and observations | Launch durations in seed order | Final front blue x | Episodes | Pairs |
+| --- | --- | --- | --- | --- |
+| [Astra, MuJoCo and position readings](trials/brake-001/) | 270, 270 ms | 93.9, 56.5 mm | 0/2 | 0/1 |
+| [Astra, Cycles and position readings](trials/brake-cycles-001/) | 280, 280 ms | 86.9, 52.9 mm | 1/2 | 0/1 |
+| [Astra, Cycles without object readings](trials/vision-001/) | 270, 260 ms | 93.9, 61.7 mm | 0/2 | 0/1 |
+| [Private reference](trials/reference-001/) | 350, 290 ms | 49.3, 48.3 mm | 2/2 | 1/1 |
+
+These are individual trials. They cannot establish a renderer effect. In a separate [Friction Lift servo trial](trials/direct-001/) Astra stopped after 13 commands and five calls with no candidate trajectories. That failure could reflect motor control difficulty. The policy still sees the joint limits and a local Jacobian.
+
+### What the policy saw
+
+| [Initial overhead view](trials/vision-001/blind-brake-0000/observation-0-0.png) | [After calibration in a separate review run](trials/review-001/round-001/observation-6-1.png) |
+| --- | --- |
+| ![Covered calibration and target lanes](trials/vision-001/blind-brake-0000/observation-0-0.png) | ![Oblique camera showing both pucks after the probe](trials/review-001/round-001/observation-6-1.png) |
+
+The first Cycles trial showed subpixel differences from numerical settling. After rounding only the exported poses to six decimals, all three camera PNGs matched exactly across seeds 0 and 1 on the test machine. This preserves the integrated MuJoCo state. The [independent reviewer](trials/review-001/round-001/verdict.json) gave a separate seed 1 run 4/5 for physics and 4/5 for visuals. The [two-step audit](trials/review-001/round-001/audit.json) measured peak hand forces of 2.319 N and 2.154 N. The oblique view partially hides track contact. A simulated score cannot establish the transfer error on a physical robot.
+
+### Harder conditions
+
+The [transfer cases](../../tasks/lab/brake_transfer.py) cross friction with ballast. The table shows launch durations that passed the resting-position sweep at **both** 0.50 and 0.25 ms integration steps. It covers the benchmark's numeric Panda motion, in 10 ms increments over 200–350 ms. Other strokes may work. Both groups use a longer cover with a marked leading edge and a smaller center dot inside the target ring.
+
+| Seed | Target x in mm | Rear amber x after probe in mm | Rear blue x in mm | Launch in ms |
+| --- | --- | --- | --- | --- |
+| 8 | 47 | −23.0 | 28.6 | 270, 280 |
+| 9 | 47 | −13.6 | 47.5 | 320, 330 |
+| 10 | 47 | −1.0 | 65.2 | 300, 310 |
+| 11 | 47 | −16.4 | 38.3 | 250, 260 |
+| 12 | 70 | −6.4 | 56.8 | 240 |
+| 13 | 70 | −17.2 | 41.7 | 270 |
+| 14 | 70 | −23.0 | 28.6 | 230 |
+| 15 | 70 | −16.4 | 38.3 | 210 |
+
+All 16 private reference runs passed across the two steps. The largest endpoint shift was 1.1 mm. Swapping the reference launches within each four-condition group failed 48/48 times across both steps. The original −6 mm decision threshold cannot distinguish any of seeds 12–15. A larger table can still memorize these finite conditions.
+
+## Continuing experiments
+
+The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.
+
+The development loop is separate from the worker. On each pass, check pending results and Git changes, retain failed trials, run a new control or fix a specific defect, and have an independent critic inspect the evidence. Verify replay before publishing. A single accepted inspection closes only that trial.
+
+1. Compare frozen, swapped and image-based probe feedback on unseen contact conditions. Keep level, control mode and action budget fixed.
+2. Prototype the [hidden ballast bridge](difficulty-review.md#ranked-experiments). Require a physical probe, disjoint stable support intervals and independently measured support loads.
+3. Measure contact force sensitivity and film the same camera pose on a real setup before inferring transfer. Compare camera calibration, puck trajectories, stop distances, force traces and repeatability. Record the measurement uncertainty. Keep appearance, physical fidelity and task difficulty as separate findings.
+
+The checked-in trials replay offline. For example, `reasoning-bench replay docs/research/trials/vision-001` checks the recorded actions and physical outcomes. New model evaluations are stochastic.

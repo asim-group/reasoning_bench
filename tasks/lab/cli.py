@@ -15,16 +15,20 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
-from .catalog import TASKS, build
+from .catalog import EXPERIMENTS, build
+from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
 
 PROTOCOL = "lab-v1"
+TASKS = {**CORE_TASKS, **EXPERIMENTS}
 
 
 def list_tasks(start):
     print("\nPanda manipulation lab   /   levels 1–3   /   one episode per seed")
-    for number, (slug, (title, _)) in enumerate(TASKS.items(), start):
+    for number, (slug, (title, _)) in enumerate(CORE_TASKS.items(), start):
         print(f"Lab {number:02}   {slug}   {title}")
+    for slug, (title, _) in EXPERIMENTS.items():
+        print(f"Experimental   {slug}   {title}")
 
 
 def describe(task):
@@ -33,15 +37,32 @@ def describe(task):
     print(f"\n{ability}. Example conditions for seed 0")
     for level in range(1, 4):
         design = build(task, 0, level)
-        print(f"\nLevel {level}   /   {design.budget} strokes in hybrid mode\n{design.prompt}")
+        budget = (
+            f"{design.budget * max(map(len, design.skills.values()))} joint commands"
+            if task in EXPERIMENTS
+            else f"{design.budget} strokes in hybrid mode"
+        )
+        print(f"\nLevel {level}   /   {budget}\n{design.prompt}")
+    intro = (
+        "Numeric commands only. "
+        if task in EXPERIMENTS
+        else "--interface hybrid accepts strokes and direct commands. "
+    )
+    scoring = (
+        "Blind Brake scores both twins together. Use adjacent seeds 0 1, 2 3 and so on. "
+        "Incomplete pairs score zero."
+        if task == "blind-brake"
+        else "The Lab score is the percentage of individual episodes solved."
+    )
     print(
         "\nUse --model codex/gpt-6.3-astra or --model PROVIDER/MODEL for an agent. "
-        "--interface hybrid accepts strokes and direct commands. --interface joints accepts "
+        f"{intro}--interface joints accepts "
         "seven joint angles in radians, jaw opening in mm and duration in ms. --interface servo omits IK waypoints and gives a local Jacobian. All modes "
-        "report measured poses and joint feedback. Use --images never to omit RGB."
+        "report measured poses and joint feedback. Use --images never to omit RGB. "
+        "Use --renderer cycles for ray-traced policy RGB with local Blender."
         "\n--policy reference uses a privileged plan. Custom policies use --policy path.py:name "
-        "or --policy exec:COMMAND. Add --rgb for custom policies. The Lab score is the percentage "
-        "of individual episodes solved. It is separate from the paired benchmark score."
+        "or --policy exec:COMMAND. Add --rgb for custom policies. "
+        f"Use --camera-only to omit numeric object measurements. {scoring}"
     )
     return 0
 
@@ -55,6 +76,10 @@ def _cases(task, seeds):
 
 
 def _options(args):
+    if args.task in EXPERIMENTS:
+        if args.interface == "hybrid":
+            raise ValueError("This experiment requires numeric joint commands")
+        args.interface = args.interface or "joints"
     if args.models or args.robots:
         raise ValueError("Use one --model and the default Panda on Lab tasks")
     custom = bool(args.policy and ":" in args.policy)
@@ -79,22 +104,34 @@ def _options(args):
             args.track,
             args.prompt is not None,
             args.prompt_file,
-            args.camera_only,
             args.occlusion != "none",
             args.maze != "classic",
             args.timeout != 60 and not custom,
         )
     ):
         raise ValueError("Lab uses its own task prompt, camera, action track and timeout")
-    if args.images == "on-demand" or (args.images == "never" and (args.rgb or args.save_frames)):
+    if args.images == "on-demand" or (
+        args.images == "never" and (args.rgb or args.save_frames or args.camera_only)
+    ):
         raise ValueError("Choose --images always or --images never without RGB options")
+    if args.renderer and (
+        args.images == "never"
+        or not (
+            args.model
+            or (
+                custom
+                and (args.camera_only or args.rgb or args.save_frames or args.images == "always")
+            )
+        )
+    ):
+        raise ValueError("--renderer requires a policy receiving RGB")
     if not (args.model or custom) and any(
-        (args.max_calls, args.base_url, args.images, args.rgb, args.save_frames)
+        (args.max_calls, args.base_url, args.images, args.rgb, args.save_frames, args.camera_only)
     ):
         raise ValueError("Lab camera and API options require --model")
     if args.base_url and not (args.model or "").startswith("compatible/"):
         raise ValueError("Use --base-url with compatible/ models only")
-    seeds = args.seeds or [0]
+    seeds = args.seeds or ([0, 1] if args.task == "blind-brake" else [0])
     ids = _cases(args.task, seeds)
     sample = build(args.task, seeds[0], args.level or 1)
     budget = sample.budget
@@ -113,6 +150,8 @@ def _options(args):
         "robot": "panda",
         "level": args.level or 1,
         "interface": args.interface or "hybrid",
+        "renderer": args.renderer or "mujoco",
+        "camera_only": args.camera_only,
         "seeds": seeds,
         "case_ids": ids,
         "budget": budget,
@@ -120,6 +159,7 @@ def _options(args):
         "custom": custom,
         "rgb": bool(
             (args.model and args.images != "never")
+            or args.camera_only
             or args.rgb
             or args.images == "always"
             or args.save_frames
@@ -131,7 +171,7 @@ def _options(args):
 def _summary(rows):
     first = rows[0]
     succeeded = sum(row["success"] for row in rows)
-    return {
+    result = {
         "protocol": PROTOCOL,
         "task": first["task"],
         "level": first["level"],
@@ -140,6 +180,14 @@ def _summary(rows):
         "policy": first["model"],
         "privileged": first["model"] == "reference",
         "rgb": first["rgb"],
+        **(
+            {
+                "renderer": first["renderer"] if first["rgb"] else None,
+                "camera_only": first["camera_only"],
+            }
+            if "camera_only" in first
+            else {}
+        ),
         "episodes": len(rows),
         "successes": succeeded,
         "metric": "episode_success_percent",
@@ -147,6 +195,18 @@ def _summary(rows):
         "outcomes": dict(Counter(r["reason"] for r in rows)),
         "calls": sum(len(r["calls"]) for r in rows),
     }
+    if first["task"] == "blind-brake":
+        by_seed = {row["seed"]: row["success"] for row in rows}
+        pairs = {seed // 2 for seed in by_seed}
+        solved = sum(bool(by_seed.get(2 * i) and by_seed.get(2 * i + 1)) for i in pairs)
+        result.update(
+            metric="both_twins_success_percent",
+            pairs=len(pairs),
+            incomplete_pairs=2 * len(pairs) - len(by_seed),
+            pairs_solved=solved,
+            score=round(100 * solved / len(pairs), 4),
+        )
+    return result
 
 
 def _show(result, as_json):
@@ -162,6 +222,11 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "pairs" in result:
+            print(
+                f"Both twins solved {result['pairs_solved']}/{result['pairs']}   "
+                f"Incomplete pairs {result['incomplete_pairs']}"
+            )
         print("Outcomes  " + ", ".join(f"{n} {k}" for k, n in result["outcomes"].items()))
     return int(bool(result["outcomes"].get("invalid_action")))
 
@@ -205,6 +270,8 @@ def evaluate(args):
                 interface=manifest["interface"],
                 calls=manifest["max_calls"],
                 rgb=manifest["rgb"],
+                renderer=manifest["renderer"],
+                camera_only=manifest["camera_only"],
                 folder=target if args.save_frames else None,
                 base_url=args.base_url,
                 viewer=viewer,
@@ -250,6 +317,10 @@ def _logs(folder):
         row = _read(folder / case / "episode.json")
         expected = {k: manifest[k] for k in ("protocol", "task", "level", "interface", "rgb")}
         expected.update(seed=seed, model=manifest["policy"], step_ms=2.0)
+        if row.get("renderer", "mujoco") != manifest.get("renderer", "mujoco"):
+            raise ValueError(f"Lab renderer mismatch for {case}")
+        if row.get("camera_only", False) != manifest.get("camera_only", False):
+            raise ValueError(f"Lab camera access mismatch for {case}")
         if canonical({k: row[k] for k in expected}) != canonical(expected):
             raise ValueError(f"Lab metadata mismatch for {case}")
         rows[case] = row

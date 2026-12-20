@@ -76,6 +76,9 @@ def parser():
     evaluate = commands.add_parser("run", help="Evaluate a policy on the selected task and seeds")
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
+        "--renderer", choices=("mujoco", "cycles"), help="Lab policy camera renderer"
+    )
+    evaluate.add_argument(
         "--interface",
         choices=("hybrid", "joints", "servo"),
         help="Lab control. Use skills, explicit joints with IK options, or servo without IK options.",
@@ -102,7 +105,7 @@ def parser():
     evaluate.add_argument(
         "--camera-only",
         action="store_true",
-        help="Read the Balance needle from RGB. Omits numeric angles and keeps proprioception.",
+        help="Read the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
         "--occlusion",
@@ -307,6 +310,8 @@ def dispatch(args):
         return lab_cli.describe(args.task) if args.command == "describe" else lab_cli.evaluate(args)
     if args.command == "run" and args.interface:
         raise ValueError("--interface is available on Lab tasks only")
+    if args.command == "run" and args.renderer:
+        raise ValueError("--renderer is available on Lab tasks only")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
         return lab_cli.inspect(args)
     if args.command == "models":

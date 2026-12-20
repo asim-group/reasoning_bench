@@ -75,6 +75,8 @@ The request contains the task goal, coordinate conventions, current measurements
 | `--images on-demand` | The agent can call `look` once at the current pose before acting. This costs a request and zero simulation steps. |
 | `--images never` | Text measurements only. Useful with tool-calling models without vision. Cannot be combined with occlusion, `--camera-only`, `--rgb` or `--save-frames`. |
 | `--camera-only` on Balance | Removes numerical needle readings. Observed probe frames remain available in order. Goal, legal choices and proprioception are still supplied. |
+| `--camera-only` on Lab tasks | Withholds numerical object state, including in history and retry feedback. Keeps the goal, arm readings and control interface. |
+| `--renderer cycles` on Lab tasks | Renders RGB for the actor using Blender on PATH. The default is MuJoCo. |
 
 Tray tasks always report measured motion, including under visual covers. Occlusion hides geometry in the image. Compare runs with the same observation settings. The [Codex example](../examples/astra/) has a different action interface and can batch moves. To compare Astra against other models, run every participant through `--models`.
 

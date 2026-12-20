@@ -1,0 +1,98 @@
+"""Small reproducibility checks for the local reference sensitivity worker."""
+
+import fcntl
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import continuous_lab as study
+
+
+class ContinuousLabTests(unittest.TestCase):
+    def test_matched_factors_and_recompiled_physics(self):
+        size = len(study.CONDITIONS)
+        self.assertEqual(len(set(study.CONDITIONS)), 32)
+        for i in range(0, size, 2):
+            self.assertEqual(study.parameters(i), study.parameters(i + 1))
+            self.assertNotEqual(study.parameters(i), study.parameters(i + size))
+        self.assertEqual(
+            {study.parameters(i)["family"] for i in range(0, 4 * size, size)},
+            {"mass", "friction", "bumper", "combined"},
+        )
+        base = study.build("blind-brake", 0, 3)
+        factors = study.parameters(0)
+        changed = study.perturb(base, factors)
+        self.assertEqual(base.reference_skills, changed.reference_skills)
+        with closing(study.Trial(base)) as a, closing(study.Trial(changed)) as b:
+            for name in ("rear_amber", "front_blue"):
+                u, v = (t.model.body(name) for t in (a, b))
+                self.assertAlmostEqual(v.mass[0] / u.mass[0], factors[name.split("_")[1] + "_mass"])
+                self.assertAlmostEqual(v.inertia[0] / u.inertia[0], v.mass[0] / u.mass[0])
+                u, v = (t.model.geom(name + "_bumper") for t in (a, b))
+                self.assertAlmostEqual(v.solref[0] / u.solref[0], factors["time_constant"])
+                self.assertAlmostEqual(v.solref[1] / u.solref[1], factors["damping_ratio"])
+                u, v = (t.model.geom(t.model.body(name).geomadr[0]) for t in (a, b))
+                self.assertAlmostEqual(v.friction[0] / u.friction[0], factors["friction"])
+
+    def test_real_pair_reuses_one_plan(self):
+        with patch.object(study, "replay", wraps=study.replay) as replay:
+            row = study.sample(0)
+        self.assertEqual(replay.call_count, 2)
+        self.assertEqual(replay.call_args_list[0].args[1], replay.call_args_list[1].args[1])
+        self.assertEqual([x["integration_ms"] for x in row["runs"]], [0.5, 0.25])
+        for run in row["runs"]:
+            self.assertFalse(run["invalid"])
+            self.assertGreater(run["normal_impulse_ns"], 0)
+        self.assertNotEqual(row["status"], "invalid")
+        self.assertNotIn("score", row)
+        json.dumps(row, allow_nan=False)
+
+    def test_invalid_is_never_an_ordinary_miss(self):
+        with patch.object(
+            study, "replay", return_value={"landing_mm": [0, 0], "invalid": ["speed"]}
+        ):
+            self.assertEqual(study.sample(1)["status"], "invalid")
+        with patch.object(
+            study,
+            "replay",
+            side_effect=[
+                {"landing_mm": [50, 0], "invalid": [], "held": True},
+                {"landing_mm": [53, 0], "invalid": [], "held": True},
+            ],
+        ):
+            self.assertEqual(study.sample(1)["status"], "step_sensitive")
+
+    def test_pause_resume_recover_partial_and_exclude_second_writer(self):
+        def fake(index):
+            return {
+                "index": index,
+                "version": study.VERSION,
+                "seed": index,
+                "level": 3,
+                "status": "held",
+                "step_shift_mm": 0.1,
+                "factors": study.parameters(index),
+            }
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(study, "sample", fake):
+            out = Path(folder)
+            journal = out / "journal.jsonl"
+            self.assertEqual(study.worker(out, interval=0, samples=2)["pairs"], 2)
+            with journal.open("ab") as f:
+                f.write(b'{"index":')
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaises(BlockingIOError):
+                    study.worker(out, interval=0, samples=1)
+            stop = out / "STOP"
+            stop.touch()
+            self.assertEqual(study.worker(out, interval=0, samples=1)["pairs"], 2)
+            stop.unlink()
+            result = study.worker(out, interval=0, samples=1)
+            self.assertEqual(result["counts"], {"held": 3})
+            self.assertEqual(result, json.loads((out / "summary.json").read_text()))
+            self.assertEqual(
+                [json.loads(s)["index"] for s in journal.read_text().splitlines()], [0, 1, 2]
+            )

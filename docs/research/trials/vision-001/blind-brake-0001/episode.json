@@ -1,0 +1,1232 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-80mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 5,
+  "feedback": null,
+  "task": "blind-brake",
+  "seed": 1,
+  "level": 3,
+  "scene": "0a1430e6527e32b83822121ddda6cfbb4b444ec135a024b65c1abdaa5cac9822",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "joints",
+  "rgb": true,
+  "renderer": "cycles",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.5,
+  "prompt": "Calibrate on the rear lane (+62 mm) by sending its blue center past x=22 mm. Land the front blue center within 4.5 mm of (50, -62) mm. Both 80 g amber centers must stop before the red lines at x=20 mm. Leave all four pucks upright and stationary in their lanes. One blue is 50 g and the other 75 g. Their ballast is hidden. Both lanes share an unknown sliding friction between 0.10 and 0.18. Clear covers block direct access to the blue pucks. If using the joint templates, send the six probe vectors first, observe both rear stopping positions, then adapt the six launch vectors. In each path, vector 5 drives the same 80 mm eastward stroke. Replace its last number in launch with your chosen duration in ms (10 ms increments, shorter is faster). The 460 ms launch template is deliberately slow. Finish by withdrawing the tool tip to Z at least 80 mm.",
+  "initial": {
+    "measurements": {
+      "rear_amber_mm": [
+        -125.0,
+        62.0
+      ],
+      "rear_blue_mm": [
+        6.0,
+        62.0
+      ],
+      "front_amber_mm": [
+        -125.0,
+        -62.0
+      ],
+      "front_blue_mm": [
+        20.0,
+        -62.0
+      ],
+      "target_mm": [
+        50,
+        -62
+      ],
+      "radius_mm": 4.5
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 12
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 10.269,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.295784,
+            0.332235,
+            -0.246148,
+            -2.337362,
+            0.170541,
+            2.654252,
+            0.105423,
+            0,
+            1150
+          ],
+          [
+            -0.353893,
+            0.568678,
+            -0.163821,
+            -2.278426,
+            0.289419,
+            2.82878,
+            0.017016,
+            0,
+            580
+          ],
+          [
+            -0.314412,
+            0.549684,
+            -0.159323,
+            -2.319965,
+            0.294641,
+            2.852159,
+            0.051777,
+            0,
+            400
+          ],
+          [
+            -0.314412,
+            0.549684,
+            -0.159323,
+            -2.319965,
+            0.294641,
+            2.852159,
+            0.051777,
+            0,
+            200
+          ],
+          [
+            -0.173271,
+            0.498955,
+            -0.14151,
+            -2.433388,
+            0.309072,
+            2.917858,
+            0.185847,
+            0,
+            270
+          ],
+          [
+            -0.029717,
+            0.23987,
+            -0.314113,
+            -2.496429,
+            0.179919,
+            2.718922,
+            0.285622,
+            0,
+            750
+          ]
+        ]
+      },
+      "image_sha256": [
+        "9705bde32cfa5ef55410a0bd80edf601246cfa5dfb4c2b7e7114c58609225f3c",
+        "b97039d31991faa863552ebd10b37890c123a935af451e782dc7fe9fc16fdfef"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 32.678,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.189604,
+            0.577481,
+            -0.273589,
+            -1.92126,
+            0.238586,
+            2.467574,
+            0.177076,
+            0,
+            1150
+          ],
+          [
+            -0.23056,
+            0.76968,
+            -0.218426,
+            -1.866139,
+            0.298953,
+            2.604072,
+            0.137973,
+            0,
+            580
+          ],
+          [
+            -0.193511,
+            0.748851,
+            -0.216193,
+            -1.908239,
+            0.300653,
+            2.625901,
+            0.168923,
+            0,
+            400
+          ],
+          [
+            -0.193511,
+            0.748851,
+            -0.216193,
+            -1.908239,
+            0.300653,
+            2.625901,
+            0.168923,
+            0,
+            200
+          ],
+          [
+            -0.065738,
+            0.693765,
+            -0.207812,
+            -2.020115,
+            0.303834,
+            2.68492,
+            0.284625,
+            0,
+            260
+          ],
+          [
+            0.000509,
+            0.491483,
+            -0.291131,
+            -2.075056,
+            0.240029,
+            2.535317,
+            0.329151,
+            0,
+            750
+          ]
+        ]
+      },
+      "image_sha256": [
+        "3ccac3e6e3833320eb1cb5bd7fb46a9577c9f8d522a3e70f25bf97600673a9ac",
+        "57ba84027f6f1eeddf956f8108cdb33abcfa7c36233de4348149751b7c77b7b0"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.295784,
+        0.332235,
+        -0.246148,
+        -2.337362,
+        0.170541,
+        2.654252,
+        0.105423,
+        0,
+        1150
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -125.0,
+            62.0
+          ],
+          "rear_blue_mm": [
+            6.0,
+            62.0
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -184.0,
+          62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.295784,
+            0.332235,
+            -0.246148,
+            -2.337362,
+            0.170541,
+            2.654252,
+            0.105423
+          ],
+          "qvel": [
+            -0.0,
+            -1e-06,
+            0.0,
+            -1e-06,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 11
+      }
+    },
+    {
+      "action": [
+        -0.353893,
+        0.568678,
+        -0.163821,
+        -2.278426,
+        0.289419,
+        2.82878,
+        0.017016,
+        0,
+        580
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -125.0,
+            62.0
+          ],
+          "rear_blue_mm": [
+            6.0,
+            62.0
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -184.0,
+          62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.353893,
+            0.568678,
+            -0.163821,
+            -2.278426,
+            0.289419,
+            2.82878,
+            0.017016
+          ],
+          "qvel": [
+            0.0,
+            -3e-06,
+            -0.0,
+            -2e-06,
+            -0.0,
+            -1e-06,
+            0.0
+          ]
+        },
+        "remaining": 10
+      }
+    },
+    {
+      "action": [
+        -0.314412,
+        0.549684,
+        -0.159323,
+        -2.319965,
+        0.294641,
+        2.852159,
+        0.051777,
+        0,
+        400
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -124.6,
+            62.0
+          ],
+          "rear_blue_mm": [
+            6.0,
+            62.0
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -160.15,
+          62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.314412,
+            0.549684,
+            -0.159323,
+            -2.319965,
+            0.294641,
+            2.852159,
+            0.051777
+          ],
+          "qvel": [
+            -1e-06,
+            1e-06,
+            0.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 9
+      }
+    },
+    {
+      "action": [
+        -0.314412,
+        0.549684,
+        -0.159323,
+        -2.319965,
+        0.294641,
+        2.852159,
+        0.051777,
+        0,
+        200
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -124.6,
+            62.0
+          ],
+          "rear_blue_mm": [
+            6.0,
+            62.0
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -160.15,
+          62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.314412,
+            0.549684,
+            -0.159323,
+            -2.319965,
+            0.294641,
+            2.852159,
+            0.051777
+          ],
+          "qvel": [
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 8
+      }
+    },
+    {
+      "action": [
+        -0.173271,
+        0.498955,
+        -0.14151,
+        -2.433388,
+        0.309072,
+        2.917858,
+        0.185847,
+        0,
+        270
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -80.15,
+          62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.173271,
+            0.498955,
+            -0.14151,
+            -2.433388,
+            0.309072,
+            2.917858,
+            0.185847
+          ],
+          "qvel": [
+            -3e-06,
+            3e-06,
+            6e-06,
+            2e-06,
+            -0.0,
+            -1e-06,
+            0.0
+          ]
+        },
+        "remaining": 7
+      }
+    },
+    {
+      "action": [
+        -0.029717,
+        0.23987,
+        -0.314113,
+        -2.496429,
+        0.179919,
+        2.718922,
+        0.285622,
+        0,
+        750
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -80.15,
+          62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.029717,
+            0.23987,
+            -0.314113,
+            -2.496429,
+            0.179919,
+            2.718922,
+            0.285622
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 6
+      }
+    },
+    {
+      "action": [
+        -0.189604,
+        0.577481,
+        -0.273589,
+        -1.92126,
+        0.238586,
+        2.467574,
+        0.177076,
+        0,
+        1150
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -184.0,
+          -62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.189604,
+            0.577481,
+            -0.273589,
+            -1.92126,
+            0.238586,
+            2.467574,
+            0.177076
+          ],
+          "qvel": [
+            1e-06,
+            -0.0,
+            1e-06,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": [
+        -0.23056,
+        0.76968,
+        -0.218426,
+        -1.866139,
+        0.298953,
+        2.604072,
+        0.137973,
+        0,
+        580
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -125.0,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -184.0,
+          -62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.23056,
+            0.76968,
+            -0.218426,
+            -1.866139,
+            0.298953,
+            2.604072,
+            0.137973
+          ],
+          "qvel": [
+            0.0,
+            -3e-06,
+            -0.0,
+            -1e-06,
+            0.0,
+            -0.0,
+            -0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": [
+        -0.193511,
+        0.748851,
+        -0.216193,
+        -1.908239,
+        0.300653,
+        2.625901,
+        0.168923,
+        0,
+        400
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -124.4,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -160.15,
+          -62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.193511,
+            0.748851,
+            -0.216193,
+            -1.908239,
+            0.300653,
+            2.625901,
+            0.168923
+          ],
+          "qvel": [
+            -6e-06,
+            0.0,
+            -5e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": [
+        -0.193511,
+        0.748851,
+        -0.216193,
+        -1.908239,
+        0.300653,
+        2.625901,
+        0.168923,
+        0,
+        200
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            -124.4,
+            -62.0
+          ],
+          "front_blue_mm": [
+            20.0,
+            -62.0
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -160.15,
+          -62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.193511,
+            0.748851,
+            -0.216193,
+            -1.908239,
+            0.300653,
+            2.625901,
+            0.168923
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": [
+        -0.065738,
+        0.693765,
+        -0.207812,
+        -2.020115,
+        0.303834,
+        2.68492,
+        0.284625,
+        0,
+        260
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            0.1,
+            -64.3
+          ],
+          "front_blue_mm": [
+            61.7,
+            -61.1
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -80.15,
+          -62.0,
+          14.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.065736,
+            0.693765,
+            -0.207811,
+            -2.020115,
+            0.303834,
+            2.68492,
+            0.284625
+          ],
+          "qvel": [
+            -3.3e-05,
+            4e-06,
+            -2.3e-05,
+            -0.0,
+            9e-06,
+            2e-06,
+            1e-06
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": [
+        0.000509,
+        0.491483,
+        -0.291131,
+        -2.075056,
+        0.240029,
+        2.535317,
+        0.329151,
+        0,
+        750
+      ],
+      "after": {
+        "measurements": {
+          "rear_amber_mm": [
+            -4.0,
+            60.0
+          ],
+          "rear_blue_mm": [
+            61.6,
+            63.1
+          ],
+          "front_amber_mm": [
+            0.1,
+            -64.3
+          ],
+          "front_blue_mm": [
+            61.7,
+            -61.1
+          ],
+          "target_mm": [
+            50,
+            -62
+          ],
+          "radius_mm": 4.5
+        },
+        "tip_mm": [
+          -80.15,
+          -62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.000509,
+            0.491483,
+            -0.291131,
+            -2.075056,
+            0.240029,
+            2.535317,
+            0.329151
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "budget",
+  "success": false,
+  "final": {
+    "measurements": {
+      "rear_amber_mm": [
+        -4.0,
+        60.0
+      ],
+      "rear_blue_mm": [
+        61.6,
+        63.1
+      ],
+      "front_amber_mm": [
+        0.1,
+        -64.3
+      ],
+      "front_blue_mm": [
+        61.7,
+        -61.1
+      ],
+      "target_mm": [
+        50,
+        -62
+      ],
+      "radius_mm": 4.5
+    },
+    "tip_mm": [
+      -80.15,
+      -62.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        0.000509,
+        0.491483,
+        -0.291131,
+        -2.075056,
+        0.240029,
+        2.535317,
+        0.329151
+      ],
+      "qvel": [
+        -0.0,
+        1e-06,
+        0.0,
+        1e-06,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 10.49,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4726,
+    "penetration_mm": 0.3542,
+    "peak_hand_force_n": 2.667,
+    "contact_ms": 239,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "normal_impulse_ns": 0.130778,
+  "support_loads": {
+    "weight_n": 2.79585,
+    "max_relative_residual": 0.0,
+    "vertical_contacts_n": [
+      {
+        "support": "world",
+        "part": "front_amber",
+        "force_n": 0.7848
+      },
+      {
+        "support": "world",
+        "part": "front_blue",
+        "force_n": 0.73575
+      },
+      {
+        "support": "world",
+        "part": "rear_amber",
+        "force_n": 0.7848
+      },
+      {
+        "support": "world",
+        "part": "rear_blue",
+        "force_n": 0.4905
+      }
+    ]
+  }
+}

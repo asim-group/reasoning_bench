@@ -4,6 +4,7 @@ from . import assembly, mechanisms, pucks
 
 MODULES = (assembly, mechanisms, pucks)
 TASKS = {slug: spec for module in MODULES for slug, spec in module.TASKS.items()}
+EXPERIMENTS = {"blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike")}
 
 
 def build(slug, seed, level, blueprint=None):
@@ -18,6 +19,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "blind-brake":
+        from . import blind_brake
+
+        return blind_brake.build(slug, seed, level)
     if slug not in TASKS or level not in (1, 2, 3) or type(seed) is not int:
         raise ValueError("Invalid task, seed or level")
     return next(m for m in MODULES if slug in m.TASKS).build(slug, seed, level)

@@ -3,6 +3,7 @@
 import io
 import json
 from contextlib import closing
+from hashlib import sha256
 from pathlib import Path
 from time import monotonic
 
@@ -104,13 +105,16 @@ def servo_observation(t):
     }
 
 
-def joint_library(t):
+def joint_library(t, *, privileged=False):
     """Offer the same unranked IK waypoints for every option, independent of the goal."""
     library = {}
+    paths = t.design.joint_skills or t.design.skills
+    if privileged and t.design.reference_skills is not None:
+        paths = t.design.reference_skills
     for name in sorted(t.design.skills):
         t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
         waypoints = []
-        for x, y, z, gap, ms in (t.design.joint_skills or t.design.skills)[name]:
+        for x, y, z, gap, ms in paths[name]:
             q = t.arm.solve(np.array([x, y, z]) / 1000)
             waypoints.append([*q.round(6).tolist(), gap, ms])
         library[name] = waypoints
@@ -118,7 +122,11 @@ def joint_library(t):
     return library
 
 
-def decide(t, model, history, images, interface, feedback, base_url):
+def _public_state(state, camera_only):
+    return {k: v for k, v in state.items() if not (camera_only and k == "measurements")}
+
+
+def decide(t, model, history, images, interface, feedback, base_url, *, camera_only=False):
     remaining = t.budget - t.used
     names = sorted(t.design.skills) if interface == "hybrid" else []
     schema = agents.record(
@@ -127,8 +135,11 @@ def decide(t, model, history, images, interface, feedback, base_url):
     )
     spec = {
         "goal": t.design.prompt,
-        "observation": sense(t),
-        "history": history,
+        "observation": _public_state(sense(t), camera_only),
+        "history": [
+            {"action": row["action"], "after": _public_state(row["after"], camera_only)}
+            for row in history
+        ],
         "available": names,
         "joint_limits_rad": np.stack((t.arm.ik.low, t.arm.ik.high), axis=-1).round(5).tolist(),
     }
@@ -141,7 +152,11 @@ def decide(t, model, history, images, interface, feedback, base_url):
         spec["mode"] = "Joint servo only. Use numeric vectors. No skill or waypoint lookup."
         spec.update(servo_observation(t))
     if feedback:
-        spec["prior_attempt"] = feedback
+        spec["prior_attempt"] = (
+            [{"actions": entry["actions"], "outcome": entry["outcome"]} for entry in feedback]
+            if camera_only
+            else feedback
+        )
         if names:
             spec["motor_paths_mm_and_ms"] = {k: t.design.skills[k] for k in names}
     role = """Control a simulated Franka Panda. Use only this observation and image, no tools.
@@ -162,6 +177,8 @@ map small joint changes to dx,dy,dz in mm and angular displacement in radians.
 Gripper opening and duration are the final two entries of each nine-number vector.
 Initially the jaws close along X. Return empty arrays to stop."""
         )
+    if camera_only:
+        role += " Estimate object motion visually. Numeric object telemetry is withheld."
     start = monotonic()
     answer, actual = agents.ask(
         model, role, json.dumps(spec, allow_nan=False), schema, images, base_url=base_url
@@ -195,6 +212,8 @@ def run(
     *,
     model="reference",
     rgb=True,
+    renderer="mujoco",
+    camera_only=False,
     calls=3,
     folder=None,
     dt=0.002,
@@ -210,7 +229,13 @@ def run(
     replay_integration_ms=None,
     replay_completion=None,
 ):
+    if renderer not in ("mujoco", "cycles"):
+        raise ValueError("Unknown camera renderer")
+    if camera_only and not rgb:
+        raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
+    if design.reference_skills is not None and interface == "hybrid":
+        interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (slug in assembly.TASKS or slug == "design"):
         completion = "withdraw-165mm"
@@ -244,7 +269,7 @@ def run(
         if interface != "hybrid":
             t.budget *= max(map(len, design.skills.values()))
             if model == "reference" and actions is None:
-                library = joint_library(t)
+                library = joint_library(t, privileged=True)
                 actions = [v for key in design.reference for v in library[key]]
             if actions is not None and any(not isinstance(a, list) for a in actions):
                 raise ValueError("Joint track requires explicit numeric joint vectors")
@@ -269,6 +294,8 @@ def run(
             "model": model,
             "interface": interface,
             "rgb": bool(rgb and model != "reference"),
+            "renderer": renderer,
+            "camera_only": camera_only,
             "step_ms": dt * 1000,
             "integration_ms": t.dt * 1000,
             "prompt": design.prompt,
@@ -292,9 +319,16 @@ def run(
                 if len(record["calls"]) >= calls:
                     reason = "call_limit"
                     break
-                images = [picture(t), picture(t, "side")] if rgb else []
-                if inspection and images:
-                    images.append(picture(t, "detail"))
+                views = ["top"] if policy is not None else ["top", "side"]
+                if inspection and policy is None:
+                    views.append("detail")
+                images = []
+                if rgb and renderer == "cycles":
+                    from .cameras import cycles
+
+                    images = cycles(t, views)
+                elif rgb:
+                    images = [picture(t, view) for view in views]
                 if images and folder:
                     Path(folder).mkdir(parents=True, exist_ok=True)
                     for idx, view in enumerate(images):
@@ -305,7 +339,7 @@ def run(
                         observation = {
                             "task": slug,
                             "prompt": design.prompt,
-                            **sense(t),
+                            **_public_state(sense(t), camera_only),
                             "skills": sorted(design.skills) if interface == "hybrid" else [],
                         }
                         if interface == "joints":
@@ -324,7 +358,14 @@ def run(
                             "response": action,
                         }
                     return decide(
-                        t, model, record["trajectory"], images, interface, feedback, base_url
+                        t,
+                        model,
+                        record["trajectory"],
+                        images,
+                        interface,
+                        feedback,
+                        base_url,
+                        camera_only=camera_only,
                     )
 
                 if viewer:
@@ -337,6 +378,8 @@ def run(
                         pending, event = future.result()
                 else:
                     pending, event = request()
+                if images:
+                    event["image_sha256"] = [sha256(view).hexdigest() for view in images]
                 record["calls"].append(event)
                 if not pending:
                     reason = "invalid_action" if pending is None else "stop"

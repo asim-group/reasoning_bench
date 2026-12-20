@@ -1,0 +1,216 @@
+"""Local Blind Brake reference sensitivity study, independent of benchmark scores.
+
+Run with .venv/bin/python tools/continuous_lab.py --out runs/continuous/physics
+Create OUT/STOP to pause after the current pair. Remove it before resuming.
+All perturbation bands are engineering stress tests, not measured tolerances.
+"""
+
+import argparse
+import fcntl
+import json
+import math
+import os
+import time
+import xml.etree.ElementTree as ET
+from collections import Counter
+from contextlib import closing
+from dataclasses import replace
+from hashlib import sha256
+from pathlib import Path
+from random import Random
+
+import numpy as np
+from lab.blind_brake import build
+from lab.core import Trial
+from lab.experiment import dump, joint_library, support_loads, telemetry
+
+VERSION = "blind-brake-sensitivity-v2"
+CONDITIONS = tuple((level, seed) for level in (3, 2, 1) for seed in range(8)) + tuple(
+    (3, seed) for seed in range(8, 16)
+)
+
+
+def parameters(index):
+    """Cover 32 conditions every cycle, with common random numbers for each twin pair."""
+    pair = index // 2
+    rng = Random(f"{VERSION}-{pair}")
+    family = ("combined", "friction", "mass", "bumper")[(pair + index // len(CONDITIONS)) % 4]
+
+    def factor(group, spread):
+        return round(rng.uniform(1 - spread, 1 + spread), 6) if family in (group, "combined") else 1
+
+    return {
+        "family": family,
+        "friction": factor("friction", 0.12),
+        "amber_mass": factor("mass", 0.07),
+        "blue_mass": factor("mass", 0.07),
+        "time_constant": factor("bumper", 0.20),
+        "damping_ratio": factor("bumper", 0.10),
+    }
+
+
+def perturb(design, factors):
+    """Recompile each free puck so inertia, gravity and collision parameters agree."""
+    root = ET.fromstring(f"<scene>{design.world}</scene>")
+    for body in root.findall("body"):
+        color = body.attrib["name"].split("_")[-1]
+        core = next(g for g in body.findall("geom") if float(g.attrib["mass"]) > 0)
+        core.set("mass", str(float(core.attrib["mass"]) * factors[color + "_mass"]))
+        mu, torsion, rolling = core.attrib["friction"].split()
+        core.set("friction", f"{float(mu) * factors['friction']} {torsion} {rolling}")
+        bumper = body.find("geom[@name]")
+        tau, damping = map(float, bumper.attrib["solref"].split())
+        bumper.set(
+            "solref", f"{tau * factors['time_constant']} {damping * factors['damping_ratio']}"
+        )
+    return replace(design, world="".join(ET.tostring(g, encoding="unicode") for g in root))
+
+
+def replay(design, actions, dt):
+    with closing(Trial(design, dt=dt)) as trial:
+        trial.budget = len(actions)
+        for action in actions:
+            if trial.error:
+                break
+            trial.act(action)
+        held = True
+        for _ in range(round(0.25 / trial.dt)):
+            if trial.error:
+                break
+            trial._step()
+            held &= bool(trial.success() and trial.arm.tip(trial.data)[2] >= 0.08)
+        if not np.isfinite(trial.data.qpos).all() or not np.isfinite(trial.data.qvel).all():
+            raise FloatingPointError("Nonfinite terminal state")
+        physics = telemetry(trial)
+        residual = support_loads(trial)["max_relative_residual"]
+        invalid = []
+        if trial.error:
+            invalid.append(trial.error)
+        for key, failed in {
+            "warnings": physics["warnings"],
+            "external": physics["external"],
+            "no_contact": not trial.contacts,
+            "speed": physics["peak_speed_ratio"] > 1,
+            "penetration": physics["penetration_mm"] > 2,
+            "hand_loaded": physics["final_hand_force_n"] > 0.05,
+            "support_residual": residual > 0.01,
+        }.items():
+            if failed:
+                invalid.append(key)
+        xy = (trial.data.body("front_blue").xpos[:2] * 1000).round(4).tolist()
+        return {
+            "integration_ms": trial.dt * 1000,
+            "landing_mm": xy,
+            "error_mm": round(math.dist(xy, trial.initial["target_mm"]), 4),
+            "held": held if not invalid else None,
+            "invalid": invalid,
+            "support_residual": residual,
+            "normal_impulse_ns": round(float(trial.normal_impulse), 6),
+            "physics": physics,
+        }
+
+
+def sample(index):
+    level, seed = CONDITIONS[index % len(CONDITIONS)]
+    nominal = build("blind-brake", seed, level)
+    with closing(Trial(nominal)) as trial:
+        library = joint_library(trial, privileged=True)
+        actions = [v for name in nominal.reference for v in library[name]]
+        scene = trial.scene_hash
+    factors = parameters(index)
+    design = perturb(nominal, factors)
+    a, b = [replay(design, actions, dt) for dt in (0.002, 0.001)]
+    shift = math.dist(a["landing_mm"], b["landing_mm"])
+    if a["invalid"] or b["invalid"]:
+        status = "invalid"
+    elif a["held"] != b["held"] or shift > 2:
+        status = "step_sensitive"
+    else:
+        status = "held" if a["held"] else "missed"
+    return {
+        "version": VERSION,
+        "index": index,
+        "seed": seed,
+        "level": level,
+        "nominal_scene": scene,
+        "commands_sha256": sha256(json.dumps(actions).encode()).hexdigest(),
+        "factors": factors,
+        "status": status,
+        "step_shift_mm": round(shift, 4),
+        "runs": [a, b],
+    }
+
+
+def worker(out, hours=24, interval=45, samples=None):
+    if not (math.isfinite(hours) and hours > 0 and math.isfinite(interval) and interval >= 0):
+        raise ValueError("Expected finite positive hours and nonnegative interval")
+    if samples is not None and samples < 1:
+        raise ValueError("Expected a positive sample limit")
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    stop = out / "STOP"
+    end = time.monotonic() + hours * 3600
+    totals, families = Counter(), Counter()
+    summary = {
+        "study": VERSION,
+        "scope": "Fixed private reference under simulated perturbations. No policy scores.",
+        "counts": totals,
+        "families": families,
+        "pairs": 0,
+        "updated_unix": None,
+        "max_valid_step_shift_mm": 0,
+    }
+
+    def ingest(row):
+        if row["version"] != VERSION or row["index"] != summary["pairs"]:
+            raise ValueError(
+                "Incompatible or nonsequential journal, use a separate output directory"
+            )
+        totals[row["status"]] += 1
+        families[row["factors"]["family"]] += 1
+        if row["status"] != "invalid":
+            summary["max_valid_step_shift_mm"] = max(
+                summary["max_valid_step_shift_mm"], row["step_shift_mm"]
+            )
+        summary["pairs"] += 1
+        summary["updated_unix"] = row["finished_unix"]
+        summary["last"] = {k: row[k] for k in ("index", "level", "seed", "status", "step_shift_mm")}
+
+    with (out / "journal.jsonl").open("a+b") as journal:
+        fcntl.flock(journal, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        journal.seek(0)
+        while True:
+            pos = journal.tell()
+            line = journal.readline()
+            if not line:
+                break
+            if not line.endswith(b"\n"):
+                journal.truncate(pos)
+                break
+            ingest(json.loads(line))
+        started = summary["pairs"]
+        while not stop.exists() and time.monotonic() < end:
+            row = sample(summary["pairs"])
+            row["finished_unix"] = int(time.time())
+            encoded = json.dumps(row, allow_nan=False, separators=(",", ":"))
+            journal.write((encoded + "\n").encode())
+            journal.flush()
+            os.fsync(journal.fileno())
+            ingest(row)
+            dump(out / "summary.json", summary)
+            if samples is not None and summary["pairs"] - started >= samples:
+                break
+            wake = min(end, time.monotonic() + interval)
+            while not stop.exists() and (delay := wake - time.monotonic()) > 0:
+                time.sleep(min(delay, 1))
+        dump(out / "summary.json", summary)
+    return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path("runs/continuous/physics"))
+    parser.add_argument("--hours", type=float, default=24)
+    parser.add_argument("--interval", type=float, default=45)
+    parser.add_argument("--samples", type=int, help="Limit new pairs this invocation")
+    print(json.dumps(worker(**vars(parser.parse_args()))))

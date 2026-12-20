@@ -44,6 +44,10 @@ class Design:
     substeps: int = 1
     # Optional joint interpolation paths for fixtures with narrow clearances.
     joint_skills: dict[str, list[tuple]] | None = None
+    # Private calibration commands for reachability tests only.
+    reference_skills: dict[str, list[tuple]] | None = None
+    # Build fresh contact history for each trial, even when reusing one design.
+    contact_rule: Callable[[mj.MjModel], Callable[[mj.MjData], bool]] | None = None
 
 
 def scene(design):
@@ -160,6 +164,8 @@ class Trial:
         self.budget = design.budget
         self._force = np.zeros(6)
         self._is_arm = m.geom_contype == 16
+        self._contact_rule = design.contact_rule(m) if design.contact_rule else None
+        self._contacts_valid = self._contact_rule is None
         self._settle(0.2)
         self.initial = self.observe()
 
@@ -182,7 +188,12 @@ class Trial:
         return self.design.observe(self.data)
 
     def success(self):
-        return bool(not self.error and self.force < 0.05 and self.design.grade(self.data))
+        return bool(
+            not self.error
+            and self._contacts_valid
+            and self.force < 0.05
+            and self.design.grade(self.data)
+        )
 
     def _step(self):
         m, d = self.model, self.data
@@ -193,6 +204,8 @@ class Trial:
         self.peak_speed = max(self.peak_speed, np.max(np.abs(d.qvel[-9:]) / RATES))
         self.force = 0.0
         if d.ncon:
+            if self._contact_rule is not None:
+                self._contacts_valid = self._contact_rule(d)
             self.penetration = max(self.penetration, -d.contact.dist.min())
             pairs = d.contact.geom
             ids = np.flatnonzero(self._is_arm[pairs[:, 0]] | self._is_arm[pairs[:, 1]])

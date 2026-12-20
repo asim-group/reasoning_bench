@@ -4,6 +4,8 @@
 
 A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
+The [ongoing experiments](docs/research/campaign.md) test where the model needs physical feedback. [Blind Brake](tasks/lab/#blind-brake) adds matched scenes with hidden ballast. The Panda lab also supports direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced policy cameras.
+
 ## [Tasks](tasks/)
 
 | Task | Default embodiment | Default URDF | Policy inputs and reasoning |

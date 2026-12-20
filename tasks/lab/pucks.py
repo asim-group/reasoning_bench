@@ -97,7 +97,7 @@ def _puck(name, x, y, color, friction, mass=0.08):
     return _loose(name, (x, y, 12), core + trim)
 
 
-def _lane(y, target, radius, coverage=False):
+def _lane(y, target, radius, coverage=False, *, center_radius=3):
     track = "".join(_post(-5, y + sign * 44, 208, 3, 31 if coverage else 12) for sign in (-1, 1))
     track += _geom("ivory", (0, y, 0.02), (200, 34, 0.02))
     for k in range(-19, 20):
@@ -106,7 +106,7 @@ def _lane(y, target, radius, coverage=False):
     if target is not None:
         track += _geom("teal", (target, y, 0.08), (radius, 0.04))
         track += _geom("ivory", (target, y, 0.14), (radius - 2, 0.03))
-        track += _geom("teal", (target, y, 0.18), (3, 0.02))
+        track += _geom("teal", (target, y, 0.18), (center_radius, 0.02))
         # Print extensions in the margins so a puck can't hide its aiming mark.
         for sign in (-1, 1):
             track += _geom("teal", (target, y + sign * 29, 0.26), (1.5, 9, 0.04))
