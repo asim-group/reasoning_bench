@@ -44,6 +44,24 @@ The [transfer cases](../../tasks/lab/brake_transfer.py) cross friction with ball
 
 All 16 private reference runs passed across the two steps. The largest endpoint shift was 1.1 mm. Swapping the reference launches within each four-condition group failed 48/48 times across both steps. The original −6 mm decision threshold cannot distinguish any of seeds 12–15. A larger table can still memorize these finite conditions.
 
+### Can one sequence explain the successes?
+
+On the [70 mm transfer group](trials/transfer-001/) Astra received byte-identical initial Cycles images, the language goal, joint feedback and candidate IK poses. Numeric object telemetry was withheld. It made two calls per episode. In seed order 12–15, it chose 230, 250, 230 and 210 ms. The last two launches succeeded for a **pair score of 1/2**.
+
+| How the commands were selected | 0.50 ms integration | 0.25 ms integration |
+| --- | --- | --- |
+| Recorded commands on their original condition | 2/4 | 2/4 |
+| Best single recorded sequence held fixed | 1/4 | 1/4 |
+| Swap the commands within each adjacent pair | 0/4 | 0/4 |
+
+This [32-replay comparison](trials/transfer-001/cross-replay.json) establishes that the successful trajectories were sensitive to the hidden condition. Sampling variation can still change model responses. Establishing causal use of the probe requires repeated trials with swapped or withheld **observations** before the agent decides. The swaps above exchange completed commands.
+
+```bash
+python tools/check_brake_transfer.py docs/research/trials/transfer-001 --out runs/transfer-replay.json
+```
+
+The [initial critic](trials/transfer-001/blind-brake-0012/initial-verdict.json) flagged a blocked view of the impacts. The [updated inspection sheet](trials/transfer-001/blind-brake-0012/contacts.png) follows the same failed commands with separate views of the rear and front collisions. Each peak comes from summed normal forces at a physics substep and uses the corresponding pre-integration pose. The critic's rating concerns the presentation and simulation. The [failed rollout](trials/transfer-001/blind-brake-0012/audit.json) stays in the evaluation.
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.

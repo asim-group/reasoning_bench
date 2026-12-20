@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from lab import agents, cameras
+from lab import agents, audit, cameras
 from lab.catalog import build
 from lab.cli import _summary
 from lab.core import Trial
@@ -24,7 +24,7 @@ from reasoning_bench.cli import main
 
 class CameraTests(unittest.TestCase):
     def test_scratch_frame_has_no_ballast_fingerprint(self):
-        for even in range(0, 8, 2):
+        for even in range(0, 16, 2):
             with (
                 closing(Trial(build("blind-brake", even, 3))) as a,
                 closing(Trial(build("blind-brake", even + 1, 3))) as b,
@@ -35,6 +35,28 @@ class CameraTests(unittest.TestCase):
                 self.assertEqual(set(frames["cameras"]), {"top", "side", "detail"})
                 np.testing.assert_array_equal(q, a.data.qpos)
                 self.assertTrue(all("mass" not in geom for geom in frames["objects"]))
+
+    def test_contact_strip_samples_both_impacts_at_physics_rate(self):
+        record = run("blind-brake", 12, 3)
+        actions = [step["action"] for step in record["trajectory"]]
+        buf = io.BytesIO()
+        Image.new("RGB", (4, 4)).save(buf, format="PNG")
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(audit, "picture", return_value=buf.getvalue()),
+            patch.object(audit, "_contact_strip") as strip,
+        ):
+            audit.sheet(
+                build("blind-brake", 12, 3), actions, Path(tmp) / "review.png", interface="joints"
+            )
+            _, history, _, _, impacts = strip.call_args.args
+            self.assertEqual(set(impacts), {"front", "rear"})
+            self.assertLess(impacts["rear"][0], impacts["front"][0])
+            for lane, (k, force) in impacts.items():
+                timestamp, _, _, _, point = history[k]
+                self.assertGreater(force, 0)
+                self.assertAlmostEqual(timestamp / 0.0005, round(timestamp / 0.0005), places=5)
+                self.assertEqual(point[1] > 0, lane == "rear")
 
     @unittest.skipUnless(os.environ.get("BENCH_CYCLES") == "1", "requires Blender")
     def test_real_cycles_inputs(self):

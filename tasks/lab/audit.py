@@ -14,25 +14,30 @@ from .experiment import dump, picture, run, telemetry
 from .optics import capture
 
 
-def _contact_strip(trial, history, file, inspection):
-    """Magnify the last separation and the first workpiece impact, in a scratch state."""
+def _contact_strip(trial, history, file, inspection, impacts=None):
+    """Magnify hand contact and individual workpiece impacts in a scratch state."""
     times = np.array([s[0] for s in history])
     loaded = [i for i, s in enumerate(history) if s[1] > 0.1]
     if not loaded:
         return
-    anchors = [loaded[0], loaded[-1]]
+    anchors = [(loaded[0], "First load", None), (loaded[-1], "Last load", None)]
     impact = next((i for i, s in enumerate(history) if i > loaded[0] and s[4] is not None), None)
-    if impact is not None:
-        anchors.append(impact)
+    if impacts:
+        for lane, (k, peak) in sorted(impacts.items(), key=lambda item: item[1][0]):
+            anchors.append((k, lane.capitalize(), peak))
+            if inspection:
+                anchors.append((k, lane.capitalize() + " reverse", peak))
+    elif impact is not None:
+        anchors.append((impact, "Part contact", None))
         if inspection:
-            anchors.append(impact)
+            anchors.append((impact, "Reverse", None))
     size = 336
     offsets = (-0.02, 0, 0.02, 0.08, 0.20) if inspection else (-0.02, 0, 0.06, 0.20)
     out = Image.new("RGB", (len(offsets) * size, len(anchors) * (size + 28)), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     d = mj.MjData(trial.model)
     with mj.Renderer(trial.model, height=size, width=size) as renderer:
-        for i, k in enumerate(anchors):
+        for i, (k, label, peak) in enumerate(anchors):
             cam = mj.MjvCamera()
             mj.mjv_defaultCamera(cam)
             cam.lookat[:] = history[k][4] if i >= 2 else history[k][2]
@@ -40,8 +45,15 @@ def _contact_strip(trial, history, file, inspection):
             # Elevated front and rear views clear raised guide rails. A side
             # view of the interface is useful for seating a long beam.
             low_part = cam.lookat[2] < 0.05
-            cam.azimuth = ((112, -98, 109, -111) if low_part else (69, -91, 14, -166))[i]
-            cam.elevation = ((-37, -37, -35, -44) if low_part else (-28, -7, -14, -21))[i]
+            if peak is not None:
+                # The low profile camera can hide either collision behind a rail.
+                cam.azimuth, cam.elevation = (
+                    (-103, -38) if label.endswith("reverse") else (103, -40)
+                )
+                cam.distance = 0.184
+            else:
+                cam.azimuth = ((112, -98, 109, -111) if low_part else (69, -91, 14, -166))[i]
+                cam.elevation = ((-37, -37, -35, -44) if low_part else (-28, -7, -14, -21))[i]
             for j, delta in enumerate(offsets):
                 idx = int(np.argmin(abs(times - times[k] - delta)))
                 moment, force, _, qpos, _ = history[idx]
@@ -49,10 +61,18 @@ def _contact_strip(trial, history, file, inspection):
                 mj.mj_forward(trial.model, d)
                 frame_workbench(renderer, d, cam)
                 x, y = j * size, i * (size + 28)
-                label = ("First load", "Last load", "Part contact", "Reverse")[i]
+                sensor = (
+                    f"Hand {force:.2f} N"
+                    if peak is None
+                    else (
+                        f"Pucks {peak:.2f} N"
+                        if delta == 0
+                        else f"{(moment - times[k]) * 1000:+.1f} ms"
+                    )
+                )
                 draw.text(
                     (x + 8, y + 6),
-                    f"{label}    {moment:.3f} s    Hand {force:.2f} N",
+                    f"{label}    {moment:.4f} s    {sensor}",
                     fill="white",
                     font_size=14,
                 )
@@ -217,19 +237,45 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         history = []
         step = t._step
         loose = t.model.geom_contype == 2
+        impacts = {}
+        lanes = {}
+        if "rear_blue_mm" in t.initial:
+            for name in ("rear", "front"):
+                ids = frozenset(t.model.body(f"{name}_{color}").id for color in ("amber", "blue"))
+                lanes[ids] = name
+        wrench = np.zeros(6)
 
         def sample():
+            # mj_step computes the constraint forces before advancing qpos.
+            # Save the matching pre-integration pose for the impact camera.
+            before = t.data.qpos.copy() if lanes else None
             step()
             d = t.data
-            if t.ticks % round(0.002 / t.dt):
+            regular = t.ticks % round(0.002 / t.dt) == 0
+            if not regular and not lanes:
                 return
             impact = None
+            peak = False
             if d.ncon:
                 pairs = d.contact.geom
                 hit = np.flatnonzero(loose[pairs[:, 0]] & loose[pairs[:, 1]])
                 if hit.size:
                     impact = d.contact[hit[0]].pos.copy()
-            history.append((d.time, t.force, t.arm.tip(d).copy(), d.qpos.copy(), impact))
+                    if lanes:
+                        totals = {}
+                        for k in hit:
+                            lane = lanes.get(frozenset(t.model.geom_bodyid[pairs[k]]))
+                            if lane:
+                                mj.mj_contactForce(t.model, d, k, wrench)
+                                totals[lane] = totals.get(lane, 0.0) + float(wrench[0])
+                        for lane, force in totals.items():
+                            if force > impacts.get(lane, (None, 0))[1]:
+                                impacts[lane] = (len(history), force)
+                                peak = True
+            if not regular and not peak:
+                return
+            moment, pose = (d.time - t.dt, before) if lanes else (d.time, d.qpos.copy())
+            history.append((moment, t.force, t.arm.tip(d).copy(), pose, impact))
             if len(frames) == 1 and t.force > 0.1:
                 add("Contact", "detail")
 
@@ -245,7 +291,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         if inspection:
             add("Oblique", "detail")
         add("Overview", "arm")
-        _contact_strip(t, history, file.with_name("contacts.png"), inspection)
+        _contact_strip(t, history, file.with_name("contacts.png"), inspection, impacts)
         if inspection:
             _transfers(t, history, file.with_name("transfers.png"))
             _passages(t, history, file.with_name("passages.png"))
