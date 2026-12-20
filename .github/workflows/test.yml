@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -37,6 +37,9 @@ jobs:
           reasoning-bench run --task twin-pin --policy reference --level 3 --interface joints --out pins
           reasoning-bench replay pins
           python -c "import json; assert json.load(open('pins/summary.json'))['score'] == 100"
+          reasoning-bench run --task load-share --level 3 --seeds 4 5 --interface joints --policy "$GITHUB_WORKSPACE/examples/load_share.py:Policy" --out share
+          reasoning-bench replay share
+          python -c "import json; assert json.load(open('share/summary.json'))['pairs_solved'] == 1"
           for folder in discrete continuous urdf marble precision balance four; do
             reasoning-bench replay "$folder"
           done
@@ -72,6 +75,6 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
-          python -m unittest -v tests.test_render tests.test_balance.BalanceTests.test_identical_initial_rgb_different_physical_response
+          python -m unittest -v tests.test_render tests.test_balance.BalanceTests.test_identical_initial_rgb_different_physical_response tests.test_load_share.LoadShareTests.test_same_pixels_at_squeeze
           reasoning-bench run --policy rgb-planner --out runs/vision
           python -c "import json; assert json.load(open('runs/vision/summary.json'))['score'] == 100"
