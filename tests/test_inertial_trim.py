@@ -110,6 +110,7 @@ class InertialTrimTests(unittest.TestCase):
         self.assertEqual(summary["pairs_solved"], 1)
         self.assertEqual(len(summary["rail_loads"]), 2)
         for row in rows:
+            self.assertEqual(row["integration_ms"], 0.25)
             rail = row["rail_trace"]
             loads = row["support_loads"]
             self.assertAlmostEqual(loads["weight_n"], 0.260 * 9.81)
@@ -122,6 +123,11 @@ class InertialTrimTests(unittest.TestCase):
             expected = 50 + 100 * (x + rail["final_mm"] / 2) / 120
             self.assertAlmostEqual(result(row)["load_percent"], expected, delta=0.1)
         actions = [step["action"] for step in rows[0]["trajectory"]]
+        legacy = run(TASK, 24, 3, actions=actions, replay_integration_ms=0.5)
+        self.assertEqual(legacy["integration_ms"], 0.5)
+        self.assertTrue(legacy["success"])
+        with self.assertRaisesRegex(ValueError, "integration step"):
+            run(TASK, 24, 3, actions=actions, replay_integration_ms=1)
         self.assertFalse(run(TASK, 25, 3, actions=actions)["success"])
         self.assertFalse(run(TASK, 24, 3, actions=actions[:-1])["success"])
         rows[0]["rail_trace"]["final_mm"] = 0

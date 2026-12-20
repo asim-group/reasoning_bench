@@ -3,7 +3,6 @@
 import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree as ET
@@ -34,26 +33,25 @@ class SwapMoment(Policy):
 
 
 def measure(case):
-    seed, dt, method, *readings = case
+    seed, dt, method, substeps, *readings = case
     args = {}
-    environment = nullcontext()
+    design = build("inertial-trim", seed, 3)
+    design.substeps = substeps
     if method == "friction":
         # Offline sensitivity test on a fresh XML copy. Leave reference commands
         # and the nominal benchmark seed definition unchanged.
-        design = build("inertial-trim", seed, 3)
         root = ET.fromstring(f"<world>{design.world}</world>")
         rail = root.find(".//joint[@name='rail']")
         friction = float(rail.attrib["frictionloss"]) * readings[0]
         rail.set("frictionloss", str(friction))
         design.world = "".join(ET.tostring(item, encoding="unicode") for item in root)
-        environment = patch("lab.experiment.build", return_value=design)
     elif method != "reference":
         if method == "swap":
             policy = SwapMoment(*readings)
         else:
             policy = Policy() if method == "diagnostic" else Fixed()
         args.update(policy=policy, model=method, calls=20)
-    with environment:
+    with patch("lab.experiment.build", return_value=design):
         row = run("inertial-trim", seed, 3, dt=dt, interface="joints", rgb=False, **args)
     loads = row["support_loads"]
     rail = row["rail_trace"]
@@ -91,6 +89,9 @@ def measure(case):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--legacy", action="store_true", help="Reproduce the original 0.5 and 0.25 ms checks"
+    )
     parser.add_argument("--level-transport", action="store_true", help="Run seeds 24–47")
     parser.add_argument(
         "--friction-stress", action="store_true", help="Replay two calibration boundary cases"
@@ -101,9 +102,10 @@ if __name__ == "__main__":
         help="Replace the measured moment with its twin's from a prior JSONL check",
     )
     args = parser.parse_args()
+    substeps = 4 if args.legacy else build("inertial-trim", 0, 3).substeps
     start = 24 if args.level_transport else 0
     cases = [
-        (seed, dt, name)
+        (seed, dt, name, substeps)
         for name, count in (("diagnostic", 24), ("fixed", 8), ("reference", 24))
         for dt in (0.002, 0.001)
         for seed in range(start, start + count)
@@ -112,7 +114,7 @@ if __name__ == "__main__":
         if args.swap_from or args.level_transport:
             parser.error("Use --friction-stress alone with --out")
         cases = [
-            (seed, dt, "friction", factor)
+            (seed, dt, "friction", substeps, factor)
             for seed, change in ((12, 0.98), (6, 1.02))
             for dt in (0.002, 0.001)
             for factor in (1.0, change)
@@ -124,10 +126,9 @@ if __name__ == "__main__":
             for r in rows
             if r["method"] == "diagnostic"
         }
-        # Four physics substeps per nominal controller interval.
         cases = [
-            (i, dt, "swap", moments[i, dt * 1000 / 4], moments[i ^ 1, dt * 1000 / 4])
-            for i, dt, method in cases
+            (i, dt, "swap", n, moments[i, dt * 1000 / n], moments[i ^ 1, dt * 1000 / n])
+            for i, dt, method, n in cases
             if method == "diagnostic"
         ]
     args.out.parent.mkdir(parents=True, exist_ok=True)

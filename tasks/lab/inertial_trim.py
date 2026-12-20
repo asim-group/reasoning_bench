@@ -245,7 +245,7 @@ def build(slug, seed, level):
         grade,
         4,
         assets=ASSETS,
-        substeps=4,
+        substeps=8,
         reference_skills=private,
         precision_load_cell=True,
         cameras=cameras,

@@ -344,9 +344,9 @@ def run(
     if replay_integration_ms is not None:
         if actions is None:
             raise ValueError("A recorded time step requires a recorded trajectory")
-        # Preserve the original 70 mm recordings at their measured resolution.
+        # Preserve earlier brake and rail recordings at their measured resolution.
         if (
-            slug == "blind-brake"
+            slug in ("blind-brake", "inertial-trim")
             and design.substeps == 8
             and replay_integration_ms == dt * 1000 / 4
         ):

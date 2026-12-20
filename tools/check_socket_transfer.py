@@ -61,6 +61,7 @@ def replay(row, dest, dt):
         actions=[s["action"] for s in row["trajectory"]],
         rgb=False,
         dt=dt,
+        replay_integration_ms=row["integration_ms"] * dt * 1000 / row["step_ms"],
         on_step=trace,
     )
     if dest == row["seed"] and dt == 0.002:

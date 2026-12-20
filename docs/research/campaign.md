@@ -310,10 +310,19 @@ With templates, seed 0 exceeded the simulated rail speed bound at 0.80171 m/s. S
 
 Both successful sequences reproduced at 0.25 ms. Moving the same commands to the paired carrier gave 51.644% with [templates](trials/trim-joints-001/cross-replay.json) and 49.597% with [direct servo](trials/trim-servo-001/cross-replay.json) at 0.50 ms. These are fixed-command replays. The model had no opportunity to correct its actions during the swaps.
 
+### A nominal success failed on refinement
+
+The [level-transport run](trials/trim-level-servo-001/) gave Astra the three RGB views and local Jacobian without IK suggestions. The 14-call budget was the same for both episodes. On seed 24, 17 commands placed the case at 62.538% right load with a maximum tilt of 1.138°. Seed 25 used 15 commands and reached the call limit while still holding the case. The recorded result was **1/2 episodes, 0/1 pairs**.
+
+On seed 24, the [same commands at four integration steps](trials/trim-checks/refined-024.json) produced different outcomes. At 0.5 ms the slider ended at +29.43 mm. At 0.25, 0.125 and 0.0625 ms it ended at +16.86, +16.57 and +16.82 mm. All three finer replays missed the 62% target, carrying 57.304%, 57.186% and 57.284% on the right. After command 11 alone, slider position differed by 12.56 mm between the two coarsest runs.
+
+**New Inertial Trim runs integrate at 0.25 ms by default.** The motor trajectory clock remains at 100 Hz. Legacy runs replay at their recorded resolution, preserving the original score and the counterexample. Agreement among the three finer replays concerns one fixed trajectory. A live policy at a finer step could choose different corrections.
+
 ```bash
-python -m tools.check_trim --level-transport --out runs/trim-level.jsonl
-python -m tools.check_trim --level-transport --swap-from runs/trim-level.jsonl --out runs/trim-swap.jsonl
-python -m tools.check_trim --friction-stress --out runs/trim-stress.jsonl
+python -m tools.refine_trim docs/research/trials/trim-level-servo-001/inertial-trim-0024/episode.json --out runs/trim-refinement.json
+python -m tools.check_trim --legacy --level-transport --out runs/trim-level.jsonl
+python -m tools.check_trim --legacy --level-transport --swap-from runs/trim-level.jsonl --out runs/trim-swap.jsonl
+python -m tools.check_trim --legacy --friction-stress --out runs/trim-stress.jsonl
 python tools/check_socket_transfer.py docs/research/trials/trim-servo-001 --out runs/trim-replay.json
 ```
 
