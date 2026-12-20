@@ -1,0 +1,212 @@
+{
+  "version": "0.11.0",
+  "protocol": "marble-maze-v3",
+  "task": "marble-maze",
+  "occlusion": "simple",
+  "privileged": false,
+  "rgb": true,
+  "camera_only": true,
+  "maze": "runoff",
+  "ball": "paired",
+  "robot": "urdf",
+  "arm": {
+    "base_link": "base_link",
+    "ee_link": "gripper_link",
+    "home": [
+      0.0,
+      0.65,
+      0.15,
+      0.77080284,
+      1.61946949
+    ],
+    "joints": [
+      {
+        "name": "shoulder_pan",
+        "type": "revolute",
+        "xyz": [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        "rpy": [
+          3.14159,
+          4.18253e-17,
+          -3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.91986,
+        "upper": 1.91986
+      },
+      {
+        "name": "shoulder_lift",
+        "type": "revolute",
+        "xyz": [
+          -0.0303992,
+          -0.0182778,
+          -0.0542
+        ],
+        "rpy": [
+          -1.5708,
+          -1.5708,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.74533,
+        "upper": 1.74533
+      },
+      {
+        "name": "elbow_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.11257,
+          -0.028,
+          1.73763e-16
+        ],
+        "rpy": [
+          -3.63608e-16,
+          8.74301e-16,
+          1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.69,
+        "upper": 1.69
+      },
+      {
+        "name": "wrist_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.1349,
+          0.0052,
+          3.62355e-17
+        ],
+        "rpy": [
+          4.02456e-15,
+          8.67362e-16,
+          -1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.65806,
+        "upper": 1.65806
+      },
+      {
+        "name": "wrist_roll",
+        "type": "revolute",
+        "xyz": [
+          5.55112e-17,
+          -0.0611,
+          0.0181
+        ],
+        "rpy": [
+          1.5708,
+          0.0486795,
+          3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.74385,
+        "upper": 2.84121
+      }
+    ],
+    "native": "so101",
+    "asset_sha256": "3c487a93a51b321a9412fae379e1fef3d528e5e916a8878d36adee1b9b1dc42a",
+    "pairing": "identical",
+    "passive_pitch": true
+  },
+  "robot_sha256": "8dc767f8db2be0454d228f68dc68b6034f5bb01b4b2d7e28ab34b7cb5ec2f792",
+  "track": "continuous",
+  "budget": 600,
+  "split": "test",
+  "seeds": null,
+  "case_ids": [
+    "mi-4574-B",
+    "mi-4177-A",
+    "mi-3343-A",
+    "mi-4643-B",
+    "mi-1246-A",
+    "mi-0249-A",
+    "mi-1916-A",
+    "mi-3052-B",
+    "mi-4177-B",
+    "mi-1669-A",
+    "mi-1141-A",
+    "mi-3177-B",
+    "mi-4643-A",
+    "mi-0686-B",
+    "mi-4364-A",
+    "mi-4705-A",
+    "mi-1858-B",
+    "mi-1858-A",
+    "mi-4570-A",
+    "mi-4123-A",
+    "mi-3177-A",
+    "mi-4364-B",
+    "mi-3898-A",
+    "mi-1229-A",
+    "mi-2784-B",
+    "mi-4208-B",
+    "mi-4705-B",
+    "mi-4137-A",
+    "mi-1930-A",
+    "mi-4123-B",
+    "mi-3343-B",
+    "mi-3947-A",
+    "mi-1967-A",
+    "mi-4208-A",
+    "mi-0686-A",
+    "mi-3052-A",
+    "mi-3656-A",
+    "mi-3947-B",
+    "mi-1246-B",
+    "mi-3032-A",
+    "mi-3828-B",
+    "mi-3656-B",
+    "mi-1141-B",
+    "mi-0053-B",
+    "mi-1229-B",
+    "mi-0249-B",
+    "mi-4137-B",
+    "mi-2784-A",
+    "mi-4570-B",
+    "mi-1669-B",
+    "mi-4574-A",
+    "mi-1916-B",
+    "mi-3898-B",
+    "mi-1532-A",
+    "mi-1967-B",
+    "mi-3032-B",
+    "mi-0053-A",
+    "mi-1532-B",
+    "mi-1930-B",
+    "mi-3828-A"
+  ],
+  "policy": "runoff_marble.py:Policy",
+  "builtin": null,
+  "prompt": "Grasp both side handles, lift the tray and tilt it to roll the orange marble through the maze to the green target. Avoid the red-bordered openings and hold the marble still with both hands raised.",
+  "prompt_sha256": "c66d0745b461b42eda17b3d68821a97947ddf5b7f217e6b2a9ebd97c41b6c9a6",
+  "canonical_prompt": true,
+  "instructions": "Return [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1] at 20 Hz. Lower both hands with lift=-1 and grasp with positive grip. Negative grip releases. Lift targets range from 0 to 90 mm. Both handles must be held to lift. The robot faces you. Lower its left hand relative to its right to pitch right. Roll and pitch are limited to 0.14 rad. Positive pitch rolls right, positive roll rolls down. Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] in metres, radians and seconds. Estimate marble motion from overhead images. rgb_history contains up to two preceding frames, oldest first. frame_times_ms covers those frames followed by rgb. Each cell spans 36 mm. Dark plates can hide the ball. Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

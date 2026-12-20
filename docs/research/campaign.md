@@ -559,6 +559,8 @@ python -m tools.check_covered_marble --out runs/covered-study --seeds 364
 python -m tools.check_covered_marble --out runs/covered-transfer --seeds 0 53 401 --conditions live
 ```
 
+The [medium-cover Astra pilot](trials/marble-camera-astra-002/) on seed 364 used a 72-call ceiling. Both attempts picked up the board and used all 600 actions (30 simulated seconds). B ended 135.3 mm from the target after 71 calls and A ended 61.9 mm away after 72. [Offline verification](trials/marble-camera-astra-002/audit.json) reproduced the requests, 425 image exposures, actions and both failures. The calibrated script above received feedback at 20 Hz. Comparing it to the agent requires accounting for both calibration and observation frequency.
+
 ## Runoff
 
 The [two-arm tray](../../tasks/marble_maze/#runoff) keeps the precision maze routes. At a narrow side exit the floor now ends 12 mm beyond the turn center. Every overshoot opening is 24 mm wide and 30 mm long. The two gate orders share all the cuts. A trajectory can fail by physically falling through the deck even when the controller knows the route. We kept the assumed tray mass and inertia, the 3 g marble, gravity, time budget and 400 ms goal hold fixed. The deck mass distribution has yet to be measured on a physical tray.
@@ -602,6 +604,14 @@ reasoning-bench replay docs/research/trials/runoff-twins-001
 python -m tools.check_runoff_twins docs/research/trials/runoff-twins-001 --out runs/cross.json
 reasoning-bench replay docs/research/trials/runoff-panel-001 --case mr-0000-B --video runs/runoff.mp4
 ```
+
+### Transfer under a cover
+
+We [froze both controller files](trials/runoff/frozen.json) before the [simple-cover test split](trials/runoff-twins-002/). The camera controller solved **47/60 episodes and 22/30 pairs**. It solved 24 solid and 23 hollow marbles. Eight attempts stopped early on the same four boards for both constructions (1669, 1930, 3656 and 4123). Five more used all 600 commands. All 60 results replayed. Excluding seed 53 used during earlier camera development leaves **46/58 episodes and 22/29 pairs**. The different layouts prevent attributing the change from the uncovered development run solely to occlusion.
+
+### Agent under panel lighting
+
+On the [uncovered seed 0 pair](trials/runoff-astra-001/), Astra picked up both trays. The solid marble fell through an opening after 51 actions (2.549 s), the hollow one after 91 actions (4.546 s). These were physical failures after 4 and 14 calls respectively, well within the 72-call allowance. [The audit](trials/runoff-astra-001/audit.json) verified all 18 decisions and 50 saved image exposures. The agent issued pickup and tilt commands through the assisted interface. Two trajectories cannot isolate the effect of inertia because the agent chose different initial tilts.
 
 ## Moving Catch
 
@@ -846,6 +856,8 @@ The [280-sample audit](trials/brake-280.json) reproduced all earlier refinements
 
 The [320-sample audit](trials/brake-320.json) spans 80 perturbations per family. It reproduces the previous refinements and brings the totals to 232 stable successes, 48 misses, 39 step-sensitive cases and one invalid run. Of the four new flags (287, 295, 310 and 311), 295 changed verdict on the first halving. All four passed the final stability check. Six earlier cases remain unresolved at four steps.
 
+The [360-sample extension](trials/brake-360.json) reproduces the 320-sample prefix. It recorded 262 stable successes, 55 misses, 42 step-sensitive cases and one invalid run. Samples 348 and 351 changed from misses to holds on the first halving. Sample 349 missed at all four steps. Its first landing shifted by 2.245 mm. All three new flags passed the final stability check. Six earlier cases remain unresolved.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -859,7 +871,7 @@ With the same commands and perturbations, the [glides on 242 and 262](trials/gli
 Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
 
 ```bash
-python -m tools.refine_brake --pairs 320 --out runs/brake-320.json
+python -m tools.refine_brake --pairs 360 --out runs/brake-360.json
 python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
 python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
 python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glides-fine-320.json
