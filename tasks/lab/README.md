@@ -45,7 +45,7 @@ These are Cycles camera frames from the reference trajectory on seed 100. Two te
 
 **Start with seeds 100 and 101**, the default pair. At the end of the reference hold the three cameras show the same scene in both episodes, but the measured speeds are 32.2 and 19.7 mm/s. Look back at the lift to tell them apart. Seeds 102 and 103 give the converse comparison with 100 and 101 respectively. The lift images match and the next images differ. For seeds 100–111 the model receives two images from its previous decision alongside the three current views. Custom policies manage their own image history.
 
-Seeds 0–23 use an open track. Seeds 24–47 add a loading guard. On 48–63 the second brake changes the speed after the standard lift. Seeds 64–99 add intermediate drag values. Seed 100 introduces the cable mechanism, with 100–111 reserved for the [timed image comparisons](../../docs/research/campaign.md#when-two-speeds-look-identical). From seed 112 the cable mechanism uses randomized second-stage drag.
+Seeds 0–23 use an open track. Seeds 24–47 add a loading guard. On 48–63 the second brake changes the speed after the standard lift. Seeds 64–99 add intermediate drag values. Seed 100 introduces the cable mechanism, with 100–111 reserved for the [timed image comparisons](../../docs/research/campaign.md#when-two-speeds-look-identical). Higher seeds use randomized second-stage drag except for the two chute groups below.
 
 ```bash
 reasoning-bench run --task moving-catch --level 3 --seeds 100 101 \
@@ -56,6 +56,30 @@ reasoning-bench run --task moving-catch --level 3 --seeds 100 101 \
   --interface joints --policy examples/catch_history.py:Policy \
   --rgb --camera-only --max-calls 15 --out runs/catch-rgb
 reasoning-bench replay runs/catch-rgb
+```
+
+### Timed chute
+
+**Try seeds 144 and 145 for a harder test.** The 32 mm foot must clear a fixed 36 mm square opening, with just 2 mm on either side. The level 3 cup below it allows 4 mm per side. The robot must predict when to open the fingers. Touching the lid ends the trial. A narrower exit slot lets the shaft travel with the cup after landing.
+
+| First exposure | Second exposure | Alignment after shutter closes | Release after shutter closes |
+| --- | --- | --- | --- |
+| ![Raised stop and visible carriage](gallery/moving-catch/144-5-side.png) | ![Last view of the carrier before the drop](gallery/moving-catch/144-6-top.png) | ![Foot over the square aperture](gallery/moving-catch/144-7-side.png) | ![Shaft in the downstream slot](gallery/moving-catch/144-8-top.png) |
+
+The first two images are inputs from the public Cycles camera policy on 144. The last two show the private feasibility run for reviewers. The live spectator can keep watching while the policy uses earlier frames.
+
+- **128–131** allow on-demand views for 2.30 seconds after the foot clears 13 mm above the table or moves laterally by 3 mm. The first event starts the clock.
+- **144–147** use the same dynamics and two exposures at 1.240 and 2.140 seconds after the trigger. Longer actions cannot shift these times. Before the trigger the cameras are live. Between exposures the last picture is repeated. Joint and finger sensors stay live throughout.
+- Both groups require `--camera-only` for policies. Custom callbacks receive `camera_step` (the command during capture) and `camera_frozen` (a past image). After the trigger on 144–147, `exposure_clock` supplies elapsed and capture times in milliseconds. Model requests include the earlier side and front views. [Compare the two schedules](../../docs/research/campaign.md#the-timed-chute).
+
+```bash
+reasoning-bench run --task moving-catch --level 3 --seeds 144 145 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 15 \
+  --camera-only --renderer cycles --save-frames --out runs/chute-servo --live
+
+reasoning-bench run --task moving-catch --level 3 --seeds 144 145 146 147 \
+  --interface joints --policy examples/catch_history.py:Chute \
+  --camera-only --renderer cycles --save-frames --out runs/chute-rgb
 ```
 
 ## Keyhole Track

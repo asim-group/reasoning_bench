@@ -149,6 +149,11 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "moving-catch" and (custom or args.model) and not args.camera_only:
+        from .moving_catch import chute_index
+
+        if any(chute_index(seed) is not None for seed in seeds):
+            raise ValueError("Timed chute trials require --camera-only to hide carriage state")
     sample = build(args.task, seeds[0], args.level or 1)
     budget = sample.budget
     if args.interface == "servo" and not (custom or args.model):

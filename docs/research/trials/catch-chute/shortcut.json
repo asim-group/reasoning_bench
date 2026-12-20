@@ -1,0 +1,212 @@
+{
+  "task": "moving-catch",
+  "settings": {
+    "level": 3,
+    "model": "custom",
+    "interface": "joints",
+    "renderer": "mujoco",
+    "camera_only": true,
+    "rgb": true,
+    "calls": 15,
+    "dt": 0.002
+  },
+  "integration_ms": 0.5,
+  "calibration_seeds": [
+    128,
+    129,
+    130,
+    131
+  ],
+  "hold_ms": 400,
+  "port_x_mm": 74,
+  "thresholds_px": [
+    -102,
+    -97.5,
+    -90
+  ],
+  "transfers_ms": [
+    4970,
+    2050,
+    3310,
+    1320
+  ],
+  "image_input": "Only rgb_detail after command 6. Hash of decoded RGB bytes.",
+  "camera_labels": "After command 6. The controller does not receive these labels.",
+  "fixed_scene_free": "Seeds 144–147 with only exposure_times changed to ().",
+  "protocols": {
+    "free": {
+      "solved": 4,
+      "distinct_inputs": 4,
+      "trials": [
+        {
+          "seed": 128,
+          "scene_sha256": "01173367b66814d81608f297233927182b747f29f20943047dc3e4f9ab1302ef",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "ea966d2f37170bdffbe26a1182e4b2071f0175d3214323347d0c776ad80cf2ba",
+          "edge_px": -99.0,
+          "transfer_ms": 2050,
+          "plan_sha256": "de73340049d43a870f2b35e94d01a81ff5ce8cfe1f8411cccb3b0df4e0b4cf22",
+          "outcome": "success"
+        },
+        {
+          "seed": 129,
+          "scene_sha256": "db778c449c09a878531a7ca3b19eef9ae161e653b692d1fe71e66d7db847660b",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "d1ec4fcdce4b0468d81713194cb12c93f83f5014cad14d41cbe0d6004b40adaa",
+          "edge_px": -96.0,
+          "transfer_ms": 3310,
+          "plan_sha256": "9128c09c711a1df1bd057e4c49be7698f55f2aa665ec54c10dc201f52ff91df1",
+          "outcome": "success"
+        },
+        {
+          "seed": 130,
+          "scene_sha256": "c3ecc6a20e04addebe8cf3f091bc7d85f6558b5b2af35b9406ab134fea78dd4e",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "1e7b7d9f91331355a7a22c302603e320a76096b80555be1bb4dc42c3692176cd",
+          "edge_px": -105.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "success"
+        },
+        {
+          "seed": 131,
+          "scene_sha256": "11d0367b277ff0367f0fd17729797a74732cd3db061c45f45564eac789290339",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "a6f674c2bfe5e149e419f87965ac285b489c3137c6738c77310bb191493981b7",
+          "edge_px": -83.0,
+          "transfer_ms": 1320,
+          "plan_sha256": "97eddf8f17e505d5d73b1d35be092e3ea190ed1e00f3dd712e3893bd8785e69d",
+          "outcome": "success"
+        }
+      ]
+    },
+    "fixed": {
+      "solved": 1,
+      "distinct_inputs": 2,
+      "trials": [
+        {
+          "seed": 144,
+          "scene_sha256": "9f3d956ada6e6a19bd7b539c6fc4137761999b5d1c7159fd2d73a7fa3a927a99",
+          "camera_step": 5,
+          "camera_frozen": true,
+          "exposure_clock": {
+            "elapsed_ms": 1940.0,
+            "captured_ms": [
+              1240.0
+            ]
+          },
+          "front_rgb_sha256": "2410ad0b88712b4e8c1a391e5ae2e7c23563020759165c43d38577058598f76d",
+          "edge_px": -130.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "late_catch"
+        },
+        {
+          "seed": 145,
+          "scene_sha256": "d5bc6c3cd114bed2f6038330340e15af5d011df7d1319880be70930fd5915eec",
+          "camera_step": 5,
+          "camera_frozen": true,
+          "exposure_clock": {
+            "elapsed_ms": 1940.0,
+            "captured_ms": [
+              1240.0
+            ]
+          },
+          "front_rgb_sha256": "e776202929f0abc6a69cd62bad961d48cdf01af7b881d36e7cd5e154068322bf",
+          "edge_px": -115.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "missed_cup"
+        },
+        {
+          "seed": 146,
+          "scene_sha256": "164fcab7c394994656e54b99fef6af83d49c0a00badc09d63cd704412c006b9b",
+          "camera_step": 5,
+          "camera_frozen": true,
+          "exposure_clock": {
+            "elapsed_ms": 1940.0,
+            "captured_ms": [
+              1240.0
+            ]
+          },
+          "front_rgb_sha256": "2410ad0b88712b4e8c1a391e5ae2e7c23563020759165c43d38577058598f76d",
+          "edge_px": -130.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "success"
+        },
+        {
+          "seed": 147,
+          "scene_sha256": "a61fc63aa9f4686f9cdc98ab392a06b7a11bf282d379df3f40038fb2d6ddae15",
+          "camera_step": 5,
+          "camera_frozen": true,
+          "exposure_clock": {
+            "elapsed_ms": 1940.0,
+            "captured_ms": [
+              1240.0
+            ]
+          },
+          "front_rgb_sha256": "e776202929f0abc6a69cd62bad961d48cdf01af7b881d36e7cd5e154068322bf",
+          "edge_px": -115.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "late_catch"
+        }
+      ]
+    },
+    "fixed_scene_free": {
+      "solved": 4,
+      "distinct_inputs": 4,
+      "trials": [
+        {
+          "seed": 144,
+          "scene_sha256": "9f3d956ada6e6a19bd7b539c6fc4137761999b5d1c7159fd2d73a7fa3a927a99",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "a678da12fae28ebfd0db3bbca7dc6c6195de7bccad3ce9e30ae2640363012f75",
+          "edge_px": -99.0,
+          "transfer_ms": 2050,
+          "plan_sha256": "de73340049d43a870f2b35e94d01a81ff5ce8cfe1f8411cccb3b0df4e0b4cf22",
+          "outcome": "success"
+        },
+        {
+          "seed": 145,
+          "scene_sha256": "d5bc6c3cd114bed2f6038330340e15af5d011df7d1319880be70930fd5915eec",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "aa7a55faedf36e486fb5819ebc190b3e8b858bec1c0b80f9d86fda0b7d0b61fe",
+          "edge_px": -96.0,
+          "transfer_ms": 3310,
+          "plan_sha256": "9128c09c711a1df1bd057e4c49be7698f55f2aa665ec54c10dc201f52ff91df1",
+          "outcome": "success"
+        },
+        {
+          "seed": 146,
+          "scene_sha256": "164fcab7c394994656e54b99fef6af83d49c0a00badc09d63cd704412c006b9b",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "65c3ab9fd9fab6e70439c18edb3e78510c83aec0468f28c2440de02d2a908194",
+          "edge_px": -105.0,
+          "transfer_ms": 4970,
+          "plan_sha256": "c9b217f6a2267601edc651c425c6951738eee8e1b4b492cf50eb760ffd9fdb05",
+          "outcome": "success"
+        },
+        {
+          "seed": 147,
+          "scene_sha256": "a61fc63aa9f4686f9cdc98ab392a06b7a11bf282d379df3f40038fb2d6ddae15",
+          "camera_step": 6,
+          "camera_frozen": false,
+          "front_rgb_sha256": "81a1ccac2c69f93cce56fa671cbca4a90cd623a47dab1a6b4ce631eff9193dc3",
+          "edge_px": -83.0,
+          "transfer_ms": 1320,
+          "plan_sha256": "97eddf8f17e505d5d73b1d35be092e3ea190ed1e00f3dd712e3893bd8785e69d",
+          "outcome": "success"
+        }
+      ]
+    }
+  }
+}

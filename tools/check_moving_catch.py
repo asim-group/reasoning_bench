@@ -12,11 +12,11 @@ import numpy as np
 from lab import cameras
 from lab.core import Trial
 from lab.experiment import completion_prompt, decision_request, picture, run, sense
-from lab.moving_catch import CABLE, SECOND_STAGE, Ride, build, history_case
+from lab.moving_catch import BURST, CABLE, CHUTE, SECOND_STAGE, Ride, build, history_case
 from lab.pads import PadFeedback
 from PIL import Image
 
-from examples.catch_history import LateAffine
+from examples.catch_history import Chute, LateAffine
 from examples.catch_history import Policy as Temporal
 from examples.moving_catch import DoubleDisplacement, NoLead, TwoBins, TwoStage
 
@@ -33,9 +33,19 @@ def observe(seed, renderer):
         history = []
 
         def capture():
+            if t.on_step.shutter_closed:
+                raise ValueError("Requested image after the shutter closed")
+            source = t
+            if t.design.exposure_times and t.on_step.trigger is not None:
+                # The standard hold places the decision on the exposure tick.
+                source = t.on_step.frames[-1]
+                if source.ticks != t.ticks:
+                    raise ValueError("Decision missed the planned exposure")
             _, spec, _ = decision_request(t, history, "joints", None, camera_only=True)
             image = (
-                cameras.cycles(t, ["detail"])[0] if renderer == "cycles" else picture(t, "detail")
+                cameras.cycles(source, ["detail"])[0]
+                if renderer == "cycles"
+                else picture(source, "detail")
             )
             return json.loads(spec), image
 
@@ -70,6 +80,7 @@ def plan(initial, first, second, mode, third=None):
         "bins": TwoBins,
         "affine": LateAffine,
         "history": Temporal,
+        "chute": Chute,
     }.get(mode, TwoStage)()
     obs = {
         "task": TASK,
@@ -92,6 +103,13 @@ def plan(initial, first, second, mode, third=None):
     return commands, policy.observed_x, policy.drop_x
 
 
+def image_difference(first, second):
+    """Keep exact PNG equality as the test and diagnose any unexpected mismatch."""
+    a, b = (np.array(Image.open(io.BytesIO(image)), dtype=np.int16) for image in (first, second))
+    delta = np.max(abs(a - b), axis=2)
+    return f"{np.count_nonzero(delta)} differing pixels, peak RGB delta {delta.max()}"
+
+
 def history_cases(start, pairs, renderer):
     """Keep earlier or later evidence fixed and substitute one real camera frame.
 
@@ -99,12 +117,13 @@ def history_cases(start, pairs, renderer):
     different later poses. The other pairs match at the later observation.
     """
     scenes = {i: observe(i, renderer) for i in range(start, start + 2 * pairs)}
+    base = BURST if start >= BURST else CHUTE if start >= CHUTE else CABLE
     for seed, (initial, first, lift_spec, second, x, later) in scenes.items():
         late_spec, third, held_x = later
         variants = [("matched", seed, seed)]
-        if seed not in (CABLE + 2, CABLE + 3):
+        if seed not in (base + 2, base + 3):
             variants.append(("swap-lift", seed ^ 1, seed))
-        if seed < CABLE + 4 and seed ^ 2 in scenes:
+        if seed < base + 4 and seed ^ 2 in scenes:
             variants.append(("swap-hold", seed, seed ^ 2))
         for mode, early, late in variants:
             source = early if mode == "swap-lift" else late
@@ -114,10 +133,15 @@ def history_cases(start, pairs, renderer):
             if (second != alternative[3]) != (mode == "swap-lift") or (
                 third != alternative[5][1]
             ) != (mode == "swap-hold"):
-                raise ValueError(f"Expected a single changing image in {seed} and {source}")
+                raise ValueError(
+                    f"Unexpected {mode} image change in {seed} and {source}. "
+                    f"Lift {image_difference(second, alternative[3])}. "
+                    f"Hold {image_difference(third, alternative[5][1])}."
+                )
             lift = scenes[early][3]
             hold = scenes[late][5][1]
-            commands, estimate, target = plan(initial, first, lift, "history", hold)
+            controller = "chute" if base >= CHUTE else "history"
+            commands, estimate, target = plan(initial, first, lift, controller, hold)
             metrics = {
                 "seed": seed,
                 "mode": mode,
@@ -133,6 +157,8 @@ def history_cases(start, pairs, renderer):
                 "estimated_x_mm": round(estimate, 3),
                 "target_x_mm": round(target, 3),
             }
+            if base >= CHUTE:
+                metrics["transfer_ms"] = commands[6][-1]
             for dt in (0.002, 0.001):
                 yield seed, dt, commands, metrics
 
@@ -140,7 +166,7 @@ def history_cases(start, pairs, renderer):
 def cases(start, pairs, renderer, *, bins=False, affine=False):
     if any(history_case(i) for i in range(start, start + 2 * pairs)):
         if bins or affine or not all(history_case(i) for i in range(start, start + 2 * pairs)):
-            raise ValueError("Run the history cases 100–111 as a separate group")
+            raise ValueError("Run each history group separately, 100–111, 128–131 or 144–147")
         yield from history_cases(start, pairs, renderer)
         return
     for a in range(start, start + 2 * pairs, 2):

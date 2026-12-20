@@ -7,6 +7,7 @@ import mujoco as mj
 import numpy as np
 from lab.cli import _logs
 from lab.experiment import dump, run
+from lab.moving_catch import chute_index
 
 
 class ContactTrace:
@@ -50,8 +51,47 @@ class ContactTrace:
         self.peak = max(load, self.peak)
 
 
+class PortTrace:
+    """Measure the first lid contact before the simulator ends an episode."""
+
+    def __init__(self):
+        self.strike = None
+
+    def __call__(self, trial):
+        # A simultaneous jaw overload takes priority over the task error.
+        if trial.error not in ("chute_contact", "overload") or self.strike is not None:
+            return
+        m, d = trial.model, trial.data
+        lid = m.body("chute").id
+        foot = d.body("latch")
+        rotation = foot.xmat.reshape(3, 3)
+        delta = 1000 * foot.xpos[:2] - [74, -65]
+        clearance = 18 - abs(delta) - abs(rotation[:2]) @ [16, 16, 8]
+        loads = {}
+        wrench = np.zeros(6)
+        for i, contact in enumerate(d.contact):
+            ids = m.geom_bodyid[contact.geom]
+            if lid not in ids:
+                continue
+            other = m.body(int(ids.sum() - lid)).name
+            mj.mj_contactForce(m, d, i, wrench)
+            loads[other] = loads.get(other, 0.0) + float(wrench[0])
+        if not loads:
+            return
+        self.strike = {
+            "command": trial.used,
+            "foot_center_offset_mm": delta.round(5).tolist(),
+            "port_clearance_xy_mm": clearance.round(6).tolist(),
+            "foot_tilt_deg": round(float(np.degrees(np.arccos(np.clip(rotation[2, 2], -1, 1)))), 4),
+            "cup_x_mm": round(float(d.body("carriage").xpos[0] * 1000), 4),
+            "normal_load_n": {k: round(v, 5) for k, v in loads.items()},
+        }
+
+
 def replay(row, dest, dt):
     trace = ContactTrace() if row["task"] == "offset-socket" else None
+    if row["task"] == "moving-catch" and chute_index(dest) is not None:
+        trace = PortTrace()
     result = run(
         row["task"],
         dest,
@@ -82,6 +122,8 @@ def replay(row, dest, dt):
     p = result["physics"]
     if row["task"] == "moving-catch":
         payload = {"ride": result["ride"]}
+        if trace is not None:
+            payload["lid_contact"] = trace.strike
     elif row["task"] == "keyhole-track":
         payload = {"passage": result["passage"]}
     elif row["task"] == "inertial-trim":

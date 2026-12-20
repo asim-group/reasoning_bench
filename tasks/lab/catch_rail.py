@@ -28,6 +28,39 @@ def shoe():
     return parts
 
 
+def chute(y, *, high_contrast=False):
+    """Split the exit lip so the thin shaft can ride out under the handle."""
+    # The 32 mm foot fits through a single 36 mm square opening. The liner
+    # puts the top of the foot at Z=38, below the Z=43 underside of the lid.
+    parts = box(49, y, 46, 14, 36, 6, "catch_stop")
+    for sign in (-1, 1):
+        parts += box(127, y + sign * 47, 46, 170, 58, 6, "catch_rail")
+        parts += box(127, y + sign * 74, 21.5, 170, 4, 43, "catch_stop")
+        parts += box(152, y + sign * 14.5, 46, 120, 7, 6, "catch_stop")
+        for x in (49, 126, 205):
+            parts += _bolt(x, y + sign * 73, 49, 2.45)
+        parts += box(74, y + sign * 19, 49.05, 38, 2, 0.1, "catch_shoe", paint=True)
+        if high_contrast:
+            parts += box(93, y + sign * 14.5, 49.05, 2, 7, 0.1, "catch_index", paint=True)
+            parts += box(126, y + sign * 51, 49.05, 166, 12, 0.1, "catch_stop", paint=True)
+        parts += box(74, y + sign * 34, 49.05, 1, 22, 0.1, "catch_stop", paint=True)
+        parts += box(58, y + sign * 61, 49.06, 3, 12, 0.12, "teal", paint=True)
+        parts += box(114, y + sign * 61, 49.06, 3, 12, 0.12, "catch_finish", paint=True)
+        for x in range(50, 211, 10):
+            parts += box(
+                x,
+                y + sign * 51,
+                49.16 if high_contrast else 49.05,
+                1.5 if high_contrast else 0.6,
+                9 if x % 50 == 0 else 4,
+                0.1,
+                "catch_index" if high_contrast else "catch_stop",
+                paint=True,
+            )
+    parts += box(55, y, 49.05, 2, 36, 0.1, "catch_shoe", paint=True)
+    return f'<body name="chute">{parts}</body>'
+
+
 def returns(y_center):
     """Build two independent tensile paths around fixed guides under the end caps."""
     track, moving, tendons = "", "", ""

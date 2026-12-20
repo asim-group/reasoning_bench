@@ -53,6 +53,7 @@ class Design:
     cameras: dict[str, dict[str, str]] | None = None
     remember_inspection: bool = False
     tendons: str = ""
+    exposure_times: tuple[float, ...] = ()
 
 
 def scene(design):

@@ -1,0 +1,121 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-165mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 15,
+  "feedback": null,
+  "task": "moving-catch",
+  "seed": 145,
+  "level": 3,
+  "scene": "d5bc6c3cd114bed2f6038330340e15af5d011df7d1319880be70930fd5915eec",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "cycles",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.5,
+  "prompt": "Lift the orange stop and drop it upright into the moving blue cup. Units mm. Grip at (0,-65,68). The 32 x 32 x 16 brass foot rests on the table and blocks a spring carriage. When the foot clears Z=13 the cup starts moving from X=-84 toward +X at Y=-65. A hidden dashpot engages after 6 mm. Measure its motion after lifting. The empty carriage is 400 g and the damper shoe 80 g. Spring stiffness 0.85 N/m, rest X=366. Two cables supply the spring force. Total drag after the first shoe engages is unknown between 2.6 and 8 N s/m. A second dashpot with an 80 g shoe engages at cup X=-10. Total drag then increases to between 7.8 and 19.5 N s/m. The same location can correspond to different speeds. Estimate motion over time. The cup has a 40 mm square opening, floor Z=22 and rim Z=40. Release above the rim with the entire foot inside the opening on descent. Land on the liner before the cup center passes the red marks at X=114. Do not touch the carriage with the hand or brake it with the stop. Withdraw and let the cup carry the stop for 250 ms at >=10 mm/s. Every command includes an extra 300 ms hold. Simulation pauses during decisions. The first view looks down at 45 degrees from (50,-610,610) with a 32 degree vertical field. Front view at (50,-720,114) looks along (0,.994,-.11) with 39 degree vertical field of view, +X right. White stripes mark cup center. Ruler ticks are 10 mm apart, long every 50 mm. A fixed metal guard covers the start up to X=-32 at Z=43 to 49. The foot may only descend through rim height after the cup center reaches the green marks at X=58. A fixed metal lid spans X=42 to 212, Z=43 to 49. Drop vertically through the 36 mm square port centered at (74,-65). The shaft exits along a 22 mm slot. Any contact with the lid fails. All cameras stop updating 2.30 s after the foot clears Z=13 or moves laterally by 3 mm, whichever comes first. After that, estimate arrival from earlier images. Joint and finger sensors stay live. The trigger switches all cameras from live view to exactly two exposures at 1240 and 2140 ms after trigger. You may receive these later. Extra commands cannot request intermediate pictures. Use the timestamps to predict the drop. After the final release, withdraw the tool tip to Z at least 165 mm. The assembled objects must remain stable while the hand is clear.",
+  "initial": {
+    "measurements": {"handle": [0.0, -65.0, 68.0], "cup_x_mm": -84.0},
+    "tip_mm": [-100.0, 150.0, 200.0],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+      "qpos": [-0.345825, -0.212336, -0.159293, -2.711583, -0.055968, 2.501105, 0.328692],
+      "qvel": [0.0, -0.0, 0.0, -0.0, -0.0, 0.0, -0.0]
+    },
+    "remaining": 15
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 15.106,
+      "response": {"skills": [], "joints": [[-0.15797, 0.3213, 0, -2.1389, 0, 2.4602, 0.62743, 60, 1500]]},
+      "image_sha256": [
+        "b34e3f0cde9e9d71388737887fa2d1e5eaef7e3ceb58a01a24fc826b705a63aa",
+        "5e61e9d04be2c16c8cabeeb7fc49d268761b43593a9a4f523e06ed23edb07117",
+        "8da7ab95a23dbdf433fcd27319744743df814d7c5c9116dbe6fcd0a53c5e6cf6"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 16.593,
+      "response": {"skills": [], "joints": [[-0.15797, 0.652, 0, -2.0856, 0, 2.7376, 0.62743, 60, 850]]},
+      "image_sha256": [
+        "f1dd824221ce2f87b444dc313ab7fde5778fc31357236be91009139570c10cdc",
+        "7fd031d259feded697d82030c3fc99b514188ad948dfbda2bc13bef7323fe8a1",
+        "f947645f674e2137107027f11390a8303cefb6412e5c902ee9711da48f56401e",
+        "5e61e9d04be2c16c8cabeeb7fc49d268761b43593a9a4f523e06ed23edb07117",
+        "8da7ab95a23dbdf433fcd27319744743df814d7c5c9116dbe6fcd0a53c5e6cf6"
+      ],
+      "previous_view_step": 0
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [-0.15797, 0.3213, 0, -2.1389, 0, 2.4602, 0.62743, 60, 1500],
+      "after": {
+        "measurements": {"handle": [0.0, -65.0, 68.0], "cup_x_mm": -84.0},
+        "tip_mm": [0.01, -64.9, 160.09],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.15797, 0.3213, 0.0, -2.1389, -0.0, 2.4602, 0.62743],
+          "qvel": [-0.0, -0.0, -0.0, -0.0, 0.0, -0.0, 0.0]
+        },
+        "remaining": 14
+      }
+    },
+    {
+      "action": [-0.15797, 0.652, 0, -2.0856, 0, 2.7376, 0.62743, 60, 850],
+      "after": {
+        "measurements": {"handle": [0.0, -65.0, 68.0], "cup_x_mm": -84.0},
+        "tip_mm": [-0.73, -69.54, 58.43],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.157974, 0.550846, -9e-06, -2.102077, -5e-06, 2.652525, 0.627427],
+          "qvel": [-0.003266, 0.515113, -0.00872, 0.088549, 0.002661, 0.469156, -0.006837]
+        },
+        "remaining": 13
+      }
+    }
+  ],
+  "reason": "overload",
+  "success": false,
+  "final": {
+    "measurements": {"handle": [0.0, -65.0, 68.0], "cup_x_mm": -84.0},
+    "tip_mm": [-0.73, -69.54, 58.43],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+      "qpos": [-0.157974, 0.550846, -9e-06, -2.102077, -5e-06, 2.652525, 0.627427],
+      "qvel": [-0.003266, 0.515113, -0.00872, 0.088549, 0.002661, 0.469156, -0.006837]
+    },
+    "remaining": 13
+  },
+  "physics": {
+    "seconds": 2.516,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3376,
+    "penetration_mm": 0.0778,
+    "peak_hand_force_n": 1370.481,
+    "contact_ms": 0,
+    "final_hand_force_n": 1370.4809,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "normal_impulse_ns": 0.68524,
+  "pad_history": [
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0]},
+    {"normal_n": [2.548, 4.305], "downward_n": [-2.548, -4.305], "normal_impulse_ns": [0.25479, 0.43045]}
+  ],
+  "ride": {"cup_after_command_mm": [-83.997, -83.996], "entry": null, "landing": null, "peak_deck_n": 0.0},
+  "support_loads": {
+    "weight_n": 2.11896,
+    "max_relative_residual": 0.0,
+    "vertical_contacts_n": [{"support": "world", "part": "latch", "force_n": 2.118962}]
+  }
+}

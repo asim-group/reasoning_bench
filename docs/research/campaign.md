@@ -481,6 +481,51 @@ python -m tools.check_moving_catch --start 68 --pairs 8 --bins --out runs/catch-
 python tools/check_socket_transfer.py docs/research/trials/catch-servo-001 --out runs/catch-replay.json
 ```
 
+### The timed chute
+
+The [next rig](../../tasks/lab/#timed-chute) puts the same four drag conditions under a slotted lid at X = 74 mm. Level 3 narrows the moving opening from 48 to 40 mm. The upright foot has 2 mm of lateral clearance in the fixed port and 4 mm in the cup. The opening time now matters even when the arm has positioned the payload perfectly. The nominal cup speeds at entry range from 12.75 to 30.15 mm/s. At a fixed, perfectly centered release this corresponds to roughly 130–310 ms of timing tolerance on either side. The actual grader checks pose, speed, contact, support and withdrawal throughout the motion.
+
+On [128 and 129](trials/catch-chute-servo-001/) Astra controlled the seven joints and gripper directly with Cycles cameras. It solved 128 in 11 commands. On 129 the foot hit the lid on command 10. Its center was offset 1.775 mm along Y and its tilt was 1.66°. The projected foot grazed the lip even though the cup was at X = 75.75 mm. [Both outcomes repeated at the finer step](trials/catch-chute-servo-001/cross-replay.json). This scored **1/2 episodes and 0/1 pairs**. A limit on when the robot can take pictures does not prevent it from moving or sensing finger forces.
+
+An independent difficulty reviewer found a shortcut. Holding for 400 ms instead of 600 ms separated the four positions in one image. A lookup fitted to the leftmost blue pixels solved every case. The [shortcut check](trials/catch-chute/shortcut.json) reads the public joint grid at reset and only one front image after six commands. These are calibration results on four known settings.
+
+| Sampling protocol | Distinct images at decision | Lookup successes |
+| --- | --- | --- |
+| 128–131, pictures on demand until 2.30 s | 4 | 4/4 |
+| 144–147, fixed exposures at 1.240 and 2.140 s | 2 | 1/4 |
+| Same 144–147 scenes with free sampling restored | 4 | 4/4 |
+
+The last comparison holds the higher-contrast scales, camera geometry and dynamics fixed. At the lookup decision 1.940 s had elapsed. The last exposure was 700 ms old. The simulator captures poses inside motor commands and timestamps the resulting views. No new render is made between exposures, so lighting and reflections cannot reveal later motion. Sampling is triggered by stop displacement. Different pickup motions can still change the relationship between trigger and actual release.
+
+[Astra on the fixed schedule](trials/catch-burst-servo-001/) solved 144 in eight direct joint commands, landing at X = 73.43 mm. It received the two exposures at 1.3935 and 2.2435 s after trigger. The next request repeated the same images. On 145 it overloaded the hand on the second command before pickup. [Both outcomes reproduced at 0.25 ms](trials/catch-burst-servo-001/cross-replay.json). This is another 1/2 episodes and 0/1 pairs. The second episode provides no evidence about the model's ability to estimate time.
+
+The [overload diagnostic](trials/catch-chute/overload-145.json) found that the left pad struck the loading guard at all four integration steps. At 0.5 ms the right pad hit the chute in the same step. The controller aborted immediately. The standard log rounds this sub-millisecond contact to zero milliseconds. The trace below retains fractional durations. Changing the pad relaxation time from 4 to 12 ms reduced the reported peak from 1,370 to 445 N at 0.5 ms. Even a slower descent still hit the guard. Interpret the collision as a failed approach. The reported peak is sensitive to modeled compliance and sampling, and has no hardware calibration.
+
+The [public controller](../../examples/catch_history.py) estimates the two drag rates and predicts time to the port. It bases the estimate on the trailing edge when the lid hides the leading edge. The table shows level 3 at 0.5 ms. Replaying all motor sequences at 0.25 ms preserved every outcome.
+
+| Camera and conditions | Matched | Only lift swapped | Only hold swapped |
+| --- | --- | --- | --- |
+| [MuJoCo 128–131](trials/catch-chute/mujoco.jsonl) | 4/4 | 0/2 | 0/4 |
+| [Cycles 128–131](trials/catch-chute/cycles.jsonl) | 4/4 | 0/2 | 0/4 |
+| [MuJoCo 144–147](trials/catch-chute/fixed-mujoco.jsonl) | 4/4 | 0/2 | 0/4 |
+| [Cycles 144–147](trials/catch-chute/fixed-cycles.jsonl) | 4/4 | 0/2 | 0/4 |
+
+Each swap changes one image while holding the other image and public nonvisual inputs fixed. The resulting command hash matched the source case. The experiment demonstrates dependence on both frames for this controller. It does not show generalization to unseen drag values or establish how a language model made a decision.
+
+The [public CLI policy on 144 and 145](trials/catch-burst-public-001/) caught both loads. Its two front images on each seed matched the controlled Cycles comparison by hash. All three images were repeated verbatim after command 6. [Neither trajectory transferred](trials/catch-burst-public-001/cross-replay.json) to the opposite carriage.
+
+The visual reviewer found that grazing light washed out the 0.6 mm scale markings. The fixed-exposure rig uses 1.5 mm ivory ticks on a dark strip and highlights the split lip. In the 512 px overhead view the near ticks span about 1.8 pixels, up from 0.72. The last 210 mm tick is just outside its backing. The uniform worktop and shroud still need comparison to a real rig.
+
+One full-suite run failed the earlier MuJoCo image equality check on seeds 100 and 101. Six independent repeats gave identical held images with zero differing pixels. A second full run passed. The cause remains open. The comparison still requires byte equality and now reports pixel counts and peak channel differences on failure.
+
+```bash
+python tools/check_chute_shortcut.py --out runs/shortcut.json
+python -m tools.check_pad_impact --out runs/overload.json
+python -m tools.check_moving_catch --start 128 --pairs 2 --out runs/chute.jsonl
+python -m tools.check_moving_catch --start 144 --pairs 2 --renderer cycles --out runs/fixed.jsonl
+python tools/check_socket_transfer.py docs/research/trials/catch-chute-servo-001 --out runs/chute-contact.json
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.

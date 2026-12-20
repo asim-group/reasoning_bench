@@ -4,6 +4,7 @@ import json
 import os
 import unittest
 from contextlib import closing
+from unittest.mock import patch
 
 import numpy as np
 from lab.cameras import snapshot
@@ -11,7 +12,7 @@ from lab.catalog import build
 from lab.cli import _default_seeds, _summary, _verify
 from lab.core import Trial
 from lab.experiment import decision_request, joint_library, run, sense
-from lab.moving_catch import Ride, damping
+from lab.moving_catch import BURST, CHUTE, Ride, damping
 from lab.pads import PadFeedback
 
 from tools.check_moving_catch import cases, replay
@@ -33,6 +34,83 @@ def fast_drop():
 
 
 class MovingCatchTests(unittest.TestCase):
+    def test_callback_cannot_silently_run_reference(self):
+        with self.assertRaisesRegex(ValueError, "custom model label"):
+            run(TASK, BURST, 3, policy=object(), interface="joints")
+
+    def test_burst_captures_inside_a_batch_and_cannot_be_retimed(self):
+        ref = run(TASK, BURST, 3)
+        self.assertTrue(ref["success"])
+        commands = [s["action"] for s in ref["trajectory"]]
+        # A shorter hold of 400 ms samples just before the second exposure.
+        commands[5][-1] = 400
+        batches = iter((commands[:6], commands[6:7], []))
+        observations = []
+
+        def actor(model, role, prompt, schema, images, **kwargs):
+            observations.append((role, images))
+            return {"skills": [], "joints": next(batches)}, model
+
+        def capture(t, view):
+            return f"{t.ticks}-{view}".encode()
+
+        with (
+            patch("lab.experiment.agents.ask", side_effect=actor),
+            patch("lab.experiment.picture", side_effect=capture),
+        ):
+            result = run(TASK, BURST, 3, model="test", interface="servo", camera_only=True)
+        first, second = result["calls"][1:]
+        self.assertEqual(first["exposure_clock"], {"elapsed_ms": 1940, "captured_ms": [1240]})
+        self.assertEqual(first["frozen_step"], 5)
+        self.assertEqual(second["exposure_clock"]["captured_ms"], [1240, 2140])
+        self.assertIn("2140", observations[-1][0])
+        self.assertEqual(observations[-1][1][-2:], observations[1][1][1:3])
+        tick = lambda i: int(observations[i][1][0].split(b"-")[0])
+        self.assertEqual(tick(2) - tick(1), 1800)
+
+    def test_timed_chute_clock_and_direct_actor_boundary(self):
+        with self.assertRaisesRegex(ValueError, "camera-only"):
+            run(TASK, CHUTE, 3, model="test", interface="servo")
+        # Feed one joint vector per decision, including new decisions once
+        # the camera has stopped, to test the request actually sent to agents.
+        commands = [s["action"] for s in run(TASK, CHUTE, 3)["trajectory"]]
+        requests = []
+
+        def actor(model, role, prompt, schema, images, **kwargs):
+            self.assertNotIn("measurements", prompt)
+            self.assertNotIn("waypoint_library", prompt)
+            requests.append((role, json.loads(prompt), images))
+            return {"skills": [], "joints": [commands[len(requests) - 1]]}, model
+
+        def capture(t, view):
+            self.assertFalse(t.on_step.shutter_closed)
+            return f"{t.used}-{view}".encode()
+
+        with (
+            patch("lab.experiment.agents.ask", side_effect=actor),
+            patch("lab.experiment.picture", side_effect=capture),
+        ):
+            row = run(TASK, CHUTE, 3, model="test", interface="servo", camera_only=True, calls=15)
+        self.assertTrue(row["success"])
+        self.assertEqual(len(requests), 9)
+        self.assertEqual(requests[6][2][-2:], [b"5-side", b"5-detail"])
+        for i in (7, 8):
+            self.assertEqual(row["calls"][i]["frozen_step"], 6)
+            self.assertEqual(requests[i][2], requests[6][2])
+            self.assertIn("Cameras are frozen", requests[i][0])
+            self.assertNotEqual(requests[i][1]["observation"], requests[6][1]["observation"])
+        self.assertLess(row["ride"]["entry"]["margin_mm"], 4)
+        self.assertFalse(run(TASK, CHUTE + 1, 3, actions=commands)["success"])
+
+    def test_chute_rejects_an_off_center_drop(self):
+        with closing(Trial(build(TASK, CHUTE, 3))) as t:
+            lift = joint_library(t)["lift"]
+            transfer, release, withdraw = joint_library(t)["drop80"]
+            commands = [*lift, [*lift[-1][:-1], 600], transfer, release, withdraw]
+        row = run(TASK, CHUTE, 3, actions=commands)
+        self.assertEqual(row["reason"], "chute_contact")
+        self.assertIsNone(row["ride"]["entry"])
+
     def test_intermediate_drag_is_paired_without_a_prompt_cue(self):
         for seed in range(64, 128, 2):
             low, high = sorted([damping(seed), damping(seed + 1)])

@@ -1,6 +1,8 @@
 """Use the stop itself as cargo on a moving, passively damped carriage."""
 
+from copy import copy
 from random import Random
+from types import SimpleNamespace
 
 import mujoco as mj
 import numpy as np
@@ -29,6 +31,22 @@ GUARDED = 24
 SECOND_STAGE = 48
 TRANSFER = 64
 CABLE = 100
+CHUTE = 128
+BURST = 144
+# Flight times for four private feasibility runs. Every public transfer
+# template uses the same duration, including between the two pairs.
+_TRANSFERS = (1810, 3250, 4760, 1130)
+OBSERVATION_SECONDS = 2.30
+EXPOSURES = (1.240, 2.140)
+
+
+def chute_index(seed):
+    for base in (CHUTE, BURST):
+        if base <= seed < base + len(_TRANSFERS):
+            return seed - base
+    return None
+
+
 # First and final total drag in N s/m, plus the private drop target in mm.
 # The first quartet crosses matched lift positions with a matched later pose.
 HISTORY = (
@@ -48,6 +66,8 @@ HISTORY = (
 
 
 def history_case(seed):
+    if (index := chute_index(seed)) is not None:
+        return HISTORY[index]
     if CABLE <= seed < CABLE + len(HISTORY):
         return HISTORY[seed - CABLE]
     return None
@@ -177,6 +197,11 @@ class Ride:
         # The scoring gate coincides with the painted marks on this rig.
         m = trial.model
         guard = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "loading_guard")
+        self.chute = mj.mj_name2id(m, mj.mjtObj.mjOBJ_BODY, "chute")
+        self.trigger = None
+        self.shutter_closed = False
+        self.frames = []
+        self.exposure_ticks = tuple(round(s / trial.dt) for s in trial.design.exposure_times)
         self.start = -np.inf
         if guard >= 0:
             marks = (m.geom_bodyid == guard) & (m.geom_matid == m.material("teal").id)
@@ -184,6 +209,8 @@ class Ride:
         rear = mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_BODY, "second_damper")
         self.moving = (self.cup.id, self.shoe, rear)
         self.clearance = (32, 28, 24)[level - 1]
+        if self.chute >= 0:
+            self.clearance = (28, 24, 20)[level - 1]
         self.observer = observer
         self.force = np.zeros(6)
         self.lifted = False
@@ -201,6 +228,22 @@ class Ride:
         rot = self.payload.xmat.reshape(3, 3)
         extent = abs(rot) @ [16, 16, 8]
         bottom = self.payload.xpos[2] * 1000 - extent[2]
+        if self.chute >= 0:
+            # Trigger on stop displacement, independently of carriage speed.
+            if self.trigger is None and (
+                bottom > 13 or np.linalg.norm(self.payload.xpos[:2] * 1000 - [0, Y]) > 3
+            ):
+                self.trigger = trial.ticks
+            if self.trigger is not None:
+                self.shutter_closed = (trial.ticks - self.trigger) * trial.dt >= OBSERVATION_SECONDS
+                # Sample the simulator clock even inside a batched command.
+                # Render copies only when the policy next requests images.
+                elapsed = trial.ticks - self.trigger
+                if elapsed in self.exposure_ticks:
+                    frame = SimpleNamespace(
+                        model=m, data=copy(d), used=trial.used, ticks=trial.ticks
+                    )
+                    self.frames.append(frame)
         self.lifted |= bool(bottom > 15)
         # A finger touching a stationary rail is independent of the load.
         held = 0.0
@@ -229,6 +272,8 @@ class Ride:
         floor_n = 0.0
         for i, (a, b) in enumerate(d.contact.geom):
             left, right = m.geom_bodyid[a], m.geom_bodyid[b]
+            if self.chute >= 0 and self.chute in (left, right):
+                trial.error = trial.error or "chute_contact"
             if left not in self.moving and right not in self.moving:
                 continue
             if m.geom_contype[a] == 16 or m.geom_contype[b] == 16:
@@ -271,7 +316,10 @@ def build(slug, seed, level):
         or level not in (1, 2, 3)
     ):
         raise ValueError("Invalid task, seed or level")
-    width = (64, 56, 48)[level - 1]
+    index = chute_index(seed)
+    chute = index is not None
+    burst = chute and seed >= BURST
+    width = ((56, 48, 40) if chute else (64, 56, 48))[level - 1]
     drag = damping(seed)
     staged = seed >= SECOND_STAGE
     cable = seed >= CABLE
@@ -287,6 +335,8 @@ def build(slug, seed, level):
         world += _guard(start)
     if staged:
         world += _second_shoe(drag, first, cable)
+    if chute:
+        world += catch_rail.chute(Y, high_contrast=burst)
     skills = {"lift": lift(0, Y, 68)}
     for x in range(-80, 121, 20):
         skills[f"drop{x}"] = [
@@ -299,6 +349,13 @@ def build(slug, seed, level):
     if staged:
         target = case[2] if case else round(366 - 376 * np.exp(-0.85 * 2.12 / drag))
         route = [(0, Y, 195, 34, 600)] + [(target, *p[1:]) for p in route]
+    if chute:
+        route = [
+            route[0],
+            (74, Y, 120, 34, _TRANSFERS[index]),
+            (74, Y, 120, 68, 310),
+            (74, Y, 195, 68, 1000),
+        ]
 
     def observe(d):
         return {
@@ -360,6 +417,20 @@ def build(slug, seed, level):
             "The foot may only descend through rim height after the cup center reaches "
             f"the green marks at X={start}."
         )
+    if chute:
+        prompt += (
+            " A fixed metal lid spans X=42 to 212, Z=43 to 49. Drop vertically through"
+            " the 36 mm square port centered at (74,-65). The shaft exits along a 22 mm slot."
+            " Any contact with the lid fails. All cameras stop updating 2.30 s after the foot"
+            " clears Z=13 or moves laterally by 3 mm, whichever comes first. After that,"
+            " estimate arrival from earlier images. Joint and finger sensors stay live."
+        )
+    if burst:
+        prompt += (
+            " The trigger switches all cameras from live view to exactly two exposures at"
+            " 1240 and 2140 ms after trigger. You may receive these later. Extra commands"
+            " cannot request intermediate pictures. Use the timestamps to predict the drop."
+        )
     return Design(
         prompt,
         world,
@@ -374,5 +445,6 @@ def build(slug, seed, level):
         cameras=CAMERAS,
         tendons=tendons,
         remember_inspection=bool(case),
+        exposure_times=EXPOSURES if burst else (),
         template_hint="Drop templates span X in 20 mm steps. Adjust position and timing.",
     )

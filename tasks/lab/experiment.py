@@ -245,14 +245,38 @@ def decide(
     *,
     camera_only=False,
     previous_view_step=None,
+    frozen_step=None,
+    exposure_clock=None,
 ):
     role, prompt, schema = decision_request(
         t, history, interface, feedback, camera_only=camera_only
     )
-    if previous_view_step is not None:
+    if exposure_clock is not None:
+        elapsed = exposure_clock["elapsed_ms"]
+        times = exposure_clock["captured_ms"]
+        role += f" Time since camera trigger is {elapsed} ms. Robot sensors are current."
         role += (
-            " Images 1–3 are current. Images 4 and 5 repeat the right and front views "
-            f"from your previous decision after {previous_view_step} commands."
+            f" Images 1–3 were taken {times[-1]} ms after trigger."
+            if times
+            else " Images 1–3 show the last view before trigger."
+        )
+        if previous_view_step is not None:
+            role += (
+                f" Images 4–5 show the side and front at {times[-2]} ms."
+                if len(times) == 2
+                else " Images 4–5 are earlier pre-trigger views."
+            )
+    elif previous_view_step is not None:
+        age = "current" if frozen_step is None else f"from after {frozen_step} commands"
+        origin = "your previous decision" if frozen_step is None else "the earlier observation"
+        role += (
+            f" Images 1–3 are {age}. Images 4 and 5 repeat the right and front views "
+            f"from {origin} after {previous_view_step} commands."
+        )
+    if frozen_step is not None and exposure_clock is None:
+        role += (
+            f" Cameras are frozen. No image was captured after command {frozen_step}."
+            " Use your command history to account for elapsed time. Proprioception is current."
         )
     start = monotonic()
     answer, actual = agents.ask(model, role, prompt, schema, images, base_url=base_url)
@@ -321,6 +345,8 @@ def run(
     replay_completion=None,
     continue_from=None,
 ):
+    if policy is not None and (model == "reference" or actions is not None):
+        raise ValueError("Provide a custom model label and no replay actions with a policy")
     if renderer not in ("mujoco", "cycles"):
         raise ValueError("Unknown camera renderer")
     if camera_only and not rgb:
@@ -394,6 +420,8 @@ def run(
             from .moving_catch import Ride
 
             t.on_step = ride = Ride(t, level, on_step)
+            if ride.chute >= 0 and model != "reference" and actions is None and not camera_only:
+                raise ValueError("Timed chute trials require --camera-only to hide carriage state")
         if slug == "keyhole-track":
             from .keyhole_track import Passage
 
@@ -482,6 +510,8 @@ def run(
             return t.success() and (not clearance or t.arm.tip(t.data)[2] >= clearance)
 
         previous_views = None
+        last_exposure = None
+        captured_ms = []
         for step in range(t.budget):
             if not pending:
                 if continue_from is not None:
@@ -504,28 +534,54 @@ def run(
                     views = ["top"] if policy is not None else ["top", "side"]
                     if inspection and policy is None:
                         views.append("detail")
-                images = []
-                if rgb and renderer == "cycles":
-                    from .cameras import cycles
+                frozen_step = None
+                exposure_clock = None
+                # Preserve all pixels including shadows and reflections between
+                # exposures. A batch can cross both hardware trigger times.
+                sources = [t]
+                if ride is not None and ride.trigger is not None and design.exposure_times:
+                    sources = ride.frames[len(captured_ms) :]
+                    captured_ms.extend(
+                        round((f.ticks - ride.trigger) * t.dt * 1000, 3) for f in sources
+                    )
+                    exposure_clock = {
+                        "elapsed_ms": round((t.ticks - ride.trigger) * t.dt * 1000, 3),
+                        "captured_ms": captured_ms.copy(),
+                    }
+                elif ride is not None and ride.shutter_closed:
+                    sources = []
+                for source in sources:
+                    images = []
+                    if rgb and renderer == "cycles":
+                        from .cameras import cycles
 
-                    images = cycles(t, views)
-                elif rgb:
-                    images = [picture(t, view) for view in views]
-                previous_step = None
-                if images and design.remember_inspection and policy is None:
-                    # The CLI/API starts a fresh request on every decision. Repeat the
-                    # previous pair regardless of pose, contact or action quality.
-                    current = (step, images[1:])
-                    if previous_views is not None:
-                        previous_step, pair = previous_views
-                        images.extend(pair)
-                    previous_views = current
+                        images = cycles(source, views)
+                    elif rgb:
+                        images = [picture(source, view) for view in views]
+                    previous_step = None
+                    if images and design.remember_inspection and policy is None:
+                        current = (source.used, images[1:])
+                        if previous_views is not None:
+                            previous_step, pair = previous_views
+                            images.extend(pair)
+                        previous_views = current
+                    last_exposure = (source.used, images, previous_step)
+                camera_step, images, previous_step = last_exposure
+                if not sources or sources[-1].ticks < t.ticks:
+                    frozen_step = camera_step
                 if images and folder:
                     Path(folder).mkdir(parents=True, exist_ok=True)
                     for idx, view in enumerate(images):
                         (Path(folder) / f"observation-{step}-{idx}.png").write_bytes(view)
 
-                def request(images=images, views=views, previous_step=previous_step):
+                def request(
+                    images=images,
+                    views=views,
+                    previous_step=previous_step,
+                    frozen_step=frozen_step,
+                    camera_step=camera_step,
+                    exposure_clock=exposure_clock,
+                ):
                     if policy is not None:
                         observation = {
                             "task": slug,
@@ -535,6 +591,14 @@ def run(
                         }
                         if interface == "joints":
                             observation.update(joint_options(t))
+                        if ride is not None and ride.chute >= 0:
+                            observation["camera_step"] = camera_step
+                            observation["camera_frozen"] = frozen_step is not None
+                            if exposure_clock is not None:
+                                observation["exposure_clock"] = {
+                                    **exposure_clock,
+                                    "captured_ms": exposure_clock["captured_ms"].copy(),
+                                }
                         if interface == "servo":
                             observation.update(servo_observation(t))
                         if slug in MOMENT_TASKS:
@@ -563,6 +627,8 @@ def run(
                         base_url,
                         camera_only=camera_only,
                         previous_view_step=previous_step,
+                        frozen_step=frozen_step,
+                        exposure_clock=exposure_clock,
                     )
 
                 if viewer:
@@ -579,6 +645,10 @@ def run(
                     event["image_sha256"] = [sha256(view).hexdigest() for view in images]
                 if previous_step is not None:
                     event["previous_view_step"] = previous_step
+                if frozen_step is not None:
+                    event["frozen_step"] = frozen_step
+                if exposure_clock is not None:
+                    event["exposure_clock"] = exposure_clock
                 record["calls"].append(event)
                 if not pending:
                     reason = "invalid_action" if pending is None else "stop"
