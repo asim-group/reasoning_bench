@@ -225,15 +225,18 @@ The two images come from the same Astra request after the fifth command. The new
 
 ### Physical replay
 
-All three Astra runs below withheld numeric object measurements. The robot retained proprioception and simulated fingertip sensors. The motor budget was 20 commands. Each run samples one pair, so the results do not estimate general performance.
+All four Astra runs below withheld numeric object measurements. The robot retained proprioception and simulated fingertip sensors. The motor budget was 20 commands. Each run samples one pair, so the results do not estimate general performance.
 
 | Cycles run | Commands per trial | Model calls | Solved |
 | --- | --- | --- | --- |
 | [Joint templates, 0 and 1](trials/socket-joints-001/) | 12, 11 | 5, 4 | 2/2 |
 | [Direct servo, 0 and 1](trials/socket-servo-001/) | 17, 13 | 9, 9 | 2/2 |
 | [Joint templates, screened 24 and 25](trials/socket-slot-001/) | 13, 13 | 6, 6 | 2/2 |
+| [Direct servo, screened 24 and 25](trials/socket-slot-servo-001/) | 17, 17 | 14, 11 | 0/2 |
 
-All six fixed trajectories seated the plate at both 1 and 0.5 ms integration steps. The first loaded contact with the receiver was the plate in every case. The pin carried no measured contact force. Replaying the same commands with the adjacent trial's hidden offset caused the pin to hit first and the hand to overload on all 12 swaps. Compare the [direct-control traces](trials/socket-servo-001/cross-replay.json) and [screened traces](trials/socket-slot-001/cross-replay.json). This measures sensitivity to the hidden geometry. It cannot establish how the agent inferred the offset.
+All six successful trajectories seated the plate at both 1 and 0.5 ms integration steps. The first loaded contact with the receiver was the plate in every case. The pin carried no measured contact force. Replaying the same commands with the adjacent trial's hidden offset caused the pin to hit first and the hand to overload on all 12 swaps. Compare the [direct-control traces](trials/socket-servo-001/cross-replay.json) and [screened traces](trials/socket-slot-001/cross-replay.json). This measures sensitivity to the hidden geometry. It cannot establish how the agent inferred the offset.
+
+On the screened pair without IK suggestions, the pin hit first in both trials. Seed 24 missed by 5.08 mm on X at first contact and exhausted the model call budget. Seed 25 missed by 3.58 mm on X and overloaded the hand. Both failures persisted on [replay at half the timestep](trials/socket-slot-servo-001/cross-replay.json). Separately, the privileged reference seated all 32 plates on seeds 24–55 at both integration steps. Swapping the hidden offset with the paired trial caused all 64 reference replays to overload.
 
 ### Testing shortcuts and camera dependence
 
