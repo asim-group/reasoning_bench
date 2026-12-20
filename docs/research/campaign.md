@@ -514,6 +514,8 @@ Each swap changes one image while holding the other image and public nonvisual i
 
 The [public CLI policy on 144 and 145](trials/catch-burst-public-001/) caught both loads. Its two front images on each seed matched the controlled Cycles comparison by hash. All three images were repeated verbatim after command 6. [Neither trajectory transferred](trials/catch-burst-public-001/cross-replay.json) to the opposite carriage.
 
+[Astra completed both remaining fixed-schedule trials](trials/catch-burst-servo-002/) with direct joint commands. At entry the cup was moving at 12.79 mm/s on 146 and 30.11 mm/s on 147. Each trial took seven decisions and nine commands. [Swapping the trajectories](trials/catch-burst-servo-002/cross-replay.json) caused one late catch and one early catch at both integration steps. Across all four fixed-schedule trials, Astra solved **3/4 episodes and 1/2 pairs**. The pre-pickup collision on 145 counts as a failure.
+
 The visual reviewer found that grazing light washed out the 0.6 mm scale markings. The fixed-exposure rig uses 1.5 mm ivory ticks on a dark strip and highlights the split lip. In the 512 px overhead view the near ticks span about 1.8 pixels, up from 0.72. The last 210 mm tick is just outside its backing. The uniform worktop and shroud still need comparison to a real rig.
 
 One full-suite run failed the earlier MuJoCo image equality check on seeds 100 and 101. Six independent repeats gave identical held images with zero differing pixels. A second full run passed. The cause remains open. The comparison still requires byte equality and now reports pixel counts and peak channel differences on failure.
