@@ -166,6 +166,30 @@ def _valid_measurements(row, task, track):
                 )
             )
         )
+    if task == MARBLE and track == "servo":
+        from marble_maze.servo import valid_action
+
+        return (
+            type(row["contact_steps"]) is int
+            and 0 <= row["contact_steps"] <= len(actions)
+            and all(isinstance(a, list) and valid_action(a) for a in actions)
+            and type(row["dwell_ms"]) is int
+            and 0 <= row["dwell_ms"] <= 400
+            and (
+                not row["success"]
+                or (row["dwell_ms"] == 400 and row["grasped"] is True and row["lifted"] is True)
+            )
+            and all(
+                type(row.get(k)) in (int, float) and row[k] >= 0
+                for k in (
+                    "peak_handle_force_n",
+                    "peak_handle_moment_nm",
+                    "peak_effort_nm",
+                    "peak_joint_speed_rad_s",
+                    "peak_pad_error_mm",
+                )
+            )
+        )
     if track == "continuous":
         if task == FOUR_MARBLES and not (
             type(row["seated"]) is int

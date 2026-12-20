@@ -31,7 +31,17 @@ def check(value, context):
 def check_measurements(value):
     if isinstance(value, dict):
         check(
-            not set(value).intersection({"marble", "marble_after", "cell", "nearest_cell"}),
+            not set(value).intersection(
+                {
+                    "marble",
+                    "marble_after",
+                    "cell",
+                    "nearest_cell",
+                    "ball",
+                    "paired_ball",
+                    "construction",
+                }
+            ),
             "object telemetry",
         )
         for child in value.values():
@@ -102,6 +112,7 @@ def audit(folder):
             images=config["images"],
             timeout=config["timeout_s"],
             task=MARBLE,
+            track=meta["track"],
             robot=meta["robot"],
             arm=meta.get("arm"),
             maze=meta["maze"],

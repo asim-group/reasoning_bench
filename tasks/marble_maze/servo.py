@@ -1,0 +1,197 @@
+"""Incremental joint control of two SO-101 arms around a free tray."""
+
+import mujoco as mj
+import numpy as np
+
+from reasoning_bench.native import MODELS
+
+from .bimanual import SIDES
+from .control import MarbleTrial
+
+# Protocol limits, in addition to the manufacturer joint ranges, effort and speed.
+MAX_DELTA = 0.05
+MAX_LOAD = 4.0
+MAX_TRAVEL = 0.015
+MAX_SLOPE = 0.15
+MAX_EFFORT = 1.5
+MAX_MOMENT = 0.18
+
+
+def validate_fixture(arm):
+    if not (
+        arm
+        and arm.get("native") == "so101"
+        and arm.get("pairing") == "identical"
+        and arm.get("passive_pitch")
+        and tuple(arm["home"]) == MODELS["so101"][1]
+    ):
+        raise ValueError("Marble servo requires the standard --robot so101 pair and home pose")
+
+
+def valid_action(action):
+    a = np.asarray(action)
+    return (
+        a.shape == (12,)
+        and a.dtype.kind in "iuf"
+        and not any(isinstance(v, (bool, np.bool_)) for v in action)
+        and np.all(np.abs(a[:2].astype(float)) <= 1)
+        and np.all(np.abs(a[2:].astype(float)) <= MAX_DELTA)
+    )
+
+
+class ServoTrial(MarbleTrial):
+    """Use only the requested motor setpoints, including at the first grasp."""
+
+    def __init__(self, layout, *, arm, camera_only=True, **kwargs):
+        validate_fixture(arm)
+        if not camera_only:
+            raise ValueError("Marble servo requires --camera-only")
+        super().__init__(layout, arm=arm, camera_only=True, **kwargs)
+        m = self.model
+        self.bounds = m.jnt_range[m.actuator_trnid[:, 0]].T
+        self.handles = [m.geom(side + "_handle").id for side in SIDES]
+        self.hinges = [m.joint(side + "_passive_pitch").qposadr[0] for side in SIDES]
+        self.max_load = self.max_effort = self.max_speed = self.max_gap = self.max_moment = 0.0
+        if mj.mj_isSparse(m):
+            raise ValueError("This servo fixture requires a dense constraint Jacobian")
+
+    def _initial(self, arm):
+        # The calibrated bases put both pads at the handles at URDF home.
+        # The stand stays locked until both independent grip requests arrive.
+        self.encoder_zero = np.tile(arm["home"], 2)
+        return self.encoder_zero.copy()
+
+    def pad_jacobians(self, encoders):
+        """Forward kinematics from the same quantized encoders the policy sees."""
+        m = self.model
+        scratch = self.drive.arms[0].scratch
+        scratch.qpos[self.drive.positions] = encoders
+        mj.mj_kinematics(m, scratch)
+        mj.mj_comPos(m, scratch)
+        matrices = []
+        for i, body in enumerate(self.adapters):
+            point = scratch.xpos[body] - 0.070 * scratch.xmat[body].reshape(3, 3)[:, 2]
+            jac = np.zeros((6, m.nv))
+            mj.mj_jac(m, scratch, jac[:3], jac[3:], point, body)
+            jac[:3] *= 1000
+            matrices.append(jac[:, self.drive.velocities[5 * i : 5 * i + 5]].round(5).tolist())
+        return matrices
+
+    def step(self, action):
+        if self.done:
+            raise RuntimeError("The episode already ended")
+        if not valid_action(action):
+            raise ValueError("Expected two grips in [-1,1] and ten joint increments in ±0.05 rad")
+        values = np.asarray(action, dtype=float)
+        self._run_ticks(values[:2], values[2:] / 50)
+
+    def _alignment(self):
+        d = self.data
+        rotations = d.xmat[self.adapters].reshape(2, 3, 3)
+        pads = d.xpos[self.adapters] - 0.070 * rotations[:, :, 2]
+        offsets = pads - d.geom_xpos[self.handles]
+        gaps = np.linalg.norm(offsets, axis=1)
+        twist = np.linalg.norm(rotations - d.xmat[self.board].reshape(3, 3), axis=(1, 2))
+        return float(max(gaps)), float(max(twist))
+
+    def _tick(self, grips, increment):
+        d = self.data
+        if not self.grasped:
+            gap, twist = self._alignment()
+            if gap > 0.0003 or twist > 0.008 or np.max(abs(d.qvel[self.drive.velocities])) > 0.05:
+                self.reason = "misaligned"
+                return False
+            for i, grip in enumerate(grips):
+                if grip != 0:
+                    self.closed[i] = bool(grip > 0)
+                    d.eq_active[self.grips[i]] = self.closed[i]
+            self.grasped = all(self.closed)
+            if self.grasped:
+                d.eq_active[self.stand] = False
+            elif np.any(increment):
+                self.reason = "unsecured"
+                return False
+        elif min(grips) < 0:
+            for i, grip in enumerate(grips):
+                if grip < 0:
+                    d.eq_active[self.grips[i]] = False
+                    self.closed[i] = False
+            self.grasped = False
+            self.reason = "released"
+            return False
+        command = d.ctrl + increment
+        low, high = self.bounds
+        if np.any(command < low) or np.any(command > high):
+            self.reason = "joint_limit"
+            return False
+        return self._advance(command)
+
+    def _integrate(self):
+        d = self.data
+        mj.mj_step(self.model, d)
+        # Inspect the loads that generated this step before mj_forward replaces them.
+        v = self.drive.velocities
+        self.max_speed = max(self.max_speed, float(np.max(abs(d.qvel[v]))))
+        effort = d.qfrc_actuator[v] + d.qfrc_gravcomp[v]
+        self.max_effort = max(self.max_effort, float(np.max(abs(effort))))
+        # Each active weld contributes three translational and three angular
+        # constraints. Capture the full force, including tension across the tray.
+        for i, active in enumerate(self.closed):
+            if active:
+                rows = (d.efc_type == mj.mjtConstraint.mjCNSTR_EQUALITY) & (
+                    d.efc_id == self.grips[i]
+                )
+                forces = d.efc_force[rows]
+                self.max_load = max(self.max_load, float(np.linalg.norm(forces[:3])))
+                # Map the full constraint wrench to the tray free joint, then
+                # shift its origin to the handle centre in the world frame.
+                body_moment = d.efc_J.reshape(-1, self.model.nv)[rows, 3:6].T @ forces
+                lever = d.geom_xpos[self.handles[i]] - d.xpos[self.board]
+                moment = d.xmat[self.board].reshape(3, 3) @ body_moment - np.cross(
+                    lever, forces[:3]
+                )
+                self.max_moment = max(self.max_moment, float(np.linalg.norm(moment)))
+
+    def _evaluate(self, raised):
+        d = self.data
+        gap, twist = self._alignment()
+        self.max_gap = max(self.max_gap, gap)
+        low, high = self.bounds
+        q = d.qpos[self.drive.positions]
+        x, y, z = d.qpos[:3]
+        rotation = d.xmat[self.board].reshape(3, 3)
+        # The stand top is flush with the resting deck. Test both ends of
+        # each support. Allow 1 mm for compliant settling during latch.
+        floor = z - 0.1165 * abs(rotation[2, 0]) - 0.112 * abs(rotation[2, 1])
+        if self.max_speed > 10 or self.max_effort > MAX_EFFORT:
+            self.reason = "motor_limit"
+        elif np.any(q < low) or np.any(q > high) or max(abs(d.qpos[self.hinges])) > 0.35:
+            self.reason = "joint_limit"
+        elif self.max_load > MAX_LOAD or self.max_moment > MAX_MOMENT:
+            self.reason = "handle_overload"
+        elif gap > 0.001 or twist > 0.025:
+            self.reason = "grip_slip"
+        elif floor < -0.001:
+            self.reason = "stand_interference"
+        elif (
+            x * x + y * y > MAX_TRAVEL**2
+            or z > 0.072
+            or np.linalg.norm(d.qvel[:2]) > 0.20
+            or abs(d.qvel[2]) > 0.15
+            or np.linalg.norm(d.qvel[3:6]) > 1.5
+            or rotation[2, 2] < np.cos(MAX_SLOPE)
+            or abs(np.arctan2(rotation[1, 0], rotation[0, 0])) > 0.05
+        ):
+            self.reason = "workspace_limit"
+        else:
+            super()._evaluate(raised)
+
+    def _metrics(self):
+        return {
+            **super()._metrics(),
+            "peak_handle_force_n": round(self.max_load, 5),
+            "peak_handle_moment_nm": round(self.max_moment, 5),
+            "peak_effort_nm": round(self.max_effort, 5),
+            "peak_joint_speed_rad_s": round(self.max_speed, 5),
+            "peak_pad_error_mm": round(self.max_gap * 1000, 5),
+        }

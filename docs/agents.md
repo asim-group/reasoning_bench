@@ -65,10 +65,13 @@ reasoning-bench run --task four-marbles --model "$model" --live
 | --- | --- | --- |
 | [Linked Mazes](../tasks/linked_mazes/) | `move` with `both_left`, `both_right`, `left_up`, `left_down`, `right_up` or `right_down` | Attempts one grid step and reports the resulting pin coordinates and whether they moved. |
 | [Marble Maze](../tasks/marble_maze/) | `pick_up`, then `tilt` with roll, pitch and duration | Grips and raises both handles over 26 ticks. Tilts from −8° to +8° per axis for 1–10 ticks of 50 ms each. Returns pose and wrist loads. By default it also supplies marble position and velocity. |
+| [Marble Maze servo](../tasks/marble_maze/#direct-joint-control) | `servo` with two grips, two five-element arrays and a duration | Each value in `left_mrad` and `right_mrad` adds −50 to +50 **milliradians per tick** to a motor target. Repeats for 1–10 ticks. Includes two forward Jacobians. Requires `--camera-only` and the standard SO-101 pair. |
 | [Four Marbles](../tasks/four_marbles/) | The same pickup and timed tilts | Both hands move one shared tray. Feedback includes all four positions and velocities, pocket positions and occupancy. |
 | [Balance](../tasks/balance/) | `probe` or `place` with a zero-based cube index and distance in mm | Panda performs the grasp and transfer. A probe returns the needle response and puts the weight back. A placement commits the answer. Hidden masses and ballast remain private. |
 
 For example, `tilt(roll_deg=1.2, pitch_deg=-0.5, ticks=8)` commands an absolute target for 400 ms. The model must decide when to brake. It can neither set marble velocity nor read a route. The runner checks the tool, field types, limits, grip state and remaining steps locally, then stops the motion immediately if the simulation ends. `stop` ends an attempt. These are bounded skills on each task's default track. A score reflects the planner and local controller together.
+
+On [the servo track](policies.md#direct-so-101-joints), the robot tool converts milliradians to radians and repeats the incremental command for the requested duration. A command of +5 mrad for four ticks increases that motor target by 0.020 rad. No pickup or tilt tool is exposed.
 
 ### What the model receives
 

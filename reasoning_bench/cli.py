@@ -86,14 +86,14 @@ def parser():
     evaluate.add_argument(
         "--interface",
         choices=("hybrid", "joints", "servo"),
-        help="Lab control. Use skills, explicit joints with IK options, or servo without IK options.",
+        help="Choose a Lab control interface, or servo for direct SO-101 joints on Marble Maze.",
     )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
     evaluate.add_argument(
         "--track",
         choices=tracks,
-        help="Simulator action format. The agentic harness uses each task's default.",
+        help="Simulator action format. Marble Maze also supports servo with --camera-only.",
     )
     evaluate.add_argument(
         "--maze",
@@ -342,7 +342,11 @@ def dispatch(args):
     if args.command in ("run", "describe") and args.task in lab_cli.TASKS:
         return lab_cli.describe(args.task) if args.command == "describe" else lab_cli.evaluate(args)
     if args.command == "run" and args.interface:
-        raise ValueError("--interface is available on Lab tasks only")
+        if args.task != MARBLE or args.interface != "servo":
+            raise ValueError("--interface is available on Lab tasks and Marble Maze (servo only)")
+        if args.track not in (None, "servo"):
+            raise ValueError("--interface servo conflicts with the selected --track")
+        args.track = "servo"
     if args.command == "run" and args.renderer:
         raise ValueError("--renderer is available on Lab tasks only")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
@@ -442,7 +446,11 @@ def dispatch(args):
         for track, budget in spec.budgets.items():
             count = f"up to {budget}" if args.task == BALANCE else str(budget)
             print(f"\n{track}   /   {count} actions\n{spec.instructions[track]}")
-            print(f"Built-in policies   {', '.join(BASELINES[args.task, track])}")
+            baselines = BASELINES[args.task, track]
+            if baselines:
+                print(f"Built-in policies   {', '.join(baselines)}")
+            elif track == "servo":
+                print("Use --robot so101 --camera-only with a model or custom policy.")
         if args.task == TASK:
             print(
                 "\nUse --occlusion none (default), partial or hard. "

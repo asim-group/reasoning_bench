@@ -38,6 +38,8 @@ _FIELDS = {
 
 def _task(obs):
     task = obs["task"]
+    if task == MARBLE and obs["track"] == "servo":
+        return task
     if task not in _FIELDS or obs["track"] != TASKS[task].default_track:
         raise ValueError("Robot tools require a supported task on its default track")
     return task
@@ -66,7 +68,24 @@ def _actions(task, obs):
     remaining = obs["remaining"]
     if remaining <= 0:
         return
-    if task == TASK:
+    if task == MARBLE and obs["track"] == "servo":
+        grip = {"type": "integer", "enum": [-1, 0, 1]}
+        deltas = {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {"type": "number", "minimum": -50, "maximum": 50},
+        }
+        yield _tool(
+            "servo",
+            "Increment ten motor targets every tick. Each five-element list uses milliradians per 50 ms tick.",
+            left_grip=grip,
+            right_grip=grip,
+            left_mrad=deltas,
+            right_mrad=deltas,
+            ticks={"type": "integer", "minimum": 1, "maximum": min(remaining, 10)},
+        )
+    elif task == TASK:
         yield _tool(
             "move",
             "Attempt a one-cell move on the linked boards.",
@@ -121,6 +140,18 @@ def _validate(obs, name, arguments):
         raise ValueError(f"{name} requires exactly these fields: {list(fields)}")
     for key, rule in fields.items():
         value = arguments[key]
+        if rule["type"] == "array":
+            element = rule["items"]
+            if (
+                type(value) is not list
+                or not rule["minItems"] <= len(value) <= rule["maxItems"]
+                or any(
+                    type(v) not in (int, float) or not element["minimum"] <= v <= element["maximum"]
+                    for v in value
+                )
+            ):
+                raise ValueError(f"{key} requires five increments in [-50,50] mrad")
+            continue
         types = {"number": (int, float), "integer": (int,), "string": (str,)}
         if type(value) not in types[rule["type"]]:
             raise ValueError(f"{key} must have type {rule['type']}")
@@ -138,6 +169,10 @@ def commands(obs, name, arguments):
         return ["stop"]
     if name == "move":
         return [_MOVES[arguments["direction"]]]
+    if name == "servo":
+        deltas = arguments["left_mrad"] + arguments["right_mrad"]
+        command = [arguments["left_grip"], arguments["right_grip"], *(v / 1000 for v in deltas)]
+        return [command.copy() for _ in range(arguments["ticks"])]
     if name in ("probe", "place"):
         return [f"{name} {arguments['cube']} {arguments['distance_mm']}"]
     if name == "pick_up":
@@ -161,7 +196,9 @@ def describe(obs):
     if "robot" in obs:
         robot = obs["robot"]
         state["robot"] = {
-            k: _compact(robot[k]) for k in ("name", "joint_names", "qpos", "qvel") if k in robot
+            k: _compact(robot[k])
+            for k in ("name", "joint_names", "qpos", "qvel", "target_rad", "pad_jacobian")
+            if k in robot
         }
     return state
 
@@ -220,6 +257,22 @@ def instructions(obs):
         "then their rates in rad/s. Wrist loads use newtons. "
     )
     holes = "red-bordered openings" if obs.get("maze") == "runoff" else "red hole"
+    if obs["track"] == "servo":
+        tray = (
+            "Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, "
+            "0 maintains it and -1 releases. Engage both before or with the first motion. "
+            "Each servo call adds the supplied milliradians to target_rad EVERY 50 ms tick. "
+            "For each arm use joint_names order. Zero increments hold motor targets. "
+            "Each pad_jacobian gives six rows of local derivatives for the five joints, "
+            "world x,y,z in mm and rx,ry,rz in radians per radian. Handles are 290 mm apart. "
+            "The robot faces you with its left hand at +x. Handle pitch is passive. "
+            "Proprio gives left and right handle heights relative to rest, tray height in metres, "
+            "roll, pitch in radians then their rates. Positive roll accelerates down, pitch right. "
+            "Raise the tray 40 to 72 mm and keep it clear of the stand. Stay within 15 mm lateral "
+            "travel, 0.15 rad slope, 0.05 rad yaw, 0.15 m/s vertical, 0.20 m/s lateral and 1.5 rad/s "
+            "rotation. Each handle is limited to 4 N and 0.18 N m. Wrist readings give vertical "
+            "load in N. Each motor is limited to 1.5 N m. " + sensing
+        )
     goal = (
         "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
         f"Avoid the {holes}. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."

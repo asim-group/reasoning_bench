@@ -619,6 +619,22 @@ Run `python -m tools.check_runoff_visibility docs/research/trials/runoff-twins-0
 
 On the [uncovered seed 0 pair](trials/runoff-astra-001/), Astra picked up both trays. The solid marble fell through an opening after 51 actions (2.549 s), the hollow one after 91 actions (4.546 s). These were physical failures after 4 and 14 calls respectively, well within the 72-call allowance. [The audit](trials/runoff-astra-001/audit.json) verified all 18 decisions and 50 saved image exposures. The agent issued pickup and tilt commands through the assisted interface. Two trajectories cannot isolate the effect of inertia because the agent chose different initial tilts.
 
+### Direct SO-101 joints
+
+[The servo track](../../tasks/marble_maze/#direct-joint-control) begins with both grippers aligned at home. The policy engages two independent couplings and sends ten joint increments each tick. The tests replace the IK entry points with exceptions through reset, lift and steering. The policy receives encoder-derived forward Jacobians. It must choose all motor targets itself.
+
+The [calibrated visual controller](../../examples/servo_marble.py) solved [20/20 uncovered development episodes](trials/joint-runoff-001/) in 289–335 actions with no rail contacts. Final errors ranged from 0.108 to 0.833 mm. All 20 episodes replayed. The [video](../../tasks/marble_maze/servo.mp4) shows the hollow marble on seed 0. Fixed combinations of shoulder, elbow and wrist increments reduce lateral translation while the tray tips. The controller brakes at every cell.
+
+The [paired replay](trials/joint-runoff-001/cross.json) exchanged joint commands between solid and hollow marbles on identical boards. **All 20 failed** even with an extra two seconds holding the final motor targets. Eighteen fell through physical openings. Initial images matched for every pair. The first pixel differences occurred at tick 1 and the first action differences at tick 29. All other public readings agreed through that decision. This shows why the feedback matters to this controller. It does not show that the controller explicitly estimates inertia.
+
+The [fixture audit](trials/joint-runoff-001/fixture.json) independently mapped MuJoCo constraint forces to forces and moments at each handle. A symmetric lift reached 63.98 mm. Opposing shoulder motions produced 4.43 N on a handle while the sensor reported only 0.91 N vertically. Twisting both wrists exceeded the 0.18 N·m moment budget at just 1.44 N. Both failures repeated at 0.5 ms. A **single delayed latch** at 300 ms also exceeded 4 N as the two constraints loaded against each other. Engaging both together succeeded. Treat these limits as simulator checks. Finger motion, frictional retention, motor heating and real holding strength remain uncalibrated.
+
+```bash
+reasoning-bench replay docs/research/trials/joint-runoff-001
+python -m tools.check_runoff_twins docs/research/trials/joint-runoff-001 --out runs/servo-cross.json
+python -m tools.check_servo_fixture --out runs/fixture.json --raw runs/loads.npz
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

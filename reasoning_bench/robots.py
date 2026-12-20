@@ -35,6 +35,7 @@ BASELINES = {
     (TASK, "discrete"): ("oracle", "greedy", "rgb-planner", "probe"),
     (TASK, "continuous"): ("oracle", "rgb-planner"),
     (MARBLE, "continuous"): ("oracle",),
+    (MARBLE, "servo"): (),
     (BALANCE, "discrete"): ("oracle", "predict"),
     (FOUR_MARBLES, "continuous"): ("precision",),
 }
@@ -44,6 +45,8 @@ BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in 
 def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=None):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
+    if track == "servo" and (builtin is not None or not camera_only):
+        raise ValueError("Marble servo requires --camera-only and a model or custom policy")
     if builtin is not None and builtin not in allowed:
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
     if occlusion not in TASK_OCCLUSIONS[task]:
@@ -258,5 +261,9 @@ def validate_robot(manifest):
     if saved["robot"] not in ROBOTS:
         raise ValueError("Unknown or retired robot. Replay this run with its original revision.")
     expected = robot_config(saved["robot"], saved["arm"], task=manifest["task"])
+    if manifest["task"] == MARBLE and manifest.get("track") == "servo":
+        from marble_maze.servo import validate_fixture
+
+        validate_fixture(expected["arm"])
     if canonical(saved) != canonical(expected):
         raise ValueError("Changed or noncanonical robot configuration")

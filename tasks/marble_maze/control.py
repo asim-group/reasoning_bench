@@ -71,24 +71,8 @@ class MarbleTrial:
         self.grips = [m.equality(side + "_grip").id for side in SIDES]
         self.stand = m.equality("stand").id
         self.deck = {i for i in range(m.ngeom) if m.geom(i).name.startswith("deck_")}
-        if self.drive:
-            for label, check in (
-                ("pickup", [0.0, 0.0, 0.0]),
-                ("lift", [LIFT, 0.0, 0.0]),
-                ("roll", [LIFT, MAX_TILT, 0.0]),
-                ("pitch", [LIFT, 0.0, MAX_TILT]),
-            ):
-                command = self.drive.command(check)
-                if command is None:
-                    raise ValueError(
-                        f"This arm cannot lift and tilt the tray (IK failed at {label}). "
-                        "Check --home and the selected links. Each wrist must match "
-                        "both the position and orientation of its rigid handle."
-                    )
-                if label == "lift":
-                    self.encoder_zero = command.copy()
         self.grasped = self.lifted = False
-        initial = self._command()
+        initial = self._initial(arm)
         if initial is None:
             raise ValueError("Arm cannot reach the tray handle")
         positions = self.drive.positions if self.drive else slice(-m.nu, None)
@@ -107,6 +91,25 @@ class MarbleTrial:
     @property
     def done(self):
         return bool(self.reason)
+
+    def _initial(self, arm):
+        if self.drive:
+            for label, check in (
+                ("pickup", [0.0, 0.0, 0.0]),
+                ("lift", [LIFT, 0.0, 0.0]),
+                ("roll", [LIFT, MAX_TILT, 0.0]),
+                ("pitch", [LIFT, 0.0, MAX_TILT]),
+            ):
+                command = self.drive.command(check)
+                if command is None:
+                    raise ValueError(
+                        f"This arm cannot lift and tilt the tray (IK failed at {label}). "
+                        "Check --home and the selected links. Each wrist must match "
+                        "both the position and orientation of its rigid handle."
+                    )
+                if label == "lift":
+                    self.encoder_zero = command.copy()
+        return self._command()
 
     def _command(self):
         if self.drive:
@@ -165,7 +168,7 @@ class MarbleTrial:
         self.cameras.close()
 
     def _tick(self, grips, destination):
-        d, m = self.data, self.model
+        d = self.data
         for i, grip in enumerate(grips):
             if grip < 0:
                 d.eq_active[self.grips[i]] = False
@@ -197,8 +200,15 @@ class MarbleTrial:
         if command is None:
             self.reason = "ik_failure"
             return False
+        return self._advance(command)
+
+    def _integrate(self):
+        mj.mj_step(self.model, self.data)
+
+    def _advance(self, command):
+        d, m = self.data, self.model
         d.ctrl[:] = command
-        mj.mj_step(m, d)
+        self._integrate()
         mj.mj_forward(m, d)
         if any(w.number for w in d.warning) or not np.isfinite(d.qpos).all():
             self.reason = "invalid_physics"
@@ -257,10 +267,13 @@ class MarbleTrial:
                 np.clip(pitch, -MAX_TILT, MAX_TILT),
             ]
         )
+        self._run_ticks((left, right), destination)
+
+    def _run_ticks(self, grips, destination):
         self.steps += 1
         touched = False
         for _ in range(50):
-            touched |= self._tick((left, right), destination)
+            touched |= self._tick(grips, destination)
             if self.on_frame and round(self.data.time * 1000) % 40 == 0:
                 self.on_frame(self)
             if self.done:
@@ -303,7 +316,7 @@ def sensor_readings(trial, obs):
         arm = obs["robot"]
         sample["robot"] = {
             **arm,
-            # Encoder counts are relative to the nominal level carrying pose.
+            # The encoder origin is the calibrated home or the assisted level pose.
             "qpos": quantize(arm["qpos"], 0.002, trial.encoder_zero),
             "qvel": quantize(arm["qvel"], 0.02),
         }

@@ -165,6 +165,28 @@ Add **`--lighting panel`** to either camera-only command above. This averages 16
 
 These are [measured policy exposures](../../docs/research/campaign.md#panel-lighting) with identical arm and ball states. The oblique spectator view keeps its single light. The original observation settings remain available without this option.
 
+## Direct joint control
+
+[Watch a two-arm replay](servo.mp4) · [Controller](../../examples/servo_marble.py) · [Mechanical checks and results](../../docs/research/campaign.md#direct-so-101-joints)
+
+Use `--interface servo --camera-only` for direct control of both SO-101 arms. The CLI records this as the **servo** track. Each wrist starts on its handle at the calibrated home pose. The policy must engage both couplings, raise the tray and steer. The evaluator calls no inverse kinematics during reset or execution. The model receives no candidate poses, pickup routine, tilt command or marble coordinates.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --maze runoff --ball paired \
+  --interface servo --camera-only --seeds 0 --lighting panel \
+  --model codex/gpt-6.3-astra --max-calls 72 --timeout 175 \
+  --live --save-frames --out runs/servo-agent
+
+reasoning-bench run --task marble-maze --robot so101 --maze runoff --ball paired \
+  --track servo --camera-only --seeds 0 --policy examples/servo_marble.py:Policy \
+  --out runs/servo-vision
+reasoning-bench replay runs/servo-vision --case mi-0000-B --video runs/joints.mp4
+```
+
+Both use [ten incremental joint targets](../../docs/policies.md#direct-so-101-joints). The first command uses the signed-in Codex CLI. The second runs a scripted camera controller with fixed joint combinations calibrated from small motions. It loses track under covers. These commands illustrate two configurations. Match lighting, feedback frequency and decision budgets for comparisons.
+
+The fingers are fixed at handle width. A grip command activates a compliant coupling. This setup tests coordinated motion under load and does not model finger closure or frictional slip. The stand uses a restraint during pickup and a clearance check after release. [The default track](#two-arm-control) has a different start and different controls.
+
 ## Two-arm control
 
 Each SO-101 wrist starts 32 mm above its handle. The grippers have separate grasp commands. A positive command within 1 mm of the handle engages a latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.

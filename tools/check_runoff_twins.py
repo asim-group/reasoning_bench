@@ -11,16 +11,16 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
-from marble_maze.control import LIFT, MarbleTrial, handles
+from marble_maze.control import LIFT, handles
 from marble_maze.runoff import apertures
 
-from reasoning_bench.protocol import MARBLE, observation
+from reasoning_bench.protocol import MARBLE, make_trial, observation
 from reasoning_bench.report import read_run
 
 
 def readings(trial, meta):
     obs = observation(
-        trial, "continuous", meta["prompt"], trial.steps, None, True, task=MARBLE, camera_only=True
+        trial, meta["track"], meta["prompt"], trial.steps, None, True, task=MARBLE, camera_only=True
     )
     latest = obs.pop("rgb")
     obs.pop("rgb_history")
@@ -52,8 +52,11 @@ def compare(meta, case, sources):
     with ExitStack() as stack:
         trials = {}
         for kind in modes:
-            t = MarbleTrial(
+            t = make_trial(
+                meta["track"],
                 layout,
+                task=MARBLE,
+                robot=meta["robot"],
                 arm=meta["arm"],
                 occlusion=meta["occlusion"],
                 camera_only=True,
@@ -61,7 +64,6 @@ def compare(meta, case, sources):
                 ball=kind,
             )
             stack.callback(t.close)
-            t.robot = meta["robot"]
             if t.scene_hash != sources[kind]["scene_sha256"]:
                 raise ValueError("Changed source scene")
             trials[kind] = t
@@ -91,18 +93,19 @@ def compare(meta, case, sources):
                     break
                 t.step(command)
             direct = result(t, layout)
+            servo = meta["track"] == "servo"
             if t.lifted:
                 for _ in range(40):
                     if t.done:
                         break
-                    t.step(handles(LIFT))
+                    t.step([0.0] * 12 if servo else handles(LIFT))
             rows.append(
                 {
                     "target": kind,
                     "source": sources[other]["id"],
                     "original": sources[other]["reason"],
                     "crossed": direct,
-                    "after_level": result(t, layout),
+                    ("after_hold" if servo else "after_level"): result(t, layout),
                 }
             )
         return {
@@ -121,13 +124,18 @@ def audit(path):
     for case, row in zip(cases, rows, strict=True):
         groups.setdefault(case.seed, {})[case.paired_ball] = row
     checks = [compare(meta, c, groups[c.seed]) for c in cases if c.variant == "A"]
+    servo = meta["track"] == "servo"
     return {
-        "scope": "Offline fixed 20 Hz wrist commands on the other construction. Identical route and exterior. Extra level hold up to 2 s if lifted. No new scores.",
+        "scope": (
+            "Offline fixed 20 Hz motor increments on the other construction. Identical route and exterior. Extra hold of final motor targets up to 2 s if lifted. No new scores."
+            if servo
+            else "Offline fixed 20 Hz wrist commands on the other construction. Identical route and exterior. Extra level hold up to 2 s if lifted. No new scores."
+        ),
         "source_sha256": hashlib.sha256((path / "episodes.jsonl").read_bytes()).hexdigest(),
         "step_origin": "Zero at reset. Compare RGB and public non-image readings through the last common action. Null means no observed difference before the histories separate.",
         "counts": {
             k: dict(Counter(r[k]["reason"] for pair in checks for r in pair["traces"]))
-            for k in ("crossed", "after_level")
+            for k in ("crossed", "after_hold" if servo else "after_level")
         },
         "pairs": checks,
     }

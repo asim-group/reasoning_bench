@@ -64,6 +64,23 @@ _TRAY_ACTIONS = (
     "Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
     "in metres, radians and seconds. "
 )
+_SERVO_ACTIONS = (
+    "The two SO-101 arms start at home, aligned with the handles with the couplings disengaged. "
+    "Return [left_grip, right_grip, *left_deltas, *right_deltas] every 50 ms. "
+    "Positive grip latches, zero holds, negative releases. Both must latch before moving. "
+    "Give five joint target increments per arm in robot.joint_names order, each within "
+    "±0.05 rad added to robot.target_rad. The motors interpolate linearly over 50 ms. "
+    "Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] "
+    "in metres, radians and seconds. Positive pitch rolls right, positive roll rolls down. "
+    "Raise the tray 40–72 mm. Keep it clear of the stand. "
+    "Each pad_jacobian maps five encoder increments to [x,y,z,rx,ry,rz] in mm and radians. "
+)
+_MARBLE_CAMERA = (
+    "Estimate marble motion from overhead images. rgb_history contains up to two "
+    "preceding frames, oldest first. frame_times_ms covers those frames followed by rgb. "
+    "Each cell spans 36 mm. Dark plates can hide the ball. "
+    "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
+)
 TASKS = {
     TASK: Task("Linked Mazes", PROTOCOL, PROMPT, INSTRUCTIONS, BUDGETS, "discrete", cases, SUITES),
     MARBLE: Task(
@@ -76,9 +93,10 @@ TASKS = {
             + (
                 "Marble gives tray-relative [x, y, vx, vy]. "
                 "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
-            )
+            ),
+            "servo": _SERVO_ACTIONS + _MARBLE_CAMERA,
         },
-        {"continuous": 600},
+        {"continuous": 600, "servo": 600},
         "continuous",
         marble.cases,
         marble.SUITES,
@@ -130,13 +148,8 @@ def default_prompt(task, maze):
 
 def policy_instructions(task, track, camera_only):
     """Keep the saved contract consistent with the channels sent to a policy."""
-    if task == MARBLE and camera_only:
-        return _TRAY_ACTIONS + (
-            "Estimate marble motion from overhead images. rgb_history contains up to two "
-            "preceding frames, oldest first. frame_times_ms covers those frames followed by rgb. "
-            "Each cell spans 36 mm. Dark plates can hide the ball. "
-            "Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish."
-        )
+    if task == MARBLE and camera_only and track == "continuous":
+        return _TRAY_ACTIONS + _MARBLE_CAMERA
     return TASKS[task].instructions[track]
 
 
@@ -188,8 +201,10 @@ def make_trial(
         trial = FourMarblesTrial(layout, arm=arm, on_frame=on_frame)
     elif task == MARBLE:
         from marble_maze.control import MarbleTrial
+        from marble_maze.servo import ServoTrial
 
-        trial = MarbleTrial(
+        factory = {"continuous": MarbleTrial, "servo": ServoTrial}[track]
+        trial = factory(
             layout,
             arm=arm,
             on_frame=on_frame,
@@ -219,6 +234,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
     }
     if trial.drive:
         obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
+        if task == MARBLE and track == "servo":
+            obs["robot"]["target_rad"] = trial.data.ctrl.tolist()
     if task == BALANCE:
         obs.update(readings)
         if camera_only:
@@ -242,6 +259,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         from marble_maze.control import camera_readings
 
         obs.update(camera_readings(trial, obs))
+        if track == "servo":
+            obs["robot"]["pad_jacobian"] = trial.pad_jacobians(obs["robot"]["qpos"])
     elif rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs

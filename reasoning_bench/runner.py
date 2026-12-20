@@ -209,10 +209,14 @@ def run(
     elif robot is None:
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
+    if task == MARBLE and track == "servo":
+        from marble_maze.servo import validate_fixture
+
+        validate_fixture(config["arm"])
     if policy == "agent":
         if not model:
             raise ValueError("--policy agent requires --model PROVIDER/MODEL")
-        if track != spec.default_track:
+        if track != spec.default_track and not (task == MARBLE and track == "servo"):
             raise ValueError("The agent uses each task's default track")
         if images == "never" and (rgb or camera_only or occlusion != "none"):
             raise ValueError("--images never conflicts with RGB, camera-only or occlusion")

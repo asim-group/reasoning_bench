@@ -104,6 +104,14 @@ Wrist heights and tray height use 0.5 mm increments, angles 0.001 rad, angular r
 
 A [Python policy](../examples/see_marble.py) controls all five channels at 20 Hz. The [model interface](agents.md) provides one pickup operation including 500 ms for the arms to settle, followed by absolute tilt targets lasting 1–10 ticks. This uses the same 600-tick budget. The [Astra worker](../examples/astra/) has its own pickup and batching rules.
 
+### Direct SO-101 joints
+
+On Marble Maze use `--track servo --camera-only --robot so101`. Return 12 numbers every 50 ms, ordered as `[left_grip, right_grip, *left_increments, *right_increments]`. Grip values are in [−1, 1]. Positive engages a coupling, zero maintains its state and negative disengages it. Both must engage before any joint motion. Releasing either after pickup ends the attempt.
+
+Each arm has five increments in `robot.joint_names` order, from shoulder pan through wrist roll. Each increment adds up to ±0.05 **radians** to the previous commanded `robot.target_rad`. Zero holds the target. MuJoCo receives 50 interpolated setpoints per tick. The two 6 × 5 matrices in `robot.pad_jacobian` map encoder increments to local changes in world position (mm) and rotation (rad). They use the same quantized joint readings as the policy, with counts relative to home. They provide no goal pose or motor targets for the next action.
+
+The [fixture](../tasks/marble_maze/servo.py) checks joint travel, pad alignment, handle loads, tray clearance and speed every millisecond. Keep the centre within 15 mm horizontally and 72 mm above rest. Limit slope to 0.15 rad, yaw to 0.05 rad, horizontal speed to 0.20 m/s, vertical speed to 0.15 m/s and angular speed to 1.5 rad/s. Each motor has a 1.5 N·m effort budget including gravity compensation. The limits of 4 N and 0.18 N·m per handle apply to full force and moment. The public wrist sensor reports only the vertical force. These are simulation protocol limits. The [example controller](../examples/servo_marble.py) demonstrates smooth pickup and braking using images.
+
 ## Four Marbles
 
 Use `reasoning-bench run --task four-marbles --policy my_controller.py:Policy --rgb --live` with a Python policy. The direct simulator API expects one five-value command at 20 Hz. A custom policy controls pickup, tilt, braking and the final hold.
