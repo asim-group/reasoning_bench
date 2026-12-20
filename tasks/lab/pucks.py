@@ -478,6 +478,18 @@ def _slot(rng, level):
             actions[f"feed_{side}_{travel}"] = _sweep(
                 (-sx * 172, sign * 64), (sx * (travel - 61.2), sign * 64), ms=1530
             )
+    # Interpolating Panda angles bows the tip toward -Y. On the south side,
+    # a straight-up target can pinch and lift the billet against the fence.
+    # Back off by 12 mm during lift and angle the feed away from that fence.
+    joint_skills = actions.copy()
+    joint_skills["press_south"] = [
+        *actions["press_south"][:-1],
+        (-sx * 85, -26.8, 104, 0, 750),
+    ]
+    for travel in (70, 95, 120):
+        joint_skills[f"feed_south_{travel}"] = _sweep(
+            (-sx * 160, -54), (sx * (travel - 61.2), -60), ms=1530
+        )
     prompt = (
         f"Align the amber 92 × 32 mm billet horizontally and feed it into the "
         f"{80 - half_web} mm slot with the teal stripe. Park its center within "
@@ -503,7 +515,14 @@ def _slot(rng, level):
         return _landed(d, "billet", x, y, tolerance, 11) and min(yaw(d), 180 - yaw(d)) < 3
 
     return Design(
-        prompt, world, actions, [f"press_{side}", f"feed_{side}_{depth}"], observe, grade, 3
+        prompt,
+        world,
+        actions,
+        [f"press_{side}", f"feed_{side}_{depth}"],
+        observe,
+        grade,
+        3,
+        joint_skills=joint_skills,
     )
 
 

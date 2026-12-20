@@ -280,6 +280,7 @@ def _verify(case, row, video):
             model=row["model"],
             dt=row["step_ms"] / 1000,
             replay_integration_ms=row.get("integration_ms", row["step_ms"]),
+            replay_completion=row.get("completion", "release"),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],
@@ -296,6 +297,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("support_loads",) if "support_loads" in row else ()),
         "prompt",
         "initial",
         "trajectory",

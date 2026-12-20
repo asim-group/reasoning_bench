@@ -69,11 +69,45 @@ class CycleTests(unittest.TestCase):
         )
         row = json.loads((trial / "episode.json").read_text())
         actions = [step["action"] for step in row["trajectory"]]
-        result = audit("twin-pin", 0, 3, actions=actions, interface="servo")
+        result = audit(
+            "twin-pin", 0, 3, actions=actions, interface="servo", replay_completion="release"
+        )
         self.assertTrue(result["passed"], result["failures"])
         self.assertTrue(all(r["peak_speed_ratio"] <= 1 for r in result["runs"]))
         with self.assertRaisesRegex(ValueError, "integration step"):
             run("twin-pin", 0, 3, actions=actions, interface="servo", replay_integration_ms=0.25)
+
+    def test_numeric_assembly_requires_actual_retreat(self):
+        trial = run("twin-pin", 2, 3, interface="joints")
+        self.assertTrue(trial["success"])
+        self.assertGreaterEqual(trial["final"]["tip_mm"][2], 165)
+        self.assertLess(trial["support_loads"]["max_relative_residual"], 0.01)
+        actions = [step["action"] for step in trial["trajectory"]]
+        stopped = run("twin-pin", 2, 3, interface="joints", actions=actions[:-1])
+        self.assertFalse(stopped["success"])
+        self.assertEqual(stopped["physics"]["final_hand_force_n"], 0)
+        self.assertLess(stopped["final"]["tip_mm"][2], 165)
+        legacy = run(
+            "twin-pin", 2, 3, interface="joints", actions=actions[:-1], replay_completion="release"
+        )
+        self.assertTrue(legacy["success"])
+        with self.assertRaisesRegex(ValueError, "completion rule"):
+            run("twin-pin", 2, 3, interface="joints", replay_completion="release")
+
+    def test_supported_mass_matches_measured_reactions(self):
+        from lab.designer import example
+
+        bp = example(0, 3)
+        trial = run("design", 0, 3, blueprint=bp)
+        self.assertTrue(trial["success"])
+        loads = trial["support_loads"]
+        supported = sum(
+            c["force_n"] for c in loads["vertical_contacts_n"] if c["support"].startswith("shoe")
+        )
+        expected = 0.00981 * sum(beam["mass_g"] for beam in bp["beams"])
+        self.assertGreater(expected, 0)
+        self.assertAlmostEqual(expected, loads["weight_n"], places=5)
+        self.assertAlmostEqual(supported, expected, places=3)
 
     def test_review_is_independent_and_promotion_is_bounded(self):
         name = "twin-pin"

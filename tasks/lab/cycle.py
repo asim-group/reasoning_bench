@@ -29,14 +29,26 @@ def review(model, folder, report, *, base_url=None):
         verdict=agents.choice(("pass", "inspect", "revise")),
         limitation={"type": "string"},
     )
+    prompt = CRITIC
+    if (folder / "studio.png").is_file():
+        prompt += (
+            " The last sheet is an offline Cycles rendering of recorded poses. "
+            "Use it as a supplementary geometry view only. Assess visual quality from "
+            "the live MuJoCo views. Do not infer motion or contact forces from the studio shading."
+        )
     data, actual = agents.ask(
         model,
-        CRITIC,
+        prompt,
         json.dumps(report, allow_nan=False),
         schema,
         [
             p.read_bytes()
-            for p in (folder / "review.png", folder / "contacts.png", folder / "releases.png")
+            for p in (
+                folder / "review.png",
+                folder / "contacts.png",
+                folder / "releases.png",
+                folder / "studio.png",
+            )
             if p.exists()
         ],
         base_url=base_url,

@@ -7,6 +7,7 @@ from contextlib import closing
 import mujoco as mj
 import numpy as np
 from lab.core import Trial
+from lab.experiment import run
 from lab.pucks import TASKS, build
 
 
@@ -134,3 +135,18 @@ class SlidingTests(unittest.TestCase):
             t.act(design.reference[-1])
             self.assertFalse(t.success())
             self.assertGreater(abs(t.observe()["yaw_deg"]), 10)
+
+    def test_south_slot_lift_leaves_billet_at_guide(self):
+        # Both loading directions and all three stop depths use the same skills.
+        for seed in (2, 23, 26):
+            for dt in (0.002, 0.001):
+                with self.subTest(seed=seed, dt=dt):
+                    result = run("slot-turn", seed, 3, dt=dt, interface="joints")
+                    moves = result["trajectory"]
+                    self.assertTrue(result["success"], result["reason"])
+                    pressed, lifted = [
+                        step["after"]["measurements"]["billet_mm"] for step in moves[2:4]
+                    ]
+                    self.assertAlmostEqual(pressed[1], -64, delta=1)
+                    np.testing.assert_allclose(lifted, pressed, atol=0.5)
+                    self.assertLess(result["physics"]["peak_hand_force_n"], 75)

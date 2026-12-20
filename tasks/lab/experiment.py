@@ -10,7 +10,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents
+from . import agents, assembly
 from .catalog import build
 from .core import Trial, frame_workbench
 
@@ -56,6 +56,39 @@ def telemetry(t):
     }
 
 
+def support_loads(trial):
+    """Resolve contact forces on each free part after release in world coordinates."""
+    m, data = trial.model, trial.data
+    ids = m.jnt_bodyid[m.jnt_type == mj.mjtJoint.mjJNT_FREE]
+    weights = {int(i): float(-m.opt.gravity[2] * m.body_mass[i]) for i in ids}
+    reactions = dict.fromkeys(weights, 0.0)
+    supports = {}
+    force = np.zeros(6)
+    for k, contact in enumerate(data.contact):
+        a, b = m.geom_bodyid[contact.geom]
+        if a not in weights and b not in weights:
+            continue
+        mj.mj_contactForce(m, data, k, force)
+        # Contact coordinates express the force applied to the second body.
+        z = float(contact.frame.reshape(3, 3)[:, 2] @ force[:3])
+        for i, other, fz in ((a, b, -z), (b, a, z)):
+            if i in weights:
+                reactions[i] += fz
+                if fz > 0.00001:
+                    pair = (m.body(other).name, m.body(i).name)
+                    supports[pair] = supports.get(pair, 0.0) + fz
+    return {
+        "weight_n": round(sum(weights.values()), 6),
+        "max_relative_residual": round(
+            max((abs(reactions[i] - w) / w for i, w in weights.items()), default=0.0), 6
+        ),
+        "vertical_contacts_n": [
+            {"support": a, "part": b, "force_n": round(fz, 6)}
+            for (a, b), fz in sorted(supports.items())
+        ],
+    }
+
+
 def servo_observation(t):
     """Report a local geometric Jacobian. Do not query IK, goals or candidate motions."""
     data, arm = t.data, t.arm
@@ -76,7 +109,7 @@ def joint_library(t):
     for name in sorted(t.design.skills):
         t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
         waypoints = []
-        for x, y, z, gap, ms in t.design.skills[name]:
+        for x, y, z, gap, ms in (t.design.joint_skills or t.design.skills)[name]:
             q = t.arm.solve(np.array([x, y, z]) / 1000)
             waypoints.append([*q.round(6).tolist(), gap, ms])
         library[name] = waypoints
@@ -174,8 +207,21 @@ def run(
     inspection=False,
     policy=None,
     replay_integration_ms=None,
+    replay_completion=None,
 ):
     design = build(slug, seed, level, blueprint)
+    completion = "release"
+    if interface != "hybrid" and (slug in assembly.TASKS or slug == "design"):
+        completion = "withdraw-165mm"
+    if replay_completion is not None:
+        if actions is None or replay_completion not in ("release", completion):
+            raise ValueError("Invalid recorded completion rule")
+        completion = replay_completion
+    if completion == "withdraw-165mm":
+        design.prompt += (
+            " After the final release, withdraw the tool tip to Z at least 165 mm. "
+            "The assembled objects must remain stable while the hand is clear."
+        )
     if replay_integration_ms is not None:
         if actions is None:
             raise ValueError("A recorded time step requires a recorded trajectory")
@@ -205,6 +251,7 @@ def run(
             raise ValueError(f"{slug} has an invalid or solved initial state")
         record = {
             "protocol": "lab-v1",
+            "completion": completion,
             "inspection": inspection,
             "blueprint": blueprint,
             "max_calls": calls,
@@ -227,6 +274,10 @@ def run(
             actions if actions is not None else design.reference if model == "reference" else []
         )
         reason = "budget"
+
+        def complete():
+            return t.success() and (completion == "release" or t.arm.tip(t.data)[2] >= 0.165)
+
         for step in range(t.budget):
             if not pending:
                 if actions is not None or model == "reference":
@@ -292,12 +343,12 @@ def run(
             if t.error:
                 reason = t.error
                 break
-            if t.success():
+            if complete():
                 # Require the success predicate to hold continuously for 250 ms.
                 sustained = True
                 for _ in range(round(0.25 / t.dt)):
                     t._step()
-                    if not t.success():
+                    if not complete():
                         sustained = False
                         break
                 if sustained and t.contacts:
@@ -309,6 +360,8 @@ def run(
         record.update(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
         )
+        if slug == "design" or slug in assembly.TASKS:
+            record["support_loads"] = support_loads(t)
         if viewer:
             viewer.end(t, record)
         if folder:

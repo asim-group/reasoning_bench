@@ -64,6 +64,7 @@ FINISHES = {
     "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
+    "clear_acrylic": ((0.99, 0.995, 1.0), 0.00, 0.02, 0.0),
     "worktop": ((0.32, 0.16, 0.07), 0.00, 0.46, 0.05),
 }
 
@@ -78,9 +79,12 @@ def fixture_finish(item):
         return "worktop"
     if item["material"]:
         name = item["material"]
-        return {"deck": "ceramic", "slate": "case", "ink": "anodized", "guard": "acrylic"}.get(
-            name, name
-        )
+        return {
+            "deck": "ceramic",
+            "slate": "case",
+            "ink": "anodized",
+            "guard": "clear_acrylic",
+        }.get(name, name)
     if item["body"] not in ("world", "carriage"):
         return finish(item)
     r, g, b, alpha = item["rgba"]
@@ -128,8 +132,9 @@ def material(name):
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Coat Weight"].default_value = coat
     bsdf.inputs["Coat Roughness"].default_value = 0.16
-    if name == "acrylic":
-        bsdf.inputs["Transmission Weight"].default_value = 0.70
+    if name in ("acrylic", "clear_acrylic"):
+        # A frosted sheet would hide the receiver under Impact Relay's clear guard.
+        bsdf.inputs["Transmission Weight"].default_value = 1.0 if name == "clear_acrylic" else 0.70
         bsdf.inputs["IOR"].default_value = 1.49
     if name == "cube":
         # Fine directional brushing under the reflected strip lights.

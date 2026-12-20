@@ -85,9 +85,11 @@ def _releases(trial, history, file):
             cam = mj.MjvCamera()
             mj.mjv_defaultCamera(cam)
             cam.lookat[:] = history[k][2]
-            cam.lookat[2] -= 0.014
-            cam.distance, cam.elevation, cam.azimuth = 0.237, -9, 8
-            for j, offset in enumerate((-0.15, 0, 0.15, 1.25)):
+            cam.lookat[2] -= 0.004
+            # Look through the two fingertips, toward the centre of the table.
+            cam.distance, cam.elevation = 0.165, -6
+            cam.azimuth = -86 if cam.lookat[1] > 0 else 86
+            for j, offset in enumerate((-0.02, 0.02, 0.18, 1.8)):
                 idx = int(np.argmin(abs(times - times[k] - offset)))
                 moment, force, _, qpos, _ = history[idx]
                 data.qpos[:] = qpos
@@ -96,7 +98,7 @@ def _releases(trial, history, file):
                 x, y = j * size, i * (size + 28)
                 draw.text(
                     (x + 8, y + 6),
-                    f"{moment:.3f} s    Hand {force:.2f} N",
+                    f"{moment:.3f} s    {force:.2f} N    Jaw {qpos[-2:].sum() * 1000:.2f} mm",
                     fill="white",
                     font_size=14,
                 )
@@ -169,6 +171,7 @@ def audit(
     interface="hybrid",
     blueprint=None,
     inspection=False,
+    replay_completion=None,
 ):
     design = build(slug, seed, level, blueprint)
     if actions is None and interface == "servo":
@@ -195,6 +198,7 @@ def audit(
             rgb=False,
             interface=interface,
             blueprint=blueprint,
+            replay_completion=replay_completion,
         )
         p = r["physics"]
         if not r["success"]:
@@ -205,9 +209,18 @@ def audit(
             failures.append("Unreleased object")
         if p["peak_speed_ratio"] > 1.0 or p["penetration_mm"] > 2.0:
             failures.append("Velocity or contact tolerance exceeded")
+        if (
+            r["success"]
+            and "support_loads" in r
+            and r["support_loads"]["max_relative_residual"] > 0.01
+        ):
+            failures.append("Vertical load residual above one percent after release")
         cases.append(
             dict(
                 step_ms=dt * 1000,
+                completion=r["completion"],
+                final_tip_mm=r["final"]["tip_mm"],
+                support_loads=r.get("support_loads"),
                 integration_ms=dt * 1000 / getattr(design, "substeps", 1),
                 reason=r["reason"],
                 final=r["final"]["measurements"],

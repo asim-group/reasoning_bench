@@ -81,6 +81,8 @@ A model can batch commands and look again between batches. The default model bud
 
 The controller samples a minimum-jerk trajectory at 100 Hz and lengthens strokes to respect joint speed limits. Torque-limited drives track the interpolated targets. The nominal physics step is 2 ms. Twin Pin takes two substeps and Impact Relay takes four. Combined hand contact above 120 N, or above 75 N for 8 ms, aborts the episode. Each command includes 300 ms of settling. Success requires physical contact during the episode, a released hand below 0.05 N and a goal state that holds continuously for a further 250 ms.
 
+For the five assembly tasks and generated structures, new numeric runs also require withdrawal to a tool height of at least 165 mm. The gripper must stay clear throughout the final stability check. Older recordings without a `completion` field replay under the original release rule. The physical audit sums the measured vertical contact forces on each free part and checks them against its weight to within 1% at rest.
+
 ## Design loop
 
 Run a bounded design experiment with a signed-in Codex CLI. API models can also fill each role. Choose a new output directory for each independent experiment.

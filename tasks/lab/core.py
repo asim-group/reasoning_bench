@@ -42,6 +42,8 @@ class Design:
     assets: str = ""
     # Keep the 100 Hz trajectory clock and integrate brief impacts more finely.
     substeps: int = 1
+    # Optional joint interpolation paths for fixtures with narrow clearances.
+    joint_skills: dict[str, list[tuple]] | None = None
 
 
 def scene(design):
