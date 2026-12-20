@@ -124,7 +124,7 @@ the batch to observe measured effects. On a joints-only setup, the unranked wayp
             or np.any(target[:7] > t.arm.ik.high)
         ):
             return None, event
-    return skills or joints, event
+    return list(skills or joints), event
 
 
 def run(
@@ -179,6 +179,7 @@ def run(
             "interface": interface,
             "rgb": bool(rgb and model != "reference"),
             "step_ms": dt * 1000,
+            "integration_ms": t.dt * 1000,
             "prompt": design.prompt,
             "initial": sense(t),
             "calls": [],
@@ -254,7 +255,7 @@ def run(
             if t.success():
                 # Require the success predicate to hold continuously for 250 ms.
                 sustained = True
-                for _ in range(round(0.25 / dt)):
+                for _ in range(round(0.25 / t.dt)):
                     t._step()
                     if not t.success():
                         sustained = False

@@ -4,6 +4,8 @@ import io
 from contextlib import closing
 from pathlib import Path
 
+import mujoco as mj
+import numpy as np
 from PIL import Image, ImageDraw
 
 from .catalog import build
@@ -11,8 +13,49 @@ from .core import Trial
 from .experiment import dump, picture, run, telemetry
 
 
+def _contact_strip(trial, history, file, inspection):
+    """Magnify the last separation and the first workpiece impact, in a scratch state."""
+    times = np.array([s[0] for s in history])
+    loaded = [i for i, s in enumerate(history) if s[1] > 0.1]
+    if not loaded:
+        return
+    anchors = [loaded[0], loaded[-1]]
+    impact = next((i for i, s in enumerate(history) if i > loaded[0] and s[4] is not None), None)
+    if impact is not None:
+        anchors.append(impact)
+    size = 336
+    offsets = (-0.02, 0, 0.02, 0.08, 0.20) if inspection else (-0.02, 0, 0.06, 0.20)
+    out = Image.new("RGB", (len(offsets) * size, len(anchors) * (size + 28)), (17, 28, 40))
+    draw = ImageDraw.Draw(out)
+    d = mj.MjData(trial.model)
+    with mj.Renderer(trial.model, height=size, width=size) as renderer:
+        for i, k in enumerate(anchors):
+            cam = mj.MjvCamera()
+            mj.mjv_defaultCamera(cam)
+            cam.lookat[:] = history[k][4] if i == 2 else history[k][2]
+            cam.distance = 0.268
+            cam.azimuth = (73, 115, 91)[i]
+            cam.elevation = (-18, -20, -62)[i]
+            for j, delta in enumerate(offsets):
+                idx = int(np.argmin(abs(times - times[k] - delta)))
+                moment, force, _, qpos, _ = history[idx]
+                d.qpos[:] = qpos
+                mj.mj_forward(trial.model, d)
+                renderer.update_scene(d, camera=cam)
+                x, y = j * size, i * (size + 28)
+                label = ("First load", "Last load", "Part contact")[i]
+                draw.text(
+                    (x + 8, y + 6),
+                    f"{label}    {moment:.3f} s    Hand {force:.2f} N",
+                    fill="white",
+                    font_size=14,
+                )
+                out.paste(Image.fromarray(renderer.render()), (x, y + 28))
+    out.save(file)
+
+
 def sheet(design, actions, file, *, interface="hybrid", inspection=False):
-    """Match the first contact frame to physics time rather than a guessed keyframe."""
+    """Keep the live physics independent from the review cameras."""
     frames = []
     with closing(Trial(design)) as t:
 
@@ -23,17 +66,30 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         if interface == "joints":
             t.budget *= max(map(len, design.skills.values()))
         add("Initial", "top")
+        history = []
+        step = t._step
+        loose = t.model.geom_contype == 2
 
-        def snap(trial):
-            if len(frames) == 1 and trial.contacts:
+        def sample():
+            step()
+            d = t.data
+            if t.ticks % round(0.002 / t.dt):
+                return
+            impact = None
+            if d.ncon:
+                pairs = d.contact.geom
+                hit = np.flatnonzero(loose[pairs[:, 0]] & loose[pairs[:, 1]])
+                if hit.size:
+                    impact = d.contact[hit[0]].pos.copy()
+            history.append((d.time, t.force, t.arm.tip(d).copy(), d.qpos.copy(), impact))
+            if len(frames) == 1 and t.force > 0.1:
                 add("Contact", "detail")
 
-        t.on_frame = snap
+        t._step = sample
         for action in actions:
             t.act(action)
             if t.error:
                 break
-        t.on_frame = None
         if not t.error:
             t._settle(0.25)
         add("Final", "top")
@@ -41,6 +97,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         if inspection:
             add("Oblique", "detail")
         add("Overview", "arm")
+        _contact_strip(t, history, file.with_name("contacts.png"), inspection)
     out = Image.new("RGB", (len(frames) * 368, 398), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     for i, (label, view) in enumerate(frames):
@@ -95,7 +152,13 @@ def audit(
         if p["peak_speed_ratio"] > 1.0 or p["penetration_mm"] > 2.0:
             failures.append("Velocity or contact tolerance exceeded")
         cases.append(
-            dict(step_ms=dt * 1000, reason=r["reason"], final=r["final"]["measurements"], **p)
+            dict(
+                step_ms=dt * 1000,
+                integration_ms=dt * 1000 / getattr(design, "substeps", 1),
+                reason=r["reason"],
+                final=r["final"]["measurements"],
+                **p,
+            )
         )
     with closing(Trial(design)) as idle:
         idle._settle(1.0)
@@ -103,6 +166,7 @@ def audit(
             failures.append("Invalid idle control")
     report = {
         "task": slug,
+        "substeps": getattr(design, "substeps", 1),
         "level": level,
         "seed": seed,
         "scene": r["scene"],

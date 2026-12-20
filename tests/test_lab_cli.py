@@ -1,0 +1,141 @@
+"""Public CLI and replay boundary for Panda lab tasks."""
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from lab.catalog import TASKS
+from lab.designer import example
+from lab.experiment import run
+
+from reasoning_bench.cli import main
+
+
+class LabCliTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.folder = self.root / "run"
+
+    def cli(self, *args, expected=0):
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            status = main(list(map(str, args)))
+        self.assertEqual(status, expected, err.getvalue())
+        return out.getvalue()
+
+    def evaluate(self, *args, expected=0):
+        return self.cli(
+            "run",
+            "--task",
+            "relay-impact",
+            "--json",
+            "--out",
+            self.folder,
+            *args,
+            expected=expected,
+        )
+
+    def test_listing_and_lab_descriptions(self):
+        listing = self.cli("list")
+        for slug in TASKS:
+            self.assertIn(slug, listing)
+            description = self.cli("describe", slug)
+            self.assertIn("Panda", description)
+            self.assertIn("Level 3", description)
+
+    def test_report_and_replay_validate_physical_outcomes(self):
+        result = json.loads(self.evaluate("--policy", "reference", "--seeds", 0, 1, "--level", 2))
+        self.assertEqual((result["episodes"], result["successes"], result["score"]), (2, 2, 100))
+        self.assertTrue(result["privileged"])
+        self.assertNotIn("pairs", result)
+        self.assertEqual(result, json.loads(self.cli("report", self.folder, "--json")))
+        self.assertIn("Verified 2", self.cli("replay", self.folder))
+        episode = self.folder / "relay-impact-0001"
+        self.assertIn("Verified 1", self.cli("replay", episode))
+        saved = episode / "episode.json"
+        row = json.loads(saved.read_text())
+        row["final"]["measurements"]["blue_mm"][0] += 1
+        saved.write_text(json.dumps(row))
+        self.cli("replay", self.folder, expected=2)
+        self.assertIn("Verified 1", self.cli("replay", self.folder, "--case", "relay-impact-0000"))
+        self.evaluate("--policy", "reference", expected=2)
+
+    @patch("reasoning_bench.live.LiveViewer")
+    def test_live_joint_track_emits_numeric_motor_commands(self, viewer):
+        self.evaluate("--policy", "reference", "--interface", "joints", "--live")
+        row = json.loads((self.folder / "relay-impact-0000" / "episode.json").read_text())
+        self.assertGreater(len(row["trajectory"]), 1)
+        for stroke in row["trajectory"]:
+            self.assertIsInstance(stroke["action"], list)
+            self.assertEqual(len(stroke["action"]), 9)
+        viewer.return_value.begin.assert_called_once()
+        viewer.return_value.end.assert_called_once()
+        viewer.return_value.close.assert_called_once()
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+
+    @patch("lab.agents.ask")
+    def test_remote_calls_and_replay_are_separate(self, ask):
+        ask.return_value = ({"skills": ["strike_260"], "joints": []}, "stub")
+        summary = json.loads(
+            self.evaluate("--model", "example/stub", "--images", "never", "--max-calls", 1)
+        )
+        self.assertEqual(summary["calls"], 1)
+        self.assertFalse(summary["privileged"])
+        self.assertIn("strike_260", self.cli("transcript", self.folder))
+        record = json.loads((self.folder / "relay-impact-0000" / "episode.json").read_text())
+        self.assertEqual(record["calls"][0]["response"]["skills"], ["strike_260"])
+        self.cli("replay", self.folder)
+        ask.assert_called_once()
+
+    @patch("lab.agents.ask")
+    def test_rejected_skill_in_joint_mode_never_moves_the_arm(self, ask):
+        ask.return_value = ({"skills": ["strike_260"], "joints": []}, "stub")
+        result = self.evaluate(
+            "--model", "example/stub", "--interface", "joints", "--images", "never", expected=1
+        )
+        self.assertEqual(json.loads(result)["outcomes"], {"invalid_action": 1})
+        self.cli("replay", self.folder)
+        ask.assert_called_once()
+
+    def test_standalone_generated_structure_uses_the_logged_blueprint(self):
+        run("design", 0, 1, blueprint=example(0, 1), folder=self.folder, rgb=False)
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+
+    def test_trusted_local_policy_and_reset_per_seed(self):
+        path = self.root / "policy.py"
+        path.write_text("""
+class Policy:
+    def reset(self):
+        self.used=False
+    def act(self,obs):
+        assert not self.used
+        self.used=True
+        assert 'model' not in obs and 'reference' not in obs
+        assert 'rgb' not in obs
+        obs['measurements']['target_mm'][0]=1234
+        return 'strike_260'
+""")
+        summary = json.loads(self.evaluate("--policy", f"{path}:Policy", "--seeds", 0, 1))
+        self.assertEqual(summary["calls"], 2)
+        self.assertFalse(summary["privileged"])
+        self.assertNotIn(str(path), (self.folder / "run.json").read_text())
+        self.assertIn("Verified 2", self.cli("replay", self.folder))
+
+    def test_reject_incompatible_conditions_before_start(self):
+        for args in (
+            ("--level", 4),
+            ("--robot", "carriage"),
+            ("--seeds", 0, 0),
+            ("--split", "test"),
+        ):
+            with self.subTest(args=args):
+                self.evaluate("--policy", "reference", *args, expected=2)
+                self.assertFalse(self.folder.exists())
+        self.cli(
+            "run", "--task", "balance", "--interface", "joints", "--policy", "predict", expected=2
+        )

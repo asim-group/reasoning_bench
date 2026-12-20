@@ -1,0 +1,343 @@
+"""CLI adapter for the independent, single-episode Panda tasks."""
+
+import json
+import sys
+from collections import Counter
+from contextlib import closing, nullcontext
+from copy import deepcopy
+from datetime import UTC, datetime
+from pathlib import Path
+
+from reasoning_bench import __version__
+from reasoning_bench.policies import load_policy
+from reasoning_bench.replay import _record
+from reasoning_bench.report import read_record
+from reasoning_bench.robots import canonical
+from reasoning_bench.runner import _policy_label
+
+from .catalog import TASKS, build
+from .experiment import dump, run
+
+PROTOCOL = "lab-v1"
+
+
+def list_tasks(start):
+    print("\nPanda manipulation lab   /   levels 1–3   /   one episode per seed")
+    for number, (slug, (title, _)) in enumerate(TASKS.items(), start):
+        print(f"Lab {number:02}   {slug}   {title}")
+
+
+def describe(task):
+    title, ability = TASKS[task]
+    print(f"{title}   /   {PROTOCOL}   /   Franka Panda, 7 joints and two driven fingers")
+    print(f"\n{ability}. Example conditions for seed 0")
+    for level in range(1, 4):
+        design = build(task, 0, level)
+        print(f"\nLevel {level}   /   {design.budget} strokes in hybrid mode\n{design.prompt}")
+    print(
+        "\nUse --model codex/gpt-6.3-astra or --model PROVIDER/MODEL for an agent. "
+        "--interface hybrid accepts strokes and direct commands. --interface joints accepts "
+        "seven joint angles in radians, jaw opening in mm and duration in ms. Both modes "
+        "report measured poses and joint feedback. Use --images never to omit RGB."
+        "\n--policy reference uses a privileged plan. Custom policies use --policy path.py:name "
+        "or --policy exec:COMMAND. Add --rgb for custom policies. The Lab score is the percentage "
+        "of individual episodes solved. It is separate from the paired benchmark score."
+    )
+    return 0
+
+
+def _cases(task, seeds):
+    if task not in TASKS or not isinstance(seeds, list) or not seeds:
+        raise ValueError("Invalid Lab task or seed list")
+    if any(type(s) is not int or s < 0 for s in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError("Use distinct nonnegative integer seeds")
+    return [f"{task}-{s:04d}" for s in seeds]
+
+
+def _options(args):
+    if args.models or args.robots:
+        raise ValueError("Use one --model and the default Panda on Lab tasks")
+    custom = bool(args.policy and ":" in args.policy)
+    if args.model:
+        if args.policy not in (None, "agent") or "/" not in args.model:
+            raise ValueError("Use --model PROVIDER/MODEL without a separate policy")
+    elif not custom and args.policy != "reference":
+        raise ValueError("Select --model PROVIDER/MODEL, --policy reference or a custom policy")
+    if args.level == 4:
+        raise ValueError("Use --level 1, 2 or 3 for Lab tasks")
+    if args.split != "smoke":
+        raise ValueError("Use --seeds for custom Lab episodes. The default is seed 0")
+    if args.max_calls is not None and args.max_calls < 1:
+        raise ValueError("--max-calls must be positive")
+    if args.robot not in (None, "panda") or any(
+        (args.base_link, args.ee_link, args.home, args.urdf, args.pairing, args.passive_pitch)
+    ):
+        raise ValueError("Lab tasks currently support only --robot panda")
+    if any(
+        (
+            args.name and not custom,
+            args.track,
+            args.prompt is not None,
+            args.prompt_file,
+            args.camera_only,
+            args.occlusion != "none",
+            args.maze != "classic",
+            args.timeout != 60 and not custom,
+        )
+    ):
+        raise ValueError("Lab uses its own task prompt, camera, action track and timeout")
+    if args.images == "on-demand" or (args.images == "never" and (args.rgb or args.save_frames)):
+        raise ValueError("Choose --images always or --images never without RGB options")
+    if not (args.model or custom) and any(
+        (args.max_calls, args.base_url, args.images, args.rgb, args.save_frames)
+    ):
+        raise ValueError("Lab camera and API options require --model")
+    if args.base_url and not (args.model or "").startswith("compatible/"):
+        raise ValueError("Use --base-url with compatible/ models only")
+    seeds = args.seeds or [0]
+    ids = _cases(args.task, seeds)
+    sample = build(args.task, seeds[0], args.level or 1)
+    budget = sample.budget
+    if args.interface == "joints":
+        budget *= max(map(len, sample.skills.values()))
+    label = args.model or "reference"
+    if custom:
+        label = "custom/" + _policy_label(args.policy, args.name)
+    return {
+        "protocol": PROTOCOL,
+        "version": __version__,
+        "task": args.task,
+        "title": TASKS[args.task][0],
+        "robot": "panda",
+        "level": args.level or 1,
+        "interface": args.interface or "hybrid",
+        "seeds": seeds,
+        "case_ids": ids,
+        "budget": budget,
+        "policy": label,
+        "custom": custom,
+        "rgb": bool(
+            (args.model and args.images != "never")
+            or args.rgb
+            or args.images == "always"
+            or args.save_frames
+        ),
+        "max_calls": args.max_calls or (budget if custom else 3),
+    }
+
+
+def _summary(rows):
+    first = rows[0]
+    succeeded = sum(row["success"] for row in rows)
+    return {
+        "protocol": PROTOCOL,
+        "task": first["task"],
+        "level": first["level"],
+        "robot": "panda",
+        "interface": first["interface"],
+        "policy": first["model"],
+        "privileged": first["model"] == "reference",
+        "rgb": first["rgb"],
+        "episodes": len(rows),
+        "successes": succeeded,
+        "metric": "episode_success_percent",
+        "score": round(100 * succeeded / len(rows), 4),
+        "outcomes": dict(Counter(r["reason"] for r in rows)),
+        "calls": sum(len(r["calls"]) for r in rows),
+    }
+
+
+def _show(result, as_json):
+    if as_json:
+        print(json.dumps(result, indent=2, allow_nan=False))
+    else:
+        access = "   /   privileged plan" if result["privileged"] else ""
+        print(
+            f"Lab   /   {result['task']}   /   level {result['level']}   /   "
+            f"Panda   /   {result['interface']}   /   {result['policy']}{access}"
+        )
+        print(
+            f"Lab score {result['score']:g}/100   Episodes solved "
+            f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
+        )
+        print("Outcomes  " + ", ".join(f"{n} {k}" for k, n in result["outcomes"].items()))
+    return int(bool(result["outcomes"].get("invalid_action")))
+
+
+class _Callback:
+    """Keep policy-owned memory separate from the task and recorded history."""
+
+    def __init__(self, policy):
+        self.policy = policy
+
+    def act(self, obs):
+        return deepcopy(self.policy.act(deepcopy(obs)))
+
+
+def evaluate(args):
+    from reasoning_bench.live import LiveViewer
+
+    manifest = _options(args)
+    folder = args.out or Path("runs") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+    folder.mkdir(parents=True, exist_ok=True)
+    if any(folder.iterdir()):
+        raise ValueError(f"Choose an empty output directory. {folder} contains existing files")
+    print(f"Run directory   {folder}", file=sys.stderr)
+    dump(folder / "run.json", manifest)
+    rows = []
+    with (
+        closing(load_policy(args.policy, timeout=args.timeout))
+        if manifest["custom"]
+        else nullcontext() as policy,
+        closing(LiveViewer(manifest)) if args.live else nullcontext() as viewer,
+    ):
+        for seed, case in zip(manifest["seeds"], manifest["case_ids"], strict=True):
+            target = folder / case
+            if policy:
+                policy.reset()
+            row = run(
+                args.task,
+                seed,
+                manifest["level"],
+                model=manifest["policy"],
+                interface=manifest["interface"],
+                calls=manifest["max_calls"],
+                rgb=manifest["rgb"],
+                folder=target if args.save_frames else None,
+                base_url=args.base_url,
+                viewer=viewer,
+                policy=_Callback(policy) if policy else None,
+            )
+            if not args.save_frames:
+                dump(target / "episode.json", row)
+            rows.append(row)
+            if not args.json:
+                print(
+                    f"[{len(rows)}/{len(manifest['seeds'])}] {case}   {row['reason']}   "
+                    f"{len(row['trajectory'])} actions   {row['physics']['seconds']}s",
+                    file=sys.stderr,
+                )
+    summary = _summary(rows)
+    dump(folder / "summary.json", summary)
+    return _show(summary, args.json)
+
+
+def _read(file):
+    return read_record(file.read_text(encoding="utf-8"))
+
+
+def is_lab(folder):
+    for name in ("run.json", "episode.json"):
+        file = folder / name
+        if file.is_file():
+            return _read(file).get("protocol") == PROTOCOL
+    return False
+
+
+def _logs(folder):
+    """Read CLI runs or individual episodes saved by the design loop."""
+    if not (folder / "run.json").exists():
+        row = _read(folder / "episode.json")
+        return {f"{row['task']}-{row['seed']:04d}": row}
+    manifest = _read(folder / "run.json")
+    cases = _cases(manifest["task"], manifest["seeds"])
+    if cases != manifest["case_ids"] or manifest["robot"] != "panda":
+        raise ValueError("Invalid Lab case list or robot")
+    rows = {}
+    for seed, case in zip(manifest["seeds"], cases, strict=True):
+        row = _read(folder / case / "episode.json")
+        expected = {k: manifest[k] for k in ("protocol", "task", "level", "interface", "rgb")}
+        expected.update(seed=seed, model=manifest["policy"], step_ms=2.0)
+        if canonical({k: row[k] for k in expected}) != canonical(expected):
+            raise ValueError(f"Lab metadata mismatch for {case}")
+        rows[case] = row
+    return rows
+
+
+def _zero_sign(value):
+    """Zero velocity can round to either +0.0 or -0.0 in the solver."""
+    if type(value) is float and value == 0:
+        return 0.0
+    if isinstance(value, dict):
+        return {k: _zero_sign(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_zero_sign(v) for v in value]
+    return value
+
+
+def _verify(case, row, video):
+    commands = [record["action"] for record in row["trajectory"]]
+    if row["interface"] == "joints" and any(not isinstance(cmd, list) for cmd in commands):
+        raise ValueError(f"Non-joint command in {case}")
+    extra = {"blueprint": row["blueprint"]} if row["task"] == "design" else {}
+    with _record(video, "panda", row["task"]) as frame:
+        measured = run(
+            row["task"],
+            row["seed"],
+            row["level"],
+            model=row["model"],
+            dt=row["step_ms"] / 1000,
+            interface=row["interface"],
+            actions=commands,
+            rgb=row["rgb"],
+            on_frame=frame,
+            **extra,
+        )
+    # A model can stop, submit an invalid reply or exhaust the request budget.
+    # None of these decisions adds a physical command to the replay.
+    if measured["reason"] == "plan_ended" and row["reason"] in (
+        "stop",
+        "call_limit",
+        "invalid_action",
+    ):
+        measured["reason"] = row["reason"]
+    for field in (
+        "scene",
+        "prompt",
+        "initial",
+        "trajectory",
+        "final",
+        "physics",
+        "reason",
+        "success",
+    ):
+        if canonical(_zero_sign(row[field])) != canonical(_zero_sign(measured[field])):
+            raise ValueError(f"Replay mismatch for {case} ({field})")
+
+
+def inspect(args):
+    logs = _logs(args.folder)
+    rows = list(logs.values())
+    if any(
+        type(row["success"]) is not bool or row["success"] != (row["reason"] == "success")
+        for row in rows
+    ):
+        raise ValueError("Invalid Lab outcome")
+    summary = _summary(rows)
+    if args.command == "report":
+        return _show(summary, args.json)
+    selected = args.case
+    video = getattr(args, "video", None)
+    if video and selected is None:
+        selected = next(iter(logs))
+    if selected is not None:
+        if selected not in logs:
+            raise ValueError("Unknown Lab case. See run.json for case IDs")
+        logs = {selected: logs[selected]}
+    if args.command == "transcript":
+        for case, row in logs.items():
+            log = {
+                k: row[k] for k in ("model", "prompt", "initial", "calls", "trajectory", "reason")
+            }
+            print(case, json.dumps(log, indent=2))
+        return 0
+    for case, row in logs.items():
+        _verify(case, row, video)
+    if (
+        selected is None
+        and (args.folder / "run.json").exists()
+        and canonical(_read(args.folder / "summary.json")) != canonical(summary)
+    ):
+        raise ValueError("Saved Lab summary differs from replay")
+    print(f"Verified {len(logs)} episode(s)" + (f"   {video}" if video else ""))
+    return 0

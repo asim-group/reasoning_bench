@@ -23,6 +23,10 @@ from mathutils import Quaternion, Vector
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
 FINISHES = {
+    "blue": ((0.014, 0.13, 0.55), 0.32, 0.30, 0.34),
+    "red": ((0.63, 0.034, 0.012), 0.16, 0.30, 0.24),
+    "amber": ((0.98, 0.37, 0.025), 0.18, 0.32, 0.22),
+    "ivory": ((0.82, 0.76, 0.64), 0.03, 0.38, 0.12),
     "walnut": ((0.29, 0.106, 0.035), 0.00, 0.45, 0.10),
     "gunmetal": ((0.134, 0.18, 0.218), 0.6, 0.32, 0.10),
     "copper": ((0.91, 0.39, 0.16), 0.86, 0.23, 0.08),
@@ -74,7 +78,9 @@ def fixture_finish(item):
         return "worktop"
     if item["material"]:
         name = item["material"]
-        return {"deck": "ceramic", "slate": "case", "ink": "anodized"}.get(name, name)
+        return {"deck": "ceramic", "slate": "case", "ink": "anodized", "guard": "acrylic"}.get(
+            name, name
+        )
     if item["body"] not in ("world", "carriage"):
         return finish(item)
     r, g, b, alpha = item["rgba"]
@@ -366,13 +372,16 @@ def arm_view(scene, task, detail=False):
     if task == "four-marbles":
         task = "marble-maze"
     eye, target, lens = {
+        "lab": ((0.65, -1.26, 0.94), (0, 0.11, 0.302), 48),
         "linked-mazes": ((0.36, -0.9, 0.85), (-0.127, 0, 0.116), 57),
         "marble-maze": ((0.195, -0.84, 0.84), (0, 0.058, 0.115), 51),
         "balance": ((0.72, -1.54, 0.98), (0.035, 0.12, 0.335), 49),
     }[task]
     if task == "marble-maze":
         scene.view_settings.exposure = -0.45
-    if detail and task == "balance":
+    if detail and task == "lab":
+        eye, target, lens = (0.25, -0.61, 0.555), (0, 0, 0.04), 52
+    elif detail and task == "balance":
         eye, target, lens = (0.165, -1.02, 0.63), (0, 0.04, 0.167), 53
     elif detail:
         eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
@@ -406,7 +415,7 @@ def studio(samples, width, fps, task, view="studio"):
     scene.world = bpy.data.worlds.new("Ambient")
     scene.world.color = (0.11, 0.13, 0.15)
     if (
-        task in ("balance", "four-marbles")
+        task in ("balance", "four-marbles", "lab")
         or view == "arms"
         or (task == "marble-maze" and view == "detail")
     ):
@@ -450,7 +459,7 @@ def main(argv):
         replay = json.load(file)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")
-    if task not in ("linked-mazes", "marble-maze", "balance", "four-marbles"):
+    if task not in ("linked-mazes", "marble-maze", "balance", "four-marbles", "lab"):
         parser.error(f"Unsupported task {task!r}")
     if args.frame is None:
         preferred = 50 if task == "linked-mazes" else 0
@@ -479,7 +488,7 @@ def main(argv):
         scene.cycles.device = "GPU"
     scene.render.use_persistent_data = sequence
     objects = []
-    prototypes = {} if task in ("linked-mazes", "balance") else None
+    prototypes = {} if task in ("linked-mazes", "balance", "lab") else None
     for item in replay["objects"]:
         if item["rgba"][3] == 0:
             objects.append(None)

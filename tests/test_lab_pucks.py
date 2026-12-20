@@ -56,14 +56,66 @@ class SlidingTests(unittest.TestCase):
         design = build("relay-impact", 0, 3)
         with closing(Trial(design)) as t:
             # Remove striker-to-receiver collision but preserve hand and table contacts.
-            geom = t.model.body("striker").geomadr[0]
-            t.model.geom_conaffinity[geom] = 1
-            t.model.geom_conaffinity[t.model.body("receiver").geomadr[0]] = 1
+            t.model.geom_conaffinity[t.model.geom_contype == 2] = 1
             t.act(design.reference[0])
             self.assertGreater(t.contacts, 0)
             self.assertFalse(t.success())
             self.assertGreater(t.observe()["amber_mm"][0], 20)
             np.testing.assert_allclose(t.observe()["blue_mm"], [6, 0], atol=0.2)
+
+    def test_relay_impact_and_step_convergence(self):
+        design = build("relay-impact", 0, 3)
+        landings, impulses = [], []
+        for dt in (0.002, 0.001):
+            with self.subTest(dt=dt), closing(Trial(design, dt=dt)) as t:
+                self.assertAlmostEqual(t.dt, dt / 4)
+                self.assertAlmostEqual(t.dt, t.model.opt.timestep)
+                impulses.append(self._strike(t))
+                landings.append(t.data.body("receiver").xpos[0])
+                self.assertTrue(t.success())
+                self.assertLess(t.penetration, 0.0006)
+                self.assertAlmostEqual(t.data.time, 3.84, places=5)
+        self.assertAlmostEqual(*landings, delta=0.0025)
+        self.assertAlmostEqual(*impulses, delta=0.001)
+
+    def _strike(self, t):
+        """Integrate observed bumper impulse and floor drag over the collision."""
+        m, d = t.model, t.data
+        bodies = [m.body(name).id for name in ("striker", "receiver")]
+        weights = m.body_mass[bodies]
+        indices = m.body_dofadr[bodies]
+        step = t._step
+        transfer = 0.0
+        delta_p, drag, force = np.zeros(2), np.zeros(2), np.zeros(6)
+
+        def watch():
+            nonlocal transfer
+            before = d.qvel[indices].copy()
+            step()
+            if not d.ncon:
+                return
+            pairs = m.geom_bodyid[d.contact.geom]
+            if not any(set(pair) == set(bodies) for pair in pairs):
+                return
+            delta_p[:] += weights * (d.qvel[indices] - before)
+            for i, pair in enumerate(pairs):
+                mj.mj_contactForce(m, d, i, force)
+                # The world-frame force on geom 2 is R^T times the contact force.
+                impulse = t.dt * (force[:3] @ d.contact[i].frame.reshape(3, 3)[:, 0])
+                first, second = pair
+                if set(pair) == set(bodies):
+                    transfer += impulse if second == bodies[1] else -impulse
+                elif first == 0 and second in bodies:
+                    drag[bodies.index(second)] += impulse
+                elif second == 0 and first in bodies:
+                    drag[bodies.index(first)] -= impulse
+
+        t._step = watch
+        t.act("strike_260")
+        self.assertGreater(transfer, 0.015)
+        self.assertTrue((drag < 0).all())
+        np.testing.assert_allclose(delta_p - drag, [-transfer, transfer], atol=1e-6)
+        return transfer
 
     def test_domino_cascade_stays_within_contact_tolerance(self):
         design = build("domino-fork", 0, 2)

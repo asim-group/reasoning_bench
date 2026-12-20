@@ -38,6 +38,12 @@ def _telemetry(task, trial):
             f"Needle {trial.angle:+.2f} deg    Stops L/R {stop_l:.2f} / {stop_r:.2f} N",
             f"Gap {gap:.1f} mm    Pad forces {left:.1f} / {right:.1f} N",
         )
+    if task not in TASKS:
+        x, y, z = trial.arm.tip(trial.data) * 1000
+        return (
+            f"Tool XYZ   {x:.0f}   {y:.0f}   {z:.0f} mm",
+            f"Gap {trial.data.qpos[-2:].sum() * 1000:.1f} mm   Contact {trial.force:.1f} N",
+        )
 
 
 class LiveViewer:
@@ -45,11 +51,20 @@ class LiveViewer:
 
     def __init__(self, manifest):
         self.task = manifest["task"]
-        self.title = TASKS[self.task].title
+        self.lab_cases = None
+        if manifest.get("protocol") == "lab-v1":
+            self.lab_cases = enumerate(manifest["case_ids"], 1)
+            self.title = manifest["title"]
+        else:
+            self.title = TASKS[self.task].title
         if manifest.get("maze") == "precision":
             self.title += " (precision)"
         if "level" in manifest:
-            mode = "camera-only" if manifest["camera_only"] else "numeric needle"
+            mode = (
+                manifest["interface"]
+                if self.lab_cases
+                else ("camera-only" if manifest["camera_only"] else "numeric needle")
+            )
             self.title += f" (level {manifest['level']}, {mode})"
         self.total = len(manifest["case_ids"])
         self.budget = manifest["budget"]
@@ -98,6 +113,9 @@ class LiveViewer:
     def begin(self, case_id, index, trial):
         if self.window is None:
             return
+        if self.lab_cases:
+            index, case_id = next(self.lab_cases)
+            self.budget = trial.budget
         self.trial = trial
         glfw.make_context_current(self.window)
         self.case = f"Episode {index}/{self.total}    {case_id}"

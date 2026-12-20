@@ -1,0 +1,145 @@
+"""Role boundaries, promotion, retries and audit vetoes without network access."""
+
+import io
+import json
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from lab import agents, cycle
+from lab.audit import audit
+from lab.catalog import TASKS, build
+from lab.experiment import run
+
+from reasoning_bench.protocol import TASKS as PAIRED
+
+
+class CycleTests(unittest.TestCase):
+    def setUp(self):
+        cache = TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        self.folder = Path(cache.name)
+        quiet = redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
+    def test_inventory_and_free_system(self):
+        self.assertEqual(len(set(TASKS) | set(PAIRED)), 20)
+        report = audit("twin-pin", 0, 3, interface="joints")
+        self.assertTrue(report["passed"], report)
+        self.assertEqual(report["idle"]["contact_ms"], 0)
+        self.assertEqual([x["step_ms"] for x in report["runs"]], [2.0, 1.0])
+
+    def test_review_is_independent_and_promotion_is_bounded(self):
+        name = "twin-pin"
+        strokes = build(name, 0, 3).reference
+        replies = [
+            ({"skills": strokes.copy(), "joints": []}, "actor"),
+            (
+                {"physics": 4, "visual": 4, "verdict": "pass", "limitation": "Synthetic shadows."},
+                "critic",
+            ),
+        ]
+
+        # Keep both physics audits real. Replace GL and the two network calls only.
+        def fake_sheet(design, actions, file, **opts):
+            file.write_bytes(b"frames")
+
+        with (
+            patch.object(agents, "ask", side_effect=replies) as ask,
+            patch("lab.audit.sheet", fake_sheet),
+            patch("lab.experiment.picture", return_value=b"rgb"),
+        ):
+            log = cycle.iterate(
+                name, self.folder, level=3, rounds=1, model="openai/actor", reviewer="google/critic"
+            )
+        self.assertEqual(log["next"]["interface"], "joints")
+        self.assertEqual(ask.call_count, 2)
+        actor, critic = ask.call_args_list
+        self.assertEqual(actor.args[0], "openai/actor")
+        self.assertEqual(critic.args[0], "google/critic")
+        obs = json.loads(actor.args[2])
+        self.assertFalse({"seed", "scene", "reference", "blueprint", "grade"} & obs.keys())
+        self.assertEqual(critic.args[4], [b"frames"])
+        self.assertNotIn("reference", json.loads(critic.args[2]))
+        episode = json.loads((self.folder / "round-001" / "episode.json").read_text())
+        self.assertEqual(episode["calls"][0]["response"]["skills"], strokes)
+
+    def test_no_hidden_solver_and_no_contamination_on_retry(self):
+        with (
+            patch.object(
+                agents, "ask", return_value=({"skills": ["solve"], "joints": []}, "actor")
+            ),
+            patch("lab.experiment.picture", return_value=b"x"),
+        ):
+            r = cycle.iterate("twin-pin", self.folder, level=3, rounds=1)
+        self.assertEqual(r["next"]["level"], 3)
+        self.assertEqual(
+            r["next"]["feedback"],
+            [
+                {
+                    "actions": [],
+                    "outcome": "invalid_action",
+                    "observed": build_measurements(self.folder),
+                }
+            ],
+        )
+        with self.assertRaises(ValueError):
+            cycle.iterate("twin-pin", self.folder, level=3, rounds=1)
+        with self.assertRaises(ValueError):
+            cycle.iterate("twin-pin", self.folder, level=2, resume=True)
+        with patch("lab.cycle._attempt", return_value={"status": "accepted"}):
+            log = cycle.iterate("twin-pin", self.folder, level=3, rounds=5, resume=True)
+        self.assertEqual(len(log["rounds"]), 3)
+        self.assertTrue(log["next"]["done"])
+        self.assertFalse(log["next"]["feedback"])
+
+    def test_veto_and_no_reference_promotion(self):
+        with self.assertRaises(ValueError):
+            cycle.iterate("twin-pin", self.folder, model="reference")
+        with (
+            patch("lab.cycle.audit", return_value={"passed": False, "failures": ["no contact"]}),
+            patch.object(agents, "ask") as model,
+        ):
+            log = cycle.iterate("twin-pin", self.folder, rounds=2)
+        self.assertTrue(log["next"]["blocked"])
+        model.assert_not_called()
+
+    def test_critic_is_not_allowed_to_supply_actions(self):
+        with (
+            patch.object(agents, "ask", return_value=({"skills": ["lift_plug0"]}, "critic")),
+            self.assertRaises(ValueError),
+        ):
+            cycle.review(agents.ASTRA, self.folder, {})
+
+    def test_difficulty_only_increases_after_acceptance(self):
+        before = {
+            "task": "design",
+            "inspection": False,
+            "level": 1,
+            "interface": "hybrid",
+            "blueprint": {"trial": 1},
+        }
+        inspect = cycle.advance(before, {"status": "inspect", "issue": "occluded"})
+        self.assertEqual(inspect["blueprint"], before["blueprint"])
+        self.assertTrue(inspect["inspection"])
+        redesigned = cycle.advance(inspect, {"status": "revise", "issue": "jam"})
+        self.assertIsNone(redesigned["blueprint"])
+        self.assertEqual(redesigned["revision"], "jam")
+        self.assertEqual(redesigned["level"], 1)
+        self.assertEqual(cycle.advance(inspect, {"status": "accepted"})["level"], 2)
+
+    def test_reject_out_of_range_before_actuation(self):
+        response = {"skills": [], "joints": [[9] * 7 + [60, 500]]}
+        with patch.object(agents, "ask", return_value=(response, "actor")):
+            episode = run("abacus", 0, 1, interface="joints", model=agents.ASTRA, rgb=False)
+        self.assertFalse(episode["trajectory"])
+        self.assertEqual(episode["reason"], "invalid_action")
+
+
+def build_measurements(folder):
+    return json.loads((folder / "round-001" / "episode.json").read_text())["initial"][
+        "measurements"
+    ]

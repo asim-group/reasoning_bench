@@ -6,6 +6,9 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from lab import cli as lab_cli
+from lab import cycle
+
 from reasoning_bench.presets import PRESETS
 
 from . import __version__
@@ -49,6 +52,7 @@ def parser():
     )
     cli.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = cli.add_subparsers(dest="command", required=True)
+    cycle.add_parser(commands)
     commands.add_parser("list", help="List tasks and standard splits")
     commands.add_parser("robots", help="List available robots and custom URDF options")
     commands.add_parser("models", help="List model providers and their API key variables")
@@ -67,9 +71,15 @@ def parser():
     describe = commands.add_parser(
         "describe", help="Print the goal, observations and action budgets"
     )
-    describe.add_argument("task", choices=TASKS, nargs="?", default=TASK)
-    evaluate = commands.add_parser("run", help="Evaluate a policy on both variants of each seed")
-    evaluate.add_argument("--task", choices=TASKS, default=TASK, help=f"Task (default {TASK})")
+    all_tasks = (*TASKS, *lab_cli.TASKS)
+    describe.add_argument("task", choices=all_tasks, nargs="?", default=TASK)
+    evaluate = commands.add_parser("run", help="Evaluate a policy on the selected task and seeds")
+    evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
+    evaluate.add_argument(
+        "--interface",
+        choices=("hybrid", "joints"),
+        help="Lab only. Use skills and joint targets or direct joints only.",
+    )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
     evaluate.add_argument(
@@ -87,7 +97,7 @@ def parser():
         "--level",
         type=int,
         choices=(1, 2, 3, 4),
-        help="Balance difficulty level (default 1).",
+        help="Balance levels 1–4 or Lab levels 1–3 (default 1).",
     )
     evaluate.add_argument(
         "--camera-only",
@@ -123,7 +133,7 @@ def parser():
     _chain_options(robot)
     evaluate.add_argument(
         "--policy",
-        help=f"agent, {', '.join(BUILTINS)}, module:name, path.py:name or exec:command",
+        help=f"agent, {', '.join(BUILTINS)}, reference (Lab), module:name, path.py:name or exec:command",
     )
     agent = evaluate.add_argument_group("LLM agent")
     models = agent.add_mutually_exclusive_group()
@@ -141,7 +151,9 @@ def parser():
     )
     agent.add_argument("--save-frames", action="store_true", help="Save the PNGs sent to the model")
     agent.add_argument("--base-url", help="API root for compatible/ models only")
-    agent.add_argument("--max-calls", type=int, help="Maximum model calls per episode (default 64)")
+    agent.add_argument(
+        "--max-calls", type=int, help="Maximum model calls per episode (64 or 3 for Lab)"
+    )
     evaluate.add_argument(
         "--name", help="Public label for a custom model, checkpoint or configuration"
     )
@@ -149,7 +161,9 @@ def parser():
     which.add_argument(
         "--split", choices=splits, default="smoke", help="Frozen suite (default smoke)"
     )
-    which.add_argument("--seeds", type=int, nargs="+", help="Custom seeds, both variants per seed")
+    which.add_argument(
+        "--seeds", type=int, nargs="+", help="One Lab episode or both paired variants per seed"
+    )
     prompts = evaluate.add_mutually_exclusive_group()
     prompts.add_argument("--prompt", help="Replace the goal text, keeping the physical task fixed")
     prompts.add_argument(
@@ -287,6 +301,14 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "rsi":
+        return cycle.dispatch(args)
+    if args.command in ("run", "describe") and args.task in lab_cli.TASKS:
+        return lab_cli.describe(args.task) if args.command == "describe" else lab_cli.evaluate(args)
+    if args.command == "run" and args.interface:
+        raise ValueError("--interface is available on Lab tasks only")
+    if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
+        return lab_cli.inspect(args)
     if args.command == "models":
         from .providers import KEYS
 
@@ -355,6 +377,7 @@ def dispatch(args):
             print(f"{i:02}   {name}   {spec.title}   /   {', '.join(spec.budgets)}")
             for key, seeds in spec.suites.items():
                 print(f"     {key:6}  {len(seeds):2} pairs   {len(seeds) * 2:2} episodes")
+        lab_cli.list_tasks(len(TASKS) + 1)
         return 0
     if args.command == "describe":
         spec = TASKS[args.task]

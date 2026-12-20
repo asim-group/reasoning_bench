@@ -168,6 +168,25 @@ def _shuffle(rng, level):
     )
 
 
+def _relay_puck(name, x, color, friction, mass):
+    # A thin rubber bumper projects 1.2 mm from the sides. The grip and
+    # puck-to-puck impacts then load a narrow band near the centre of mass,
+    # rather than alternating between the top and bottom edges of a cylinder.
+    # Treat the bumper as part of the specified payload mass and approximate
+    # inertia by the cylindrical core. Contact compliance is a model estimate.
+    body = _geom(color, (0, 0, 0), (18.8, 12), mass=mass, friction=friction)
+    body += (
+        f'<geom name="{name}_bumper" type="cylinder" size=".020 .001" material="rubber" '
+        'contype="2" conaffinity="3" priority="3" mass="0" friction=".16 .0005 .00001" '
+        'solref=".0018 .85" solimp=".10 .98 .00025"/>'
+    )
+    body += _geom("steel", (0, 0, -6), (18.85, 1))
+    body += _geom("steel", (0, 0, 12.08), (17, 0.08))
+    body += _geom(color, (0, 0, 12.2), (15.6, 0.06))
+    body += _geom("ivory", (0, 0, 12.29), (3, 0.04))
+    return _loose(name, (x, 0, 12), body)
+
+
 def _relay(rng, level):
     # The transparent cover has collision thickness. It prevents a direct push on
     # the receiver while leaving a 31 mm passage for the two 24 mm pucks.
@@ -177,7 +196,8 @@ def _relay(rng, level):
     target = calibration[mu][ms]
     radius = (18, 14, 11)[level - 1]
     world = _lane(0, target, radius, coverage=True)
-    world += _puck("striker", -125, 0, "amber", mu) + _puck("receiver", 6, 0, "blue", mu, 0.06)
+    world += _relay_puck("striker", -125, "amber", mu, 0.08)
+    world += _relay_puck("receiver", 6, "blue", mu, 0.06)
     world += _geom("guard", (91, 0, 33), (96, 47, 2), solid=True)
     world += _geom("red", (20, 0, 0.39), (1.5, 40, 0.04))
     actions = {
@@ -215,6 +235,7 @@ def _relay(rng, level):
         grade,
         1,
         assets='<material name="guard" rgba=".55 .84 .95 .19" specular=".82"/>',
+        substeps=4,
     )
 
 
