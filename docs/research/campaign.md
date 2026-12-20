@@ -598,11 +598,16 @@ Both integration steps gave the same outcomes. On 224 and 225, with identical la
 
 The [private physical check](trials/catch-port/crossed-physics.json) ran the same eight reference trajectories at both integration steps, with an extra 250 ms coast after scoring. All 16 passed. The largest change in cup position at entry was 0.156 mm. No exposure or camera reading participates in the grader's contact and carry checks.
 
+[Astra with direct joint control](trials/catch-crossed-servo-001/) scored **1/2 episodes and 0/1 pairs**. On 225, the stop cleared the moving rim by 2.407 mm and the arm withdrew. On 224, the cup had already advanced to X = 88.498 mm when the stop reached the rim at X = 84.000 mm. The projected edge missed by 0.499 mm. Both outcomes repeated at half the integration step and [neither trajectory transferred](trials/catch-crossed-servo-001/cross-replay.json). Astra chose its own pickup on each attempt. Its last front views differed by hash, so these two attempts cannot establish dependence on the first exposure.
+
+The [timing replay](trials/catch-port/misses.json) kept the seven joint targets and finger aperture of every command. With a 20 ms shorter approach on 224, the flange still clipped the rim by 0.024 mm. Shortening it by 30 ms instead let it enter with 0.213 mm to spare and land on the liner. Both results held at 0.25 ms. The recording ended before withdrawal, so the shorter approaches still earn zero credit. The same trace distinguishes the failure on 163. During lift the fingers still applied 30.93 N while the stop pressed on the carriage with 8.75 N. Its bottom was only 5.99 mm above the table.
+
 ```bash
 python -m tools.check_crossed_exposures --start 224 --out runs/paired-images.jsonl
 python -m tools.check_crossed_exposures --start 228 --out runs/paired-images-transfer.jsonl
 python -m tools.check_crossed_exposures --start 224 --renderer cycles --out runs/paired-cycles.jsonl
 python tools/check_port_physics.py --crossed --out runs/paired-physics.json
+python tools/check_catch_misses.py --out runs/catch-misses.json
 ```
 
 ## Continuing experiments
