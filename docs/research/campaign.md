@@ -258,6 +258,55 @@ python tools/check_socket_transfer.py docs/research/trials/socket-servo-001 --ou
 python -m tools.check_socket_views docs/research/trials/socket-vision-003 --out runs/view-intervention.json
 ```
 
+## Inertial Trim
+
+The [task guide](../../tasks/lab/#inertial-trim) explains the control modes. In this experiment a vertical test lift leaves the hidden mass centered. The Panda has to change the state it is trying to infer. In the default pair, placing the case at the exact center requires a load split of 38% left and 62% right. That requires an internal displacement of about 28.8 mm to the right.
+
+### Physics and cameras
+
+The free carrier and handle together weigh 130 g. Another 130 g travels on an unactuated prismatic joint with ±55 mm stops. The simulated guide combines dry friction of 0.10 or 0.22 N and viscous damping of 0.35 or 0.70 N·s/m. The housing encloses the travel range. MuJoCo joint limits represent the stops. The evaluator monitors relative speed and stop compression at each integration step. The 0.8 m/s and 1.3 mm limits bound the tested simulation regime. Hardware limits remain unknown.
+
+Scoring uses measured contact reactions, with both supports together carrying the 2.5506 N weight within 1%. After withdrawal, the placement and force tests must hold continuously for 250 ms. As a cross-check, the right fraction for level point supports is approximately `0.5 + (carrier_x_mm + slider_x_mm / 2) / 120`. Every successful control run below agreed within 0.1 percentage point using the rounded case position. The slider trace and bearing readings are available to the evaluator after the episode.
+
+A physics reviewer found that slowly pitching the wrist by 5.197° could solve seed 1 using gravity alone. The first 24 [calibration cases](trials/trim-checks/validation.jsonl) preserve that possibility. **Seeds 24 and above** enforce 1.5° maximum tilt at every substep. The same maneuver on seed 26 stopped at command six. The reference stayed below 0.228° in all 48 level-transport checks.
+
+The visual review caught clipping near the ends of the stroke and ruler marks narrower than one pixel. The overhead camera now spans 34°. A separate close-up faces the supports on level-transport trials. The reviewer counted all 29 ticks at 10.79 pixels per 5 mm on the [approach](trials/trim-checks/approach.png) and [seated](trials/trim-checks/seated.png) images. Top and side views cover pickup, which is partly outside this close-up. The 34° view covers neutral strokes to ±100 mm. Longer sweeps can leave this frame. The paired RGB test compares the actual camera outputs after lifting, before lateral motion. The images use simulated materials and lighting. There is no matched physical footage yet.
+
+### Does this controller use the measured moment?
+
+The [public controller](../../examples/inertial_trim.py) moves 60 mm in 240 ms and returns in another 240 ms. It uses the settled pitch moment from the outbound motion to choose the duration of a longer acceleration and braking stroke. For example, seeds 24 and 25 gave −0.0164 and −0.0074 N·m. The controller chose 620 and 510 ms, yielding 61.905% and 61.972% on the right at 0.5 ms. The times and response thresholds are calibrated on the simulator.
+
+| Level 3 controller | Seeds | 0.50 ms | 0.25 ms |
+| --- | --- | --- | --- |
+| Privileged reference | 24–47 | 24/24 | 24/24 |
+| [Fixed motions](../../examples/trim_fixed.py) selected by requested side | 24–31 | 4/8 | 4/8 |
+| Public controller with measured moment | 24–47 | 24/24 | 24/24 |
+| Same controller with one reading from its twin | 24–47 | 0/24 | 0/24 |
+
+The [fixed motions](trials/trim-checks/level.jsonl) were calibrated for 38% and 62%. They solved one episode in each of four pairs. The [single-reading intervention](trials/trim-checks/swapped.jsonl) verified the original measurement before replacing it and kept the physical trial unchanged. The smallest resulting load error was 6.682 percentage points. This isolates dependence on one measurement in the scripted controller. A four-bin rule works here, so these results leave open whether the task requires a richer predictive model.
+
+The [friction stress check](trials/trim-checks/stress.jsonl) changed one parameter on an offline copy. A 2% reduction in dry friction made the seed 12 reference miss at both resolutions. With a 2% increase on seed 6, the measured load changed from 60.446% to 60.518% as the integration step halved, crossing the 60.5% cutoff. The outcome is sensitive to numerical resolution near that boundary. Physical calibration and transfer remain open.
+
+### Astra trials
+
+Both runs used level 3, seeds 0 and 1, ray-traced top and side RGB, joint feedback and simulated fingertip readings. Numeric object poses were withheld. The target was 38% right. Each trial allowed 20 commands. Call budgets differed, so these individual trials cannot establish which interface is stronger.
+
+| Astra interface | Commands | Model calls | Episodes | Pairs |
+| --- | --- | --- | --- | --- |
+| [Neutral joint templates](trials/trim-joints-001/) | 10, 18 | 5, 9 | 1/2 | 0/1 |
+| [Direct servo with local Jacobian](trials/trim-servo-001/) | 20, 16 | 11, 14 | 1/2 | 0/1 |
+
+With templates, seed 0 exceeded the simulated rail speed bound at 0.80171 m/s. Seed 1 reached 38.766% after two final correction strokes. In direct servo, seed 0 reached 37.379%. On seed 1 the slider was already at −28.22 mm when the call budget ran out with the case still in the gripper.
+
+Both successful sequences reproduced at 0.25 ms. Moving the same commands to the paired carrier gave 51.644% with [templates](trials/trim-joints-001/cross-replay.json) and 49.597% with [direct servo](trials/trim-servo-001/cross-replay.json) at 0.50 ms. These are fixed-command replays. The model had no opportunity to correct its actions during the swaps.
+
+```bash
+python -m tools.check_trim --level-transport --out runs/trim-level.jsonl
+python -m tools.check_trim --level-transport --swap-from runs/trim-level.jsonl --out runs/trim-swap.jsonl
+python -m tools.check_trim --friction-stress --out runs/trim-stress.jsonl
+python tools/check_socket_transfer.py docs/research/trials/trim-servo-001 --out runs/trim-replay.json
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.

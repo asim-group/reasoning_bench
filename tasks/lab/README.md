@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and four paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The four experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and five paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The five experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -23,6 +23,38 @@ reasoning-bench transcript runs/probe
 reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
+```
+
+## Inertial Trim
+
+The Panda picks up a sealed carrier by its amber handle. A 130 g mass can slide 55 mm either way along an internal rail. Accelerating and braking shifts the load. The robot must control that shift, place the carrier level on two bearings, release it and withdraw. Identical carriers can react differently to the same motion.
+
+| Initial overhead view | Approaching the bearings | After release |
+| --- | --- | --- |
+| ![Case and fixture before the first pickup](../../docs/research/trials/trim-joints-001/inertial-trim-0000/observation-0-0.png) | ![Reference lowering the carrier over both bearings](../../docs/research/trials/trim-checks/approach.png) | ![Alignment marks over the supports after withdrawal](../../docs/research/trials/trim-checks/seated.png) |
+
+The first image is an Astra input on seed 0. The other two use the front policy camera on the seed 24 reference trajectory. This close-up frames the bearings. The overhead and side views cover the neutral transport paths. Wide joint sweeps can leave the overhead frame.
+
+| Evaluation setup | Details |
+| --- | --- |
+| Embodiment | One [Franka Panda](../../reasoning_bench/assets/panda/panda.urdf), seven arm joints and a parallel gripper |
+| Inputs | Language, RGB, joint and tool state, simulated fingertip forces and signed moment about world Y. The policy never receives the internal position, friction or damping. |
+| Control | 20 numeric joint commands. Servo mode supplies the local Jacobian. Joints mode also provides neutral IK waypoints. The policy chooses the timing. |
+| Target | Right bearing supports 34%, 38%, 42%, 58%, 62% or 66% of total weight. Levels 1, 2 and 3 allow errors of 4, 2.5 and 1.5 percentage points. |
+| Completion | Center within 1 mm on each axis, orientation within 1.5°, stable load after release and tool withdrawal to at least 165 mm. Both trials of a pair must succeed. |
+| Skills under test | Inferring motion from the previous load reading, controlling momentum, and preserving the distribution while transporting and seating the case. See the [physical checks and model trials](../../docs/research/campaign.md#inertial-trim). |
+
+**Use seeds 24 and above for level transport.** The default pair is 24 and 25. Tilting beyond 1.5° at any physics step ends the episode. Earlier calibration seeds 0–23 permit wrist tilting while moving. All seeds stop at rail speeds above 0.8 m/s or simulated stop compression above 1.3 mm.
+
+Run direct control with the signed-in CLI and Blender on PATH, or run the [calibrated feedback policy](../../examples/inertial_trim.py) locally.
+
+```bash
+reasoning-bench run --task inertial-trim --level 3 --seeds 24 25 --interface servo \
+  --model codex/gpt-6.3-astra --renderer cycles --camera-only --save-frames \
+  --max-calls 14 --live --out runs/trim-servo
+reasoning-bench run --task inertial-trim --level 3 --seeds 24 25 --interface joints \
+  --policy examples/inertial_trim.py:Policy --out runs/trim-control
+reasoning-bench replay runs/trim-control
 ```
 
 ## Offset Socket
