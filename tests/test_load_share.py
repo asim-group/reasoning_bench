@@ -1,10 +1,12 @@
 """Transfer, sensing and anti-shortcut checks for the free bearing."""
 
+import io
 import json
 import os
 import unittest
 from contextlib import closing
 
+import numpy as np
 from lab import cameras
 from lab.catalog import build
 from lab.cli import _summary
@@ -12,6 +14,7 @@ from lab.core import Trial
 from lab.experiment import decision_request, joint_library, picture, run, sense
 from lab.load_share import _layout, result
 from lab.pads import PadFeedback
+from PIL import Image
 
 from examples.load_share import Policy
 from tools.measure_load_share import comparisons, sweep
@@ -71,7 +74,15 @@ class LoadShareTests(unittest.TestCase):
                 frames.append([picture(t, v) for v in views])
                 if os.environ.get("BENCH_CYCLES") == "1":
                     frames[-1].extend(cameras.cycles(t, views))
-        self.assertTrue(frames[0] == frames[1])
+        for i, (left, right) in enumerate(zip(*frames, strict=True)):
+            if left != right:
+                delta = abs(
+                    np.asarray(Image.open(io.BytesIO(left)), dtype=int)
+                    - np.asarray(Image.open(io.BytesIO(right)), dtype=int)
+                )
+                self.fail(
+                    f"Camera {i}: {np.any(delta, axis=2).sum()} differing pixels, max delta {delta.max()}"
+                )
 
     def test_sampled_equilibria_are_disjoint(self):
         rows = [sweep((i, 0.002, [59, 69, 87])) for i in (4, 5, 8)]

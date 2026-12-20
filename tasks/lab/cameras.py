@@ -26,11 +26,10 @@ def camera_data(t, *, forward=False):
     if sealed:
         # A few micrometres of settling and microradians of lean can encode
         # the insert position in individual pixels before the first contact.
-        joint = int(m.body("beam").jntadr[0])
-        i = m.jnt_qposadr[joint]
-        pose = d.qpos[i : i + 7]
-        pose[:] = pose.round(5) + 0.0
-        pose[3:] /= np.linalg.norm(pose[3:])
+        for i in m.jnt_qposadr[m.jnt_type == mj.mjtJoint.mjJNT_FREE]:
+            pose = d.qpos[i : i + 7]
+            pose[:] = pose.round(5) + 0.0
+            pose[3:] /= np.linalg.norm(pose[3:])
         # A squeeze at rest changes jaw deflection by a few micrometres.
         # Use the same imaging precision for both renderers at all times.
         d.qpos[-2:] = d.qpos[-2:].round(4) + 0.0
