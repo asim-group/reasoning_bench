@@ -80,6 +80,7 @@ The request contains the task goal, coordinate conventions, current measurements
 | `--images on-demand` | The agent can call `look` once at the current pose before acting. This costs a request and zero simulation steps. |
 | `--images never` | Text measurements only. Useful with tool-calling models without vision. Cannot be combined with occlusion, `--camera-only`, `--rgb` or `--save-frames`. |
 | `--camera-only` on Marble Maze | Removes numerical marble state from requests and history. Each camera request returns the latest one to three frames at 20 Hz with `image_times_ms`. The pickup includes 10 extra settling ticks, using 36 in total. |
+| `--lighting panel` on camera-only Marble Maze | Integrates 16 illumination directions per policy exposure. Record the lighting condition alongside the occlusion and call limit. |
 | `--camera-only` on Balance | Removes numerical needle readings. Observed probe frames remain available in order. Goal, legal choices and proprioception are still supplied. |
 | `--camera-only` on Lab tasks | Withholds numerical object state, including in history and retry feedback. Keeps the goal, arm readings and control interface. |
 | `--renderer cycles` on Lab tasks | Renders RGB for the actor using Blender on PATH. The default is MuJoCo. |

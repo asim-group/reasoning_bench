@@ -38,7 +38,11 @@ class MarbleTrial:
         step_limit=BUDGET,
         occlusion="none",
         camera_only=False,
+        lighting=None,
     ):
+        if lighting is not None and (lighting != "panel" or not camera_only):
+            raise ValueError("Panel lighting requires camera-only Marble Maze")
+        self.lighting = lighting
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
         source, self.model = self._scene(layout, arm, occlusion=occlusion)
@@ -131,6 +135,10 @@ class MarbleTrial:
         return self.local[:2].tolist() + self.velocity.tolist()
 
     def image(self):
+        if self.lighting == "panel":
+            from .optics import panel
+
+            return panel(self.cameras.top_scene(self.data))
         return self.cameras.observation(self.data)
 
     def capture(self):

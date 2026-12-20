@@ -269,6 +269,7 @@ def read_run(folder):
         rgb=manifest["rgb"],
         occlusion=manifest.get("occlusion", "none"),
         camera_only=manifest.get("camera_only", False),
+        lighting=manifest.get("lighting"),
     )
     actual = {k: manifest.get(k, "none") for k in settings}
     if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
@@ -318,6 +319,8 @@ def display(summary):
     condition = f"  /  maze {summary['maze']}" if "maze" in summary else ""
     if "maze" in summary and summary.get("camera_only"):
         condition += "  /  camera-only"
+        if "lighting" in summary:
+            condition += f"  /  lighting {summary['lighting']}"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"

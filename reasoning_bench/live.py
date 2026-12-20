@@ -61,6 +61,8 @@ class LiveViewer:
             self.title += " (precision)"
         if "maze" in manifest and manifest.get("camera_only"):
             self.title += " (camera-only)"
+            if "lighting" in manifest:
+                self.title += f" ({manifest['lighting']} lighting)"
         if "level" in manifest:
             mode = (
                 manifest["interface"]

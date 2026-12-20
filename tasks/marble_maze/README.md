@@ -125,6 +125,16 @@ reasoning-bench run --task marble-maze --maze precision --robot so101 --seeds 0 
 
 The first command uses the signed-in Codex CLI. The second runs a [local vision controller](../../examples/see_marble.py) without a model account. Use `--occlusion medium` for larger covers and compare both members of each pair.
 
+### Softer shadows in the policy camera
+
+Add **`--lighting panel`** to either camera-only command above. This averages 16 fixed light directions at the same simulation instant. It softens the tray shadow while preserving a short contact shadow at the wall tips. Each image takes 16 render passes. The simulated time between exposures remains 50 ms.
+
+| Direct light | Panel approximation |
+| --- | --- |
+| ![Sharp shadow of the lifted tray](../../docs/research/trials/marble-panel/verification-samples/none-26-direct.png) | ![Broader shadow under the same lifted tray](../../docs/research/trials/marble-panel/verification-samples/none-26-panel.png) |
+
+These are [measured policy exposures](../../docs/research/campaign.md#panel-lighting) with identical arm and ball states. The oblique spectator view keeps its single light. The original observation settings remain available without this option.
+
 ## Two-arm control
 
 Each SO-101 wrist starts 32 mm above its handle. The grippers have separate grasp commands. A positive command within 1 mm of the handle engages a latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.

@@ -68,6 +68,7 @@ def replay(folder, case_id=None, video=None):
                 arm=manifest.get("arm"),
                 occlusion=identity["occlusion"],
                 camera_only=identity.get("camera_only", False),
+                lighting=identity.get("lighting"),
             )
             try:
                 if frame:

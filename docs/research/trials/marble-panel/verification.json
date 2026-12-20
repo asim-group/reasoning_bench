@@ -1,0 +1,171 @@
+{
+  "scope": "SO-101 precision 0A motion and ball checks. Both trials use camera-only RGB. Occlusion probes use static poses. Shadow tolerance is 2 px on center and width. Hashes cover raw RGB bytes.",
+  "versions": {
+    "reasoning_bench": "0.11.0",
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  },
+  "motion": {
+    "none": {
+      "sample_step": 26,
+      "direct": {
+        "file": "verification-samples/none-26-direct.png",
+        "rgb_sha256": "cf37e7c7cf0573b6349fc3f0a5189cdaa3a727292dba1d1493da767e6b27a044"
+      },
+      "panel": {
+        "file": "verification-samples/none-26-panel.png",
+        "rgb_sha256": "3cfc19f34bd1a791d5d216e580957f67bdc0577b6f97af9cc544af93046e71e8"
+      },
+      "same_xml": true,
+      "actions_compared": 35,
+      "state_mismatches": [],
+      "unchanged_on_render": true,
+      "key_light_restored": true,
+      "repeat": {
+        "different_pixels": 0,
+        "max_channel_delta": 0
+      },
+      "shadow": {
+        "direct": {
+          "center_px": 72.5,
+          "width_10_90_px": 0.77
+        },
+        "panel": {
+          "center_px": 73.16,
+          "width_10_90_px": 17.57
+        },
+        "expected_center_px": 72.45,
+        "expected_width_px": 17.64,
+        "passed": true
+      },
+      "passed": true
+    },
+    "medium": {
+      "sample_step": 34,
+      "direct": {
+        "file": "verification-samples/medium-34-direct.png",
+        "rgb_sha256": "32e03bc3c0c5633554267cad5e7aea0d2a4a76cbc4494f8fbabedac5db11be33"
+      },
+      "panel": {
+        "file": "verification-samples/medium-34-panel.png",
+        "rgb_sha256": "a4b8634e6778d1040caa3388ecd209d3740f3b8eb4ae9b2dcdb99e1f57164517"
+      },
+      "same_xml": true,
+      "actions_compared": 35,
+      "state_mismatches": [],
+      "unchanged_on_render": true,
+      "key_light_restored": true,
+      "repeat": {
+        "different_pixels": 0,
+        "max_channel_delta": 0
+      },
+      "shadow": {
+        "direct": {
+          "center_px": 71.38,
+          "width_10_90_px": 1.26
+        },
+        "panel": {
+          "center_px": 71.48,
+          "width_10_90_px": 16.3
+        },
+        "expected_center_px": 71.38,
+        "expected_width_px": 16.76,
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "occlusion": {
+    "hard_gate_seeds": [
+      0,
+      1,
+      2,
+      364,
+      401,
+      500,
+      833,
+      53,
+      249,
+      686,
+      1141
+    ],
+    "tilt_rad": [
+      [
+        0,
+        0
+      ],
+      [
+        -0.14,
+        -0.14
+      ],
+      [
+        -0.14,
+        0.14
+      ],
+      [
+        0.14,
+        -0.14
+      ],
+      [
+        0.14,
+        0.14
+      ]
+    ],
+    "hidden_ball_cells": {
+      "simple": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "partial": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "medium": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "hard": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    },
+    "hard_gate_pairs": 55,
+    "hidden_ball_pairs": 20,
+    "failures": [],
+    "visible_ball": {
+      "different_pixels": 884,
+      "max_channel_delta": 212
+    },
+    "sample": {
+      "file": "verification-samples/hard-extreme-panel.png",
+      "rgb_sha256": "9a0eafe288f8a5272b3eeafe6f092acf540889f43eca8105dfac3c0ec1df3230"
+    },
+    "passed": true
+  },
+  "passed": true
+}

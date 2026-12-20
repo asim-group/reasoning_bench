@@ -4,6 +4,39 @@ from functools import cache
 
 import numpy as np
 
+# Stratify both axes of a 64 mm square overhead panel. Reuse the same
+# directions on every frame so sampling noise cannot masquerade as motion.
+_STRATA = (np.arange(16) + 0.5) / 8 - 1
+_PERMUTATION = [5, 13, 1, 9, 15, 3, 11, 7, 8, 4, 12, 0, 6, 14, 2, 10]
+_DIRECTIONS = 0.04 * np.column_stack((_STRATA, _STRATA[_PERMUTATION], np.zeros(16)))
+
+
+def panel(renderer):
+    """Approximate soft shadows at one fixed simulation instant.
+
+    Average the rendered RGB values from 16 directions. MuJoCo's OpenGL
+    backend clips each sample before readback, so this is not HDR integration.
+    """
+    scene = renderer.scene
+    lights = [light for light in scene.lights[: scene.nlight] if light.castshadow]
+    if len(lights) != 1:
+        raise ValueError("Panel lighting expects one shadow-casting light")
+    light = lights[0]
+    position, direction = light.pos.copy(), light.dir.copy()
+    axis = direction / -direction[2]
+    frame = np.zeros((renderer.height, renderer.width, 3), dtype=np.uint16)
+    try:
+        for offset in _DIRECTIONS:
+            ray = axis + offset
+            light.dir[:] = ray / np.linalg.norm(ray)
+            light.pos[:] = position - 0.80 * offset
+            frame += renderer.render()
+    finally:
+        light.pos[:] = position
+        light.dir[:] = direction
+    n = len(_DIRECTIONS)
+    return ((frame + n // 2) // n).astype(np.uint8)
+
 
 @cache
 def _oak():

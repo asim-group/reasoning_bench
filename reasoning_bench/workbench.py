@@ -74,11 +74,15 @@ class Cameras:
         self.top = None
         self.replay = None
 
-    def observation(self, data):
+    def top_scene(self, data):
+        """Prepare the overhead renderer without sampling an exposure yet."""
         if self.top is None:
             self.top = mj.Renderer(data.model, height=self.height, width=self.width)
         self.top.update_scene(data, camera="top", scene_option=self.options)
-        return self.top.render()
+        return self.top
+
+    def observation(self, data):
+        return self.top_scene(data).render()
 
     def overview(self, data, drive):
         if self.replay is None:

@@ -510,6 +510,19 @@ The [sensor audit](trials/marble-camera/sensors.json) found that six-decimal arm
 
 Free fall gave 9.81 m/s² at both 1 and 0.5 ms. On the two arms a 0.1° pitch command moved the ball −0.007, +0.339 and +3.294 mm along X after 50, 250 and 750 ms. At approximately 0.52 mm per pixel, motion in the first quarter second can be hard to see even though the ball accelerates. The fixed-slope rig measured about 95.4% of ideal rolling acceleration at 0.1°. Hardware friction and camera timing remain unmeasured.
 
+### Panel lighting
+
+The [optional panel](../../tasks/marble_maze/#softer-shadows-in-the-policy-camera) approximates a 64 mm square light 800 mm above the work surface. The [optical audit](trials/marble-panel/verification.json) measures the 10–90% transition perpendicular to the upper tray edge. After lift it widened from 0.77 to 17.57 px against 17.64 px predicted for that geometry. In a second pose with medium covers it widened from 1.26 to 16.30 px against 16.76 px predicted. The first pair of unedited exposures is archived. The other three samples can be regenerated below.
+
+Full MuJoCo integration states matched after all 70 paired steps. No pixels changed across 55 hard-cover gate comparisons or 20 hidden ball comparisons. Moving an uncovered ball changed 884 pixels. These are checks on selected static poses. Averaging already clipped RGB cannot recover highlights. The assumed light dimensions, hard edges on the covers and ideal orthographic projection still need comparison to a photographed rig.
+
+```bash
+python tools/check_panel_light.py --out runs/verification.json
+reasoning-bench replay docs/research/trials/marble-panel-001
+```
+
+The [camera-only visual controller under panel lighting](trials/marble-panel-001/) completed both simple-cover variants on 0, in 182 and 212 actions. Both action traces replayed successfully. This confirms end-to-end operation on the same pair used during development.
+
 ### Following the ball through a turn
 
 The [visual controller](../../examples/see_marble.py) registers the board from its four corner screws and estimates the ball's motion from the visible orange surface. It predicts through a short cover and replans after a blocked approach. On three selected examples (0 and 364 from dev, 53 from test), its [live results](trials/marble-camera/final.jsonl) were 6/6 without a cover, [4/6 with a simple cover](trials/marble-camera-simple/) and 0/6 with a medium cover. Only one simple pair passed both variants. On 0B it predicted 20 frames and replanned once. With medium covers it could find no visible route and declined all six before pickup. In the [reset-image control](trials/marble-camera/frozen.jsonl), both uncovered episodes of seed 0 ran out of control steps. This tests this controller's dependence on feedback. Seed 53 has been used for development in these experiments and should be excluded from independent test claims for these controllers.

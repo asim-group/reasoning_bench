@@ -79,6 +79,11 @@ def parser():
         "--renderer", choices=("mujoco", "cycles"), help="Lab policy camera renderer"
     )
     evaluate.add_argument(
+        "--lighting",
+        choices=("panel",),
+        help="Soft shadows in camera-only Marble Maze. Uses 16 light samples per exposure.",
+    )
+    evaluate.add_argument(
         "--interface",
         choices=("hybrid", "joints", "servo"),
         help="Lab control. Use skills, explicit joints with IK options, or servo without IK options.",
@@ -248,6 +253,8 @@ def _compare(args, folder, options):
         comparison["maze"] = args.maze
         if args.camera_only:
             comparison["camera_only"] = True
+            if args.lighting:
+                comparison["lighting"] = args.lighting
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -263,6 +270,8 @@ def _compare(args, folder, options):
             labels.append(f"maze {comparison['maze']}")
             if comparison.get("camera_only"):
                 labels.append("camera-only")
+            if "lighting" in comparison:
+                labels.append(f"lighting {comparison['lighting']}")
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -313,6 +322,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
+        raise ValueError("--lighting panel requires --task marble-maze --camera-only")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
         raise ValueError("--start-grasped is available only on Moving Catch")
     if args.command == "rsi":
@@ -434,6 +445,7 @@ def dispatch(args):
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
                 "Marble position and velocity remain available unless --camera-only is set."
                 "\nUse --camera-only for up to three consecutive overhead frames and robot sensors."
+                "\nAdd --lighting panel for softer shadows at a higher rendering cost."
             )
         elif args.task == BALANCE:
             print(
@@ -479,6 +491,7 @@ def dispatch(args):
             "maze": args.maze,
             "level": args.level,
             "camera_only": args.camera_only,
+            "lighting": args.lighting,
             "occlusion": args.occlusion,
             "split": args.split,
             "seeds": tuple(args.seeds) if args.seeds else None,

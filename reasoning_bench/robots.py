@@ -15,7 +15,14 @@ from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TRAY_TASKS
 ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
 _DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BALANCE: "panda", FOUR_MARBLES: "so101"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
-CONDITION_FIELDS = ROBOT_FIELDS | {"occlusion", "sensors", "maze", "level", "camera_only"}
+CONDITION_FIELDS = ROBOT_FIELDS | {
+    "occlusion",
+    "sensors",
+    "maze",
+    "level",
+    "camera_only",
+    "lighting",
+}
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
 TASK_OCCLUSIONS = {
     TASK: ("none", "partial", "hard"),
@@ -33,7 +40,7 @@ BASELINES = {
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def access(task, track, builtin, *, rgb, occlusion, camera_only=False):
+def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=None):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
     if builtin is not None and builtin not in allowed:
@@ -58,6 +65,10 @@ def access(task, track, builtin, *, rgb, occlusion, camera_only=False):
     }
     if task == BALANCE or (task == MARBLE and camera_only):
         settings["camera_only"] = camera_only
+    if lighting is not None:
+        if lighting != "panel" or task != MARBLE or not camera_only:
+            raise ValueError("--lighting panel requires --task marble-maze --camera-only")
+        settings["lighting"] = lighting
     return settings
 
 
@@ -201,7 +212,16 @@ def episode_identity(manifest):
     """Keep robot and layout information, including fields from older recordings."""
     if "robot" not in manifest:
         manifest = {**robot_config(), "occlusion": "none"}  # Original carriage-only runs.
-    keys = ("robot", "robot_sha256", "occlusion", "sensors", "maze", "level", "camera_only")
+    keys = (
+        "robot",
+        "robot_sha256",
+        "occlusion",
+        "sensors",
+        "maze",
+        "level",
+        "camera_only",
+        "lighting",
+    )
     return {key: manifest[key] for key in keys if key in manifest}
 
 
@@ -222,6 +242,8 @@ def validate_robot(manifest):
         # Older and state-assisted recordings omit this field.
         if manifest.get("camera_only") is True:
             required.add("camera_only")
+            if manifest.get("lighting") == "panel":
+                required.add("lighting")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":

@@ -107,6 +107,7 @@ def audit(folder):
             maze=meta["maze"],
             occlusion=meta["occlusion"],
             camera_only=True,
+            lighting=meta.get("lighting"),
             seeds=meta["seeds"],
             split=meta["split"],
             prompt=meta["prompt"],

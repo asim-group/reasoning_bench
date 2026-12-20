@@ -163,6 +163,7 @@ def make_trial(
     arm=None,
     occlusion="none",
     camera_only=False,
+    lighting=None,
 ):
     if task == BALANCE:
         from balance.control import BalanceTrial
@@ -176,7 +177,12 @@ def make_trial(
         from marble_maze.control import MarbleTrial
 
         trial = MarbleTrial(
-            layout, arm=arm, on_frame=on_frame, occlusion=occlusion, camera_only=camera_only
+            layout,
+            arm=arm,
+            on_frame=on_frame,
+            occlusion=occlusion,
+            camera_only=camera_only,
+            lighting=lighting,
         )
     else:
         factory = {"discrete": Trial, "continuous": ContinuousTrial}[track]

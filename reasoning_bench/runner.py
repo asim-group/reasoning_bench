@@ -86,6 +86,7 @@ def episode(
     arm=None,
     occlusion="none",
     camera_only=False,
+    lighting=None,
     viewer=None,
     index=1,
 ):
@@ -98,6 +99,7 @@ def episode(
         arm=arm,
         occlusion=occlusion,
         camera_only=camera_only,
+        lighting=lighting,
     )
     actions, moved = [], None
     try:
@@ -170,6 +172,7 @@ def run(
     maze="classic",
     level=None,
     camera_only=False,
+    lighting=None,
     occlusion="none",
     split="smoke",
     seeds=None,
@@ -212,7 +215,15 @@ def run(
     elif any(v is not None for v in (model, images, max_calls, base_url)) or save_frames:
         raise ValueError("Model settings require --policy agent")
     builtin = policy if policy in BUILTINS else None
-    settings = access(task, track, builtin, rgb=rgb, occlusion=occlusion, camera_only=camera_only)
+    settings = access(
+        task,
+        track,
+        builtin,
+        rgb=rgb,
+        occlusion=occlusion,
+        camera_only=camera_only,
+        lighting=lighting,
+    )
     if task == BALANCE and level is None:
         level = 1
     suite = task_cases(task, split, seeds, maze=maze, level=level)
@@ -290,6 +301,7 @@ def run(
                     arm=config["arm"],
                     occlusion=occlusion,
                     camera_only=camera_only,
+                    lighting=lighting,
                     viewer=viewer,
                     index=i,
                 )

@@ -78,6 +78,6 @@ jobs:
           sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
           python -m unittest -v tests.test_render tests.test_balance.BalanceTests.test_identical_initial_rgb_different_physical_response tests.test_load_share.LoadShareTests.test_same_pixels_at_squeeze tests.test_moving_catch.MovingCatchTests.test_swapping_only_the_new_frame_changes_the_drop
           python -m unittest -v tests.test_feel_key.EnclosedTests.test_real_sensor_interventions tests.test_feel_key.EnclosedTests.test_real_custom_policy_on_both_orders
-          python -m unittest -v tests.test_visual_marble.VisualMarbleTests.test_actual_hidden_pair_has_identical_robot_and_image_requests
+          python -m unittest -v tests.test_visual_marble.VisualMarbleTests.test_actual_hidden_pair_has_identical_robot_and_image_requests tests.test_panel_light.PanelTests.test_reconstruct_model_exposures_with_panel
           reasoning-bench run --policy rgb-planner --out runs/vision
           python -c "import json; assert json.load(open('runs/vision/summary.json'))['score'] == 100"
