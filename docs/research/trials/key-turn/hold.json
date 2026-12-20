@@ -1,0 +1,45 @@
+{
+  "scope": "Commands 1\u20134 only, then 30 seconds holding constant targets before entering the jig.",
+  "episode": "key-turn-servo-001/keyhole-track-0128/episode.json",
+  "episode_sha256": "511be687ef552d354af6ddd9e544d03411aac35f82e4d1817a602adf606160d2",
+  "model": "codex/gpt-6.3-astra",
+  "recorded_reason": "stop",
+  "mujoco": "3.14.0",
+  "cases": {
+    "original": "Frozen 24-command sequence. A replay exhausts the plan where Astra stopped.",
+    "centered_handle": "Cancel the upright moment with 37 g of the 42 g handle at local Y=+10 mm.",
+    "centered_foot": "Cancel the same moment with 60 g of the 74 g shoe at local Y=+7/6 mm.",
+    "centered_handle_approx": "Handle insert with diagexact disabled.",
+    "centered_foot_approx": "Shoe insert with diagexact disabled.",
+    "impratio_100": "Raise MuJoCo friction-to-normal impedance ratio from 10 to 100. Same commands and friction coefficients."
+  },
+  "coordinates": "Before and after the stationary hold. Y errors are relative to the finish at 132 mm.",
+  "orientation": "Local X roll of the key, tool grasp frame and key relative to tool. Iyz is the YZ entry of the inertia tensor about the COM in key coordinates.",
+  "trace_and_event_columns": [
+    "seconds",
+    "tip_dy_mm",
+    "handle_dy_mm",
+    "stem_dy_mm",
+    "stem_z_mm",
+    "tip_minus_handle_z_mm",
+    "key_roll_deg",
+    "hand_roll_deg",
+    "relative_roll_deg",
+    "hand_n"
+  ],
+  "invalid": [],
+  "runs": [
+    {"case":"original","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.127802,-237.199948,-237.007293,103.32856,0.179781,0.108219,0.029302,0.078917,23.607362],"after":[37.35,-237.12831,-237.202065,-235.236254,101.087491,2.440155,1.10431,0.029183,1.075127,23.59483],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.070648}},
+    {"case":"original","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.127801,-237.20281,-237.008824,103.328315,0.180028,0.108967,0.029302,0.079664,23.607362],"after":[37.35,-237.12831,-237.204924,-235.236411,101.087254,2.440443,1.105828,0.029183,1.076645,23.594831],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.070648}},
+    {"case":"centered_handle","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128622,-237.200079,-237.02128,103.318248,0.190946,0.100435,0.029109,0.071326,23.573115],"after":[37.35,-237.129087,-237.202044,-235.40397,100.903347,2.622035,1.010073,0.029,0.981072,23.558264],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.075219}},
+    {"case":"centered_handle","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128622,-237.202943,-237.021911,103.317958,0.191239,0.101689,0.029109,0.07258,23.573129],"after":[37.35,-237.129086,-237.204904,-235.40371,100.903123,2.622313,1.011825,0.029001,0.982824,23.558281],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.075217}},
+    {"case":"centered_foot","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.12858,-237.198245,-237.174863,103.327289,0.181705,0.013135,0.029119,-0.015985,23.599183],"after":[37.35,-237.128589,-237.198275,-237.141658,101.037124,2.471892,0.031803,0.029117,0.002686,23.586572],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.07168}},
+    {"case":"centered_foot","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128579,-237.201109,-237.175683,103.32704,0.181954,0.014282,0.029119,-0.014837,23.599182],"after":[37.35,-237.128589,-237.201139,-237.141586,101.036869,2.472148,0.033452,0.029117,0.004335,23.586571],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.071681}},
+    {"case":"centered_handle_approx","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128584,-237.198307,-237.158165,103.430602,0.078403,0.022549,0.029118,-0.006569,23.989691],"after":[37.35,-237.128589,-237.198288,-237.141385,102.756327,0.752688,0.031964,0.029117,0.002847,23.989692],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.060144}},
+    {"case":"centered_handle_approx","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128583,-237.201115,-237.160841,103.430439,0.078565,0.022623,0.029118,-0.006495,23.989692],"after":[37.35,-237.128588,-237.201094,-237.143055,102.756164,0.752852,0.032602,0.029117,0.003484,23.989692],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.052465}},
+    {"case":"centered_foot_approx","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128584,-237.198305,-237.158169,103.430603,0.078402,0.022546,0.029118,-0.006572,23.989691],"after":[37.35,-237.128589,-237.198285,-237.141387,102.756329,0.752687,0.031961,0.029117,0.002844,23.989692],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.060144}},
+    {"case":"centered_foot_approx","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.128583,-237.201119,-237.161011,103.430439,0.078564,0.022529,0.029118,-0.006589,23.989692],"after":[37.35,-237.128588,-237.201098,-237.143188,102.756164,0.752851,0.03253,0.029117,0.003412,23.989692],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.052456}},
+    {"case":"impratio_100","integration_ms":1.0,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.127767,-237.197883,-237.132985,103.459053,0.04909,0.036455,0.02931,0.007145,23.608081],"after":[37.35,-237.127839,-237.200684,-236.879617,103.236059,0.272643,0.180351,0.029293,0.151058,23.606857],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.069645}},
+    {"case":"impratio_100","integration_ms":0.5,"commands_sha256":"ff249d8554ff28f57835c60a6d670fc00675f6281cd7f1743b0933199c05e611","before":[7.35,-237.127765,-237.200694,-237.136423,103.458911,0.049229,0.036102,0.02931,0.006792,23.608082],"after":[37.35,-237.127838,-237.2035,-236.88272,103.235911,0.272789,0.18019,0.029294,0.150896,23.606858],"reason":"held","physics":{"warnings":0,"external":false,"penetration_mm":0.069313}}
+  ]
+}

@@ -415,6 +415,20 @@ python tools/check_turn_physics.py --out runs/turn-physics.jsonl
 python tools/check_turn_physics.py --high-approach --out runs/turn-original.jsonl
 ```
 
+### Why did Astra miss after both turns?
+
+On the [first two quarter-turn trials](trials/key-turn-servo-001/summary.json), Astra received the three Cycles images, a local Jacobian and measured joint and finger feedback. It set seven angles, aperture and duration directly. Neither run used an IK grid. Both crossed both gates at close to 90° without touching them. [129](trials/key-turn-servo-001/keyhole-track-0129/episode.json) finished in 19 commands. [128](trials/key-turn-servo-001/keyhole-track-0128/episode.json) stopped after 24 with the key upright and fully supported, 0.144 mm outside the Y tolerance. This gives one success in two episodes and zero complete pairs. At both 1 and 0.5 ms, [swapping the two command sequences](trials/key-turn-servo-001/cross-replay.json) hit the gate contact limit in both directions.
+
+The [release audit](trials/key-turn/release.json) tracked the handle and the bottom of the stem independently. At command 22 the handle was 0.092 mm past the target. A 1.311° lean added another 2.334 mm at the foot. The foot then moved just 0.118 mm as the fingers opened. Final Y errors at 1, 0.5, 0.25 and 0.125 ms were 2.544, 2.524, 2.514 and 2.509 mm. The tolerance was 2.4 mm throughout. Opposite joint corrections of at most 1 mrad on commands 22–23 produced 2.224 and 2.864 mm errors at 1 ms.
+
+The simulator itself affects this result. In a [stationary test](trials/key-turn/hold.json), freezing the arm targets after pickup for 30 seconds increased relative roll from 0.079° to 1.075° before entering the fixture. Two passive ballast distributions with identical centered mass and collision shapes but different inertia tensors reached 0.981° and 0.003°. With MuJoCo's `diagexact` disabled, both reached 0.003°. Increasing `impratio` from 10 to 100 for the original key reduced the final Y error to 0.695 mm and flipped the outcome. These are sensitivity tests. The official result retains the original contact settings. A physical grasp-and-hold measurement is needed to choose among the models.
+
+```bash
+reasoning-bench replay docs/research/trials/key-turn-servo-001
+python tools/check_key_release.py --out runs/key-release.json
+python tools/check_key_release.py --hold --out runs/key-static.json
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.
