@@ -493,6 +493,8 @@ We replayed the accepted commands from 193 on 225. At both integration steps the
 
 The [128 sensor interventions](trials/key-feel/coupled.jsonl) used the same scripted joint controller on all 16 linked configurations. At each step size the calibrated inputs produced 16/16 successes. Replacing the offset image with its opposite triggered 16 overloads, and swapping the fingertip readings triggered 16 gate failures. Ignoring touch yielded 8/16. All command hashes matched the corresponding independent-finger study. The grid controller has access to predefined joint configurations, unlike the direct servo agent.
 
+The [coupled-finger Astra trial](trials/key-feel-servo-004/) used direct Panda joints, Cycles RGB and the fingertip channel. On 224 the agent crossed both gates and released the key after 16 calls and 25 joint commands. On 225 it overloaded after seven calls and nine commands, peaking at 115.4 N. **One episode passed and the pair scored zero.** [Replay at 1 and 0.5 ms](trials/key-feel-servo-004/cross-replay.json) reproduced both verdicts. The successful commands hit the gate limit on 225 at both integration steps, with zero crossings. This checks sensitivity to the configuration. The agent chose different actions in each episode, so these two recordings alone cannot establish how it used touch.
+
 ```bash
 python tools/check_key_coupling.py --out runs/key-coupling.json
 python -m tools.check_feel_key --start 224 --groups 4 --out runs/coupled.jsonl
