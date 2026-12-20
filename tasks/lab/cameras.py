@@ -90,6 +90,10 @@ def snapshot(t):
     hidden = [
         mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, name) for name in ("sealed_core", "sealed_insert")
     ]
+    # Match the MuJoCo camera's exclusion of internal collision parts.
+    # Even occluded metal can disclose gate order through indirect light.
+    for name in t.design.concealed_bodies:
+        hidden.extend(np.flatnonzero(m.geom_bodyid == m.body(name).id))
     for insert in sorted(hidden, reverse=True):
         if insert >= 0:
             del objects[insert]

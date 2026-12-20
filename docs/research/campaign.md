@@ -429,6 +429,29 @@ python tools/check_key_release.py --out runs/key-release.json
 python tools/check_key_release.py --hold --out runs/key-static.json
 ```
 
+### Enclosed key
+
+Seeds 160–175 reuse the four quarter-turn layouts with the gate centers fixed at ±18 mm. Within each quartet the flange offset changes independently of gate order. After the fifth command, the [comparison controller](../../examples/feel_key.py) measures the offset in one oblique image. On command nine it probes low, before turning the key. If the flange meets the sill, the difference between the two pad normal forces exceeds 0.1 N. It backs out, adjusts height and rotates to pass both gates.
+
+The [housing](../../tasks/lab/key_enclosure.py) adds four physical walls. Walls alone left an optical shortcut. On 164 and 165, changing only gate order changed 389 pixels in the MuJoCo lift image. In Cycles, indirect illumination differed even on layouts where the internal surfaces were out of sight. Both renderers now exclude the sill and header from the optical scene. Both remain in the physics model. This controlled occlusion leaves open how much a real enclosure would reveal.
+
+A second shortcut came from proprioception. After a fixed lift the reported tool height of 211.77 or 211.78 mm predicted the offset. The updated sensor model derives all position and orientation readings and the Jacobian from the same rounded joint angles. It applies the same precision to past observations. The [intervention tool](../../tools/check_feel_key.py) compares both public request formats through pickup across all four offsets and orders. Between the two orders it also checks requests, scene exports and commands through the approach, with exact image comparisons at reset and after commands 5 and 8.
+
+| Level 3 | Matched observations | Swap lift photo | Swap pad reading | Ignore pad reading |
+| --- | --- | --- | --- | --- |
+| [Cycles 160–163](trials/key-feel/cycles.jsonl) | 4/4 | 0/4 | 0/4 | 2/4 |
+| [MuJoCo 164–175](trials/key-feel/mujoco.jsonl) | 12/12 | 0/12 | 0/12 | 6/12 |
+
+The table gives episodes solved by the public grid controller at 1 ms. Replaying all 64 command streams at 0.5 ms reproduced every outcome. The matched controller saw a pad difference of 0.16–0.43 N on a sill and 0.00 N beneath a header. Maximum matched gate load was 2.324 N and cumulative impulse reached 0.2564 N s. Every swapped image produced an overload before a new force reading was needed. Swapping only the measured normal pair produced a gate limit on every trial. Ignoring touch solved zero complete pairs. These interventions show which signals this controller uses. A different actor could detect the collision using post-contact joint deflection.
+
+In the [first direct servo trial](trials/key-feel-servo-001/summary.json), Astra solved 0/2 with the original high-resolution proprioception and a single Cycles view. [160](trials/key-feel-servo-001/keyhole-track-0160/episode.json) exceeded 0.5 N s at the first header on action 14. [161](trials/key-feel-servo-001/keyhole-track-0161/episode.json) overloaded the hand on action 9 before crossing either gate. [Both failures repeated](trials/key-feel-servo-001/cross-replay.json) with the integration step halved. This pilot predates the encoder change and is kept separately from subsequent runs.
+
+```bash
+python -m tools.check_feel_key --renderer cycles --start 160 --save runs/feel-images --out runs/feel-cycles.jsonl
+python -m tools.check_feel_key --start 164 --groups 3 --out runs/feel-mujoco.jsonl
+reasoning-bench replay docs/research/trials/key-feel-servo-001
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

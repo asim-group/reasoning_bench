@@ -181,6 +181,28 @@ reasoning-bench run --task keyhole-track --level 3 --seeds 128 129 130 131 \
   --camera-only --renderer cycles --out runs/turn-rgb --live
 ```
 
+### Enclosed key
+
+**Use seeds 160–175 at level 3.** A single side camera shows the pickup and slot. The two gates inside the housing can be installed in either order. The robot needs to inspect the offset of the brass foot, insert it, then use a gentle probe to choose the height for the first turn. Pushing against a gate for too long ends the episode even when the peak load is modest.
+
+| Before pickup | Inspect the offset | Probe the first gate |
+| --- | --- | --- |
+| ![Orange handle beside the enclosed jig](gallery/keyhole-track/160-0-side.png) | ![The offset brass foot below the fingers](gallery/keyhole-track/160-5-side.png) | ![The flange is hidden as the gripper feels for a gate](gallery/keyhole-track/160-9-side.png) |
+
+These are Cycles frames from the calibrated lift and probe on 160. The housing has physical walls. The two internal gates are also excluded from both camera renderers to prevent reflected light from revealing the order. The collision solver retains both gates. The [sensor specification](../../docs/policies.md#keyhole-track-and-inertial-trim) explains the encoder and pad resolutions.
+
+Use the first command for direct joint control. The second runs a [scripted comparison](../../examples/feel_key.py) with the public joint grid. Its 20 commands include retreat, rotation, release and withdrawal. Either member of a pair can defeat a fixed choice of route. See the [touch and image interventions](../../docs/research/campaign.md#enclosed-key).
+
+```bash
+reasoning-bench run --task keyhole-track --level 3 --seeds 160 161 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 25 \
+  --camera-only --renderer cycles --save-frames --out runs/feel-servo --live
+
+reasoning-bench run --task keyhole-track --level 3 --seeds 160 161 162 163 \
+  --interface joints --policy examples/feel_key.py:Policy \
+  --camera-only --renderer cycles --out runs/feel-grid --live
+```
+
 ## Inertial Trim
 
 The Panda picks up a sealed carrier by its amber handle. A 130 g mass can slide 55 mm either way along an internal rail. Accelerating and braking shifts the load. The robot must control that shift, place the carrier level on two bearings, release it and withdraw. Identical carriers can react differently to the same motion.

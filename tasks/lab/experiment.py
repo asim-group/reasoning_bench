@@ -11,7 +11,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly, ballast_bridge, pucks
+from . import agents, assembly, ballast_bridge, key_enclosure, pucks
 from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
@@ -240,6 +240,12 @@ entire command including settling. Return empty arrays to stop."""
             role += "Pad forces are rounded to 0.1 N and moments to 0.001 N m."
     if camera_only:
         role += " Estimate object motion visually. Numeric object telemetry is withheld."
+    if t.design.sensor_profile == "key-encoders-v1":
+        spec = key_enclosure.readings(t, spec)
+        role += (
+            " Tool feedback uses 0.0001 rad joint encoders. Aperture resolution is 0.1 mm."
+            " Finger forces are rounded to 0.01 N and impulses to 0.001 N s."
+        )
     return role, json.dumps(spec, allow_nan=False), schema
 
 
@@ -447,8 +453,10 @@ def run(
             if ride.chute >= 0 and model != "reference" and actions is None and not camera_only:
                 raise ValueError("Timed chute trials require --camera-only to hide carriage state")
         if slug == "keyhole-track":
-            from .keyhole_track import Passage
+            from .keyhole_track import Passage, enclosed
 
+            if enclosed(seed) and model != "reference" and actions is None and not camera_only:
+                raise ValueError("Enclosed key trials require --camera-only to hide key pose")
             t.on_step = passage = Passage(t, seed, level, on_step)
         if slug == "inertial-trim":
             from .inertial_trim import LEVEL_TRANSPORT_START, RailTrace
@@ -485,6 +493,8 @@ def run(
             record["sensor_profile"] = (
                 "bridge-precision-v1" if design.precision_load_cell else "bridge-rounded-v1"
             )
+        if design.sensor_profile:
+            record["sensor_profile"] = design.sensor_profile
         pending = list(
             actions if actions is not None else design.reference if model == "reference" else []
         )
@@ -629,6 +639,8 @@ def run(
                                 }
                         if interface == "servo":
                             observation.update(servo_observation(t))
+                        if design.sensor_profile == "key-encoders-v1":
+                            observation = key_enclosure.readings(t, observation)
                         if slug in MOMENT_TASKS:
                             observation = ballast_bridge.sensor_readings(
                                 observation, precision=design.precision_load_cell

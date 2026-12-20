@@ -30,15 +30,21 @@ TURN_CAMERAS = {
 }
 
 
+def enclosed(seed):
+    return 160 <= seed < 176
+
+
 def eccentricity(seed):
     """Local flange offset along Y in mm. Each quartet crosses offset with gate order."""
-    if 128 <= seed < 144:
+    if 128 <= seed < 144 or enclosed(seed):
         return 5 if ((seed // 4) + (seed % 4) // 2) % 2 else -5
     return 0
 
 
 def offset(seed):
     """Translate both obstacles together, independently of their vertical order."""
+    if enclosed(seed):
+        return 0
     if eccentricity(seed):
         return (0, 7, -5, 3)[(seed - 128) // 4]
     if seed < 8:
@@ -60,6 +66,8 @@ def half_spacing(seed):
 
 def layout(seed, level):
     # In alternate quartets, pairs differ only in order or only in position.
+    if enclosed(seed):
+        return layout(seed - 32, level)
     group, variant = divmod(seed, 2 if seed < 8 else 4)
     rng = Random(f"keyhole-{group}" if seed < 8 else f"keyhole-shift-{group}")
     side = rng.choice((-1, 1))
@@ -257,6 +265,10 @@ def build(slug, seed, level):
         world += _key(keyhole_finish.grip(), ecc) + keyhole_finish.fixture()
     else:
         world += _key()
+    if enclosed(seed):
+        from . import key_enclosure
+
+        world += key_enclosure.fixture()
     skills = {"lift": lift(0, -105, 107)}
     skills["lift"][-1] = (0, -105, 212, 34, 1200)
     for i, point in enumerate(product((-66, 0, 66), (0, 66, 132), (116, 158, 212))):
@@ -331,6 +343,19 @@ def build(slug, seed, level):
         "The roof spans Z=72 to 82 with a 42 mm square opening "
     )
     finish = "Set the stem axis" if ecc else "Set it"
+    cameras = TURN_CAMERAS if ecc else CAMERAS
+    view = "Views are overhead, oblique, and front looking under the roof with +X right."
+    if enclosed(seed):
+        cameras = {"side": TURN_CAMERAS["side"]}
+        obstacle = (
+            "centered at X=-18 and +18, each extending 28 mm forward and back from the bends. "
+            "Keep total gate normal load below 75 N and cumulative normal impulse below 0.5 N s. "
+        )
+        view = (
+            "The single oblique camera shows the pickup and the outside of the enclosure. "
+            "The internal gates are hidden. The finger pads sense the reaction from contact. "
+            "Use gentle probes and remember the offset of the flange."
+        )
     prompt = (
         f"Thread the brass key through the {entrance} entrance and move its flange under the blue roof "
         "along the entire slot. Coordinates in mm. "
@@ -338,8 +363,8 @@ def build(slug, seed, level):
         f"{geometry}and {width} mm wide slot. "
         f"The cross passage has two 8 mm thick silver obstacles {obstacle}"
         f"One rises from the floor to Z={(30, 40, 46)[level - 1]}. The other hangs down to Z={(46, 36, 30)[level - 1]} "
-        "with a gap for the stem only. Determine which is which. Views are overhead, oblique, "
-        "and front looking under the roof with +X right. Keep the flange inside after insertion. "
+        f"with a gap for the stem only. Determine which is which. {view} "
+        "Keep the flange inside after insertion. "
         f"{finish} on the Z=8 floor within {(5, 3.5, 2.4)[level - 1]} mm per axis of the finish, "
         "in its original orientation within 2 degrees. Release and withdraw."
     )
@@ -355,6 +380,8 @@ def build(slug, seed, level):
         substeps=2,
         reference_skills={**skills, "route": route},
         reference_yaw=yaw,
-        cameras=TURN_CAMERAS if ecc else CAMERAS,
+        cameras=cameras,
+        concealed_bodies=("sill", "header") if enclosed(seed) else (),
+        sensor_profile="key-encoders-v1" if enclosed(seed) else None,
         template_hint="waypoint_xyz_mm contains a calibration grid. Adjust the vectors as needed.",
     )

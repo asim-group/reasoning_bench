@@ -12,7 +12,7 @@ import numpy as np
 from lab import cameras
 from lab.core import Trial
 from lab.experiment import completion_prompt, decision_request, picture
-from lab.keyhole_track import build, eccentricity
+from lab.keyhole_track import build
 from lab.pads import PadFeedback
 from PIL import Image
 
@@ -106,12 +106,7 @@ if __name__ == "__main__":
     cli.add_argument("--save", type=Path)
     args = cli.parse_args()
     stop = args.start + 4 * args.groups
-    if (
-        args.groups < 1
-        or args.start % 4
-        or not eccentricity(args.start)
-        or not eccentricity(stop - 1)
-    ):
+    if args.groups < 1 or args.start % 4 or args.start < 128 or stop > 144:
         cli.error("Use complete quartets within seeds 128–143")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream, ProcessPoolExecutor(2) as pool:

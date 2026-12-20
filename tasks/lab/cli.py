@@ -156,6 +156,11 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "keyhole-track" and (custom or args.model) and not args.camera_only:
+        from .keyhole_track import enclosed
+
+        if any(enclosed(seed) for seed in seeds):
+            raise ValueError("Enclosed key trials require --camera-only to hide key pose")
     if args.task == "moving-catch" and (custom or args.model) and not args.camera_only:
         from .moving_catch import chute_index
 

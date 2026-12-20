@@ -56,6 +56,9 @@ class Design:
     exposure_times: tuple[float, ...] = ()
     # Optional world yaw in radians for each waypoint of a private Panda path.
     reference_yaw: dict[str, tuple[float, ...]] | None = None
+    # Internal parts retain their collision geometry but do not enter policy images.
+    concealed_bodies: tuple[str, ...] = ()
+    sensor_profile: str | None = None
 
 
 def scene(design):
@@ -97,6 +100,9 @@ def scene(design):
         root.append(ET.fromstring(f"<tendon>{design.tendons}</tendon>"))
     for name, settings in (design.cameras or {}).items():
         root.find(f"worldbody/camera[@name='{name}']").attrib.update(settings)
+    for name in design.concealed_bodies:
+        for geom in root.find(f"worldbody/body[@name='{name}']").iter("geom"):
+            geom.set("group", "5")
     for name, color in COLORS.items():
         metal = name in ("steel", "brass")
         ET.SubElement(

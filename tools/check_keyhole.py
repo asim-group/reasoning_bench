@@ -12,7 +12,7 @@ import numpy as np
 from lab import cameras
 from lab.core import Trial
 from lab.experiment import completion_prompt, decision_request, picture, run
-from lab.keyhole_track import build, offset
+from lab.keyhole_track import build, eccentricity, offset
 from lab.pads import PadFeedback
 from PIL import Image
 
@@ -112,6 +112,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.start < 0 or args.start % 2 or args.pairs < 1:
         parser.error("Choose an even initial seed and at least one pair")
+    if any(eccentricity(i) for i in range(args.start, args.start + 2 * args.pairs)):
+        parser.error("Use check_turn_views.py or check_feel_key.py for eccentric keys")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     trials = cases(args.start, args.pairs, args.level, args.renderer, args.controls)
     with args.out.open("x") as out, ProcessPoolExecutor(2) as pool:

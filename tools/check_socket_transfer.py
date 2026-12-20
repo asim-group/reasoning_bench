@@ -8,6 +8,7 @@ import numpy as np
 from lab.catch_transfer import settings, variable
 from lab.cli import _logs
 from lab.experiment import dump, run
+from lab.keyhole_track import enclosed
 from lab.moving_catch import chute_index
 
 
@@ -160,6 +161,8 @@ def compare(folder):
         twin = rows[i ^ 1]
         if row.get("setup_steps") != twin.get("setup_steps"):
             raise ValueError("Cannot swap trials with different pickup conditions")
+        if row.get("sensor_profile") != twin.get("sensor_profile"):
+            raise ValueError("Cannot swap trials with different sensor resolutions")
         if row["task"] not in (
             "offset-socket",
             "inertial-trim",
@@ -188,7 +191,10 @@ def compare(folder):
             other = twin["calls"][0].get("image_sha256")
             if not first or not other:
                 raise ValueError("Missing initial camera evidence")
-            if row["task"] == "keyhole-track":
+            if row["task"] == "keyhole-track" and enclosed(i):
+                if not row["camera_only"] or len(first) != 1 or first != other:
+                    raise ValueError("Expected matched oblique views of the enclosure")
+            elif row["task"] == "keyhole-track":
                 if len(first) != 3 or len(other) != 3 or first[2] == other[2]:
                     raise ValueError("Expected distinct front views of the gates")
             elif first != other:
