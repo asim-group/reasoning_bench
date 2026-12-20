@@ -441,6 +441,8 @@ The [motion estimator](../../examples/catch_history.py) estimates drag from the 
 
 The two interventions use different subsets because only one exposure may change. The swaps reproduced the other trajectory's command hash. These controls demonstrate temporal dependence for the scripted estimator at these observation times. An unrestricted agent can change its timing or take another look. The model harness supplies its previous side and front views on every decision after the first on seeds 100–111.
 
+The [public CLI policy](trials/catch-history-public-001/) also solved 100 and 101 in nine commands each. Its front PNGs matched the controlled Cycles experiment at both exposures. All three views differed at pickup and matched byte for byte after the hold. [Moving the same motor commands to the other carriage](trials/catch-history-public-001/cross-replay.json) failed in both directions at both integration steps.
+
 ### Does the carriage actually need different releases?
 
 Starting at seed 100, two MuJoCo spatial tendons pull the carriage through fixed guides under the end caps. Each contributes 0.425 N/m. The original slide spring is disabled. The Cycles camera constructs its cables from the simulated wrap points. The shoes and deck collide, while the cable paths themselves have no collision volume. The guides approximate a return bend with fixed points. They do not model bearing losses, cable wear or a deforming pulley.
@@ -465,6 +467,8 @@ On [staged seeds 48 and 49](trials/catch-staged-joints-001/), Astra with the gri
 [Astra with direct joint control](trials/catch-transfer-servo-001/) also solved both transfer seeds 64 and 65 without IK candidates. The faster carriage received the foot at X = 75.958 mm after 8 commands and the slower one at X = 96.932 mm after 11. Withdrawal took one further command each. [Both physical replays passed at both steps](trials/catch-transfer-servo-001/cross-replay.json). Neither trajectory worked on its opposite twin.
 
 [Astra with the grid on 100 and 101](trials/catch-history-joints-001/) solved both in 9 and 10 commands. It chose different timings and landed at X = 59.886 and 59.384 mm. Its camera observations therefore differ from the controlled image comparisons above. [Neither motor trajectory transferred to the opposite dynamics](trials/catch-history-joints-001/cross-replay.json).
+
+[Astra with direct joint control on 100 and 101](trials/catch-history-servo-001/) also solved both in 9 and 10 commands, without IK candidates. The landings were at X = 65.251 and 66.268 mm. Each decision after the first included the previous side and front PNGs, verified by hash. [Only matched motor replays succeeded](trials/catch-history-servo-001/cross-replay.json) at both integration steps. Since Astra chose its own timing, these successes alone cannot establish that it used the earlier images.
 
 ```bash
 python -m tools.check_moving_catch --start 48 --pairs 4 --out runs/catch-staged.jsonl
