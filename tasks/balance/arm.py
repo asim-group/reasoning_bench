@@ -208,7 +208,9 @@ class BalanceArm:
 
     def __init__(self, model, spec):
         self.model = model
-        self.controls = slice(1, model.nu - 2)
+        # The robot drives are appended after any equipment actuators.
+        width = len(spec["home"]) if spec is not None else 4
+        self.controls = slice(model.nu - 2 - width, model.nu - 2)
         self.ik = None
         if spec is not None:
             self.ik = ArmDrive(model, spec, start=self.controls.start)

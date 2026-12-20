@@ -1,0 +1,231 @@
+"""Shared tabletop, servo loop and measured evidence for the manipulation lab."""
+
+import hashlib
+import itertools
+from collections.abc import Callable
+from dataclasses import dataclass
+from xml.etree import ElementTree as ET
+
+import mujoco as mj
+import numpy as np
+from balance.arm import BalanceArm, add_arm
+
+from reasoning_bench.meshes import mesh_assets
+from reasoning_bench.presets import PRESETS
+from reasoning_bench.workbench import finish_wood, worktop
+
+PANDA = PRESETS["panda"]
+START = np.array([-100.0, 150.0, 200.0, 60.0])
+RATES = np.array([2.175] * 4 + [2.61] * 3 + [0.2] * 2)
+COLORS = {
+    "slate": ".11 .16 .21",
+    "steel": ".65 .7 .74",
+    "brass": ".93 .64 .26",
+    "teal": ".025 .57 .52",
+    "amber": ".98 .56 .085",
+    "ivory": ".92 .89 .79",
+    "red": ".81 .16 .09",
+    "rubber": ".09 .095 .105",
+    "blue": ".13 .38 .71",
+}
+
+
+@dataclass
+class Design:
+    prompt: str
+    world: str
+    skills: dict[str, list[tuple]]
+    reference: list[str]
+    observe: Callable
+    grade: Callable
+    budget: int
+    assets: str = ""
+
+
+def scene(design):
+    root = ET.fromstring(
+        worktop(f"""
+    <mujoco model="Panda workbench">
+      <compiler angle="radian" autolimits="true"/>
+      <option timestep=".002" gravity="0 0 -9.81" cone="elliptic" impratio="10"
+              integrator="implicitfast" tolerance="1e-10">
+        <flag diagexact="enable"/>
+      </option>
+      <visual>
+        <global offwidth="1280" offheight="1280"/>
+        <quality offsamples="4" shadowsize="2048"/>
+        <map znear=".0025" shadowclip=".34" shadowscale=".7"/>
+        <headlight diffuse=".14 .15 .15" ambient=".43 .43 .44" specular=".14 .14 .14"/>
+      </visual>
+      <default>
+        <geom friction=".5 .001 .00001" condim="4" solref=".004 1" solimp=".99 .999 .0004"/>
+      </default>
+      <asset>{design.assets}</asset>
+      <worldbody>
+        <light type="directional" pos="-.42 -.61 1.15" dir=".51 .37 -1"
+               diffuse=".25 .23 .21" specular=".78 .76 .69"/>
+        <light type="directional" pos=".52 -.26 .87" dir="-.75 .31 -1"
+               diffuse=".15 .17 .19" specular=".67 .75 .83" castshadow="false"/>
+        <light type="directional" pos=".18 .5 .83" dir=".62 -.95 -1"
+               diffuse=".19 .20 .21" specular=".60 .64 .68" castshadow="false"/>
+        <camera name="top" pos="0 -.29 .82" xyaxes="1 0 0 0 .943 .333" fovy="32"/>
+        <camera name="side" pos=".69 -.23 .265" xyaxes=".316 .949 0 -.28 .094 .955" fovy="38"/>
+        <camera name="detail" pos=".36 -.66 .52" xyaxes=".878 .479 0 -.27 .49 .83" fovy="35"/>
+        <geom name="table" type="plane" size="0 0 .01" contype="1" conaffinity="2"/>
+        {design.world}
+      </worldbody>
+      <actuator/>
+    </mujoco>""")
+    )
+    for name, color in COLORS.items():
+        metal = name in ("steel", "brass")
+        ET.SubElement(
+            root.find("asset"),
+            "material",
+            name=name,
+            rgba=color + " 1",
+            specular=".82" if metal else ".24",
+            shininess=".48" if metal else ".22",
+        )
+    add_arm(root, PANDA)
+    return ET.tostring(root, encoding="unicode")
+
+
+class Trial:
+    def __init__(self, design, *, dt=0.002, on_frame=None):
+        self.design = design
+        source = scene(design)
+        self.scene_hash = hashlib.sha256(source.encode()).hexdigest()
+        self.model = m = mj.MjModel.from_xml_string(source, assets=mesh_assets(PANDA))
+        finish_wood(m)
+        if dt not in (0.001, 0.002):
+            raise ValueError("Use a 1 or 2 ms integration step")
+        m.opt.timestep = self.dt = dt
+        self.data = d = mj.MjData(m)
+        self.arm = BalanceArm(m, PANDA)
+        self.pose = START.copy()
+        self.arm.initialize(d, self.pose[:3] / 1000, self.pose[3] / 1000)
+        self.on_frame = on_frame
+        self.ticks = self.contacts = self.stall = self.used = 0
+        self.peak_speed = self.penetration = self.peak_force = 0.0
+        self.error = ""
+        self.external = False
+        self.force = 0.0
+        self.budget = design.budget
+        self._force = np.zeros(6)
+        self._is_arm = m.geom_contype == 16
+        self._settle(0.2)
+        self.initial = self.observe()
+
+    def close(self):
+        self.on_frame = None
+
+    def observe(self):
+        return self.design.observe(self.data)
+
+    def success(self):
+        return bool(not self.error and self.force < 0.05 and self.design.grade(self.data))
+
+    def _step(self):
+        m, d = self.model, self.data
+        self.external |= bool(d.qfrc_applied.any() or d.xfrc_applied.any())
+        self.arm.drive(d)
+        mj.mj_step(m, d)
+        self.ticks += 1
+        self.peak_speed = max(self.peak_speed, np.max(np.abs(d.qvel[-9:]) / RATES))
+        self.force = 0.0
+        if d.ncon:
+            self.penetration = max(self.penetration, -d.contact.dist.min())
+            pairs = d.contact.geom
+            ids = np.flatnonzero(self._is_arm[pairs[:, 0]] | self._is_arm[pairs[:, 1]])
+            force = 0.0
+            for i in ids:
+                mj.mj_contactForce(m, d, i, self._force)
+                force += self._force[0]
+            self.force = force
+            self.contacts += int(force > 0.1)
+            self.peak_force = max(self.peak_force, force)
+            self.stall = self.stall + 1 if force > 75 else 0
+            if self.stall * self.dt >= 0.008:
+                self.error = "overload"
+        else:
+            self.stall = 0
+        if d.warning.number.any() or self.penetration > 0.006:
+            self.error = "invalid_physics"
+        if self.on_frame and self.ticks % round(0.04 / self.dt) == 0:
+            self.on_frame(self)
+
+    def _settle(self, seconds):
+        for _ in range(round(seconds / self.dt)):
+            if self.error:
+                break
+            self._step()
+
+    def _stroke(self, waypoint, *, joint=False):
+        target = np.asarray(waypoint, dtype=float)
+        if not np.all(np.isfinite(target)) or not 0 < target[-1] <= 10000:
+            raise ValueError("Invalid motor target")
+        dest, ms = target[:-1], target[-1]
+        if joint:
+            last = np.r_[self.arm.target, self.pose[3]]
+            if (
+                len(dest) != 8
+                or np.any(dest[:7] < self.arm.ik.low)
+                or np.any(dest[:7] > self.arm.ik.high)
+            ):
+                raise ValueError("Joint target outside Panda limits")
+        else:
+            last = self.pose.copy()
+        if not 0 <= dest[-1] <= 80:
+            raise ValueError("Jaw aperture outside 0–80 mm")
+        n = max(1, round(ms / 10), int(np.ceil(abs(dest[-1] - last[-1]) * 0.52)))
+        q = self.arm.target.copy()
+        path = [np.r_[q, last[-1] / 2000]]
+        for u in np.linspace(0, 1, n + 1)[1:]:
+            p = last + (dest - last) * (u**3 * (10 + u * (-15 + 6 * u)))
+            pos = p[:7] if joint else self.arm.solve(p[:3] / 1000)
+            path.append(np.r_[pos, p[-1] / 2000])
+        path = np.array(path)
+        # Uniformly lengthen the stroke to respect all seven URDF speed ratings.
+        steps = max(n, int(np.ceil(np.max(abs(np.diff(path, axis=0)) / RATES[:8]) / 0.009)))
+        if steps > n:
+            ns = np.linspace(0, n, steps + 1)
+            path = np.array([np.interp(ns, np.arange(n + 1), col) for col in path.T]).T
+        for start, end in itertools.pairwise(path):
+            v = (end - start) * 100
+            offset = self.arm.kv / self.arm.kp * v[:7]
+            for i in range(round(0.01 / self.dt)):
+                self.arm.target = start[:7] + i * self.dt * v[:7] + offset
+                self.data.ctrl[-2:] = start[7] + (i + 1) * self.dt * v[7]
+                self._step()
+                if self.error:
+                    return
+        self.arm.target = path[-1, :7].copy()
+        if joint:
+            self.arm.ik.scratch.qpos[self.arm.axes] = self.arm.target
+            self.pose = np.r_[self.arm.tip(self.data) * 1000, dest[-1]]
+        else:
+            self.pose = dest.copy()
+
+    def act(self, name):
+        if self.error or self.used >= self.budget:
+            raise ValueError("Episode already ended")
+        if isinstance(name, str):
+            if name not in self.design.skills:
+                raise ValueError("Unknown skill")
+            path = self.design.skills[name]
+            joint = False
+        elif (
+            isinstance(name, list) and len(name) == 9 and all(type(x) in (float, int) for x in name)
+        ):
+            path = [name]
+            joint = True
+        else:
+            raise ValueError("Use a skill or seven joint targets, aperture and duration")
+        self.used += 1
+        for waypoint in path:
+            self._stroke(waypoint, joint=joint)
+            if self.error:
+                break
+        self._settle(0.3)
+        return self.observe()
