@@ -376,6 +376,8 @@ On the [narrower windows with the calibration grid](trials/key-precision-joints-
 
 [Removing all images](trials/key-no-rgb-001/) still gave Astra two successes on seeds 0 and 1, each in 19 commands and 8 calls. This run supplied the calibration grid, measured handle position, joint state and finger loads. The initial observations and first five actions matched. The actions diverged at command six, before the key touched either obstacle. One path never touched a gate and the other reached 4.8054 N. [Both passed at both steps and neither passed on the swapped geometry](trials/key-no-rgb-001/cross-replay.json). These two results alone cannot distinguish successful guesses from feedback-driven choices.
 
+[Direct servo on the narrow pair](trials/key-precision-servo-001/) solved **1/2** and scored zero for the pair. Both keys cleared both gates without contact. On seed 20 the handle moved from Y = 133.0 mm before opening to 130.7 mm after withdrawal, outside the 2.4 mm tolerance around Y = 134 mm. Astra stopped after 23 commands. Seed 21 finished at Y = 133.8 mm after 20 commands. [The same verdicts held at 0.5 ms](trials/key-precision-servo-001/cross-replay.json). Every swapped replay hit the gate contact limit.
+
 ```bash
 python -m tools.check_keyhole --start 8 --pairs 8 --out runs/key-mujoco.jsonl
 python -m tools.check_keyhole --renderer cycles --start 20 --pairs 2 --out runs/key-cycles.jsonl
