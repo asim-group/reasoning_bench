@@ -11,7 +11,8 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly, pucks
+from . import agents, assembly, ballast_bridge, pucks
+from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
 from .optics import capture
@@ -28,7 +29,7 @@ def dump(file, data):
 
 def picture(trial, camera="top", width=512):
     with mj.Renderer(trial.model, height=width, width=width) as r:
-        frame_workbench(r, trial.data, camera)
+        frame_workbench(r, camera_data(trial), camera)
         buffer = io.BytesIO()
         Image.fromarray(capture(r)).save(buffer, "PNG")
         return buffer.getvalue()
@@ -150,6 +151,8 @@ def decision_request(t, history, interface, feedback, *, camera_only=False):
             "JOINTS ONLY. Send explicit numeric vectors. No skill execution is available."
         )
         spec["waypoint_library"] = joint_library(t)
+        if t.pads is not None:
+            spec["pad_history"] = t.pads.history.copy()
     if interface == "servo":
         spec["mode"] = "Joint servo only. Use numeric vectors. No skill or waypoint lookup."
         # A dropped aperture or duration must never shift the meaning of an entry.
@@ -184,6 +187,20 @@ pad_history gives [left, right] readings after each command.
 normal_n and downward_n are the final 100 ms means in newtons. A positive downward reading
 means a load pulls down on the pad. normal_impulse_ns integrates the normal force over the
 entire command including settling. Return empty arrays to stop."""
+        )
+    if interface == "joints" and t.pads is not None:
+        role += (
+            " pad_history reports [left, right] finger forces after every command. "
+            "Positive downward_n means a downward pull. It and normal_n are final "
+            "100 ms means in newtons. normal_impulse_ns covers the whole command "
+            "including settling. When upright, the left finger is on the negative X side."
+        )
+    if t.pads is not None and t.pads.data is not None:
+        spec = ballast_bridge.sensor_readings(spec)
+        role += (
+            " moment_y_nm is the signed moment of pad contact forces on the hand "
+            "about the fingertip midpoint, world +Y axis, in N m over the same 100 ms. "
+            "Pad forces are rounded to 0.1 N and moments to 0.001 N m."
         )
     if camera_only:
         role += " Estimate object motion visually. Numeric object telemetry is withheld."
@@ -258,16 +275,17 @@ def run(
     policy=None,
     replay_integration_ms=None,
     replay_completion=None,
+    continue_from=None,
 ):
     if renderer not in ("mujoco", "cycles"):
         raise ValueError("Unknown camera renderer")
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
-    if design.reference_skills is not None and interface == "hybrid":
+    if (design.reference_skills is not None or slug == "ballast-bridge") and interface == "hybrid":
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
-    if interface != "hybrid" and (slug in assembly.TASKS or slug == "design"):
+    if interface != "hybrid" and (slug in assembly.TASKS or slug in ("design", "ballast-bridge")):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
@@ -295,8 +313,10 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "servo":
-            t.pads = PadFeedback(t.model, t.dt)
+        if interface == "servo" or slug == "ballast-bridge":
+            t.pads = PadFeedback(
+                t.model, t.dt, moment_data=t.data if slug == "ballast-bridge" else None
+            )
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
@@ -336,9 +356,47 @@ def run(
             "calls": [],
             "trajectory": [],
         }
+        if slug == "ballast-bridge":
+            record["sensor_profile"] = "bridge-rounded-v1"
         pending = list(
             actions if actions is not None else design.reference if model == "reference" else []
         )
+        if continue_from is not None:
+            previous = continue_from
+            fields = (
+                "task",
+                "seed",
+                "level",
+                "scene",
+                "interface",
+                "step_ms",
+                "integration_ms",
+                "model",
+                "renderer",
+                "rgb",
+                "camera_only",
+                "initial",
+                "prompt",
+                "sensor_profile",
+            )
+            if (
+                actions is not None
+                or policy is not None
+                or model == "reference"
+                or previous["reason"] != "call_limit"
+                or slug != "ballast-bridge"
+                or interface != "servo"
+                or previous["max_calls"] != len(previous["calls"])
+                or calls <= previous["max_calls"]
+                or any(previous.get(k) != record.get(k) for k in fields)
+            ):
+                raise ValueError("Incompatible continuation or no extra calls")
+            pending = [row["action"] for row in previous["trajectory"]]
+            if pending != [v for call in previous["calls"] for v in call["response"]["joints"]]:
+                raise ValueError("Continued commands differ from original decisions")
+            record["calls"] = list(previous["calls"])
+            record["continued_after_calls"] = len(record["calls"])
+            record["continued_after_actions"] = len(pending)
         reason = "budget"
 
         def complete():
@@ -346,6 +404,14 @@ def run(
 
         for step in range(t.budget):
             if not pending:
+                if continue_from is not None:
+                    if (
+                        record["trajectory"] != continue_from["trajectory"]
+                        or t.pads.history != continue_from["pad_history"]
+                        or telemetry(t) != continue_from["physics"]
+                    ):
+                        raise ValueError("Unable to reproduce the original call boundary")
+                    continue_from = None
                 if actions is not None or model == "reference":
                     reason = "plan_ended"
                     break
@@ -377,8 +443,12 @@ def run(
                         }
                         if interface == "joints":
                             observation["waypoint_library"] = joint_library(t)
+                            if t.pads is not None:
+                                observation["pad_history"] = t.pads.history.copy()
                         if interface == "servo":
                             observation.update(servo_observation(t))
+                        if slug == "ballast-bridge":
+                            observation = ballast_bridge.sensor_readings(observation)
                         if images:
                             observation["rgb"] = np.asarray(Image.open(io.BytesIO(images[0])))
                         action = policy.act(observation)

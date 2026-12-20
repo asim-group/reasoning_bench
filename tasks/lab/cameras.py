@@ -15,14 +15,34 @@ from PIL import Image
 from reasoning_bench.studio import geometry
 
 
-def snapshot(t):
-    """Export visible geometry and calibrated cameras, without mass, seed or solution."""
-    # MuJoCo's integrated qpos and the last step's geom_xpos can differ by one
-    # substep. Forward a scratch copy to keep the actual controller untouched.
+def camera_data(t, *, forward=False):
+    """Keep subpixel contact deformation out of both bridge cameras."""
     m = t.model
+    sealed = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "sealed_insert") >= 0
+    if not (sealed or forward):
+        return t.data
     d = mj.MjData(m)
     d.qpos[:] = t.data.qpos
+    if sealed:
+        # A few micrometres of settling and microradians of lean can encode
+        # the insert position in individual pixels before the first contact.
+        joint = int(m.body("beam").jntadr[0])
+        i = m.jnt_qposadr[joint]
+        pose = d.qpos[i : i + 7]
+        pose[:] = pose.round(5) + 0.0
+        pose[3:] /= np.linalg.norm(pose[3:])
+        # A squeeze at rest changes jaw deflection by a few micrometres.
+        # Use the same imaging precision for both renderers at all times.
+        d.qpos[-2:] = d.qpos[-2:].round(4) + 0.0
+        d.qpos[-9:-2] = d.qpos[-9:-2].round(6) + 0.0
     mj.mj_forward(m, d)
+    return d
+
+
+def snapshot(t):
+    """Export visible geometry and calibrated cameras, without mass, seed or solution."""
+    m = t.model
+    d = camera_data(t, forward=True)
     pose = np.zeros((m.ngeom, 7))
     pose[:, :3] = d.geom_xpos
     for quat, mat in zip(pose[:, 3:], d.geom_xmat, strict=True):
@@ -31,10 +51,18 @@ def snapshot(t):
     # Quantize only the exported poses and canonicalize signed zero.
     pose = pose.round(6) + 0.0
     pose[:, 3:] /= np.linalg.norm(pose[:, 3:], axis=1, keepdims=True)
+    objects = geometry(m)
+    hidden = [
+        mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, name) for name in ("sealed_core", "sealed_insert")
+    ]
+    for insert in sorted(hidden, reverse=True):
+        if insert >= 0:
+            del objects[insert]
+            pose = np.delete(pose, insert, axis=0)
     return {
         "task": "lab",
         "fps": 25,
-        "objects": geometry(m),
+        "objects": objects,
         "frames": [pose.tolist()],
         "cameras": {
             name: {

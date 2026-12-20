@@ -49,9 +49,9 @@ def describe(task):
         else "--interface hybrid accepts strokes and direct commands. "
     )
     scoring = (
-        "Blind Brake scores both twins together. Use adjacent seeds 0 1, 2 3 and so on. "
+        f"{title} scores both twins together. Use adjacent seeds 0 1, 2 3 and so on. "
         "Incomplete pairs score zero."
-        if task == "blind-brake"
+        if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
     print(
@@ -131,7 +131,7 @@ def _options(args):
         raise ValueError("Lab camera and API options require --model")
     if args.base_url and not (args.model or "").startswith("compatible/"):
         raise ValueError("Use --base-url with compatible/ models only")
-    seeds = args.seeds or ([0, 1] if args.task == "blind-brake" else [0])
+    seeds = args.seeds or ([0, 1] if args.task in EXPERIMENTS else [0])
     ids = _cases(args.task, seeds)
     sample = build(args.task, seeds[0], args.level or 1)
     budget = sample.budget
@@ -195,7 +195,7 @@ def _summary(rows):
         "outcomes": dict(Counter(r["reason"] for r in rows)),
         "calls": sum(len(r["calls"]) for r in rows),
     }
-    if first["task"] == "blind-brake":
+    if first["task"] in EXPERIMENTS:
         by_seed = {row["seed"]: row["success"] for row in rows}
         pairs = {seed // 2 for seed in by_seed}
         solved = sum(bool(by_seed.get(2 * i) and by_seed.get(2 * i + 1)) for i in pairs)

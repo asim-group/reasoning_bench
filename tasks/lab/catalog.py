@@ -4,7 +4,10 @@ from . import assembly, mechanisms, pucks
 
 MODULES = (assembly, mechanisms, pucks)
 TASKS = {slug: spec for module in MODULES for slug, spec in module.TASKS.items()}
-EXPERIMENTS = {"blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike")}
+EXPERIMENTS = {
+    "blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike"),
+    "ballast-bridge": ("Ballast Bridge", "Infer a hidden load and share it across two supports"),
+}
 
 
 def build(slug, seed, level, blueprint=None):
@@ -19,6 +22,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "ballast-bridge":
+        from . import ballast_bridge
+
+        return ballast_bridge.build(slug, seed, level)
     if slug == "blind-brake":
         from . import blind_brake
 

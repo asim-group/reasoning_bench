@@ -15,7 +15,7 @@ import json
 import sys
 import tempfile
 from functools import cache
-from math import radians, tan
+from math import cos, radians, sin, tan, tau
 from pathlib import Path
 
 import bmesh
@@ -64,6 +64,10 @@ FINISHES = {
     "cobalt": ((0.003, 0.158, 0.93), 0.19, 0.19, 0.51),
     "ceramic": ((0.79, 0.72, 0.59), 0.01, 0.34, 0.14),
     "case": ((0.023, 0.055, 0.088), 0.57, 0.35, 0.10),
+    "bridge_alloy": ((0.056, 0.083, 0.112), 0.76, 0.39, 0.08),
+    "bridge_cut": ((0.52, 0.56, 0.60), 0.92, 0.29, 0.00),
+    "bridge_grip": ((0.90, 0.295, 0.012), 0.00, 0.59, 0.01),
+    "bridge_pier": ((0.009, 0.268, 0.246), 0.13, 0.38, 0.19),
     "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
@@ -156,7 +160,22 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
         texture, distance, variation = pores, 0.000115, 0.27
         roughness = 0.52
-    elif name in ("steel", "brass", "case", "panda_alloy", "panda_flange"):
+    elif name == "bridge_alloy":
+        # Satin anodizing over longitudinal brushing. The optical axis rotates
+        # with the extrusion, independently of the payload sealed inside.
+        tangent = tree.nodes.new("ShaderNodeVectorTransform")
+        tangent.vector_type = "VECTOR"
+        tangent.convert_from = "OBJECT"
+        tangent.convert_to = "WORLD"
+        tangent.inputs["Vector"].default_value = (1, 0.01, 0)
+        tree.links.new(tangent.outputs["Vector"], bsdf.inputs["Tangent"])
+        anisotropy = bsdf.inputs.get("Anisotropic") or bsdf.inputs["Anisotropic IOR Level"]
+        anisotropy.default_value = 0.48
+        texture, distance, variation = grain(46, (1, 42, 42)), 0.000014, 0.21
+    elif name == "bridge_grip":
+        # Matte, moulded stipple under the gripper jaws.
+        texture, distance, variation = grain(1250), 0.000095, 0.22
+    elif name in ("steel", "brass", "case", "panda_alloy", "panda_flange", "bridge_cut"):
         # Brushed aluminium and brass, with tooling marks parallel to the long axis.
         texture, distance, variation = grain(185, (1, 22, 16)), 0.000010, 0.20
         roughness = 0.31 if name != "case" else 0.38
@@ -307,13 +326,43 @@ def printed_scales(prints):
             )
 
 
+def bridge_finish(item):
+    """Keep the same visible housing and fasteners for either ballast position."""
+    if item["body"] not in ("beam", "pier"):
+        return item
+    if item["kind"] == "cylinder" and item["material"] == "steel":
+        return {**item, "socket": True}
+    coatings = {"amber": "bridge_grip", "teal": "bridge_pier"}
+    return {**item, "material": coatings.get(item["material"], item["material"])}
+
+
+def socket_head(data, radius, half_height):
+    """Recess a hex drive inside the existing flush fastener's cylindrical envelope."""
+    count = 48
+    vertices = []
+    faces = [tuple(reversed(range(count)))]
+    for level, z in enumerate((-half_height, half_height, half_height, -0.5 * half_height)):
+        for i in range(count):
+            angle = tau * i / count
+            r = radius if level < 2 else 0.41 * radius / cos(angle % (tau / 6) - tau / 12)
+            vertices.append((r * cos(angle), r * sin(angle), z))
+            if level:
+                a = (level - 1) * count + i
+                b = (level - 1) * count + (i + 1) % count
+                faces.append((a, b, b + count, a + count))
+    faces.append(tuple(range(3 * count, 4 * count)))
+    data.from_pydata(vertices, [], faces)
+
+
 def geometry(item, *, prototypes=None, lab=False):
     """MuJoCo includes the mesh compiler's local transform in each world pose."""
     kind = item["kind"]
     a, b, c = item["size"]
     if prototypes is not None:
         # The exporter preserves MuJoCo mesh asset names across instances.
-        key = (kind, item["mesh"] or (a, b, c), item["material"] == "deck")
+        # The beam carries a distinct material slot on its exposed cut edge.
+        edge = item["material"] if item["material"] in ("deck", "bridge_alloy") else None
+        key = (kind, item["mesh"] or (a, b, c), edge, item.get("socket", False))
         if key in prototypes:
             obj = prototypes[key].copy()
             obj.name = item["name"]
@@ -328,6 +377,8 @@ def geometry(item, *, prototypes=None, lab=False):
         data.from_pydata([(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0)], [], [(0, 1, 2, 3)])
     elif kind == "mesh":
         data.from_pydata(item["vertices"], [], item["faces"])
+    elif item.get("socket"):
+        socket_head(data, a, b)
     else:
         bm = bmesh.new()
         if kind == "box":
@@ -352,6 +403,9 @@ def geometry(item, *, prototypes=None, lab=False):
     else:
         data.materials.append(material(fixture_finish(item), lab=lab))
         prototypes[key] = obj
+    if item.get("socket"):
+        data.materials.append(material("anodized", lab=True))
+        data.polygons[-1].material_index = 1
     if kind not in ("box", "plane"):
         data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
         data.set_sharp_from_angle(angle=radians(36))
@@ -361,6 +415,12 @@ def geometry(item, *, prototypes=None, lab=False):
         bevel.width = min(0.00055, 0.18 * min(a, b, c or b))
         bevel.segments = 3
         bevel.harden_normals = True
+        if lab and item["material"] == "bridge_alloy":
+            # A single bright machined chamfer catches the light on dark edges.
+            data.materials.append(material("bridge_cut", lab=True))
+            bevel.material = 1
+            bevel.width = min(0.0008, 0.18 * min(a, b, c or b))
+            bevel.segments = 1
     return obj
 
 
@@ -652,10 +712,13 @@ def main(argv):
     scene.render.use_persistent_data = sequence
     objects = []
     prototypes = {} if task in ("linked-mazes", "balance", "lab") else None
+    bridge = task == "lab" and any(o["material"] == "bridge_alloy" for o in replay["objects"])
     for item in replay["objects"]:
         if item["rgba"][3] == 0:
             objects.append(None)
             continue
+        if bridge:
+            item = bridge_finish(item)
         objects.append(geometry(item, prototypes=prototypes, lab=task == "lab"))
     if task == "lab":
         join_fixture_faces(replay, objects)
