@@ -72,6 +72,14 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 
 When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. All tasks accept `"stop"`.
 
+## Keyhole Track and Inertial Trim
+
+The [Panda experiments](../tasks/lab/) accept a nine-number vector containing seven absolute joint angles in radians, jaw opening in mm and duration in ms. The Python callback receives `task`, `prompt`, `remaining`, `joints`, `tip_mm`, `opening_mm` and `pad_history`. Servo control includes a local Jacobian. Joints mode supplies `waypoint_library` with `waypoint_xyz_mm` calibration points. The `--camera-only` switch removes object measurements and retains proprioception and contact feedback.
+
+For [Keyhole Track](../examples/keyhole_track.py), `rgb` is overhead, `rgb_side` is oblique and `rgb_detail` faces the underside from the front. The scripted example estimates obstacle placement from the first front image. Gate forces, impulse and crossings appear only in the evaluator's post-episode `passage` field.
+
+For [Inertial Trim](../examples/inertial_trim.py), `rgb` and `rgb_side` show transport. Seeds 24 and above add `rgb_detail` for alignment with the bearings. The signed `moment_y_nm` in the finger readings helps estimate the change in load after a stroke. Internal travel and bearing reactions are recorded in `rail_trace` and `support_loads` after evaluation.
+
 ## Offset Socket
 
 The [Offset Socket experiment](../tasks/lab/#offset-socket) supplies three 512 × 512 RGB images when cameras are enabled. Python policies receive NumPy arrays. External workers receive one base64 PNG string per field.

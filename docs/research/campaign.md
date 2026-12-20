@@ -318,12 +318,52 @@ On seed 24, the [same commands at four integration steps](trials/trim-checks/ref
 
 **New Inertial Trim runs integrate at 0.25 ms by default.** The motor trajectory clock remains at 100 Hz. Legacy runs replay at their recorded resolution, preserving the original score and the counterexample. Agreement among the three finer replays concerns one fixed trajectory. A live policy at a finer step could choose different corrections.
 
+On [retesting at 0.25 and 0.125 ms](trials/trim-checks/finer-level.jsonl), the reference and the public diagnostic controller each solved seeds 24–47 at both resolutions. The fixed control still solved 4/8 at each step. Omit `--legacy` below to use these finer settings.
+
 ```bash
 python -m tools.refine_trim docs/research/trials/trim-level-servo-001/inertial-trim-0024/episode.json --out runs/trim-refinement.json
 python -m tools.check_trim --legacy --level-transport --out runs/trim-level.jsonl
 python -m tools.check_trim --legacy --level-transport --swap-from runs/trim-level.jsonl --out runs/trim-swap.jsonl
 python -m tools.check_trim --legacy --friction-stress --out runs/trim-stress.jsonl
 python tools/check_socket_transfer.py docs/research/trials/trim-servo-001 --out runs/trim-replay.json
+```
+
+## Keyhole Track
+
+The [task guide and policy images](../../tasks/lab/#keyhole-track) show how the 32 mm square brass foot moves below a slotted plate. The gripper cannot put the foot straight down at the finish. At level 3, the foot must pass one obstacle with its center above 51 mm and the other below 25 mm, assuming it stays upright. Both regimes must be reached without the stem leaving the slot.
+
+The evaluator checks the actual stem axis at the roof midplane on every physics step. Moving the key back out resets the passage history. To pass, the last insertion must include crossings of both gate planes in order. The baseplate must then support the full 226 g key within 1% while the gripper withdraws. The key is a free MuJoCo body with frictional contact. No attachment holds it to the hand.
+
+### Harder variants and a contact shortcut
+
+Seeds 0–7 place the gates at X = ±27 mm. A [fixed-height control](trials/key-checks/flat-easy.jsonl) crossed both at a nominal foot height of 38 mm on all four tested level 1 cases. It [missed all four](trials/key-checks/flat-hard.jsonl) on level 3. Both outcomes repeated at 1 and 0.5 ms. Contact sensing can also identify the first obstacle on these fixed layouts, so vision is one possible strategy.
+
+Seeds 8–15 move the two gates together. An independent reviewer changed height at X = −7 mm for every case in a [four-seed pilot](trials/key-checks/jam.json). The same commands passed both members of each pair. The key tilted and slid against the gates, accumulating 5.53–5.63 N·s on the misplaced attempts. Peak forces below 18 N made this easy to miss.
+
+From seed 8, the evaluator limits the total normal impulse between the key and both gates to 0.5 N·s and the summed instantaneous normal force to 75 N. A violation stops the run on the first integration step that exceeds a limit. These are experimental contact budgets. They have no measured correspondence to a hardware damage threshold. The revised check retained the four contact-free pilot passes across two resolutions and stopped the other four. A [controller using the correct gate order but always changing height at X = 0](trials/key-checks/center.jsonl) failed all eight trials at both resolutions.
+
+From seed 16, the centers are 46 mm apart. Subtracting the 32 mm foot width and 8 mm gate thickness leaves a 6 mm window for an upright height change. The two candidate windows can now lie on the same side of the center line. In the default pair, the midpoint moves from +5 to +17 mm while the order stays fixed.
+
+### What one front image changes
+
+The [public RGB controller](../../examples/keyhole_track.py) locates the outside edge of a visible gate, estimates its position from camera calibration and interpolates the public joint grid. The [full CLI run](trials/key-public-001/) solved both default episodes. For the controlled comparison below, only the first front image enters the script. The prompt, numeric request and physical setup stay fixed. The intervention replaces that frame with its twin's before planning.
+
+| Level 3 camera | Seeds | Matched at 1 ms | Swapped at 1 ms | Matched at 0.5 ms | Swapped at 0.5 ms |
+| --- | --- | --- | --- | --- | --- |
+| [MuJoCo](trials/key-checks/mujoco.jsonl) | 8–23 | 16/16 | 0/16 | 16/16 | 0/16 |
+| [Cycles](trials/key-checks/cycles.jsonl) | 20–23 | 4/4 | 0/4 | 4/4 | 0/4 |
+
+Every matched path cleared both gates without contact. All swaps hit the contact budget. The maximum absolute midpoint error was 0.28 mm on the MuJoCo set and 0.15 mm on the smaller Cycles set. The hashes verify that swapping the frame produced the twin's command sequence. This test establishes which measurement drives the scripted policy. The overhead camera also reveals some gate geometry, and the tactile channel remains available to other policies.
+
+### Astra trials
+
+With ray-traced RGB, joint feedback and no numeric object measurements, [Astra using the calibration grid](trials/key-joints-001/) solved both fixed layouts on seeds 0 and 1. It used 18 and 16 motor commands in 9 and 7 calls. The foot crossed the first gate at 59.916 and 18.709 mm respectively. Neither run registered gate contact. The [matched commands passed at both resolutions](trials/key-joints-001/cross-replay.json). Swapping the physical gate order caused all four replays to fail. A replay tests the trajectory's sensitivity to geometry. It cannot identify which evidence drove the model's decision.
+
+```bash
+python -m tools.check_keyhole --start 8 --pairs 8 --out runs/key-mujoco.jsonl
+python -m tools.check_keyhole --renderer cycles --start 20 --pairs 2 --out runs/key-cycles.jsonl
+python -m tools.check_keyhole --start 8 --pairs 4 --controls center --out runs/key-center.jsonl
+python tools/check_socket_transfer.py docs/research/trials/key-joints-001 --out runs/key-replay.json
 ```
 
 ## Continuing experiments

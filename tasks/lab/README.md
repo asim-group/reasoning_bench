@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and five paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The five experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and six paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The six experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -23,6 +23,37 @@ reasoning-bench transcript runs/probe
 reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
+```
+
+## Keyhole Track
+
+The Panda must put a square brass foot through the only opening large enough to admit it. A narrower slot guides the stem. Under the roof, one obstacle rises from the floor and another hangs down. The arm has to lift the foot over one and duck under the other, in the right order. The goal is to set the foot down at the closed end and let go.
+
+| Before pickup | After clearing the sill | After passing under the hanging gate |
+| --- | --- | --- |
+| ![Orange handle and brass key beside the slotted plate](../../docs/research/trials/key-joints-001/keyhole-track-0000/observation-0-1.png) | ![Brass foot high between the gates](../../docs/research/trials/key-joints-001/keyhole-track-0000/observation-10-2.png) | ![Brass foot low and clear of the second gate](../../docs/research/trials/key-joints-001/keyhole-track-0000/observation-12-2.png) |
+
+These are actual Cycles inputs to Astra on seed 0. Changing the gate order changes which part of the path needs to be high.
+
+| Evaluation setup | Details |
+| --- | --- |
+| Embodiment | One [Franka Panda](../../reasoning_bench/assets/panda/panda.urdf) with seven driven arm joints and a parallel gripper |
+| Inputs | Language, overhead, oblique and low front RGB, arm and gripper state, fingertip contact history. Only the handle position is available as optional object telemetry. |
+| Skills under test | Relating the overhead path to underside clearances, estimating depth, planning a path for the full object and controlling contact during insertion |
+| Control | 25 commands, each with seven joint angles, aperture and duration. Servo mode supplies a local Jacobian. Joints mode also provides a pickup path and a grid of calibration poses. |
+| Scoring | Pass both gates while the stem remains threaded. Place the foot on the floor within 2° of its original orientation, release and withdraw the tool tip to Z ≥ 165 mm. The final state must hold for 250 ms. Both episodes must pass. |
+
+Level 1 allows one intermediate height throughout the cross passage. Levels 2 and 3 require a height change. The slot narrows from 24 to 21 to 18 mm around the 12 mm stem. Final position tolerances are 5, 3.5 and 2.4 mm per axis.
+
+**Start with seeds 20 and 21**, the default pair. Both gates move along X between episodes. For an upright 32 mm foot on these trials, the window for changing height is only 6 mm wide. Seeds 0–7 instead use fixed gate positions. From seed 8, the evaluator stops a trial if the summed gate contact force exceeds 75 N or its accumulated normal impulse exceeds 0.5 N·s. The [experiment log](../../docs/research/campaign.md#keyhole-track) explains the shortcut this catches.
+
+```bash
+reasoning-bench run --task keyhole-track --level 3 --interface servo \
+  --model codex/gpt-6.3-astra --renderer cycles --camera-only --save-frames \
+  --max-calls 16 --live --out runs/key-servo
+reasoning-bench run --task keyhole-track --level 3 --interface joints \
+  --policy examples/keyhole_track.py:Policy --camera-only --rgb --out runs/key-rgb
+reasoning-bench replay runs/key-rgb
 ```
 
 ## Inertial Trim
