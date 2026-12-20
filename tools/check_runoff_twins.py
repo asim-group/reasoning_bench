@@ -61,6 +61,7 @@ def compare(meta, case, sources):
                 occlusion=meta["occlusion"],
                 camera_only=True,
                 lighting=meta.get("lighting"),
+                camera=meta.get("camera"),
                 ball=kind,
             )
             stack.callback(t.close)

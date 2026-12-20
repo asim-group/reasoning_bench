@@ -79,7 +79,8 @@ class LiveViewer:
         self.context = None
         self.options = mj.MjvOption()
         self.top_options = mj.MjvOption()
-        self.top_options.geomgroup[ARM_GROUP] = 0
+        self.perspective = manifest.get("camera") == "perspective"
+        self.top_options.geomgroup[ARM_GROUP] = int(self.perspective)
         robot = manifest["robot"].upper()
         if robot == "URDF":
             arm = manifest["arm"]
@@ -170,6 +171,10 @@ class LiveViewer:
         )
         if camera is self.camera and trial.drive:
             prepare_overview(self.scene, trial.data, trial.drive)
+        elif self.perspective and camera is self.overhead:
+            from marble_maze.optics import matte_arms
+
+            matte_arms(trial.model, self.scene)
         mj.mjr_render(rect, self.scene, self.context)
 
     def _draw(self, trial, *, command=None):

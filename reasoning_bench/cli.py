@@ -79,6 +79,11 @@ def parser():
         "--renderer", choices=("mujoco", "cycles"), help="Lab policy camera renderer"
     )
     evaluate.add_argument(
+        "--camera",
+        choices=("perspective",),
+        help="Fixed oblique camera with arms in view on Marble Maze servo.",
+    )
+    evaluate.add_argument(
         "--lighting",
         choices=("panel",),
         help="Soft shadows in camera-only Marble Maze. Uses 16 light samples per exposure.",
@@ -262,6 +267,8 @@ def _compare(args, folder, options):
             comparison["camera_only"] = True
             if args.lighting:
                 comparison["lighting"] = args.lighting
+            if args.camera:
+                comparison["camera"] = args.camera
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -281,6 +288,8 @@ def _compare(args, folder, options):
                 labels.append("camera-only")
             if "lighting" in comparison:
                 labels.append(f"lighting {comparison['lighting']}")
+            if "camera" in comparison:
+                labels.append(comparison["camera"])
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -331,6 +340,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.camera and args.task != MARBLE:
+        raise ValueError("--camera perspective requires --task marble-maze")
     if args.command == "run" and args.ball and (args.task != MARBLE or args.maze != "runoff"):
         raise ValueError("--ball requires --task marble-maze --maze runoff")
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
@@ -513,6 +524,7 @@ def dispatch(args):
             "level": args.level,
             "camera_only": args.camera_only,
             "lighting": args.lighting,
+            "camera": args.camera,
             "ball": args.ball,
             "occlusion": args.occlusion,
             "split": args.split,

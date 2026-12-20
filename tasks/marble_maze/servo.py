@@ -42,18 +42,38 @@ def valid_action(action):
 class ServoTrial(MarbleTrial):
     """Use only the requested motor setpoints, including at the first grasp."""
 
-    def __init__(self, layout, *, arm, camera_only=True, **kwargs):
+    def __init__(self, layout, *, arm, camera_only=True, camera=None, **kwargs):
         validate_fixture(arm)
+        if camera not in (None, "perspective"):
+            raise ValueError("Unknown servo camera")
         if not camera_only:
             raise ValueError("Marble servo requires --camera-only")
+        self.camera = camera
         super().__init__(layout, arm=arm, camera_only=True, **kwargs)
         m = self.model
+        if self.camera == "perspective":
+            from .optics import perspective
+
+            mode = kwargs.get("occlusion", "none")
+            perspective(m, self.cameras, mode)
+            if mode == "hard":
+                mj.mj_fwdPosition(m, self.data)
+            mj.mj_camlight(m, self.data)
         self.bounds = m.jnt_range[m.actuator_trnid[:, 0]].T
         self.handles = [m.geom(side + "_handle").id for side in SIDES]
         self.hinges = [m.joint(side + "_passive_pitch").qposadr[0] for side in SIDES]
         self.max_load = self.max_effort = self.max_speed = self.max_gap = self.max_moment = 0.0
         if mj.mj_isSparse(m):
             raise ValueError("This servo fixture requires a dense constraint Jacobian")
+
+    def image(self):
+        if self.camera is None:
+            return super().image()
+        from .optics import matte_arms, panel
+
+        renderer = self.cameras.top_scene(self.data)
+        matte_arms(self.model, renderer.scene)
+        return panel(renderer) if self.lighting == "panel" else renderer.render()
 
     def _initial(self, arm):
         # The calibrated bases put both pads at the handles at URDF home.

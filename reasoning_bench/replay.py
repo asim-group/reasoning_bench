@@ -69,6 +69,7 @@ def replay(folder, case_id=None, video=None):
                 occlusion=identity["occlusion"],
                 camera_only=identity.get("camera_only", False),
                 lighting=identity.get("lighting"),
+                camera=identity.get("camera"),
                 ball=case.paired_ball if identity.get("ball") == "paired" else identity.get("ball"),
             )
             try:

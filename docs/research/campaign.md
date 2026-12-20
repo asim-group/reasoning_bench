@@ -635,6 +635,21 @@ python -m tools.check_runoff_twins docs/research/trials/joint-runoff-001 --out r
 python -m tools.check_servo_fixture --out runs/fixture.json --raw runs/loads.npz
 ```
 
+The [first direct motor Astra pair](trials/joint-astra-001/) used the panel light and the overhead view. Both attempts engaged the couplings and lifted the tray. After 15 calls each, both exceeded the **15 mm lateral travel** limit. The [terminal displacements](trials/joint-astra-001/workspace.json) were 15.015 and 15.032 mm in opposite directions along the workbench. The earlier assisted attempts ended in drops. [Offline replay](trials/joint-astra-001/audit.json) verified 30 decisions, 86 image exposures and the two failures. The harness provides a forward Jacobian and encoder readings. It does not expose ground-truth lateral tray displacement.
+
+### Perspective camera
+
+The [fixed perspective camera](../../tasks/marble_maze/#perspective-camera) shows both grippers and the depth of the openings. The projected size of the board changes with elevation. The [new camera controller](../../examples/perspective_marble.py) refits the four brass corners and accounts for the height difference between the screws and the marble. The first [six development episodes](trials/perspective-001/) on 0, 364 and 833 passed and replayed without rail contacts. These episodes used direct lighting. The illustrated panel lighting uses the same camera pose.
+
+The original hard cover exposed part of a marble near a seam when viewed obliquely. The perspective fixture moves the six shared seams 6 mm toward the lens and keeps both outer edges fixed. The [visibility audit](trials/perspective-001/visibility.json) compares four pairs at reset and again after lifting. It separately renders the ball centre 3, 6, 9 and 18 mm into a covered cell on a copy of the physics state. In these poses, all sampled ball silhouettes stayed hidden and the green goal remained visible. This check covers a level tray. Greater tilts and other approach directions can change the sightlines.
+
+```bash
+python -m tools.check_servo_camera --out runs/servo-camera
+reasoning-bench replay docs/research/trials/perspective-001
+```
+
+In the [panel-lit Astra run](trials/joint-astra-002/) on the same pair as the overhead trial, both attempts reached lift height. The solid marble fell through at 3.622 s. On the hollow trial, the coupling moment reached 0.189 N·m at 0.845 s, exceeding the 0.18 N·m budget even though the peak handle force was only 1.16 N. [The replay audit](trials/joint-astra-002/audit.json) reproduced all 18 decisions and 50 exposures. The model chose different motions on each run. These outcomes do not establish a camera effect.
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

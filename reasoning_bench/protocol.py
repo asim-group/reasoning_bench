@@ -146,8 +146,12 @@ def default_prompt(task, maze):
     return TASKS[task].prompt
 
 
-def policy_instructions(task, track, camera_only):
+def policy_instructions(task, track, camera_only, camera=None):
     """Keep the saved contract consistent with the channels sent to a policy."""
+    if task == MARBLE and camera == "perspective" and track == "servo":
+        return _SERVO_ACTIONS + _MARBLE_CAMERA.replace(
+            "overhead images", "fixed perspective images (32.5 degree vertical field of view)"
+        )
     if task == MARBLE and camera_only and track == "continuous":
         return _TRAY_ACTIONS + _MARBLE_CAMERA
     return TASKS[task].instructions[track]
@@ -189,8 +193,11 @@ def make_trial(
     occlusion="none",
     camera_only=False,
     lighting=None,
+    camera=None,
     ball=None,
 ):
+    if camera is not None and (task != MARBLE or track != "servo"):
+        raise ValueError("Perspective camera requires Marble Maze servo")
     if task == BALANCE:
         from balance.control import BalanceTrial
 
@@ -211,6 +218,7 @@ def make_trial(
             occlusion=occlusion,
             camera_only=camera_only,
             lighting=lighting,
+            **({"camera": camera} if track == "servo" else {}),
             ball=ball if ball is not None else "solid",
         )
     else:
@@ -227,7 +235,9 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         "task": task,
         "track": track,
         "prompt": prompt,
-        "instructions": policy_instructions(task, track, camera_only),
+        "instructions": policy_instructions(
+            task, track, camera_only, getattr(trial, "camera", None)
+        ),
         "step": step,
         "remaining": action_budget(task, track, readings.get("level")) - step,
         "proprio": trial.proprio(),
@@ -261,6 +271,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         obs.update(camera_readings(trial, obs))
         if track == "servo":
             obs["robot"]["pad_jacobian"] = trial.pad_jacobians(obs["robot"]["qpos"])
+            if trial.camera:
+                obs["camera"] = trial.camera
     elif rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs

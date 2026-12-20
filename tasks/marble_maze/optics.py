@@ -103,3 +103,50 @@ def configure(model):
     model.material("oak").texrepeat[:] = (2.4, 2.4)
     model.material("slate").texrepeat[:] = (18, 6)
     model.material("deck").texrepeat[:] = (13, 13)
+
+
+def perspective(model, cameras, occlusion):
+    """Fixed pinhole camera aimed across the handles, 750 mm above the resting deck."""
+    import mujoco as mj
+
+    from reasoning_bench.meshes import ARM_GROUP
+
+    camera = model.camera("top").id
+    eye = np.array([0.0, -0.265, 0.750])
+    target = np.array([0.0, 0.004, 0.030])
+    back = eye - target
+    back /= np.linalg.norm(back)
+    right = np.array([1.0, 0.0, 0.0])
+    axes = np.column_stack([right, np.cross(back, right), back])
+    model.cam_projection[camera] = mj.mjtProjection.mjPROJ_PERSPECTIVE
+    model.cam_fovy[camera] = 32.5
+    model.cam_pos[camera] = eye
+    mj.mju_mat2Quat(model.cam_quat[camera], axes.ravel())
+    cameras.options.geomgroup[ARM_GROUP] = 1
+    model.light_diffuse[0] = [0.18, 0.165, 0.15]
+    model.vis.headlight.ambient[:] = [0.26, 0.265, 0.27]
+    key = np.array([0.055, 0.052, -1.0])
+    model.light_dir[0] = key / np.linalg.norm(key)
+    model.light_pos[0] = [-0.044, -0.0416, 0.82]
+    if occlusion == "hard":
+        # Move the six internal seams toward the lens by one ball radius.
+        # Keep the outer boundaries fixed and the goal visible. These plates
+        # carry neither inertia nor collisions.
+        for i in range(7):
+            plate = model.geom(f"cover_{i}")
+            low = 0 if i == 0 else -0.006
+            high = 0 if i == 6 else -0.006
+            plate.pos[1] += (low + high) / 2
+            plate.size[1] += (high - low) / 2
+
+
+def matte_arms(model, scene):
+    """Limit highlight clipping on the SO-101 shells in the render copy only."""
+    import mujoco as mj
+
+    from reasoning_bench.meshes import ARM_GROUP
+
+    for geom in scene.geoms[: scene.ngeom]:
+        if geom.objtype == mj.mjtObj.mjOBJ_GEOM and model.geom_group[geom.objid] == ARM_GROUP:
+            geom.specular, geom.shininess = 0.13, 0.20
+            geom.rgba[:3] = (0.905, 0.687, 0.207) if geom.rgba[0] > 0.7 else (0.135, 0.145, 0.16)

@@ -22,6 +22,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "level",
     "camera_only",
     "lighting",
+    "camera",
     "ball",
 }
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
@@ -42,7 +43,7 @@ BASELINES = {
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=None):
+def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=None, camera=None):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
     if track == "servo" and (builtin is not None or not camera_only):
@@ -73,6 +74,10 @@ def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=
         if lighting != "panel" or task != MARBLE or not camera_only:
             raise ValueError("--lighting panel requires --task marble-maze --camera-only")
         settings["lighting"] = lighting
+    if camera is not None:
+        if camera != "perspective" or task != MARBLE or track != "servo" or not camera_only:
+            raise ValueError("--camera perspective requires Marble Maze servo with --camera-only")
+        settings["camera"] = camera
     return settings
 
 
@@ -225,6 +230,7 @@ def episode_identity(manifest):
         "level",
         "camera_only",
         "lighting",
+        "camera",
         "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
@@ -253,6 +259,8 @@ def validate_robot(manifest):
             required.add("camera_only")
             if manifest.get("lighting") == "panel":
                 required.add("lighting")
+            if manifest.get("track") == "servo" and manifest.get("camera") == "perspective":
+                required.add("camera")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":

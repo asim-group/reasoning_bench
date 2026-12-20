@@ -88,6 +88,7 @@ def episode(
     occlusion="none",
     camera_only=False,
     lighting=None,
+    camera=None,
     ball=None,
     viewer=None,
     index=1,
@@ -102,6 +103,7 @@ def episode(
         occlusion=occlusion,
         camera_only=camera_only,
         lighting=lighting,
+        camera=camera,
         ball=case.paired_ball if task == MARBLE and case.paired_ball else ball,
     )
     actions, moved = [], None
@@ -176,6 +178,7 @@ def run(
     level=None,
     camera_only=False,
     lighting=None,
+    camera=None,
     ball=None,
     occlusion="none",
     split="smoke",
@@ -232,6 +235,7 @@ def run(
         occlusion=occlusion,
         camera_only=camera_only,
         lighting=lighting,
+        camera=camera,
     )
     if task == BALANCE and level is None:
         level = 1
@@ -275,7 +279,7 @@ def run(
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "canonical_prompt": prompt == standard,
-        "instructions": policy_instructions(task, track, camera_only),
+        "instructions": policy_instructions(task, track, camera_only, camera),
         "versions": {
             "python": platform.python_version(),
             "mujoco": mujoco.__version__,
@@ -313,6 +317,7 @@ def run(
                     occlusion=occlusion,
                     camera_only=camera_only,
                     lighting=lighting,
+                    camera=camera,
                     ball=ball,
                     viewer=viewer,
                     index=i,

@@ -31,7 +31,7 @@ _FIELDS = {
         "probes_left",
         "needle_deg",
     ),
-    MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms"),
+    MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms", "camera"),
     FOUR_MARBLES: ("grasped", "grips", "wrist_load_n", "marbles", "pockets", "occupied"),
 }
 
@@ -258,6 +258,12 @@ def instructions(obs):
     )
     holes = "red-bordered openings" if obs.get("maze") == "runoff" else "red hole"
     if obs["track"] == "servo":
+        if obs.get("camera") == "perspective":
+            sensing = (
+                "Images show the two arms and tray from a fixed perspective camera, 32.5 degrees "
+                "vertical field of view. Scale changes as you lift. Use image_times_ms to estimate "
+                "motion. Dark plates can hide the ball. "
+            )
         tray = (
             "Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, "
             "0 maintains it and -1 releases. Engage both before or with the first motion. "

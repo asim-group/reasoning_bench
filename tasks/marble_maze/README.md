@@ -187,6 +187,22 @@ Both use [ten incremental joint targets](../../docs/policies.md#direct-so-101-jo
 
 The fingers are fixed at handle width. A grip command activates a compliant coupling. This setup tests coordinated motion under load and does not model finger closure or frictional slip. The stand uses a restraint during pickup and a clearance check after release. [The default track](#two-arm-control) has a different start and different controls.
 
+### Perspective camera
+
+Add `--camera perspective` to a direct joint run. This puts both robot arms in the actual policy frames. The camera looks across the tray from 750 mm above the resting deck with a 32.5° vertical field of view. The lift changes image scale, perspective and shadows. In hard mode the stepped cover has an extra 6 mm of overhang at the internal seams to reduce oblique sightlines.
+
+| Before pickup | After a 64 mm lift |
+| --- | --- |
+| ![SO-101 pair on the resting tray](../../docs/research/trials/perspective-001/perspective-reset.png) | ![Raised tray showing the robot hands and apertures](../../docs/research/trials/perspective-001/perspective-lift.png) |
+
+These are panel-lit policy exposures. The [perspective controller](../../examples/perspective_marble.py) finds the four corner screws and estimates the board pose from each image. The original controller assumes a fixed overhead scale. The optics and materials remain simulation estimates pending physical camera measurements.
+
+```bash
+reasoning-bench run --task marble-maze --interface servo --robot so101 \
+  --camera-only --camera perspective --maze runoff --ball paired --seeds 0 364 833 \
+  --policy examples/perspective_marble.py:Policy --out runs/perspective
+```
+
 ## Two-arm control
 
 Each SO-101 wrist starts 32 mm above its handle. The grippers have separate grasp commands. A positive command within 1 mm of the handle engages a latch. The stand unlocks only when both latches engage. A negative command releases the corresponding handle.

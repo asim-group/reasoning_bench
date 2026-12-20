@@ -276,7 +276,9 @@ def read_run(folder):
         manifest["protocol"] != spec.protocol
         or track not in spec.budgets
         or manifest["instructions"]
-        != policy_instructions(task, track, manifest.get("camera_only", False))
+        != policy_instructions(
+            task, track, manifest.get("camera_only", False), manifest.get("camera")
+        )
         or type(manifest["budget"]) is not int
         or manifest["budget"] != action_budget(task, track, manifest.get("level"))
         or not isinstance(manifest["prompt"], str)
@@ -297,6 +299,7 @@ def read_run(folder):
         occlusion=manifest.get("occlusion", "none"),
         camera_only=manifest.get("camera_only", False),
         lighting=manifest.get("lighting"),
+        camera=manifest.get("camera"),
     )
     actual = {k: manifest.get(k, "none") for k in settings}
     if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
@@ -352,6 +355,8 @@ def display(summary):
         condition += "  /  camera-only"
         if "lighting" in summary:
             condition += f"  /  lighting {summary['lighting']}"
+        if "camera" in summary:
+            condition += f"  /  camera {summary['camera']}"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"
