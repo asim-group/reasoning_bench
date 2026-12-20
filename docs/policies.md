@@ -72,6 +72,18 @@ All tasks receive `task`, `track`, `prompt`, `instructions`, `step`, `remaining`
 
 When available, `obs["robot"]` contains `name`, `joint_names`, measured `qpos` and `qvel` in SI units. All tasks accept `"stop"`.
 
+## Offset Socket
+
+The [Offset Socket experiment](../tasks/lab/#offset-socket) supplies three 512 × 512 RGB images when cameras are enabled. Python policies receive NumPy arrays. External workers receive one base64 PNG string per field.
+
+| Key | Current view |
+| --- | --- |
+| `rgb` | Overhead, with the receiving fixture toward the top |
+| `rgb_side` | Looking along −X, increasing Y to the right |
+| `rgb_detail` | Looking along +Y, increasing X to the right |
+
+With `--camera-only`, the policy still receives the task prompt, joint feedback, tool pose and simulated pad readings. The carrier pose is withheld. On screened level 3 trials, retain the low and high observations across calls. The [example policy](../examples/offset_socket.py) demonstrates this in `joints` mode. The `servo` interface accepts the same nine-number actions without providing a waypoint library.
+
 ## Four Marbles
 
 Use `reasoning-bench run --task four-marbles --policy my_controller.py:Policy --rgb --live` with a Python policy. The direct simulator API expects one five-value command at 20 Hz. A custom policy controls pickup, tilt, braking and the final hold.

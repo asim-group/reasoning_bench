@@ -209,6 +209,52 @@ python tools/check_bridge_transfer.py docs/research/trials/share-joints-001 \
   --swap-goal --out runs/share-goal-swap.json
 ```
 
+## Offset Socket
+
+The [task guide](../../tasks/lab/#offset-socket) describes a carrier with a concealed, eccentric pin. We wanted to separate errors in positioning the hand from errors in locating the part within the grasp. The carrier is a free rigid body. An opaque cradle hides its underside at reset. A second fixture has a narrow receiving opening and four solid supporting surfaces. A misplaced pin strikes the rim under simulation. Success requires geometric containment, seating depth, correct orientation, support through the plate, withdrawal and a stable hold.
+
+The simulated carrier represents a balanced 180 g assembly. Its center of mass sits 4 mm above the plate center. Its principal moments are 185, 134 and 253 × 10⁻⁶ kg·m². These bulk properties stay fixed across offsets, modeling internal counterweights. A mechanics reviewer reconstructed the moments using a lightweight core and eight adjustable internal masses. The model uses the resulting rigid-body properties directly. Real tolerances, flexure and friction remain unmeasured.
+
+### What the agent saw
+
+| Right view along −X | Front view along +Y |
+| --- | --- |
+| ![Pin visible beneath the lifted plate from the right](trials/socket-joints-001/offset-socket-0000/observation-5-1.png) | ![Same pin seen from the front](trials/socket-joints-001/offset-socket-0000/observation-5-2.png) |
+
+The two images come from the same Astra request after the fifth command. The new Cycles materials use directional surface texture on the carrier, pin and machined fixture. The right view of seed 0 shows why geometry matters. Reading the pin against the closer face scale gives about −30.25 mm instead of −33 mm, an error larger than the 2.5 mm clearance. The prompt supplies the camera positions and field of view. The complete nonvisual agent requests matched through pickup and lift for seeds 0–3.
+
+### Physical replay
+
+All three Astra runs below withheld numeric object measurements. The robot retained proprioception and simulated fingertip sensors. The motor budget was 20 commands. Each run samples one pair, so the results do not estimate general performance.
+
+| Cycles run | Commands per trial | Model calls | Solved |
+| --- | --- | --- | --- |
+| [Joint templates, 0 and 1](trials/socket-joints-001/) | 12, 11 | 5, 4 | 2/2 |
+| [Direct servo, 0 and 1](trials/socket-servo-001/) | 17, 13 | 9, 9 | 2/2 |
+| [Joint templates, screened 24 and 25](trials/socket-slot-001/) | 13, 13 | 6, 6 | 2/2 |
+
+All six fixed trajectories seated the plate at both 1 and 0.5 ms integration steps. The first loaded contact with the receiver was the plate in every case. The pin carried no measured contact force. Replaying the same commands with the adjacent trial's hidden offset caused the pin to hit first and the hand to overload on all 12 swaps. Compare the [direct-control traces](trials/socket-servo-001/cross-replay.json) and [screened traces](trials/socket-slot-001/cross-replay.json). This measures sensitivity to the hidden geometry. It cannot establish how the agent inferred the offset.
+
+### Testing shortcuts and camera dependence
+
+A difficulty reviewer fit a rule to the difference between fingertip loads during a light test press. It solved the four original level 3 layouts at both step sizes but missed all eight additional layouts tested on seeds 8–11 and 16–19 at the nominal step. A policy can still explore by touch. The [public RGB controller](../../examples/offset_socket.py) solved all [six open trials](trials/socket-vision-001/), [two screened trials](trials/socket-vision-002/) and [four trials varying one coordinate](trials/socket-vision-003/). It uses the two rays and public joint templates.
+
+For the [view intervention](trials/socket-vision-003/view-swap.json), we kept the controller and physical trial fixed, replacing one recorded image with its twin's image before computing the descent. The matched reconstruction reproduced every recorded command. Results agreed at both integration steps.
+
+| Changed pin coordinate | Matched | Replace earlier right | Replace later front | Replace both |
+| --- | --- | --- | --- | --- |
+| Y only, 32 and 33 | 2/2 | 0/2 | 2/2 | 0/2 |
+| X only, 40 and 41 | 2/2 | 2/2 | 0/2 | 0/2 |
+
+This tests the scripted estimator. The model harness repeats the previous decision's two horizontal images alongside the current three on screened trials. The agent can use both views in one request. Persistent memory remains untested. Perspective also conveys some information about depth in each image.
+
+The reviewer found that lifting to 166.1 mm could expose thin strips of the pin through both original 20 mm slots. Seeds 24–47 retain that geometry for replay. From seed 48 the slots are 14 mm high. A geometric test bounds the ray envelope during a centered vertical lift. Tilted or off-axis inspection could change visibility. The [RGB controller seated both revised cases](trials/socket-vision-004/).
+
+```bash
+python tools/check_socket_transfer.py docs/research/trials/socket-servo-001 --out runs/servo-trace.json
+python -m tools.check_socket_views docs/research/trials/socket-vision-003 --out runs/view-intervention.json
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.
@@ -224,7 +270,7 @@ The offline `--refine-index` diagnostic now sums the horizontal force on the blu
 The development loop is separate from the worker. On each pass, check pending results and Git changes, retain failed trials, run a new control or fix a specific defect, and have an independent critic inspect the evidence. Verify replay before publishing. A single accepted inspection closes only that trial.
 
 1. Compare frozen, swapped and image-based probe feedback on unseen contact conditions. Keep level, control mode and action budget fixed.
-2. Compare template-free servo control on [Load Share](#load-share) with and without numeric object coordinates on the same transfer seeds. Test a new spatial challenge where the first lift alone cannot identify the correct action. Verify a physical solution and test simple rules before attributing failures to reasoning.
+2. Test direct servo control through the revised apertures and compare earlier-view interventions on held-out offsets. Include a task where the hidden state changes during manipulation. Verify a physical solution and test simple rules before attributing failures to reasoning.
 3. Measure contact force sensitivity and film the same camera pose on a real setup before inferring transfer. Compare camera calibration, puck trajectories, stop distances, force traces and repeatability. Record the measurement uncertainty. Keep appearance, physical fidelity and task difficulty as separate findings.
 
 The checked-in trials replay offline. For example, `reasoning-bench replay docs/research/trials/vision-001` checks the recorded actions and physical outcomes. New model evaluations are stochastic.

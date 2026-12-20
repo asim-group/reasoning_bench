@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and three paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The three experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and four paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The four experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -24,6 +24,38 @@ reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
+
+## Offset Socket
+
+The Panda must seat a carrier on a receiving fixture. A pin under the carrier sits inside a wide recess at reset. Its position changes between paired trials. Lifting reveals the pin and lets the agent measure the offset between the grip and the pin before choosing where to lower the hand.
+
+| Before pickup | Low inspection, right camera | High inspection, front camera |
+| --- | --- | --- |
+| ![Blue plate covering the recess and empty receiving socket](../../docs/research/trials/socket-slot-001/offset-socket-0024/observation-0-0.png) | ![Vertical pin seen through the lower aperture](../../docs/research/trials/socket-slot-001/offset-socket-0024/observation-5-1.png) | ![Same pin seen from the front through the upper aperture](../../docs/research/trials/socket-slot-001/offset-socket-0024/observation-6-2.png) |
+
+These are the actual Cycles views sent to Astra on seed 24. The 14 mm square pin extends 24 mm below the plate. Ticks are 5 mm apart. The pin and the printed scale sit at different depths, so a direct reading can miss the opening. The calibrated right image measures Y and the front image measures X. The robot also receives language, joint and gripper feedback and simulated finger loads. Use `--camera-only` to withhold numeric plate coordinates.
+
+| Level | Pin positions | Clearance per side |
+| --- | --- | --- |
+| 1 | Opposite sides along Y | 6 mm |
+| 2 | Same side, different distances along Y | 3.5 mm |
+| 3 | Both axes vary. Some pairs hold one axis constant. | 2.5 mm |
+
+At level 3, start with seeds 0 and 1 for a single inspection height. From seed 24, solid screens separate the right and front views. Inspect over the cradle at tool heights of 135 and 195 mm. From seed 48, narrower slots close a sightline between these heights. The model receives the three current views and, on screened rigs, the previous decision's two inspection views. A Python policy can retain earlier observations itself.
+
+The plate must rest fully on the fixture, with the entire pin inside the opening, its depth within 0.5 mm and the original orientation within 1.5°. Contact forces from the fixture on the plate must support its weight within 2%. Withdraw to 165 mm and hold for 250 ms. Both members of each pair must succeed within 20 commands each.
+
+```bash
+reasoning-bench run --task offset-socket --level 3 --seeds 48 49 --interface servo \
+  --model codex/gpt-6.3-astra --camera-only --renderer cycles --save-frames \
+  --max-calls 14 --live --out runs/socket-servo
+reasoning-bench run --task offset-socket --level 3 --seeds 32 33 40 41 --interface joints \
+  --policy examples/offset_socket.py:Policy --camera-only --rgb --save-frames --out runs/socket-rgb
+reasoning-bench replay runs/socket-rgb
+python -m tools.check_socket_views runs/socket-rgb --out runs/socket-swap.json
+```
+
+In `servo` mode the model writes each joint vector using local feedback and a Jacobian. In `joints` mode the [public RGB controller](../../examples/offset_socket.py) estimates two viewing rays and interpolates a grid of calibration poses. The privileged reference uses the hidden offset. See the [experiment log](../../docs/research/campaign.md#offset-socket) for contact measurements and limitations.
 
 ## Load Share
 
