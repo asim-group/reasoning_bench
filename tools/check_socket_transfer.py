@@ -1,4 +1,4 @@
-"""Measure pin strikes and replay fixed Offset Socket actions against the neighboring pin."""
+"""Swap the hidden pin or rail while replaying fixed Offset Socket or Inertial Trim commands."""
 
 import argparse
 from pathlib import Path
@@ -51,9 +51,9 @@ class ContactTrace:
 
 
 def replay(row, dest, dt):
-    trace = ContactTrace()
+    trace = ContactTrace() if row["task"] == "offset-socket" else None
     result = run(
-        "offset-socket",
+        row["task"],
         dest,
         row["level"],
         model="replay",
@@ -72,17 +72,26 @@ def replay(row, dest, dt):
             "trajectory",
             "physics",
             "support_loads",
+            *(("rail_trace",) if trace is None else ()),
         ):
             if row[field] != result[field]:
                 raise ValueError(f"Nominal replay differs in {field}")
     p = result["physics"]
+    if trace is None:
+        from lab.inertial_trim import result as load_result
+
+        payload = {
+            "bearing": load_result(result),
+            "rail": {k: v for k, v in result["rail_trace"].items() if k != "after_command_mm"},
+        }
+    else:
+        payload = {"first_contact": trace.first, "peak_pin_normal_n": round(trace.peak, 4)}
     return {
         "destination": dest,
         "integration_ms": result["integration_ms"],
         "success": result["success"],
         "replay_outcome": result["reason"],
-        "first_contact": trace.first,
-        "peak_pin_normal_n": round(trace.peak, 4),
+        **payload,
         "peak_hand_n": p["peak_hand_force_n"],
         "penetration_mm": p["penetration_mm"],
         "warnings": p["warnings"],
@@ -97,7 +106,7 @@ def compare(folder):
     report = []
     for i, row in sorted(rows.items()):
         twin = rows[i ^ 1]
-        if row["task"] != "offset-socket" or any(
+        if row["task"] not in ("offset-socket", "inertial-trim") or any(
             row[k] != twin[k]
             for k in (
                 "task",

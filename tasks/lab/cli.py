@@ -31,12 +31,21 @@ def list_tasks(start):
         print(f"Experimental   {slug}   {title}")
 
 
+def _default_seeds(task):
+    if task == "inertial-trim":
+        from .inertial_trim import LEVEL_TRANSPORT_START
+
+        return [LEVEL_TRANSPORT_START, LEVEL_TRANSPORT_START + 1]
+    return [0, 1] if task in EXPERIMENTS else [0]
+
+
 def describe(task):
     title, ability = TASKS[task]
+    first = _default_seeds(task)[0]
     print(f"{title}   /   {PROTOCOL}   /   Franka Panda, 7 joints and two driven fingers")
-    print(f"\n{ability}. Example conditions for seed 0")
+    print(f"\n{ability}. Example conditions for seed {first}")
     for level in range(1, 4):
-        design = build(task, 0, level)
+        design = build(task, first, level)
         budget = (
             f"{design.budget * max(map(len, design.skills.values()))} joint commands"
             if task in EXPERIMENTS
@@ -49,7 +58,8 @@ def describe(task):
         else "--interface hybrid accepts strokes and direct commands. "
     )
     scoring = (
-        f"{title} scores both twins together. Use adjacent seeds 0 1, 2 3 and so on. "
+        f"{title} scores both twins together. Use adjacent seeds {first} {first + 1}, "
+        f"{first + 2} {first + 3} and so on. "
         "Incomplete pairs score zero."
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
@@ -131,7 +141,7 @@ def _options(args):
         raise ValueError("Lab camera and API options require --model")
     if args.base_url and not (args.model or "").startswith("compatible/"):
         raise ValueError("Use --base-url with compatible/ models only")
-    seeds = args.seeds or ([0, 1] if args.task in EXPERIMENTS else [0])
+    seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
     sample = build(args.task, seeds[0], args.level or 1)
     budget = sample.budget
@@ -210,6 +220,10 @@ def _summary(rows):
         from .load_share import result as load_result
 
         result["pier_loads"] = [load_result(row) for row in rows]
+    if first["task"] == "inertial-trim":
+        from .inertial_trim import result as trim_result
+
+        result["rail_loads"] = [trim_result(row) for row in rows]
     return result
 
 
@@ -235,6 +249,11 @@ def _show(result, as_json):
             print(
                 f"Seed {reading['seed']}   Pier carried {reading['load_percent']:.2f}%   "
                 f"Target {reading['target_percent']:g}%   Error {reading['error_pp']:+.2f} pp"
+            )
+        for reading in result.get("rail_loads", []):
+            print(
+                f"Seed {reading['seed']}   Right bearing {reading['load_percent']:.2f}%   "
+                f"Target {reading['target_percent']:g}%   Slider X {reading['slider_mm']:+.2f} mm"
             )
         print("Outcomes  " + ", ".join(f"{n} {k}" for k, n in result["outcomes"].items()))
     return int(bool(result["outcomes"].get("invalid_action")))
@@ -377,6 +396,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
         *(k for k in ("support_loads", "normal_impulse_ns", "pad_history") if k in row),
         "prompt",
         "initial",

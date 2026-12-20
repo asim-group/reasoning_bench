@@ -19,6 +19,7 @@ from .optics import capture
 from .pads import PadFeedback
 
 BRIDGES = ("ballast-bridge", "load-share")
+MOMENT_TASKS = (*BRIDGES, "inertial-trim")
 
 
 def dump(file, data):
@@ -66,12 +67,20 @@ def support_loads(trial):
     """Resolve contact forces on each free part after release in world coordinates."""
     m, data = trial.model, trial.data
     ids = m.jnt_bodyid[m.jnt_type == mj.mjtJoint.mjJNT_FREE]
-    weights = {int(i): float(-m.opt.gravity[2] * m.body_mass[i]) for i in ids}
+    weights = {int(i): float(-m.opt.gravity[2] * m.body_subtreemass[i]) for i in ids}
     reactions = dict.fromkeys(weights, 0.0)
     supports = {}
     force = np.zeros(6)
     for k, contact in enumerate(data.contact):
         a, b = m.geom_bodyid[contact.geom]
+        # A free assembly can contain a constrained child. Only external
+        # contacts contribute to its net vertical support.
+        if m.body_rootid[a] in weights:
+            a = m.body_rootid[a]
+        if m.body_rootid[b] in weights:
+            b = m.body_rootid[b]
+        if a == b:
+            continue
         if a not in weights and b not in weights:
             continue
         mj.mj_contactForce(m, data, k, force)
@@ -321,14 +330,14 @@ def run(
         interface = "joints"
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
-        slug in assembly.TASKS or slug in ("design", "offset-socket") or slug in BRIDGES
+        slug in assembly.TASKS or slug in ("design", "offset-socket") or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
-        if slug == "offset-socket" and replay_completion != completion:
-            raise ValueError("Offset Socket requires withdrawal after release")
+        if slug in ("offset-socket", "inertial-trim") and replay_completion != completion:
+            raise ValueError("This task requires withdrawal after release")
         completion = replay_completion
     clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
     design.prompt = completion_prompt(design.prompt, completion)
@@ -352,8 +361,10 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "servo" or slug in BRIDGES or slug == "offset-socket":
-            t.pads = PadFeedback(t.model, t.dt, moment_data=t.data if slug in BRIDGES else None)
+        if interface == "servo" or slug in MOMENT_TASKS or slug == "offset-socket":
+            t.pads = PadFeedback(
+                t.model, t.dt, moment_data=t.data if slug in MOMENT_TASKS else None
+            )
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
@@ -367,6 +378,11 @@ def run(
             viewer.begin(slug, 1, t)
         t.on_frame = viewer.frame if viewer else on_frame
         t.on_step = on_step
+        rail = None
+        if slug == "inertial-trim":
+            from .inertial_trim import LEVEL_TRANSPORT_START, RailTrace
+
+            t.on_step = rail = RailTrace(t, on_step, level_transport=seed >= LEVEL_TRANSPORT_START)
         if on_frame:
             on_frame(t)
         if t.error or t.success():
@@ -394,7 +410,7 @@ def run(
             "calls": [],
             "trajectory": [],
         }
-        if slug in BRIDGES:
+        if slug in MOMENT_TASKS:
             record["sensor_profile"] = (
                 "bridge-precision-v1" if design.precision_load_cell else "bridge-rounded-v1"
             )
@@ -498,7 +514,7 @@ def run(
                             observation.update(joint_options(t))
                         if interface == "servo":
                             observation.update(servo_observation(t))
-                        if slug in BRIDGES:
+                        if slug in MOMENT_TASKS:
                             observation = ballast_bridge.sensor_readings(
                                 observation, precision=design.precision_load_cell
                             )
@@ -548,6 +564,8 @@ def run(
             if viewer:
                 viewer.action(step + 1, action)
             t.act(action)
+            if rail is not None:
+                rail.sample(t)
             record["trajectory"].append({"action": action, "after": sense(t)})
             if t.error:
                 reason = t.error
@@ -572,6 +590,8 @@ def run(
         record["normal_impulse_ns"] = round(float(t.normal_impulse), 6)
         if t.pads is not None:
             record["pad_history"] = t.pads.history
+        if rail is not None:
+            record["rail_trace"] = rail.result(t)
         if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:
