@@ -34,6 +34,9 @@ jobs:
           reasoning-bench run --task marble-maze --maze precision --policy oracle --out precision
           reasoning-bench run --task balance --level 4 --policy predict --out balance
           reasoning-bench run --task four-marbles --policy precision --out four
+          reasoning-bench run --task twin-pin --policy reference --level 3 --interface joints --out pins
+          reasoning-bench replay pins
+          python -c "import json; assert json.load(open('pins/summary.json'))['score'] == 100"
           for folder in discrete continuous urdf marble precision balance four; do
             reasoning-bench replay "$folder"
           done

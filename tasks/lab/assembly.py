@@ -341,4 +341,7 @@ def build(slug, seed, level):
     def observe(data):
         return {name: (xyz(data, name).round(1) + 0.0).tolist() for name in names}
 
-    return Design(prompt, world, skills, ref, observe, grade, budget)
+    # Seating two teeth at an angle can excite a finger transient at 2 ms.
+    # Resolve the contact at 1 ms and check convergence again at 0.5 ms.
+    substeps = 2 if slug == "twin-pin" else 1
+    return Design(prompt, world, skills, ref, observe, grade, budget, substeps=substeps)

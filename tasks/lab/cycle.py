@@ -11,7 +11,7 @@ from .experiment import dump, run
 # An isolated model can veto a trial, never waive a numerical failure.
 CRITIC = """You independently judge robot simulations for physics and visual realism only.
 Do not solve the task. Use no tools. Inspect the attached synchronized views of the
-actual rollout and the measured 1 ms / 2 ms results. Check support contacts, motion,
+actual rollout and both measured integration steps. Check support contacts, motion,
 scale, hand clearance, occlusion, lighting, compliance and plausible material response.
 Rate physics and visual quality independently from 1 to 5. 1 = broken, 2 = major defects,
 3 = usable simulation with obvious limits, 4 = credible and clear with minor defects,
@@ -34,7 +34,11 @@ def review(model, folder, report, *, base_url=None):
         CRITIC,
         json.dumps(report, allow_nan=False),
         schema,
-        [p.read_bytes() for p in (folder / "review.png", folder / "contacts.png") if p.exists()],
+        [
+            p.read_bytes()
+            for p in (folder / "review.png", folder / "contacts.png", folder / "releases.png")
+            if p.exists()
+        ],
         base_url=base_url,
     )
     if (
@@ -179,7 +183,7 @@ def iterate(
         or max_calls < 1
         or not 3 <= min_visual <= 5
         or level not in (1, 2, 3)
-        or interface not in ("hybrid", "joints")
+        or interface not in ("hybrid", "joints", "servo")
         or slug not in (*TASKS, "design")
     ):
         raise ValueError("Invalid cycle settings")
@@ -255,7 +259,7 @@ def add_parser(commands):
     cli.add_argument("--model", default=agents.ASTRA, help="Acting model, default signed-in Astra")
     cli.add_argument("--reviewer", help="Independent vision judge, default fresh session")
     cli.add_argument("--designer", help="Generator for --task design")
-    cli.add_argument("--interface", choices=["hybrid", "joints"], default="hybrid")
+    cli.add_argument("--interface", choices=["hybrid", "joints", "servo"], default="hybrid")
     cli.add_argument("--rounds", type=int, default=3, help="Additional rounds per task")
     cli.add_argument("--seed", type=int, default=0)
     cli.add_argument("--level", type=int, choices=(1, 2, 3), default=1)

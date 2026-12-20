@@ -23,6 +23,8 @@ def _contact_strip(trial, history, file, inspection):
     impact = next((i for i, s in enumerate(history) if i > loaded[0] and s[4] is not None), None)
     if impact is not None:
         anchors.append(impact)
+        if inspection:
+            anchors.append(impact)
     size = 336
     offsets = (-0.02, 0, 0.02, 0.08, 0.20) if inspection else (-0.02, 0, 0.06, 0.20)
     out = Image.new("RGB", (len(offsets) * size, len(anchors) * (size + 28)), (17, 28, 40))
@@ -32,10 +34,13 @@ def _contact_strip(trial, history, file, inspection):
         for i, k in enumerate(anchors):
             cam = mj.MjvCamera()
             mj.mjv_defaultCamera(cam)
-            cam.lookat[:] = history[k][4] if i == 2 else history[k][2]
+            cam.lookat[:] = history[k][4] if i >= 2 else history[k][2]
             cam.distance = 0.268
-            cam.azimuth = (73, 115, 91)[i]
-            cam.elevation = (-18, -20, -62)[i]
+            # Elevated front and rear views clear raised guide rails. A side
+            # view of the interface is useful for seating a long beam.
+            low_part = cam.lookat[2] < 0.05
+            cam.azimuth = ((112, -98, 109, -111) if low_part else (69, -91, 14, -166))[i]
+            cam.elevation = ((-37, -37, -35, -44) if low_part else (-28, -7, -14, -21))[i]
             for j, delta in enumerate(offsets):
                 idx = int(np.argmin(abs(times - times[k] - delta)))
                 moment, force, _, qpos, _ = history[idx]
@@ -43,10 +48,55 @@ def _contact_strip(trial, history, file, inspection):
                 mj.mj_forward(trial.model, d)
                 renderer.update_scene(d, camera=cam)
                 x, y = j * size, i * (size + 28)
-                label = ("First load", "Last load", "Part contact")[i]
+                label = ("First load", "Last load", "Part contact", "Reverse")[i]
                 draw.text(
                     (x + 8, y + 6),
                     f"{label}    {moment:.3f} s    Hand {force:.2f} N",
+                    fill="white",
+                    font_size=14,
+                )
+                out.paste(Image.fromarray(renderer.render()), (x, y + 28))
+    out.save(file)
+
+
+def _releases(trial, history, file):
+    """Track every sustained grasp through release from outside the closing axis."""
+    events = []
+    start = None
+    for i, (_, force, *_) in enumerate(history):
+        if force > 0.1:
+            if start is None:
+                start = i
+        elif start is not None:
+            if history[i][0] - history[start][0] >= 0.1:
+                events.append(i)
+            start = None
+    if not events:
+        return
+    if len(events) > 5:
+        events = [events[k] for k in np.linspace(0, len(events) - 1, 5, dtype=int)]
+    times = np.array([s[0] for s in history])
+    size = 332
+    out = Image.new("RGB", (4 * size, len(events) * (size + 28)), (17, 28, 40))
+    draw = ImageDraw.Draw(out)
+    data = mj.MjData(trial.model)
+    with mj.Renderer(trial.model, height=size, width=size) as renderer:
+        for i, k in enumerate(events):
+            cam = mj.MjvCamera()
+            mj.mjv_defaultCamera(cam)
+            cam.lookat[:] = history[k][2]
+            cam.lookat[2] -= 0.014
+            cam.distance, cam.elevation, cam.azimuth = 0.237, -9, 8
+            for j, offset in enumerate((-0.15, 0, 0.15, 1.25)):
+                idx = int(np.argmin(abs(times - times[k] - offset)))
+                moment, force, _, qpos, _ = history[idx]
+                data.qpos[:] = qpos
+                mj.mj_forward(trial.model, data)
+                renderer.update_scene(data, camera=cam)
+                x, y = j * size, i * (size + 28)
+                draw.text(
+                    (x + 8, y + 6),
+                    f"{moment:.3f} s    Hand {force:.2f} N",
                     fill="white",
                     font_size=14,
                 )
@@ -63,7 +113,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
             view = picture(t, camera, 368)
             frames.append((f"{label}    {t.data.time:.2f} s", Image.open(io.BytesIO(view))))
 
-        if interface == "joints":
+        if interface != "hybrid":
             t.budget *= max(map(len, design.skills.values()))
         add("Initial", "top")
         history = []
@@ -98,6 +148,8 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
             add("Oblique", "detail")
         add("Overview", "arm")
         _contact_strip(t, history, file.with_name("contacts.png"), inspection)
+        if inspection:
+            _releases(t, history, file.with_name("releases.png"))
     out = Image.new("RGB", (len(frames) * 368, 398), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     for i, (label, view) in enumerate(frames):
@@ -119,6 +171,8 @@ def audit(
     inspection=False,
 ):
     design = build(slug, seed, level, blueprint)
+    if actions is None and interface == "servo":
+        raise ValueError("Servo audit requires recorded actions")
     if actions is None:
         if interface == "joints":
             from .experiment import joint_library

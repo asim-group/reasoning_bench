@@ -77,8 +77,8 @@ def parser():
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
         "--interface",
-        choices=("hybrid", "joints"),
-        help="Lab only. Use skills and joint targets or direct joints only.",
+        choices=("hybrid", "joints", "servo"),
+        help="Lab control. Use skills, explicit joints with IK options, or servo without IK options.",
     )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))

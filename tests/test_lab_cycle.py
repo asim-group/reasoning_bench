@@ -8,10 +8,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import mujoco as mj
+import numpy as np
 from lab import agents, cycle
 from lab.audit import audit
 from lab.catalog import TASKS, build
-from lab.experiment import run
+from lab.core import Trial
+from lab.experiment import run, servo_observation
 
 from reasoning_bench.protocol import TASKS as PAIRED
 
@@ -25,12 +28,52 @@ class CycleTests(unittest.TestCase):
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
 
+    def test_servo_jacobian_matches_finite_differences(self):
+        t = Trial(build("twin-pin", 0, 3))
+        self.addCleanup(t.close)
+        j = np.array(servo_observation(t)["jacobian_mm_rad_per_rad"])
+        tip = t.arm.tip(t.data)
+        q = t.data.qpos.copy()
+        for i, k in enumerate(range(t.arm.axes.start, t.arm.axes.stop)):
+            t.data.qpos[:] = q
+            t.data.qpos[k] += 1e-6
+            mj.mj_forward(t.model, t.data)
+            delta = (t.arm.tip(t.data) - tip) * 1e9
+            np.testing.assert_allclose(delta, j[:3, i], atol=0.002)
+
+    def test_servo_has_no_motion_library_or_skill_names(self):
+        def answer(model, role, prompt, *args, **kwargs):
+            obs = json.loads(prompt)
+            self.assertFalse(obs["available"])
+            self.assertNotIn("waypoint_library", obs)
+            self.assertNotIn("motor_paths_mm_and_ms", obs)
+            self.assertIn("jacobian_mm_rad_per_rad", obs)
+            return {"skills": ["lift_plug0"], "joints": []}, "actor"
+
+        with patch.object(agents, "ask", side_effect=answer):
+            record = run("twin-pin", 0, 3, interface="servo", model=agents.ASTRA, rgb=False)
+        self.assertEqual(record["reason"], "invalid_action")
+        self.assertFalse(record["trajectory"])
+
     def test_inventory_and_free_system(self):
         self.assertEqual(len(set(TASKS) | set(PAIRED)), 20)
         report = audit("twin-pin", 0, 3, interface="joints")
         self.assertTrue(report["passed"], report)
         self.assertEqual(report["idle"]["contact_ms"], 0)
         self.assertEqual([x["step_ms"] for x in report["runs"]], [2.0, 1.0])
+        self.assertEqual([x["integration_ms"] for x in report["runs"]], [1.0, 0.5])
+
+    def test_servo_insertion_resolves_both_finger_contacts(self):
+        trial = (
+            Path(__file__).resolve().parents[1] / "docs/baselines/lab/development/twin-pin-servo"
+        )
+        row = json.loads((trial / "episode.json").read_text())
+        actions = [step["action"] for step in row["trajectory"]]
+        result = audit("twin-pin", 0, 3, actions=actions, interface="servo")
+        self.assertTrue(result["passed"], result["failures"])
+        self.assertTrue(all(r["peak_speed_ratio"] <= 1 for r in result["runs"]))
+        with self.assertRaisesRegex(ValueError, "integration step"):
+            run("twin-pin", 0, 3, actions=actions, interface="servo", replay_integration_ms=0.25)
 
     def test_review_is_independent_and_promotion_is_bounded(self):
         name = "twin-pin"

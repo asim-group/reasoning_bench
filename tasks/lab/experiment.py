@@ -56,6 +56,20 @@ def telemetry(t):
     }
 
 
+def servo_observation(t):
+    """Report a local geometric Jacobian. Do not query IK, goals or candidate motions."""
+    data, arm = t.data, t.arm
+    jac = np.zeros((6, t.model.nv))
+    mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
+    jac[:3] *= 1000
+    return {
+        "jacobian_mm_rad_per_rad": jac[:, arm.velocities].round(5).tolist(),
+        "tool_rotation_world": data.xmat[arm.hand].reshape(3, 3).round(6).tolist(),
+        "joint_limits_rad": np.stack((arm.ik.low, arm.ik.high), axis=-1).round(6).tolist(),
+        "finger_contact_n": round(float(t.force), 3),
+    }
+
+
 def joint_library(t):
     """Offer the same unranked IK waypoints for every option, independent of the goal."""
     library = {}
@@ -72,7 +86,7 @@ def joint_library(t):
 
 def decide(t, model, history, images, interface, feedback, base_url):
     remaining = t.budget - t.used
-    names = sorted(t.design.skills) if interface != "joints" else []
+    names = sorted(t.design.skills) if interface == "hybrid" else []
     schema = agents.record(
         skills={"type": "array", "items": agents.choice(names) if names else {"type": "string"}},
         joints={"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
@@ -89,9 +103,13 @@ def decide(t, model, history, images, interface, feedback, base_url):
             "JOINTS ONLY. Send explicit numeric vectors. No skill execution is available."
         )
         spec["waypoint_library"] = joint_library(t)
+    if interface == "servo":
+        spec["mode"] = "Joint servo only. Use numeric vectors. No skill or waypoint lookup."
+        spec.update(servo_observation(t))
     if feedback:
         spec["prior_attempt"] = feedback
-        spec["motor_paths_mm_and_ms"] = {k: t.design.skills[k] for k in names}
+        if names:
+            spec["motor_paths_mm_and_ms"] = {k: t.design.skills[k] for k in names}
     role = """Control a simulated Franka Panda. Use only this observation and image, no tools.
 Axes in mm: X right, Y toward the rear, Z up. Object xyz lists are centres.
 Return a JSON object with skills and joints arrays. Use one array and leave the other empty.
@@ -101,6 +119,15 @@ and duration (100-5000 ms). In joints-only mode use direct control exclusively.
 A stroke costs one action. Stay within the remaining budget. You can send several strokes
 if predictable. After an uncertain operation, especially a probe or a test slide, end
 the batch to observe measured effects. On a joints-only setup, the unranked waypoint_library provides absolute candidate motor vectors for all operations. Select and transmit each desired numeric vector. The gripper closes along world X. Return both arrays empty to stop."""
+    if interface == "servo":
+        role = (
+            role.split("On a joints-only setup")[0]
+            + """No skill names can be executed in this mode.
+You must issue absolute joint commands yourself. The six world-frame Jacobian rows
+map small joint changes to dx,dy,dz in mm and angular displacement in radians.
+Gripper opening and duration are the final two entries of each nine-number vector.
+Initially the jaws close along X. Return empty arrays to stop."""
+        )
     start = monotonic()
     answer, actual = agents.ask(
         model, role, json.dumps(spec, allow_nan=False), schema, images, base_url=base_url
@@ -146,12 +173,23 @@ def run(
     blueprint=None,
     inspection=False,
     policy=None,
+    replay_integration_ms=None,
 ):
     design = build(slug, seed, level, blueprint)
-    if interface not in ("hybrid", "joints") or calls < 1:
-        raise ValueError("Expected hybrid or joints and a positive call budget")
+    if replay_integration_ms is not None:
+        if actions is None:
+            raise ValueError("A recorded time step requires a recorded trajectory")
+        # Older Twin Pin trials ran with a single integration step.
+        if slug == "twin-pin" and replay_integration_ms == dt * 1000:
+            design.substeps = 1
+        if replay_integration_ms != dt * 1000 / design.substeps:
+            raise ValueError("Unknown integration step in replay")
+    if interface not in ("hybrid", "joints", "servo") or calls < 1:
+        raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if interface == "joints":
+        if interface == "servo" and model == "reference" and actions is None:
+            raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
+        if interface != "hybrid":
             t.budget *= max(map(len, design.skills.values()))
             if model == "reference" and actions is None:
                 library = joint_library(t)
@@ -215,12 +253,14 @@ def run(
                         }
                         if interface == "joints":
                             observation["waypoint_library"] = joint_library(t)
+                        if interface == "servo":
+                            observation.update(servo_observation(t))
                         if images:
                             observation["rgb"] = np.asarray(Image.open(io.BytesIO(images[0])))
                         action = policy.act(observation)
                         if isinstance(action, np.ndarray):
                             action = action.tolist()
-                        if interface == "joints" and isinstance(action, str) and action != "stop":
+                        if interface != "hybrid" and isinstance(action, str) and action != "stop":
                             raise ValueError("No skill shortcuts on joints track")
                         return ([] if action == "stop" else [action]), {
                             "model": model,

@@ -16,10 +16,12 @@ def export(source, path, seconds=None):
     row = json.loads((source / "episode.json").read_text())
     design = build(row["task"], row["seed"], row["level"], row.get("blueprint"))
     commands = [s["action"] for s in row["trajectory"]]
-    with closing(Trial(design)) as t:
+    if row["task"] == "twin-pin" and row.get("integration_ms", row["step_ms"]) == row["step_ms"]:
+        design.substeps = 1
+    with closing(Trial(design, dt=row["step_ms"] / 1000)) as t:
         if row["scene"] != t.scene_hash:
             raise ValueError("This episode needs a different scene revision")
-        if row["interface"] == "joints":
+        if row["interface"] != "hybrid":
             t.budget *= max(map(len, design.skills.values()))
         pose = np.zeros((t.model.ngeom, 7))
 

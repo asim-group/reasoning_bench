@@ -37,7 +37,7 @@ def describe(task):
     print(
         "\nUse --model codex/gpt-6.3-astra or --model PROVIDER/MODEL for an agent. "
         "--interface hybrid accepts strokes and direct commands. --interface joints accepts "
-        "seven joint angles in radians, jaw opening in mm and duration in ms. Both modes "
+        "seven joint angles in radians, jaw opening in mm and duration in ms. --interface servo omits IK waypoints and gives a local Jacobian. All modes "
         "report measured poses and joint feedback. Use --images never to omit RGB."
         "\n--policy reference uses a privileged plan. Custom policies use --policy path.py:name "
         "or --policy exec:COMMAND. Add --rgb for custom policies. The Lab score is the percentage "
@@ -98,7 +98,9 @@ def _options(args):
     ids = _cases(args.task, seeds)
     sample = build(args.task, seeds[0], args.level or 1)
     budget = sample.budget
-    if args.interface == "joints":
+    if args.interface == "servo" and not (custom or args.model):
+        raise ValueError("Servo mode requires a model or custom policy.")
+    if args.interface in ("joints", "servo"):
         budget *= max(map(len, sample.skills.values()))
     label = args.model or "reference"
     if custom:
@@ -267,7 +269,7 @@ def _zero_sign(value):
 
 def _verify(case, row, video):
     commands = [record["action"] for record in row["trajectory"]]
-    if row["interface"] == "joints" and any(not isinstance(cmd, list) for cmd in commands):
+    if row["interface"] != "hybrid" and any(not isinstance(cmd, list) for cmd in commands):
         raise ValueError(f"Non-joint command in {case}")
     extra = {"blueprint": row["blueprint"]} if row["task"] == "design" else {}
     with _record(video, "panda", row["task"]) as frame:
@@ -277,6 +279,7 @@ def _verify(case, row, video):
             row["level"],
             model=row["model"],
             dt=row["step_ms"] / 1000,
+            replay_integration_ms=row.get("integration_ms", row["step_ms"]),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],
