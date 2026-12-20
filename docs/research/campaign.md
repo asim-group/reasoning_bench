@@ -374,6 +374,8 @@ With ray-traced RGB, joint feedback and no numeric object measurements, [Astra u
 
 On the [narrower windows with the calibration grid](trials/key-precision-joints-001/), Astra solved seeds 20 and 21 in 19 and 18 commands, using 8 calls each. The tool started the height change at X = 4.55 and 16.82 mm, close to the physical midpoints at +5 and +17 mm. [Both trajectories passed at both integration steps](trials/key-precision-joints-001/cross-replay.json) with zero gate force. Every swapped replay hit the gate contact budget. This pair remains solvable with the grid and the initial images despite the narrower window.
 
+[Removing all images](trials/key-no-rgb-001/) still gave Astra two successes on seeds 0 and 1, each in 19 commands and 8 calls. This run supplied the calibration grid, measured handle position, joint state and finger loads. The initial observations and first five actions matched. The actions diverged at command six, before the key touched either obstacle. One path never touched a gate and the other reached 4.8054 N. [Both passed at both steps and neither passed on the swapped geometry](trials/key-no-rgb-001/cross-replay.json). These two results alone cannot distinguish successful guesses from feedback-driven choices.
+
 ```bash
 python -m tools.check_keyhole --start 8 --pairs 8 --out runs/key-mujoco.jsonl
 python -m tools.check_keyhole --renderer cycles --start 20 --pairs 2 --out runs/key-cycles.jsonl
