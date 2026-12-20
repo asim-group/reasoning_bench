@@ -4,7 +4,7 @@
 
 A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
-The [ongoing experiments](docs/research/campaign.md) test when the model needs physical feedback. In [Ballast Bridge](tasks/lab/#ballast-bridge), the Panda weighs a sealed beam before choosing where to put a support. [Blind Brake](tasks/lab/#blind-brake) tests precision strikes after a calibration shot. Both support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced policy cameras.
+The [ongoing experiments](docs/research/campaign.md) test when the model needs physical feedback. The Panda weighs a sealed beam to choose a support position in [Ballast Bridge](tasks/lab/#ballast-bridge) and to deliver a precise load split in [Load Share](tasks/lab/#load-share). [Blind Brake](tasks/lab/#blind-brake) tests precision strikes after a calibration shot. All three support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced policy cameras.
 
 ## [Tasks](tasks/)
 

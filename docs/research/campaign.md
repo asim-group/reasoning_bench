@@ -153,6 +153,56 @@ python tools/extend_bridge_trial.py docs/research/trials/bridge-direct-001/balla
   --total-calls 14 --out runs/bridge-continuation
 ```
 
+## Load Share
+
+The [new paired task](../../tasks/lab/#load-share) asks for a specific fraction of the beam's weight on a movable pier. It replaces the choice between two marked sites with a continuous decision. The evaluator measures the upward component of the MuJoCo contact forces from the pier on the beam after withdrawal. The denominator is the beam's weight. This avoids counting the pier's own mass or normalizing away missing support.
+
+### Attempts to bypass the task
+
+The difficulty reviewer solved the first design with a two-bin rule. Pick the side from the sign of the hand moment, then put the pier 60 mm away if the measured weight exceeds 2.75 N and 86 mm away otherwise. That rule ignored the requested fraction. It passed all 32 initial trials on 16 seeds at two time steps. The first four level 3 seeds remain calibration cases. Starting at seed 4, two beams can have the same weight yet require different spans. The same beam also reappears with a different target fraction. A second group reverses the internal offsets. Subsequent groups vary the spans and fractions.
+
+In the [new controls](trials/share-controls-004.json), each policy made its own test lift and used the same public motion templates. The table shows results at 2 ms. Repeating at 1 ms gave the same passing seeds.
+
+| Placement rule on seeds 4–11 | Episodes | Complete pairs |
+| --- | --- | --- |
+| 73 mm on the side inferred from touch | 2/8 | 0/4 |
+| 2.75 N threshold and side from touch | 1/8 | 0/4 |
+| Pitch moment divided by weight and requested fraction | 8/8 | 4/4 |
+
+The [third rule](../../examples/load_share.py) uses a static lever model. It also passed 64/64 rollouts across seeds 4–35 at 2 and 1 ms. The largest absolute load error was 0.399 percentage points. Solving this distribution with a short controller remains possible. These results establish sensitivity to the hidden load and goal in the sampled trials. They do not establish that an agent uses a learned world model.
+
+### Contact and sensor review
+
+The physics reviewer found an early tolerance let a fixed pier pass by shifting the deck. The revised tests constrain both bodies' orientation and tighten centering. The [fixture sweep](trials/share-fixtures-004.json) sampled 10,368 placements over seeds 4–11 at two integration steps, with spans from 55 to 90 mm in 1 mm increments, three deck offsets and six yaw combinations. Each setup settled freely for 350 ms. No tested passing span was shared across a ballast swap or a goal swap. The closest sampled spans were 10 mm apart for a ballast change and 3 mm apart for a goal change. These are measurements on a finite grid. The sweep omits robot motion and cannot earn task credit.
+
+The original rounded readings were too coarse for some narrow bearings. Level 3 transfer trials use 0.02 N and 0.0002 N·m increments for the simulated downward force and pitch moment. The standard two-pad squeeze still has identical actor requests on seeds 4, 5, 6, 7 and 12. The subsequent lift yields distinct measurements. The sensor model lacks measured noise and drift. Submillimeter placement accuracy on a real arm is an open question.
+
+### Astra trials
+
+All rows used Cycles RGB, simulated pad readings and a 30-command allowance. The first two runs included numeric object coordinates. Each row is a single run per seed.
+
+| Control and seeds | Episodes | Both twins | Calls used per episode |
+| --- | --- | --- | --- |
+| [Direct servo, calibration 0 and 1](trials/share-servo-001/) | 2/2 | 1/1 | 13, 11 of 14 |
+| [Joint templates, transfer 4, 5, 8 and 9](trials/share-joints-001/) | 4/4 | 2/2 | 4, 5, 4, 5 of 8 |
+
+The [direct servo commands](trials/share-servo-001/cross-replay.json) and [template-assisted commands](trials/share-joints-001/cross-replay.json) all reproduced at both time steps. None succeeded after changing only the hidden ballast. All four transfer commands also failed when [only the requested load changed](trials/share-joints-001/goal-replay.json). All swapped runs passed the physics validity checks. The measured loads on transfer seeds 4, 5, 8 and 9 were 29.765%, 30.057%, 34.825% and 34.879%. The first two targets were 30% and the last two were 35%.
+
+The visual reviewer adjusted the worktop material and lighting used for policy inference. In the 512 px overhead image, the mean brightness difference across the pedestal shadow rose from 31 to 49 on an 8-bit grayscale. Median local contrast of the 41 printed ticks rose from 24.7 to 26.0. The lift still obscures tick marks from some views. The reset PNGs matched across the first pair and the squeeze images matched for seeds 4 and 5 in both renderers. No matched physical camera or instrumented rig was available for this comparison.
+
+| Earlier lighting | Actual Astra input |
+| --- | --- |
+| ![Earlier bench and ruler](trials/share-servo-001/before-reset-top.png) | ![Updated bench and ruler](trials/share-servo-001/load-share-0000/observation-0-0.png) |
+
+Reproduce the fixture checks and the goal swap from the repository root.
+
+```bash
+python tools/measure_load_share.py --workers 2 --out runs/share-fixtures.json
+reasoning-bench replay docs/research/trials/share-joints-001
+python tools/check_bridge_transfer.py docs/research/trials/share-joints-001 \
+  --swap-goal --out runs/share-goal-swap.json
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.
@@ -166,7 +216,7 @@ The offline `--refine-index` diagnostic now sums the horizontal force on the blu
 The development loop is separate from the worker. On each pass, check pending results and Git changes, retain failed trials, run a new control or fix a specific defect, and have an independent critic inspect the evidence. Verify replay before publishing. A single accepted inspection closes only that trial.
 
 1. Compare frozen, swapped and image-based probe feedback on unseen contact conditions. Keep level, control mode and action budget fixed.
-2. Replace the two marked locations on the [ballast bridge](#ballast-bridge) with a continuous rail. Score the actual load split after withdrawal and test whether a small positioning error changes the outcome. Include direct joint runs with a sufficient call budget.
+2. Compare template-free servo control on [Load Share](#load-share) with and without numeric object coordinates on the same transfer seeds. Test a new spatial challenge where the first lift alone cannot identify the correct action. Verify a physical solution and test simple rules before attributing failures to reasoning.
 3. Measure contact force sensitivity and film the same camera pose on a real setup before inferring transfer. Compare camera calibration, puck trajectories, stop distances, force traces and repeatability. Record the measurement uncertainty. Keep appearance, physical fidelity and task difficulty as separate findings.
 
 The checked-in trials replay offline. For example, `reasoning-bench replay docs/research/trials/vision-001` checks the recorded actions and physical outcomes. New model evaluations are stochastic.

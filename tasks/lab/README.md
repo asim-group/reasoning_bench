@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-These 16 experimental tasks share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. The score is the percentage of individual episodes solved. Keep it separate from the paired score of tasks 01–04.
+The 16 core lab tasks and three paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The three experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -24,6 +24,41 @@ reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
+
+## Load Share
+
+The Panda must place a movable pier so that it carries a requested fraction of a sealed beam's weight. The rest must sit on a fixed pedestal. Even when two beams look identical and twist the hand equally, they can require different support positions. The policy has language, RGB, joint feedback and simulated fingertip forces and moments.
+
+| Overhead at reset, seed 0 | Weighing the beam, seed 4 |
+| --- | --- |
+| ![The ruler and both narrow steel bearings in the policy image](../../docs/research/trials/share-servo-001/load-share-0000/observation-0-0.png) | ![The Panda holding the deck clear of the bench by its amber grip](../../docs/research/trials/share-joints-001/load-share-0004/observation-5-1.png) |
+
+1. Suspend the beam by both fingertips for 100 ms before moving the pier more than 2 mm. The starting beam center is 9 mm above the bench and must rise to at least 20 mm. Read the load while the hand is still.
+2. Set the beam back down. Place the pier anywhere 55–90 mm either side of the pedestal, within 3 mm of its Y coordinate. Ruler ticks are 5 mm apart.
+3. Lay the beam across the supports, release and withdraw to 165 mm. Both contacts must account for the beam's weight within 1%. MuJoCo measures the vertical reaction from the pier on the beam. The assembly must hold for 250 ms. The budget is 30 commands. Only complete pairs earn credit.
+
+| Level | Beam center tolerance per axis | Load error allowed | Alignment of both parts |
+| --- | --- | --- | --- |
+| 1 | 1.5 mm | 2 percentage points | 1.5° |
+| 2 | 1.3 mm | 1.5 percentage points | 1.5° |
+| 3, seeds 0–3 | 1.2 mm | 1.2 percentage points | 1.5° |
+| 3, seeds 4 onward | 0.7 mm | 0.8 percentage points | 1° |
+
+At level 3, seeds 4–7 cross total weight and center of mass. Seeds 8–11 repeat those beams with a new target. Seeds 12–19 mirror the internal weights. Each subsequent block of 16 varies the goals, rig and ballast. Transfer cases use 0.8 mm bearing strips and simulated downward force and pitch moment resolutions of 0.02 N and 0.0002 N·m. Earlier cases use 2 mm strips and the [Ballast Bridge](#ballast-bridge) sensor settings. Hardware calibration is pending.
+
+The [public estimator](../../examples/load_share.py) divides the signed pitch moment by the product of total downward force and target fraction. This gives a signed distance in meters under a point-contact assumption. It blends the two public joint paths calibrated at ±73 mm. Substitute `FixedSpan` or `WeightThreshold` for `Policy` to test simpler rules. The privileged reference uses the hidden masses. In `servo` mode the model receives a local Jacobian and writes every joint command without candidate paths. With `--camera-only`, the prompt still specifies the rig and goal, and the robot keeps its own sensors. Live object coordinates are withheld.
+
+```bash
+reasoning-bench run --task load-share --level 3 --seeds 4 5 6 7 8 9 10 11 \
+  --interface joints --policy examples/load_share.py:Policy --out runs/share-estimator
+reasoning-bench run --task load-share --level 3 --seeds 4 5 --interface servo \
+  --model codex/gpt-6.3-astra --renderer cycles --camera-only --save-frames \
+  --max-calls 14 --live --out runs/share-servo
+reasoning-bench report runs/share-servo
+reasoning-bench replay runs/share-servo
+```
+
+Cycles requires local Blender. Omit `--renderer cycles` for MuJoCo cameras. See the [experiment log](../../docs/research/campaign.md#load-share) for fixed-command replays, controls and simulation limits.
 
 ## Ballast Bridge
 

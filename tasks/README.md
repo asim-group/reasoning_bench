@@ -2,7 +2,7 @@
 
 Open a task for its prompt, variations, controls and scoring rules. Tasks 01–04 use paired evaluation. The [Panda manipulation lab](lab/) adds 16 single-episode tasks and a generator.
 
-Two paired Panda experiments sit outside the original 20 tasks. [Ballast Bridge](lab/#ballast-bridge) tests load inference from touch and [Blind Brake](lab/#blind-brake) tests precision strikes under hidden friction and ballast.
+Three paired Panda experiments sit outside the original 20 tasks. [Load Share](lab/#load-share) tests continuous placement for a requested load split, [Ballast Bridge](lab/#ballast-bridge) tests load inference from touch and [Blind Brake](lab/#blind-brake) tests precision strikes under hidden friction and ballast.
 
 | [01 · Linked Mazes](linked_mazes/) | [02 · Marble Maze](marble_maze/) |
 | --- | --- |
