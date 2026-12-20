@@ -19,6 +19,7 @@ from hashlib import sha256
 from pathlib import Path
 from random import Random
 
+import mujoco as mj
 import numpy as np
 from lab.blind_brake import build
 from lab.core import Trial
@@ -110,6 +111,67 @@ def replay(design, actions, dt):
         }
 
 
+def _trace_bumper(design, trace):
+    """Observe loaded bumper contacts after each integration step during refinement."""
+
+    def bind(model):
+        check = design.contact_rule(model)
+        amber, blue = (model.geom(f"front_{color}_bumper").id for color in ("amber", "blue"))
+        bodies = model.geom_bodyid[[amber, blue]]
+        dofs = model.body_dofadr[bodies]
+        force = np.zeros(6)
+        trace.update(
+            front_bumper_x_impulse_ns=0.0,
+            blue_exit_x_m_s=None,
+            separation_speed_m_s=None,
+        )
+
+        def watch(data):
+            valid = check(data)
+            first, second = data.contact.geom.T
+            pairs = ((first == amber) & (second == blue)) | ((first == blue) & (second == amber))
+            for i in np.flatnonzero(pairs):
+                mj.mj_contactForce(model, data, i, force)
+                if force[0] <= 0:
+                    continue
+                # The contact frame maps world vectors into the contact basis.
+                # MuJoCo reports force on the second geom. Integrate on blue.
+                fx = force[:3] @ data.contact[i].frame.reshape(3, 3)[:, 0]
+                sign = 1 if second[i] == blue else -1
+                trace["front_bumper_x_impulse_ns"] += float(sign * fx * model.opt.timestep)
+                # Sample the free-joint velocities at the last loaded step.
+                # Relative center separation and receiver exit velocity differ.
+                axis = data.xpos[bodies[1]] - data.xpos[bodies[0]]
+                relative = data.qvel[dofs[1] : dofs[1] + 3] - data.qvel[dofs[0] : dofs[0] + 3]
+                trace["separation_speed_m_s"] = float(relative @ axis / np.linalg.norm(axis))
+                trace["blue_exit_x_m_s"] = float(data.qvel[dofs[1]])
+            return valid
+
+        return watch
+
+    return replace(design, contact_rule=bind)
+
+
+def _resolution(a, b, target, radius):
+    """Compare the two finest landings with the nearer radial score boundary."""
+    shift = math.dist(a["landing_mm"], b["landing_mm"])
+    margin = min(abs(math.dist(r["landing_mm"], target) - radius) for r in (a, b))
+    reasons = []
+    if a["invalid"] or b["invalid"]:
+        reasons.append("invalid")
+    elif a["held"] != b["held"]:
+        reasons.append("classification_flip")
+    if shift > margin:
+        reasons.append("shift_exceeds_margin")
+    return {
+        "unresolved": bool(reasons),
+        "reasons": reasons,
+        "radius_mm": radius,
+        "finest_shift_mm": round(shift, 6),
+        "smaller_radial_margin_mm": round(margin, 6),
+    }
+
+
 def sample(index, *, refine=False):
     if type(index) is not int or index < 0:
         raise ValueError("Expected a nonnegative sample index")
@@ -121,7 +183,19 @@ def sample(index, *, refine=False):
         scene = trial.scene_hash
     factors = parameters(index)
     design = perturb(nominal, factors)
-    a, b = [replay(design, actions, dt) for dt in (0.002, 0.001)]
+    if refine:
+        # Keep original run records intact so they can be compared verbatim
+        # against a previously completed journal pair.
+        impacts = []
+
+        def inspect(scene, dt):
+            trace = {"integration_ms": 1000 * dt / scene.substeps}
+            impacts.append(trace)
+            return replay(_trace_bumper(scene, trace), actions, dt)
+
+        a, b = [inspect(design, dt) for dt in (0.002, 0.001)]
+    else:
+        a, b = [replay(design, actions, dt) for dt in (0.002, 0.001)]
     shift = math.dist(a["landing_mm"], b["landing_mm"])
     if a["invalid"] or b["invalid"]:
         status = "invalid"
@@ -143,9 +217,11 @@ def sample(index, *, refine=False):
     }
     if refine:
         # A diagnostic must preserve the initial classification and commands.
-        result["refinement"] = [
-            replay(replace(design, substeps=n), actions, 0.001) for n in (8, 16)
-        ]
+        result["refinement"] = [inspect(replace(design, substeps=n), 0.001) for n in (8, 16)]
+        result["impacts"] = impacts
+        result["resolution"] = _resolution(
+            *result["refinement"], trial.initial["target_mm"], trial.initial["radius_mm"]
+        )
     return result
 
 

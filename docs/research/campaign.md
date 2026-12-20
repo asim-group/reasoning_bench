@@ -68,6 +68,10 @@ The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, slidi
 
 The worker flagged [sample 5](trials/refined-005.json), a mass perturbation of level 3 seed 5. The same commands missed the 4.5 mm radius at 0.50 ms and passed at three finer resolutions. Radial errors were 4.6854, 4.2706, 3.7257 and 3.5881 mm at 0.50, 0.25, 0.125 and 0.0625 ms respectively. The original classification remains step-sensitive. This is a stress case outside the scored presets. Reproduce the four integrations without modifying the running journal using `python tools/continuous_lab.py --refine-index 5`.
 
+The [next boundary case](trials/refined-013.json) remains **unresolved**. In sample 13 the amber masses increased by 4.81% and the blue masses fell by 3.28%. The 6 mm scoring radius yielded pass, miss, pass, miss as integration steps halved. The finest two simulations put the receiver 5.931 and 6.416 mm from the target. Their landing positions differed by 0.493 mm, larger than the smaller 0.069 mm margin to the cutoff.
+
+The offline `--refine-index` diagnostic now sums the horizontal force on the blue bumper over each loaded substep and measures center velocities at the last loaded substep. From 0.125 to 0.0625 ms, the blue bumper impulse rose from 0.02941 to 0.02958 N·s and the blue exit speed rose from 0.3989 to 0.4013 m/s. A change of verdict, invalid physics or a position shift exceeding the smaller radial margin flags the two finest simulations for further inspection. This diagnostic leaves the original study and benchmark scores intact.
+
 The development loop is separate from the worker. On each pass, check pending results and Git changes, retain failed trials, run a new control or fix a specific defect, and have an independent critic inspect the evidence. Verify replay before publishing. A single accepted inspection closes only that trial.
 
 1. Compare frozen, swapped and image-based probe feedback on unseen contact conditions. Keep level, control mode and action budget fixed.

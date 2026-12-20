@@ -48,6 +48,8 @@ class ContinuousLabTests(unittest.TestCase):
             self.assertGreater(run["normal_impulse_ns"], 0)
         self.assertNotEqual(row["status"], "invalid")
         self.assertNotIn("score", row)
+        for field in ("impacts", "refinement", "resolution"):
+            self.assertNotIn(field, row)
         json.dumps(row, allow_nan=False)
 
     def test_invalid_is_never_an_ordinary_miss(self):
@@ -86,6 +88,39 @@ class ContinuousLabTests(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             study.sample(-1, refine=True)
+
+    def test_refined_landing_is_unresolved_if_the_shift_exceeds_the_margin(self):
+        def held(x):
+            return {"held": True, "invalid": [], "landing_mm": [x, 0]}
+
+        stable = study._resolution(held(4.0), held(5.0), [0, 0], 6)
+        self.assertFalse(stable["unresolved"])
+        near = study._resolution(held(4.0), held(5.5), [0, 0], 6)
+        self.assertEqual(near["reasons"], ["shift_exceeds_margin"])
+        self.assertEqual(near["smaller_radial_margin_mm"], 0.5)
+        miss = {**held(4.0), "held": False}
+        flip = study._resolution(held(4.0), miss, [0, 0], 6)
+        self.assertEqual(flip["reasons"], ["classification_flip"])
+        bad = {**miss, "invalid": ["speed"], "held": None}
+        self.assertEqual(study._resolution(bad, bad, [0, 0], 6)["reasons"], ["invalid"])
+
+    def test_index_thirteen_bumper_impulse_and_separation(self):
+        row = study.sample(13, refine=True)
+        # A boundary flip is machine-sensitive. Test the rule against the recorded
+        # case and its relation to the new measurements on this particular CPU.
+        path = Path(__file__).resolve().parents[1] / "docs/research/trials/refined-013.json"
+        recorded = json.loads(path.read_text())
+        self.assertIn("classification_flip", recorded["resolution"]["reasons"])
+        self.assertEqual(
+            study._resolution(*recorded["refinement"], [60, -62], 6), recorded["resolution"]
+        )
+        self.assertEqual(study._resolution(*row["refinement"], [60, -62], 6), row["resolution"])
+        self.assertEqual([r["integration_ms"] for r in row["impacts"]], [0.5, 0.25, 0.125, 0.0625])
+        for trace in row["impacts"][-2:]:
+            self.assertAlmostEqual(trace["front_bumper_x_impulse_ns"], 0.0295, delta=0.002)
+            self.assertAlmostEqual(trace["blue_exit_x_m_s"], 0.400, delta=0.03)
+            self.assertAlmostEqual(trace["separation_speed_m_s"], 0.124, delta=0.035)
+        json.dumps(row, allow_nan=False)
 
     def test_pause_resume_recover_partial_and_exclude_second_writer(self):
         def fake(index):
