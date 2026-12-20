@@ -12,7 +12,7 @@ from balance.arm import BalanceArm, add_arm
 
 from reasoning_bench.meshes import mesh_assets
 from reasoning_bench.presets import PRESETS
-from reasoning_bench.workbench import finish_wood, worktop
+from reasoning_bench.workbench import add_decor, finish_wood, worktop
 
 PANDA = PRESETS["panda"]
 START = np.array([-100.0, 150.0, 200.0, 60.0])
@@ -135,8 +135,7 @@ def frame_workbench(renderer, data, camera):
             np.array([*color, 1], dtype=np.float32),
         )
         geom.specular = 0.06
-        geom.category = mj.mjtCatBit.mjCAT_DECOR
-        view.ngeom += 1
+        add_decor(view)
 
     for axis in (0, 1):
         for side in (-1, 1):

@@ -97,6 +97,20 @@ class Cameras:
         self.top = self.replay = None
 
 
+def add_decor(scene):
+    """Finish the current MuJoCo decoration slot and include it in depth passes."""
+    # mjv_initGeom does not initialize object IDs or transparency sort state.
+    # Negative segmentation IDs exclude visible surfaces from the depth buffer.
+    geom = scene.geoms[scene.ngeom]
+    geom.objtype = mj.mjtObj.mjOBJ_UNKNOWN
+    geom.objid = -1
+    geom.category = mj.mjtCatBit.mjCAT_DECOR
+    geom.segid = scene.ngeom
+    geom.camdist = 0
+    geom.transparent = 0
+    scene.ngeom += 1
+
+
 def _pedestals(scene, data, mounts):
     """Draw the calibrated fixed bases in the spectator view only."""
     m = data.model
@@ -128,7 +142,7 @@ def _pedestals(scene, data, mounts):
                 np.array(color, dtype=np.float32),
             )
             mj.mjv_connector(geom, kind, radius, np.array([x, y, low]), np.array([x, y, high]))
-            scene.ngeom += 1
+            add_decor(scene)
 
 
 def prepare_overview(scene, data, drive):

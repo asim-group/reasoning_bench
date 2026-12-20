@@ -32,7 +32,23 @@ class RenderTests(unittest.TestCase):
             with mj.Renderer(t.model, height=256, width=256) as renderer:
                 renderer.update_scene(t.data, camera="side")
                 original = renderer.render().copy()
+                start = renderer.scene.ngeom
+                # Simulate reusing the slots after a render with excluded surfaces.
+                for geom in renderer.scene.geoms[start : start + 28]:
+                    geom.segid = -1
+                    geom.objid = 32
+                    geom.objtype = mj.mjtObj.mjOBJ_BODY
+                    geom.camdist = 99
+                    geom.transparent = 1
                 frame_workbench(renderer, t.data, "side")
+                self.assertGreater(renderer.scene.ngeom, start)
+                for i in range(start, renderer.scene.ngeom):
+                    geom = renderer.scene.geoms[i]
+                    self.assertEqual(geom.segid, i)
+                    self.assertEqual(geom.objid, -1)
+                    self.assertEqual(geom.objtype, mj.mjtObj.mjOBJ_UNKNOWN)
+                    self.assertEqual(geom.camdist, 0)
+                    self.assertEqual(geom.transparent, 0)
                 profile = renderer.render()
                 direction = renderer.scene.lights[1].dir.copy()
                 first = capture(renderer)
