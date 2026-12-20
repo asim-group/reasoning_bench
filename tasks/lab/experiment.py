@@ -128,8 +128,17 @@ def joint_library(t, *, privileged=False):
     for name in sorted(paths):
         t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target
         waypoints = []
-        for x, y, z, gap, ms in paths[name]:
+        yaw = t.design.reference_yaw.get(name) if privileged and t.design.reference_yaw else None
+        if yaw is not None and len(yaw) != len(paths[name]):
+            raise ValueError("Reference yaw must match the waypoint count")
+        for i, (x, y, z, gap, ms) in enumerate(paths[name]):
             q = t.arm.solve(np.array([x, y, z]) / 1000)
+            if yaw is not None:
+                # The final Panda joint points down with the tool vertical.
+                q = q.copy()
+                q[6] -= yaw[i]
+                if not t.arm.ik.low[6] <= q[6] <= t.arm.ik.high[6]:
+                    raise ValueError("Reference wrist rotation exceeds Panda joint limits")
             waypoints.append([*q.round(6).tolist(), gap, ms])
         library[name] = waypoints
     t.arm.ik.scratch.qpos[t.arm.axes] = t.arm.target

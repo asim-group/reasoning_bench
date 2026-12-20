@@ -385,6 +385,36 @@ python -m tools.check_keyhole --start 8 --pairs 4 --controls center --out runs/k
 python tools/check_socket_transfer.py docs/research/trials/key-joints-001 --out runs/key-replay.json
 ```
 
+### Quarter-turn key
+
+The [offset key](../../tasks/lab/#quarter-turn-key) makes translation alone insufficient for the level 3 reference path. A 36 × 24 × 10 mm flange fits the 42 × 30 mm entrance. Two 8 mm thick gates centered 36 mm apart leave 28 mm for the height change. A quarter turn puts the short side across this gap. It also rotates a 5 mm offset from the stem. The controller must compensate in Y during insertion and in X while crossing. The original orientation is required at the finish. The scorer watches the physical crossings, contact load, pose and final support. It accepts either direction of rotation.
+
+Seeds 128–143 form four groups. In each group, the low bit changes the gate order and the next bit reverses the flange offset. The initial text and public joint grid agree within the group. The [public controller](../../examples/turn_key.py) lifts first, locates the flange edge in the oblique image and estimates both gate positions from the low front image. It then sends numeric angles using the public calibration grid. Each full trajectory uses 17 commands out of 25.
+
+| Level 3 | Both views correct | Replace oblique image only | Replace front image only |
+| --- | --- | --- | --- |
+| [Cycles 128–131](trials/key-turn/cycles.jsonl) | 4/4 | 0/4 | 0/4 |
+| [MuJoCo 132–143](trials/key-turn/mujoco.jsonl) | 12/12 | 0/12 | 0/12 |
+
+These are [camera interventions](../../tools/check_turn_views.py) on the calibrated policy. All 16 wrong flange images caused grip overload on insertion. All 16 wrong gate images exceeded the gate contact budget. All outcomes repeated at the finer step. The two views arrive at the same time. This tests orientation and spatial planning. It cannot establish that the policy remembers an earlier observation.
+
+The [independent physical audit](trials/key-turn/physics.jsonl) tracks the actual flange and stem separately. It replays private numeric reference commands at 1 and 0.5 ms. All 32 reference runs passed and held for another 250 ms. None hit a gate. In ten runs, the stem rubbed the slot, with up to 3.85 N normal load and 0.019 mm modeled overlap. The smallest measured clearance at the height change was 1.152 mm. The largest final position error was 1.303 mm on a single axis.
+
+The [first approach on 133](trials/key-turn/high-approach.jsonl) passed with just 0.011 mm of clearance on entry at 1 ms. The arm interpolates in joint space, so a long downward move can drift sideways. Lowering the private approach from Z = 212 to 196 mm shortened that stroke and raised minimum entry clearance across the audit to 0.970 mm. This adjustment affects only the private feasibility path.
+
+Six seeds were also replayed at both steps with each of four changes. Omitting the turn, reversing the offset correction and taking the wrong gate first each caused 12/12 contact failures. Omitting the return rotation cleared the gates but failed all 12 final orientation checks. These are trajectory controls, separate from model scores.
+
+The wider 38° oblique view keeps the full handle and flange in frame after lift. Metal post collars, exposed edges and grip hardware appear in both renders and have no collision or mass. On [square-key seeds 64–67](trials/key-turn/square.jsonl) the existing front-view controller solved 4/4 and the opposite gate images yielded 0/4 at both steps. Across all three levels the [reference states](trials/key-turn/parity.jsonl) matched the unadorned rig at each of 215,040 integration steps. The regular tabletop grain and clean uniform lighting remain conspicuous. We have no matched footage from a physical jig.
+
+```bash
+python -m tools.check_keyhole --renderer cycles --start 64 --pairs 2 --out runs/square-key.jsonl
+python tools/check_key_finish.py --out runs/key-hardware.jsonl
+python -m tools.check_turn_views --renderer cycles --start 128 --save runs/turn-images --out runs/turn-cycles.jsonl
+python -m tools.check_turn_views --start 132 --groups 3 --out runs/turn-mujoco.jsonl
+python tools/check_turn_physics.py --out runs/turn-physics.jsonl
+python tools/check_turn_physics.py --high-approach --out runs/turn-original.jsonl
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

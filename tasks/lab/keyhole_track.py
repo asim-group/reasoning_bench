@@ -23,10 +23,24 @@ CAMERAS = {
     "side": {"pos": ".51 -.32 .27", "xyaxes": ".60 .80 0 -.26 .195 .946", "fovy": "32"},
     "detail": {"pos": "0 -.52 .04", "xyaxes": "1 0 0 0 0 1", "fovy": "24"},
 }
+TURN_CAMERAS = {
+    **CAMERAS,
+    # Leave space for the offset flange and fingers at the inspection pose.
+    "side": {**CAMERAS["side"], "pos": ".498 -.336 .27", "fovy": "38"},
+}
+
+
+def eccentricity(seed):
+    """Local flange offset along Y in mm. Each quartet crosses offset with gate order."""
+    if 128 <= seed < 144:
+        return 5 if ((seed // 4) + (seed % 4) // 2) % 2 else -5
+    return 0
 
 
 def offset(seed):
     """Translate both obstacles together, independently of their vertical order."""
+    if eccentricity(seed):
+        return (0, 7, -5, 3)[(seed - 128) // 4]
     if seed < 8:
         return 0
     group, variant = divmod(seed, 4)
@@ -39,6 +53,8 @@ def offset(seed):
 
 
 def half_spacing(seed):
+    if eccentricity(seed):
+        return 18
     return 23 if seed >= 16 else 27
 
 
@@ -54,7 +70,7 @@ def layout(seed, level):
     if seed < 8:
         sill = (1, -1, -1, 1)[group] * (-1 if variant else 1)
     else:
-        order = variant // 2 if group % 2 else variant % 2
+        order = variant // 2 if group % 2 and not eccentricity(seed) else variant % 2
         sill = rng.choice((-1, 1)) * (1 if order else -1)
     return start, entry, bend, finish, sill, (24, 21, 18)[level - 1]
 
@@ -67,6 +83,8 @@ class Passage:
         self.a, self.sign, self.w = abs(x), (1 if x > 0 else -1), width / 2
         self.midpoint = offset(seed)
         self.spacing = half_spacing(seed)
+        self.ecc = eccentricity(seed)
+        self.entry_half = 15 if self.ecc else 21
         self.contact_budget = seed >= 8
         self.impulse = 0.0
         self.key = trial.data.body("key")
@@ -82,7 +100,7 @@ class Passage:
     def _inside(self, u, v):
         a, b, w = self.a, self.bend, self.w
         return (
-            (abs(u - a) <= 21 and abs(v - self.y) <= 21)
+            (abs(u - a) <= 21 and abs(v - self.y) <= self.entry_half)
             or (abs(u - a) <= w and self.y <= v <= b)
             or (abs(v - b) <= w and abs(u) <= a + w)
             or (abs(u + a) <= w and b <= v <= self.end + w)
@@ -92,7 +110,11 @@ class Passage:
         # Intersect the stem axis with the actual mid-plane of the slotted
         # plate. It must remain inside the cutout during the final insertion.
         x, y, z = self.key.xpos * 1000
-        if self.prev_z > 77 >= z and abs(self.sign * x - self.a) <= 21 and abs(y - self.y) <= 21:
+        if (
+            self.prev_z > 77 >= z
+            and abs(self.sign * x - self.a) <= 21
+            and abs(y - self.y) <= self.entry_half
+        ):
             self.insertions += 1
             self.engaged = True
         self.prev_z = z
@@ -113,6 +135,12 @@ class Passage:
                             "flange_z_mm": round(float(z), 3),
                         }
                     )
+                    if self.ecc:
+                        r = self.key.xmat.reshape(3, 3)
+                        self.crossings[-1].update(
+                            yaw_deg=round(float(np.degrees(np.arctan2(r[1, 0], r[0, 0]))), 3),
+                            flange_x_mm=round(float(x + self.ecc * r[0, 1]), 3),
+                        )
         m, d = trial.model, trial.data
         if d.ncon:
             load = 0.0
@@ -137,14 +165,14 @@ class Passage:
         }
 
 
-def _roof(start, entry, bend, finish, width):
+def _roof(start, entry, bend, finish, width, entry_half=21):
     """Tile a plate around a continuous cutout. The sides meet beyond both ends."""
     w, a, direction = width / 2, abs(start), -np.sign(start)
     parts = ""
     for bottom, top, left, right in (
-        (-38, entry - 21, 0, 0),
-        (entry - 21, entry + 21, -a - 21, -a + 21),
-        (entry + 21, bend - w, -a - w, -a + w),
+        (-38, entry - entry_half, 0, 0),
+        (entry - entry_half, entry + entry_half, -a - 21, -a + 21),
+        (entry + entry_half, bend - w, -a - w, -a + w),
         (bend - w, bend + w, -a - w, a + w),
         (bend + w, finish + w, a - w, a + w),
         (finish + w, 176, 0, 0),
@@ -161,9 +189,11 @@ def _roof(start, entry, bend, finish, width):
                 f'pos="{mm(s * 96, y, 82.12)}" contype="0" conaffinity="0"/>'
             )
             parts += box(s * 96, y, 82.25, 4, 0.9, 0.04, "key_base", paint=True)
-        parts += box(start + s * 23, entry, 82.05, 2, 48, 0.1, "key_index", paint=True)
+        parts += box(
+            start + s * 23, entry, 82.05, 2, 2 * entry_half + 6, 0.1, "key_index", paint=True
+        )
         if s < 0:
-            parts += box(start, entry - 23, 82.05, 42, 2, 0.1, "key_index", paint=True)
+            parts += box(start, entry - entry_half - 2, 82.05, 42, 2, 0.1, "key_index", paint=True)
         parts += box(-start + s * (w + 3), finish, 82.05, 4, 3, 0.1, "key_index", paint=True)
         parts += box(0, bend + s * (w + 5), 82.05, 1.6, 8, 0.1, "key_index", paint=True)
     return f'<body name="canopy">{parts}</body>'
@@ -190,14 +220,18 @@ def _gates(bend, sill, width, level, midpoint, spacing):
     return f'<body name="sill">{floor}</body><body name="header">{ceiling}</body>'
 
 
-def _key():
-    pieces = box(0, 0, 0, 32, 32, 10, "key_shoe", 0.087)
+def _key(hardware="", ecc=0):
+    pieces = (
+        box(0, ecc, 0, 36, 24, 10, "key_shoe", 0.074)
+        if ecc
+        else box(0, 0, 0, 32, 32, 10, "key_shoe", 0.087)
+    )
     pieces += box(0, 0, 44.5, 12, 12, 79, "key_shoe", 0.097)
     pieces += box(0, 0, 102, 40, 30, 36, "key_handle", 0.042)
     pieces += box(0, 0, 120.1, 36, 26, 0.2, "rubber", paint=True)
     for s in (-1, 1):
         pieces += box(s * 12, 0, 120.25, 1, 16, 0.1, "key_index", paint=True)
-    return f'<body name="key" pos="0 -.105 .005"><freejoint/>{pieces}</body>'
+    return f'<body name="key" pos="0 -.105 .005"><freejoint/>{pieces}{hardware}</body>'
 
 
 def build(slug, seed, level):
@@ -213,7 +247,16 @@ def build(slug, seed, level):
     world = '<body name="baseplate">' + box(0, 69, 4, 208, 214, 8, "key_base") + "</body>"
     midpoint = offset(seed)
     spacing = half_spacing(seed)
-    world += _roof(x, y, b, goal, width) + _gates(b, sill, width, level, midpoint, spacing) + _key()
+    ecc = eccentricity(seed)
+    world += _roof(x, y, b, goal, width, 15 if ecc else 21) + _gates(
+        b, sill, width, level, midpoint, spacing
+    )
+    if 64 <= seed < 68 or ecc:
+        from . import keyhole_finish
+
+        world += _key(keyhole_finish.grip(), ecc) + keyhole_finish.fixture()
+    else:
+        world += _key()
     skills = {"lift": lift(0, -105, 107)}
     skills["lift"][-1] = (0, -105, 212, 34, 1200)
     for i, point in enumerate(product((-66, 0, 66), (0, 66, 132), (116, 158, 212))):
@@ -231,6 +274,19 @@ def build(slug, seed, level):
         (-x, goal, 115.8, 68, 350),
         (-x, goal, 212, 68, 1100),
     ]
+    yaw = None
+    if ecc:
+        # A quarter turn maps the Y offset to negative X. Move the stem
+        # to keep the actual flange at the midpoint during the height change.
+        # A shorter vertical stroke limits lateral drift from joint interpolation.
+        route[:2] = [(x, y - ecc, 196, 34, 1400), (x, y - ecc, first, 34, 1100)]
+        route[3:5] = [
+            (x, b, first, 34, 1300),
+            (midpoint + ecc, b, first, 34, 900),
+            (midpoint + ecc, b, second, 34, 850),
+        ]
+        route.insert(7, (-x, b, second, 34, 1300))
+        yaw = {"route": (0.0,) * 3 + (np.pi / 2,) * 4 + (0.0,) * 5}
 
     def observe(d):
         return {
@@ -261,18 +317,30 @@ def build(slug, seed, level):
         "Keep the sum of key contact forces normal to the two obstacles below 75 N "
         "and cumulative normal impulse below 0.5 N s. "
     )
+    entrance = "rectangular" if ecc else "square"
+    geometry = (
+        "Grip the orange handle at (0,-105,107). Its center is 102 mm above the flange plane. "
+        "The 36 x 24 x 10 mm flange starts with its long side along X. Its center is offset "
+        "from the stem by 5 mm along either +Y or -Y in the key frame. Determine the sign. "
+        "Oblique camera at (498,-336,270), right (.60,.80,0), up (-.26,.195,.946), "
+        "vertical field of view 38 degrees. The stem is 12 mm square. "
+        "The roof spans Z=72 to 82 with a 42 x 30 mm opening "
+        if ecc
+        else "Grip the orange handle at (0,-105,107). Its center is 102 mm above the center of the "
+        "32 x 32 x 10 mm flange. The stem is 12 mm square. "
+        "The roof spans Z=72 to 82 with a 42 mm square opening "
+    )
+    finish = "Set the stem axis" if ecc else "Set it"
     prompt = (
-        "Thread the brass key through the square entrance and move its flange under the blue roof "
+        f"Thread the brass key through the {entrance} entrance and move its flange under the blue roof "
         "along the entire slot. Coordinates in mm. "
         f"Entry ({x},{y}), bends ({x},{b}) and ({-x},{b}), finish ({-x},{goal}). "
-        "Grip the orange handle at (0,-105,107). Its center is 102 mm above the center of the "
-        "32 x 32 x 10 mm flange. The stem is 12 mm square. "
-        f"The roof spans Z=72 to 82 with a 42 mm square opening and {width} mm wide slot. "
+        f"{geometry}and {width} mm wide slot. "
         f"The cross passage has two 8 mm thick silver obstacles {obstacle}"
         f"One rises from the floor to Z={(30, 40, 46)[level - 1]}. The other hangs down to Z={(46, 36, 30)[level - 1]} "
         "with a gap for the stem only. Determine which is which. Views are overhead, oblique, "
         "and front looking under the roof with +X right. Keep the flange inside after insertion. "
-        f"Set it on the Z=8 floor within {(5, 3.5, 2.4)[level - 1]} mm per axis of the finish, "
+        f"{finish} on the Z=8 floor within {(5, 3.5, 2.4)[level - 1]} mm per axis of the finish, "
         "in its original orientation within 2 degrees. Release and withdraw."
     )
     return Design(
@@ -286,6 +354,7 @@ def build(slug, seed, level):
         assets=ASSETS,
         substeps=2,
         reference_skills={**skills, "route": route},
-        cameras=CAMERAS,
+        reference_yaw=yaw,
+        cameras=TURN_CAMERAS if ecc else CAMERAS,
         template_hint="waypoint_xyz_mm contains a calibration grid. Adjust the vectors as needed.",
     )

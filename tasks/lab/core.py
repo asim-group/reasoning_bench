@@ -54,6 +54,8 @@ class Design:
     remember_inspection: bool = False
     tendons: str = ""
     exposure_times: tuple[float, ...] = ()
+    # Optional world yaw in radians for each waypoint of a private Panda path.
+    reference_yaw: dict[str, tuple[float, ...]] | None = None
 
 
 def scene(design):

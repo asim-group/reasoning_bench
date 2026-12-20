@@ -155,6 +155,32 @@ reasoning-bench run --task keyhole-track --level 3 --interface joints \
 reasoning-bench replay runs/key-rgb
 ```
 
+### Quarter-turn key
+
+**Use seeds 128–143 at level 3.** A rectangular foot hangs 5 mm off the stem. Its 36 mm side fits through the entrance, then faces a gap only 28 mm wide. Turning the wrist moves the offset from one axis to another. The arm needs to account for that shift as it changes height, then restore the key's starting orientation before releasing it.
+
+| Inspect the offset | Identify the gates | Rotate at the bend |
+| --- | --- | --- |
+| ![Lifted brass key with the foot offset from the stem](gallery/keyhole-track/128-5-side.png) | ![A header on the left and a sill on the right](gallery/keyhole-track/128-5-detail.png) | ![Panda turning the orange handle inside the slot](gallery/keyhole-track/128-9-side.png) |
+
+| Insert below the header | Center the narrow side in the gap | Lift above the sill |
+| --- | --- | --- |
+| ![The wide face enters the jig](gallery/keyhole-track/128-7-detail.png) | ![The turned brass foot fits between the gates](gallery/keyhole-track/128-10-detail.png) | ![The turned foot clears the floor obstacle](gallery/keyhole-track/128-11-detail.png) |
+
+The first two images are the actual Cycles views read by the [public controller](../../examples/turn_key.py) on 128. The other four replay its motor commands. Comparing 128 with 129 changes gate order. Comparing 128 with 130 reverses the flange offset. The [camera and contact tests](../../docs/research/campaign.md#quarter-turn-key) separate these two decisions.
+
+The direct servo command gives the agent joint and fingertip feedback, a local Jacobian and the camera views. The second command runs the calibrated baseline using the public joint grid.
+
+```bash
+reasoning-bench run --task keyhole-track --level 3 --seeds 128 129 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 25 \
+  --camera-only --renderer cycles --save-frames --out runs/turn-servo --live
+
+reasoning-bench run --task keyhole-track --level 3 --seeds 128 129 130 131 \
+  --interface joints --policy examples/turn_key.py:Policy \
+  --camera-only --renderer cycles --out runs/turn-rgb --live
+```
+
 ## Inertial Trim
 
 The Panda picks up a sealed carrier by its amber handle. A 130 g mass can slide 55 mm either way along an internal rail. Accelerating and braking shifts the load. The robot must control that shift, place the carrier level on two bearings, release it and withdraw. Identical carriers can react differently to the same motion.
