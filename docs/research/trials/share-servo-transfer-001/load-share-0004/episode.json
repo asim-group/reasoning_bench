@@ -1,0 +1,273 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-165mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 14,
+  "feedback": null,
+  "task": "load-share",
+  "seed": 4,
+  "level": 3,
+  "scene": "ff15ec75ee690c17d249eccaaed18efa24f64344a9f97292201826bc3df35c71",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "cycles",
+  "camera_only": false,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Place the sealed 190 x 36 x 18 mm deck level along X with its center at (12, 90, 45) mm, within 0.7 mm on each axis. The movable teal pier must carry 30% of the deck weight within 0.8 percentage points. The fixed pedestal at (12, 90) mm must carry the rest. The deck has hidden ballast. Before moving the pier more than 2 mm on any axis, fully suspend the deck with both fingers for 100 ms at center Z >= 20 mm. The 40 mm wide amber grip is 27 mm above the deck center. Both supports are 36 mm tall with 0.8 mm wide steel bearing strips. Place the pier center anywhere 55 to 90 mm left or right of the pedestal, within 3 mm of Y = 90 mm. Ruler ticks are 5 mm apart. Keep both pieces aligned within 1 degrees of their initial orientation. After the final release, withdraw the tool tip to Z at least 165 mm. The assembled objects must remain stable while the hand is clear.",
+  "initial": {
+    "measurements": {"beam": [12.0, -77.0, 9.0], "pier": [158.0, -77.0, 18.0]},
+    "tip_mm": [-100.0, 150.0, 200.0],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+      "qpos": [-0.345825, -0.212336, -0.159293, -2.711583, -0.055968, 2.501105, 0.328692],
+      "qvel": [0.0, -0.0, -0.0, -0.0, -0.0, 0.0, -0.0]
+    },
+    "remaining": 30
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 12.584,
+      "response": {"skills": [], "joints": [[-0.13437, 0.4678, 0, -2.098, 0, 2.5658, 0.65103, 60, 2200]]},
+      "image_sha256": [
+        "885eab8b2557302e0c9a7995e354218e02904c09f6d8c12091268f6b97e25927",
+        "a8b1ffb10cc313bc3042f9455a24eaec8bd35b5bb0a29436f54e4220ce7e657f"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 14.653,
+      "response": {
+        "skills": [],
+        "joints": [
+          [-0.13437, 0.59725, 0, -2.09865, 0, 2.6959, 0.65103, 60, 1500],
+          [-0.13437, 0.59725, 0, -2.09865, 0, 2.6959, 0.65103, 36, 700],
+          [-0.13437, 0.5144, 0, -2.1019, 0, 2.6163, 0.65103, 36, 1200]
+        ]
+      },
+      "image_sha256": [
+        "ea112b2c84ac39c4692e55998849534c4e80e7e42d5e62ee2b9937b2b3c112a7",
+        "51cb33be3bff1c689e6ddeea6d1506e6a113d06410510dc3a19c2bd07ab98890"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 15.204,
+      "response": {
+        "skills": [],
+        "joints": [
+          [-0.13437, 0.5964, 0, -2.09865, 0, 2.69505, 0.65103, 36, 1400],
+          [-0.13437, 0.5964, 0, -2.09865, 0, 2.69505, 0.65103, 60, 650],
+          [-0.13437, 0.4678, 0, -2.098, 0, 2.5658, 0.65103, 60, 1400],
+          [0.11731, 0.4708, 0, -2.0923, 0, 2.5631, 0.90271, 60, 1800],
+          [0.11731, 0.6203, 0, -2.1235, 0, 2.7438, 0.90271, 60, 1600]
+        ]
+      },
+      "image_sha256": [
+        "a89c1b57b3abbaf44b3440635497185dbd977b35dd4e9d38d717ce4f62126603",
+        "17e9b3f8d182894c52c6cc95ee6d2c0a4132def2a4597eeb49372a2f5bbd5b16"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 15.009,
+      "response": {
+        "skills": [],
+        "joints": [[0.11731, 0.684, 0, -2.04682, 0, 2.73082, 0.90271, 60, 1000], [0.11731, 0.684, 0, -2.04682, 0, 2.73082, 0.90271, 35, 750]]
+      },
+      "image_sha256": [
+        "e2820cc7355f4099aea9f72ed73e5c7139de6335d325c29b385fd97a2875a61a",
+        "4753eab667769c07082a285461d76d928083a16368ed3dff305c9781d267d75a"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [-0.13437, 0.4678, 0, -2.098, 0, 2.5658, 0.65103, 60, 2200],
+      "after": {
+        "measurements": {"beam": [12.0, -77.0, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [11.98, -77.16, 100.29],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.13437, 0.4678, 0.0, -2.098, -0.0, 2.5658, 0.65103],
+          "qvel": [-0.0, -0.0, -0.0, -0.0, 0.0, -0.0, 0.0]
+        },
+        "remaining": 29
+      }
+    },
+    {
+      "action": [-0.13437, 0.59725, 0, -2.09865, 0, 2.6959, 0.65103, 60, 1500],
+      "after": {
+        "measurements": {"beam": [12.0, -77.0, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [13.12, -68.73, 36.58],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.13437, 0.59725, -0.0, -2.09865, 0.0, 2.6959, 0.65103],
+          "qvel": [0.0, -0.0, 0.0, -0.0, -0.0, -0.0, -0.0]
+        },
+        "remaining": 28
+      }
+    },
+    {
+      "action": [-0.13437, 0.59725, 0, -2.09865, 0, 2.6959, 0.65103, 36, 700],
+      "after": {
+        "measurements": {"beam": [12.6, -77.0, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [12.83, -68.73, 36.62],
+        "opening_mm": 39.99,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.134583, 0.597208, -0.00025, -2.098607, -3e-06, 2.695935, 0.651039],
+          "qvel": [1e-05, 1.5e-05, 1.2e-05, 4e-06, 1e-06, 1.1e-05, 0.0]
+        },
+        "remaining": 27
+      }
+    },
+    {
+      "action": [-0.13437, 0.5144, 0, -2.1019, 0, 2.6163, 0.65103, 36, 1200],
+      "after": {
+        "measurements": {"beam": [12.5, -81.9, 48.2], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [12.44, -73.76, 75.95],
+        "opening_mm": 39.99,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.13437, 0.514733, 7e-06, -2.102173, 1.6e-05, 2.616114, 0.65103],
+          "qvel": [-0.0, 0.0, -0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        "remaining": 26
+      }
+    },
+    {
+      "action": [-0.13437, 0.5964, 0, -2.09865, 0, 2.69505, 0.65103, 36, 1400],
+      "after": {
+        "measurements": {"beam": [13.2, -76.8, 9.1], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [13.14, -68.71, 36.94],
+        "opening_mm": 39.99,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.134356, 0.596387, 1.8e-05, -2.098788, 1.1e-05, 2.69489, 0.651049],
+          "qvel": [1e-05, 0.000163, 1.1e-05, 2.6e-05, -0.0, 9.3e-05, -1e-06]
+        },
+        "remaining": 25
+      }
+    },
+    {
+      "action": [-0.13437, 0.5964, 0, -2.09865, 0, 2.69505, 0.65103, 60, 650],
+      "after": {
+        "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [13.11, -68.81, 36.99],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.13437, 0.5964, 0.0, -2.09865, 0.0, 2.69505, 0.65103],
+          "qvel": [0.0, 0.0, 0.0, 0.0, -0.0, 0.0, -0.0]
+        },
+        "remaining": 24
+      }
+    },
+    {
+      "action": [-0.13437, 0.4678, 0, -2.098, 0, 2.5658, 0.65103, 60, 1400],
+      "after": {
+        "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [11.98, -77.16, 100.29],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [-0.13437, 0.4678, 0.0, -2.098, -0.0, 2.5658, 0.65103],
+          "qvel": [-0.0, 0.0, -0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        "remaining": 23
+      }
+    },
+    {
+      "action": [0.11731, 0.4708, 0, -2.0923, 0, 2.5631, 0.90271, 60, 1800],
+      "after": {
+        "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [158.34, -79.88, 100.39],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [0.11731, 0.4708, 0.0, -2.0923, -0.0, 2.5631, 0.90271],
+          "qvel": [-0.0, 0.0, -0.0, 0.0, 0.0, -0.0, 0.0]
+        },
+        "remaining": 22
+      }
+    },
+    {
+      "action": [0.11731, 0.6203, 0, -2.1235, 0, 2.7438, 0.90271, 60, 1600],
+      "after": {
+        "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [155.97, -59.75, 19.72],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [0.11731, 0.6203, -0.0, -2.1235, 0.0, 2.7438, 0.90271],
+          "qvel": [0.0, -0.0, 0.0, -0.0, -0.0, -0.0, -0.0]
+        },
+        "remaining": 21
+      }
+    },
+    {
+      "action": [0.11731, 0.684, 0, -2.04682, 0, 2.73082, 0.90271, 60, 1000],
+      "after": {
+        "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+        "tip_mm": [157.5, -72.73, 9.49],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+          "qpos": [0.117309, 0.669139, 8e-06, -2.064652, 7e-06, 2.733741, 0.902712],
+          "qvel": [0.000206, 0.042821, 0.005012, 0.096061, 0.003107, -0.065291, 0.000863]
+        },
+        "remaining": 20
+      }
+    }
+  ],
+  "sensor_profile": "bridge-precision-v1",
+  "reason": "overload",
+  "success": false,
+  "final": {
+    "measurements": {"beam": [13.2, -76.7, 9.0], "pier": [158.0, -77.0, 18.0]},
+    "tip_mm": [157.5, -72.73, 9.49],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": ["panda_joint1", "panda_joint2", "panda_joint3", "panda_joint4", "panda_joint5", "panda_joint6", "panda_joint7"],
+      "qpos": [0.117309, 0.669139, 8e-06, -2.064652, 7e-06, 2.733741, 0.902712],
+      "qvel": [0.000206, 0.042821, 0.005012, 0.096061, 0.003107, -0.065291, 0.000863]
+    },
+    "remaining": 20
+  },
+  "physics": {
+    "seconds": 16.002,
+    "warnings": 0,
+    "peak_speed_ratio": 0.2666,
+    "penetration_mm": 0.1179,
+    "peak_hand_force_n": 150.084,
+    "contact_ms": 3934,
+    "final_hand_force_n": 150.0842,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "normal_impulse_ns": 60.908141,
+  "pad_history": [
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0], "moment_y_nm": 0.0},
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0], "moment_y_nm": 0.0},
+    {"normal_n": [8.809, 7.15], "downward_n": [-0.185, -0.177], "normal_impulse_ns": [4.09214, 3.18202], "moment_y_nm": -0.00737},
+    {"normal_n": [7.983, 7.978], "downward_n": [1.769, 1.616], "normal_impulse_ns": [12.02679, 11.9141], "moment_y_nm": -0.06954},
+    {"normal_n": [7.776, 8.184], "downward_n": [-0.581, -0.579], "normal_impulse_ns": [13.46228, 13.67124], "moment_y_nm": 0.00295},
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [1.09045, 1.16895], "moment_y_nm": 0.0},
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0], "moment_y_nm": 0.0},
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0], "moment_y_nm": 0.0},
+    {"normal_n": [0.0, 0.0], "downward_n": [0.0, 0.0], "normal_impulse_ns": [0.0, 0.0], "moment_y_nm": 0.0},
+    {"normal_n": [1.36, 1.642], "downward_n": [-1.36, -1.642], "normal_impulse_ns": [0.13597, 0.1642], "moment_y_nm": -0.01094}
+  ],
+  "support_loads": {
+    "weight_n": 4.5126,
+    "max_relative_residual": 0.0,
+    "vertical_contacts_n": [{"support": "world", "part": "beam", "force_n": 3.38445}, {"support": "world", "part": "pier", "force_n": 1.12815}]
+  }
+}
