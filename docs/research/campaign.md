@@ -418,16 +418,22 @@ The intervention swaps only the latest front image between twins. Everything els
 
 A difficulty reviewer found that [one threshold on the latest image](trials/catch-checks/bins-staged.jsonl) was enough to score 8/8 on 48–55. The policy simply selects a target of 34 or 74 mm. Seeds 64–67 introduce intermediate drag and move the opening gate from +20 to +28 mm. [The same two targets](trials/catch-checks/bins-transfer.jsonl) solved just 2/4, with zero complete pairs. These results establish dependence on a fresh image for this controller. A more flexible mapping from a single late frame could still succeed.
 
+On the next eight pairs, seeds 68–83, [the same controller](trials/catch-checks/variable-mujoco.jsonl) solved 16/16 with the correct image and 0/16 with the swapped image at both resolutions. Doubling X after lifting solved 4/16. [The two-target policy](trials/catch-checks/variable-bins.jsonl) solved 8/16. Neither shortcut solved both members of any pair.
+
 ### Astra trials
 
 All trials used Cycles, finger feedback and no numeric object positions. On seeds 0 and 1, [Astra with the joint grid](trials/catch-joints-001/) solved 2/2. [Direct servo](trials/catch-servo-001/) solved 1/2. On the faster episode the foot landed at X = 88.75 mm, then the moving handle hit the right finger during withdrawal. [That failure repeated at the finer step](trials/catch-servo-001/cross-replay.json).
 
 On [staged seeds 48 and 49](trials/catch-staged-joints-001/), Astra with the grid succeeded in 9 and 11 commands. [Matched replays](trials/catch-staged-joints-001/cross-replay.json) passed at both steps. Swapping the dynamics yielded no successes. That comparison tests motor trajectories. It does not isolate which images the model used.
 
+[Astra with direct joint control](trials/catch-transfer-servo-001/) also solved both transfer seeds 64 and 65 without IK candidates. The faster carriage received the foot at X = 75.958 mm after 8 commands and the slower one at X = 96.932 mm after 11. Withdrawal took one further command each. [Both physical replays passed at both steps](trials/catch-transfer-servo-001/cross-replay.json). Neither trajectory worked on its opposite twin.
+
 ```bash
 python -m tools.check_moving_catch --start 48 --pairs 4 --out runs/catch-staged.jsonl
 python -m tools.check_moving_catch --start 64 --pairs 2 --out runs/catch-transfer.jsonl
 python -m tools.check_moving_catch --start 64 --pairs 2 --bins --out runs/catch-bins.jsonl
+python -m tools.check_moving_catch --start 68 --pairs 8 --out runs/catch-variable.jsonl
+python -m tools.check_moving_catch --start 68 --pairs 8 --bins --out runs/catch-variable-bins.jsonl
 python tools/check_socket_transfer.py docs/research/trials/catch-servo-001 --out runs/catch-replay.json
 ```
 
