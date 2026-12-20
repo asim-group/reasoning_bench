@@ -615,6 +615,17 @@ The [visibility diagnostic](trials/runoff-twins-002/visibility.json) reproduced 
 
 Run `python -m tools.check_runoff_visibility docs/research/trials/runoff-twins-002 --out runs/visibility.json` on a matching OpenGL backend.
 
+The [recovery policy](../../examples/recover_marble.py) remembers the visible entrance. After 40 consecutive unreliable readings it briefly levels the tray and pulls the marble back along that entrance. If it sees the ball again it removes the suspected exit from its graph and tries another route. If this disconnects the goal it restores the edge for a bounded retry. The policy uses the public RGB and tray readings throughout.
+
+On the [same 60 episodes](trials/runoff-recovery-001/) it improved from **47 to 55 successes** and from **22 to 26 successful pairs**. All eight early stops became successes. The other 52 action histories were unchanged, including five failures at the 600-action limit. All 60 replays matched. We calibrated on 1669 and 1930, then [froze the policy](trials/runoff-recovery-001/interventions.json) before trying 3656 and 4123. Those two layouts shared the same local entry and failed exit as 1930. The study selected known failures and used the public test split for development. It measures recovery on these layouts only.
+
+```bash
+PYTHONPATH=. reasoning-bench run --task marble-maze --robot so101 --maze runoff \
+  --camera-only --policy examples/recover_marble.py:Policy \
+  --occlusion simple --ball paired --split test --out runs/recovery
+reasoning-bench replay docs/research/trials/runoff-recovery-001
+```
+
 ### Agent under panel lighting
 
 On the [uncovered seed 0 pair](trials/runoff-astra-001/), Astra picked up both trays. The solid marble fell through an opening after 51 actions (2.549 s), the hollow one after 91 actions (4.546 s). These were physical failures after 4 and 14 calls respectively, well within the 72-call allowance. [The audit](trials/runoff-astra-001/audit.json) verified all 18 decisions and 50 saved image exposures. The agent issued pickup and tilt commands through the assisted interface. Two trajectories cannot isolate the effect of inertia because the agent chose different initial tilts.
@@ -624,6 +635,8 @@ On the [uncovered seed 0 pair](trials/runoff-astra-001/), Astra picked up both t
 [The servo track](../../tasks/marble_maze/#direct-joint-control) begins with both grippers aligned at home. The policy engages two independent couplings and sends ten joint increments each tick. The tests replace the IK entry points with exceptions through reset, lift and steering. The policy receives encoder-derived forward Jacobians. It must choose all motor targets itself.
 
 The [calibrated visual controller](../../examples/servo_marble.py) solved [20/20 uncovered development episodes](trials/joint-runoff-001/) in 289–335 actions with no rail contacts. Final errors ranged from 0.108 to 0.833 mm. All 20 episodes replayed. The [video](../../tasks/marble_maze/servo.mp4) shows the hollow marble on seed 0. Fixed combinations of shoulder, elbow and wrist increments reduce lateral translation while the tray tips. The controller brakes at every cell.
+
+The same controller solved the [uncovered test split](trials/joint-runoff-002/) in all 60 episodes, including 58/58 when excluding seed 53 used in earlier camera development. All 60 replays matched. This ceiling result limits what the clear board can establish about reasoning. A controller with a calibrated motion model and an image of the visible route can solve these cases. Use the covered trials to study decisions with incomplete information, keeping track of which seeds informed controller development.
 
 The [paired replay](trials/joint-runoff-001/cross.json) exchanged joint commands between solid and hollow marbles on identical boards. **All 20 failed** even with an extra two seconds holding the final motor targets. Eighteen fell through physical openings. Initial images matched for every pair. The first pixel differences occurred at tick 1 and the first action differences at tick 29. All other public readings agreed through that decision. This shows why the feedback matters to this controller. It does not show that the controller explicitly estimates inertia.
 
