@@ -32,6 +32,9 @@ def list_tasks(start):
 
 
 def _default_seeds(task):
+    if task == "moving-catch":
+        # A second dashpot changes drag after the calibration lift.
+        return [48, 49]
     if task == "keyhole-track":
         # A matched order and two distinct positions on the same side.
         return [20, 21]
@@ -400,6 +403,7 @@ def _verify(case, row, video):
     for field in (
         "scene",
         *(("passage",) if row["task"] == "keyhole-track" else ()),
+        *(("ride",) if row["task"] == "moving-catch" else ()),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
         *(k for k in ("support_loads", "normal_impulse_ns", "pad_history") if k in row),
         "prompt",

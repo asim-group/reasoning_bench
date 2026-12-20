@@ -385,6 +385,52 @@ python -m tools.check_keyhole --start 8 --pairs 4 --controls center --out runs/k
 python tools/check_socket_transfer.py docs/research/trials/key-joints-001 --out runs/key-replay.json
 ```
 
+## Moving Catch
+
+[The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.
+
+The evaluator observes the motion at 0.5 ms intervals. It checks the full projected brass foot at the downward rim crossing, contact with the 3 mm liner by X = 114 mm, then the signed support force, orientation and relative velocity throughout a 250 ms ride with the hand withdrawn. Touching a moving rail component with the hand, or holding the cargo against the moving carriage after disengagement, ends an episode. Motion pauses during inference. Each command adds 300 ms of simulated settling.
+
+### Can a fixed sequence solve both episodes?
+
+Yes on one early pair. An independent physics reviewer found an [eight-command blind drop](trials/catch-checks/blind-20-21-before.json) at X = −40 mm that passed seeds 20 and 21 at both integration steps. At the moment the foot entered, the two cup positions differed by less than their combined clearance. Seeds 24–47 repeat the original dynamics with a two-rib guard over the start and an opening gate at X = −15 mm. [Replaying the shortcut on 44 and 45](trials/catch-checks/blind-20-21-guarded-comparison.json) left all 2.119 N on the guard at both steps. A [public camera controller](trials/catch-public-001/) still solved both.
+
+### When does the image become useful?
+
+On the staged rig the reference lift ends at X = −15.53 mm for both cups, before the second slider engages. The [scripted controller](../../examples/moving_catch.py) holds its last joint targets for another 600 ms plus settling and estimates the displacement in the front camera. The two higher views below show what changed during that interval on the transfer pair.
+
+| Seed 64 after the hold | Seed 65 after the same hold |
+| --- | --- |
+| ![Fast carriage after second contact](../../tasks/lab/gallery/moving-catch/64-6-top.png) | ![Carriage slowed by the second slider](../../tasks/lab/gallery/moving-catch/65-6-top.png) |
+
+The initial vertical camera hid the carriage behind the wrist. The revised 45° camera exposes the white center marks. The primary images for 64 and 65 matched byte for byte through the lift. The stripes then separated by about 14 pixels. Position estimates from ten rendered frames differed from the corresponding simulation poses by at most 0.19 mm. This measures readability within the renderer. The spring and dashpots are idealized joints without visible mechanical linkages. Liner compression and damping have no hardware calibration.
+
+The intervention swaps only the latest front image between twins. Everything else visible to the controller stays fixed. On the staged cases, the first two images remain unchanged. The table gives level 3 episodes solved at 0.5 ms. Replaying the same commands at 0.25 ms reproduced every verdict.
+
+| Camera and seeds | Matched | Latest frame swapped | Comparison |
+| --- | --- | --- | --- |
+| [MuJoCo 0–7](trials/catch-checks/mujoco.jsonl) | 8/8 | 0/8 | Aiming at the current position solved 0/8 |
+| [Cycles 0–3](trials/catch-checks/cycles.jsonl) | 4/4 | 0/4 | Current position solved 0/4 |
+| [Cycles 44–45](trials/catch-checks/guarded-cycles.jsonl) | 2/2 | 0/2 | Current position solved 0/2 |
+| [MuJoCo 48–55](trials/catch-checks/staged-mujoco.jsonl) | 8/8 | 0/8 | Doubling the post-lift X and adding 80 mm solved 4/8 |
+| [Cycles 48–49](trials/catch-checks/staged-cycles.jsonl) | 2/2 | 0/2 | The same rule solved 1/2 |
+| [MuJoCo 64–67](trials/catch-checks/transfer-mujoco.jsonl) | 4/4 | 0/4 | The same rule solved 1/4 |
+
+A difficulty reviewer found that [one threshold on the latest image](trials/catch-checks/bins-staged.jsonl) was enough to score 8/8 on 48–55. The policy simply selects a target of 34 or 74 mm. Seeds 64–67 introduce intermediate drag and move the opening gate from +20 to +28 mm. [The same two targets](trials/catch-checks/bins-transfer.jsonl) solved just 2/4, with zero complete pairs. These results establish dependence on a fresh image for this controller. A more flexible mapping from a single late frame could still succeed.
+
+### Astra trials
+
+All trials used Cycles, finger feedback and no numeric object positions. On seeds 0 and 1, [Astra with the joint grid](trials/catch-joints-001/) solved 2/2. [Direct servo](trials/catch-servo-001/) solved 1/2. On the faster episode the foot landed at X = 88.75 mm, then the moving handle hit the right finger during withdrawal. [That failure repeated at the finer step](trials/catch-servo-001/cross-replay.json).
+
+On [staged seeds 48 and 49](trials/catch-staged-joints-001/), Astra with the grid succeeded in 9 and 11 commands. [Matched replays](trials/catch-staged-joints-001/cross-replay.json) passed at both steps. Swapping the dynamics yielded no successes. That comparison tests motor trajectories. It does not isolate which images the model used.
+
+```bash
+python -m tools.check_moving_catch --start 48 --pairs 4 --out runs/catch-staged.jsonl
+python -m tools.check_moving_catch --start 64 --pairs 2 --out runs/catch-transfer.jsonl
+python -m tools.check_moving_catch --start 64 --pairs 2 --bins --out runs/catch-bins.jsonl
+python tools/check_socket_transfer.py docs/research/trials/catch-servo-001 --out runs/catch-replay.json
+```
+
 ## Continuing experiments
 
 The [local sensitivity worker](../../tools/continuous_lab.py) varies mass, sliding friction and bumper parameters. Each sample replays one fixed reference at two time steps. Track misses separately from invalid dynamics and step-sensitive outcomes. The ranges are engineering stress tests. Check `runs/continuous/physics-v2/summary.json` and the exclusive lock on its journal before resuming the same output directory. The worker honors a `STOP` file. A local batch runs for up to seven days and can resume its journal after interruption. It has no model or Git access.

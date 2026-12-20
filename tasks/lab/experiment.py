@@ -331,7 +331,7 @@ def run(
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
         slug in assembly.TASKS
-        or slug in ("design", "offset-socket", "keyhole-track")
+        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch")
         or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
@@ -339,7 +339,7 @@ def run(
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
         if (
-            slug in ("offset-socket", "inertial-trim", "keyhole-track")
+            slug in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch")
             and replay_completion != completion
         ):
             raise ValueError("This task requires withdrawal after release")
@@ -369,7 +369,7 @@ def run(
         if (
             interface == "servo"
             or slug in MOMENT_TASKS
-            or slug in ("offset-socket", "keyhole-track")
+            or slug in ("offset-socket", "keyhole-track", "moving-catch")
         ):
             t.pads = PadFeedback(
                 t.model, t.dt, moment_data=t.data if slug in MOMENT_TASKS else None
@@ -389,6 +389,11 @@ def run(
         t.on_step = on_step
         rail = None
         passage = None
+        ride = None
+        if slug == "moving-catch":
+            from .moving_catch import Ride
+
+            t.on_step = ride = Ride(t, level, on_step)
         if slug == "keyhole-track":
             from .keyhole_track import Passage
 
@@ -470,6 +475,8 @@ def run(
         reason = "budget"
 
         def complete():
+            if ride is not None and ride.landing is None:
+                return False
             if passage is not None and len(passage.crossings) != 2:
                 return False
             return t.success() and (not clearance or t.arm.tip(t.data)[2] >= clearance)
@@ -582,6 +589,8 @@ def run(
             t.act(action)
             if rail is not None:
                 rail.sample(t)
+            if ride is not None:
+                ride.sample()
             record["trajectory"].append({"action": action, "after": sense(t)})
             if t.error:
                 reason = t.error
@@ -610,6 +619,8 @@ def run(
             record["rail_trace"] = rail.result(t)
         if passage is not None:
             record["passage"] = passage.result()
+        if ride is not None:
+            record["ride"] = ride.result()
         if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:

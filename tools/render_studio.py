@@ -84,6 +84,13 @@ FINISHES = {
     "key_handle": ((0.63, 0.101, 0.032), 0.0, 0.54, 0.035),
     "key_base": ((0.035, 0.044, 0.054), 0.26, 0.50, 0.01),
     "key_index": ((0.865, 0.82, 0.68), 0.0, 0.51, 0.045),
+    "catch_rail": ((0.47, 0.515, 0.55), 0.91, 0.295, 0.015),
+    "catch_cup": ((0.008, 0.11, 0.38), 0.60, 0.36, 0.11),
+    "catch_latch": ((0.84, 0.157, 0.022), 0.0, 0.53, 0.045),
+    "catch_shoe": ((0.884, 0.502, 0.137), 0.92, 0.24, 0.04),
+    "catch_index": ((0.884, 0.823, 0.679), 0.0, 0.51, 0.03),
+    "catch_stop": ((0.018, 0.023, 0.027), 0.0, 0.70, 0.00),
+    "catch_finish": ((0.71, 0.017, 0.01), 0.0, 0.46, 0.08),
     "scale_strip": ((0.023, 0.055, 0.088), 0.38, 0.35, 0.08),
     "anodized": ((0.025, 0.041, 0.061), 0.49, 0.31, 0.05),
     "acrylic": ((0.64, 0.75, 0.85), 0.00, 0.15, 0.23),
@@ -227,7 +234,7 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
         texture, distance, variation = pores, 0.000115, 0.27
         roughness = 0.52
-    elif name in ("bridge_alloy", "trim_case", "key_roof"):
+    elif name in ("bridge_alloy", "trim_case", "key_roof", "catch_cup", "catch_rail"):
         # Satin anodizing over longitudinal brushing. The optical axis rotates
         # with the extrusion, independently of the payload sealed inside.
         tangent = tree.nodes.new("ShaderNodeVectorTransform")
@@ -241,8 +248,16 @@ def lab_surface(tree, bsdf, name, roughness):
         if name == "key_roof":
             # Keep the brushing continuous across the fixed roof sections.
             origin = tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
-        texture, distance, variation = grain(46, (1, 42, 42)), 0.000014, 0.21
-        if name in ("trim_case", "key_roof"):
+        if name == "catch_rail":
+            # Longitudinal grind marks sit under a finer, less directional polish.
+            polish = tree.nodes.new("ShaderNodeMixRGB")
+            polish.inputs[0].default_value = 0.23
+            tree.links.new(grain(38, (1, 58, 58)), polish.inputs[1])
+            tree.links.new(grain(750, (1, 3, 3)), polish.inputs[2])
+            texture, distance, variation = polish.outputs[0], 0.000009, 0.17
+        else:
+            texture, distance, variation = grain(46, (1, 42, 42)), 0.000014, 0.21
+        if name in ("trim_case", "key_roof", "catch_cup"):
             # Fine longitudinal abrasion breaks the anodized surface in places.
             abrasion = tree.nodes.new("ShaderNodeMapRange")
             abrasion.inputs["From Min"].default_value = 0.64
@@ -254,7 +269,7 @@ def lab_surface(tree, bsdf, name, roughness):
             metal.inputs[2].default_value = (0.39, 0.47, 0.42, 1)
             tree.links.new(abrasion.outputs["Result"], metal.inputs[0])
             tree.links.new(metal.outputs[0], bsdf.inputs["Base Color"])
-    elif name == "key_shoe":
+    elif name in ("key_shoe", "catch_shoe"):
         # A light oxide film breaks up the reflected strip on the moving brass.
         # Local coordinates keep its pattern attached through all key poses.
         patina = tree.nodes.new("ShaderNodeValToRGB")
@@ -264,7 +279,7 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(grain(104, (1.3, 1.6, 1), 0.8), patina.inputs["Fac"])
         tree.links.new(patina.outputs[0], bsdf.inputs["Base Color"])
         texture, distance, variation = grain(142, (17, 18, 1)), 0.000004, 0.08
-    elif name in ("bridge_grip", "trim_grip", "key_handle"):
+    elif name in ("bridge_grip", "trim_grip", "key_handle", "catch_latch"):
         # Matte, moulded stipple under the gripper jaws.
         texture, distance, variation = grain(1250), 0.000095, 0.22
     elif name in ("socket_plate", "socket_pin", "socket_land", "trim_foot", "key_gate"):
@@ -282,7 +297,7 @@ def lab_surface(tree, bsdf, name, roughness):
         # Brushed aluminium and brass, with tooling marks parallel to the long axis.
         texture, distance, variation = grain(185, (1, 22, 16)), 0.000010, 0.20
         roughness = 0.31 if name != "case" else 0.38
-    elif name in ("rubber", "panda_graphite", "panda_slate"):
+    elif name in ("rubber", "panda_graphite", "panda_slate", "catch_stop"):
         texture, distance, variation = grain(1750), 0.000060, 0.15
     else:
         # Fine orange peel in the coating on shells and coloured workpieces.
@@ -292,7 +307,16 @@ def lab_surface(tree, bsdf, name, roughness):
     gloss = tree.nodes.new("ShaderNodeMapRange")
     gloss.inputs["To Min"].default_value = roughness - variation
     gloss.inputs["To Max"].default_value = roughness + variation
-    if name in ("socket_plate", "socket_pin", "socket_land", "trim_foot", "key_gate", "key_shoe"):
+    if name in (
+        "socket_plate",
+        "socket_pin",
+        "socket_land",
+        "trim_foot",
+        "key_gate",
+        "key_shoe",
+        "catch_shoe",
+        "catch_cup",
+    ):
         # Irregular hand polishing modulates only the gloss. No painted marks,
         # object IDs or camera-dependent coordinates are baked into the surface.
         wear = tree.nodes.new("ShaderNodeMixRGB")
@@ -475,7 +499,8 @@ def geometry(item, *, prototypes=None, lab=False):
         # The beam carries a distinct material slot on its exposed cut edge.
         edge = (
             item["material"]
-            if item["material"] in ("deck", "bridge_alloy", "trim_case", "trim_grip", "key_handle")
+            if item["material"]
+            in ("deck", "bridge_alloy", "trim_case", "trim_grip", "key_handle", "catch_latch")
             else None
         )
         key = (kind, item["mesh"] or (a, b, c), edge, item.get("socket", False))
@@ -531,7 +556,7 @@ def geometry(item, *, prototypes=None, lab=False):
         bevel.width = min(0.00055, 0.18 * min(a, b, c or b))
         bevel.segments = 3
         bevel.harden_normals = True
-        if lab and item["material"] in ("trim_case", "trim_grip", "key_handle"):
+        if lab and item["material"] in ("trim_case", "trim_grip", "key_handle", "catch_latch"):
             # Round the exposed edges within the original bounding box.
             radius = 0.00085 if item["material"] == "trim_case" else 0.0014
             bevel.width = min(radius, 0.18 * min(a, b, c or b))
@@ -829,12 +854,22 @@ def main(argv):
     (path if sequence else path.parent).mkdir(parents=True, exist_ok=True)
     trim = task == "lab" and any(o["material"] == "trim_case" for o in replay["objects"])
     keyhole = task == "lab" and any(o["material"] == "key_roof" for o in replay["objects"])
+    catch = task == "lab" and any(o["material"] == "catch_cup" for o in replay["objects"])
     load_rig = (
-        keyhole
+        catch
+        or keyhole
         or trim
         or (task == "lab" and any(o["material"] == "load_scale" for o in replay["objects"]))
     )
     scene = studio(args.samples, args.width, replay["fps"], task, args.view, load_rig=load_rig)
+    if catch:
+        # A long source gives the rail a continuous highlight. Keep both
+        # reflections fixed in the world as the carriage travels past them.
+        center = (0, -0.065, 0.025)
+        softbox("Rail strip", (-0.08, -0.48, 0.16), (0.65, 0.043), 0.72, (1, 0.93, 0.82), center)
+        softbox("Edge fill", (0.42, 0.18, 0.19), (0.11, 0.36), 0.8, (0.85, 0.95, 1), center)
+        if args.view != "side":
+            bench_surround()
     if keyhole:
         # Low, fixed light sources reach underneath the roof in every view.
         center = (0, 0.066, 0.04)
@@ -891,7 +926,7 @@ def main(argv):
             # Recess the drive inside the four measured flush cap envelopes.
             item = {**item, "socket": True}
         if load_rig and item["kind"] == "plane" and item["material"] == "oak":
-            item = {**item, "material": "trim_bench" if trim or keyhole else "load_bench"}
+            item = {**item, "material": "trim_bench" if trim or keyhole or catch else "load_bench"}
         objects.append(geometry(item, prototypes=prototypes, lab=task == "lab"))
     if task == "lab":
         join_fixture_faces(replay, objects)

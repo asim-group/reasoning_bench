@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and six paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The six experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and seven paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The seven experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -23,6 +23,37 @@ reasoning-bench transcript runs/probe
 reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
+```
+
+## Moving Catch
+
+The orange handle and its brass foot hold back the blue carriage. Lifting the handle starts the clock. The robot must drop the same object into the moving cup, then get its fingers out of the way. A second damper on the far rail can slow the carriage after the pickup. At level 3 an upright foot has only 8 mm of clearance on each side.
+
+| Grasp the stop | Lead the cup | Let go | Clear the moving load |
+| --- | --- | --- | --- |
+| ![Fingers gripping the stop on the table](gallery/moving-catch/64-4-top.png) | ![Foot positioned ahead of the carriage](gallery/moving-catch/64-7-side.png) | ![Brass foot resting on the dark liner](gallery/moving-catch/64-8-top.png) | ![Carriage crossing the finish with the gripper clear](gallery/moving-catch/64-final-top.png) |
+
+These are Cycles camera frames from the reference trajectory on seed 64. The white stripes mark the cup center. The timing window runs from the green marks to the red marks.
+
+| Evaluation setup | Details |
+| --- | --- |
+| Embodiment | One [Franka Panda](../../reasoning_bench/assets/panda/panda.urdf) and parallel gripper |
+| Inputs | Language, three RGB views, joint angles, tool pose, opening and finger forces. Use `--camera-only` to withhold numeric cup and handle positions. |
+| Skills under test | Observing a change in motion, estimating time to interception, controlling release height and clearing the moving payload |
+| Control | Up to 15 commands of seven joint angles, aperture and duration. Servo supplies a local Jacobian. Joints adds pickup and placement templates. Every command adds 300 ms of simulated hold time. Inference pauses the simulation. |
+| Success | Release above the rim. The foot must enter the opening and land before X = 114 mm. Withdraw above 165 mm and maintain an upright, supported ride at 10 mm/s or faster for 250 ms. Both members of a pair must succeed. |
+
+**Start with seeds 48 and 49**, the default pair. The two scenes look identical through the reference lift. For a harder transfer test, try seeds 64–67. They include intermediate drag values that defeat a two-target shortcut. Seeds 0–23 are the original open track. Seeds 24–47 repeat those dynamics with a guard against early drops. The [experiment log](../../docs/research/campaign.md#moving-catch) includes failed attempts and paired replays.
+
+```bash
+reasoning-bench run --task moving-catch --level 3 --seeds 64 65 \
+  --interface servo --model codex/gpt-6.3-astra --max-calls 15 \
+  --camera-only --renderer cycles --save-frames --out runs/catch-servo --live
+
+reasoning-bench run --task moving-catch --level 3 --seeds 48 49 \
+  --interface joints --policy examples/moving_catch.py:TwoStage \
+  --rgb --camera-only --max-calls 15 --out runs/catch-rgb
+reasoning-bench replay runs/catch-rgb
 ```
 
 ## Keyhole Track

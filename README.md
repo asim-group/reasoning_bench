@@ -4,7 +4,7 @@
 
 A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
-Six [paired experiments](docs/research/campaign.md) test when a model uses physical feedback. [Keyhole Track](tasks/lab/#keyhole-track) and [Offset Socket](tasks/lab/#offset-socket) test 3D alignment under occlusion. [Inertial Trim](tasks/lab/#inertial-trim), [Ballast Bridge](tasks/lab/#ballast-bridge) and [Load Share](tasks/lab/#load-share) involve hidden loads. [Blind Brake](tasks/lab/#blind-brake) tests precision strikes. All six support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras.
+Seven [paired experiments](docs/research/campaign.md) test when a model uses physical feedback. In [Moving Catch](tasks/lab/#moving-catch), lifting a brass stop releases a carriage. A second brake then changes its speed. The robot must drop the stop into the moving cup. The experiments also cover alignment under occlusion, hidden loads and precision strikes. All seven support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras.
 
 ## [Tasks](tasks/)
 

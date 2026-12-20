@@ -5,6 +5,7 @@ from . import assembly, mechanisms, pucks
 MODULES = (assembly, mechanisms, pucks)
 TASKS = {slug: spec for module in MODULES for slug, spec in module.TASKS.items()}
 EXPERIMENTS = {
+    "moving-catch": ("Moving Catch", "Release and intercept a passively driven carriage"),
     "keyhole-track": ("Keyhole Track", "Thread a captive flange through an undercut slot"),
     "blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike"),
     "ballast-bridge": ("Ballast Bridge", "Infer a hidden load and share it across two supports"),
@@ -29,6 +30,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "moving-catch":
+        from . import moving_catch
+
+        return moving_catch.build(slug, seed, level)
     if slug == "keyhole-track":
         from . import keyhole_track
 

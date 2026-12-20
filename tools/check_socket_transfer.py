@@ -1,4 +1,4 @@
-"""Swap the pin, rail or keyhole gates while replaying a pair of fixed joint trajectories."""
+"""Swap paired geometry or dynamics while replaying fixed joint trajectories."""
 
 import argparse
 from pathlib import Path
@@ -75,11 +75,14 @@ def replay(row, dest, dt):
             "support_loads",
             *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
             *(("passage",) if row["task"] == "keyhole-track" else ()),
+            *(("ride",) if row["task"] == "moving-catch" else ()),
         ):
             if row[field] != result[field]:
                 raise ValueError(f"Nominal replay differs in {field}")
     p = result["physics"]
-    if row["task"] == "keyhole-track":
+    if row["task"] == "moving-catch":
+        payload = {"ride": result["ride"]}
+    elif row["task"] == "keyhole-track":
         payload = {"passage": result["passage"]}
     elif row["task"] == "inertial-trim":
         from lab.inertial_trim import result as load_result
@@ -110,7 +113,12 @@ def compare(folder):
     report = []
     for i, row in sorted(rows.items()):
         twin = rows[i ^ 1]
-        if row["task"] not in ("offset-socket", "inertial-trim", "keyhole-track") or any(
+        if row["task"] not in (
+            "offset-socket",
+            "inertial-trim",
+            "keyhole-track",
+            "moving-catch",
+        ) or any(
             row[k] != twin[k]
             for k in (
                 "task",
