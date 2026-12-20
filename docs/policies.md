@@ -1,5 +1,7 @@
 # Run your own policy
 
+For tasks 05–20, use the [Panda lab guide](../tasks/lab/). It covers single-episode scoring, seven-joint commands, model calls, custom policies and the design loop. The paired interface below covers tasks 01–04.
+
 ## Agentic harness
 
 Use [the API agent](agents.md) to compare models on the same tools. `--model PROVIDER/MODEL` enables `--policy agent` and sends one observation per decision. Each reply selects one robot operation. The controller expands it into ordinary simulator actions, which can be replayed offline. See [the tool definitions](../reasoning_bench/robot_tools.py) and [the observation loop](../reasoning_bench/agent.py).

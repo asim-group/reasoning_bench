@@ -2,7 +2,7 @@
 
 [![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [LLM agents](docs/agents.md) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
-A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
+A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
 ## [Tasks](tasks/)
 
@@ -12,10 +12,13 @@ A MuJoCo benchmark for **agentic robotics** with tabletop arms. The agent choose
 | 02 · [Marble Maze](tasks/marble_maze/) · `marble-maze` | **Two SO-101 followers** · five joints per arm, one passive pivot per handle | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, marble motion and wrist loads for [bimanual control](https://pubmed.ncbi.nlm.nih.gov/39143119/), gravity and braking |
 | 03 · [Balance](tasks/balance/) · `balance` | **Franka Panda** · seven joints and two driven fingers lift matching weights | [Franka ROS panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Needle motion or RGB for [active physical identification](https://arxiv.org/abs/2612.07122), object memory and predicting balance after a load moves |
 | 04 · [Four Marbles](tasks/four_marbles/) · `four-marbles` | **Two SO-101 followers** · five joints per arm tilt one open tray | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, four positions and velocities, pocket occupancy and wrist loads for [controlling several objects together](https://erikdemaine.org/papers/Tilt_ALGOSENSORS2013/) and braking without dislodging seated marbles |
+| 05–20 · [Panda manipulation lab](tasks/lab/) · 16 tasks | **Franka Panda** · contact-driven assembly, articulated fixtures and free objects | [panda.urdf](reasoning_bench/assets/panda/panda.urdf) · seven joints and a parallel gripper | Multi-view RGB, mechanism readings and joint feedback for load inference, stability, contact timing and spatial planning |
 
 All policies receive a language prompt and proprioception. API agents also receive RGB by default. For other policies, add `--rgb` for camera images. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
-Each task has **20 dev and 60 test episodes** per layout mode or difficulty level. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants. [Marble Maze precision](tasks/marble_maze/#precision-turns) adds narrow side exits where the marble can overshoot.
+Tasks 01–04 each have **20 dev and 60 test episodes** per layout mode or difficulty level. Each pair changes a detail that matters to the solution. A pair scores only when the policy solves both variants. [Marble Maze precision](tasks/marble_maze/#precision-turns) adds narrow side exits where the marble can overshoot.
+
+The [16 experimental tasks](tasks/lab/) each have three levels and score individual seeds. The [design loop](tasks/lab/#design-loop) can generate new load-bearing structures, test policies, and send the actual simulated motion to a separate visual reviewer. [Watch Astra assemble five beams](tasks/lab/five-beams.mp4).
 
 ### Choosing a robot
 
@@ -47,9 +50,10 @@ reasoning-bench run --task marble-maze --policy oracle --out runs/smoke
 reasoning-bench replay runs/smoke
 reasoning-bench run --task balance --level 4 --policy predict --out runs/balance
 reasoning-bench run --task four-marbles --policy precision --out runs/four
+reasoning-bench run --task span-bridge --level 3 --policy reference --out runs/bridge
 ```
 
-The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** per task. The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
+The scripted smoke checks run locally. Expect **2/2 episodes and 1/1 pair** for each paired task and one solved episode for Span Bridge. The [Marble Maze physics check](tasks/marble_maze/README.md#check-the-marbles-motion) measures gravity, level drift and rolling speed at three fixed inclines.
 
 ## Run an agent live
 
@@ -70,7 +74,7 @@ See [key setup, direct APIs, model comparisons and robot tools](docs/agents.md).
 
 ### Astra through the Codex CLI
 
-The [Astra harness](examples/astra/) runs all four tasks. The agent moves the pins in Linked Mazes and chooses probes and placements on [Balance](tasks/balance/). On [Marble Maze](examples/astra/marble/) it can request single-cell rolls or set tilt and duration after pickup with `--direct-tilt`. [Four Marbles](tasks/four_marbles/) automatically uses direct tilt.
+The [Astra harness](examples/astra/) runs the four paired tasks. The lab accepts the signed-in CLI through `--model codex/gpt-6.3-astra`. The agent moves the pins in Linked Mazes and chooses probes and placements on [Balance](tasks/balance/). On [Marble Maze](examples/astra/marble/) it can request single-cell rolls or set tilt and duration after pickup with `--direct-tilt`. [Four Marbles](tasks/four_marbles/) automatically uses direct tilt.
 
 With the [Codex CLI signed in](examples/astra/#launch-the-live-evaluation), run a command from the repository root.
 
@@ -79,6 +83,7 @@ sh examples/astra/run.sh --task linked-mazes --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task balance --level 4 --camera-only --live
 sh examples/astra/run.sh --task four-marbles --live
+reasoning-bench run --task twin-pin --level 3 --interface joints --model codex/gpt-6.3-astra --live
 ```
 
 Both mazes support `--occlusion partial` and `--occlusion hard`. [Marble Maze](tasks/marble_maze/#visual-covers) also supports `--occlusion simple` and `--occlusion medium`. Press Space to pause or resume and Esc to hide the window. See the [policy API](docs/policies.md) to connect your own agent and the [evaluation guide](docs/evaluation.md) for prompts, splits, video and scoring.

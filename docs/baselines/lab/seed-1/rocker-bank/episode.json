@@ -1,0 +1,371 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "rocker-bank",
+  "seed": 1,
+  "level": 3,
+  "scene": "0f08bf5c9b2852da27d9e775549d0ba72ecadef18d35d37a5650b91e49fe94c6",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Set each rocker so the end matching its medallion is higher than the other by a tilt of at least 12 degrees. Rockers A onward run left to right. The amber ends face front and the teal ends face rear. Each command presses one end down and lets go. Positive measured angles indicate rear up.",
+  "initial": {
+    "measurements": {
+      "rear_up_deg": {
+        "A": 0.0,
+        "B": 0.0,
+        "C": 0.0,
+        "D": 0.0
+      },
+      "medallions_left_to_right": [
+        "amber",
+        "teal",
+        "teal",
+        "amber"
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 5
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 7.037,
+      "response": {
+        "skills": [
+          "A_rear",
+          "B_front",
+          "C_front",
+          "D_rear"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "A_rear",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": -20.09,
+            "B": 0.0,
+            "C": 0.0,
+            "D": 0.0
+          },
+          "medallions_left_to_right": [
+            "amber",
+            "teal",
+            "teal",
+            "amber"
+          ]
+        },
+        "tip_mm": [
+          -102.0,
+          39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.284735,
+            0.159988,
+            -0.107486,
+            -2.400897,
+            0.031103,
+            2.559755,
+            0.368551
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "B_front",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": -20.09,
+            "B": 20.09,
+            "C": 0.0,
+            "D": 0.0
+          },
+          "medallions_left_to_right": [
+            "amber",
+            "teal",
+            "teal",
+            "amber"
+          ]
+        },
+        "tip_mm": [
+          -34.0,
+          -39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.178672,
+            0.284756,
+            -0.047116,
+            -2.210424,
+            0.021956,
+            2.494764,
+            0.543983
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "C_front",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": -20.09,
+            "B": 20.09,
+            "C": 20.09,
+            "D": 0.0
+          },
+          "medallions_left_to_right": [
+            "amber",
+            "teal",
+            "teal",
+            "amber"
+          ]
+        },
+        "tip_mm": [
+          34.0,
+          -39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.092754,
+            0.258222,
+            -0.010638,
+            -2.25127,
+            0.004598,
+            2.509472,
+            0.678649
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "D_rear",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": -20.09,
+            "B": 20.09,
+            "C": 20.09,
+            "D": -20.09
+          },
+          "medallions_left_to_right": [
+            "amber",
+            "teal",
+            "teal",
+            "amber"
+          ]
+        },
+        "tip_mm": [
+          102.0,
+          39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.01397,
+            0.069151,
+            0.039367,
+            -2.529539,
+            -0.005263,
+            2.59863,
+            0.815207
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 1
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "rear_up_deg": {
+        "A": -20.09,
+        "B": 20.09,
+        "C": 20.09,
+        "D": -20.09
+      },
+      "medallions_left_to_right": [
+        "amber",
+        "teal",
+        "teal",
+        "amber"
+      ]
+    },
+    "tip_mm": [
+      102.0,
+      39.0,
+      156.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.01397,
+        0.069151,
+        0.039367,
+        -2.529539,
+        -0.005263,
+        2.59863,
+        0.815207
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "physics": {
+    "seconds": 15.37,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3482,
+    "penetration_mm": 0.0728,
+    "peak_hand_force_n": 18.323,
+    "contact_ms": 206,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

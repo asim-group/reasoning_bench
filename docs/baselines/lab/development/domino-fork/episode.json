@@ -1,0 +1,512 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 5,
+  "feedback": null,
+  "task": "domino-fork",
+  "seed": 0,
+  "level": 3,
+  "scene": "d6c2eab5ccec45e3bb801bdf0ad4529c50b514381a98c1c4ccdbfa5af4bba97b",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "prompt": "Topple each teal endpoint by starting its cascade at the middle gap. Leave the entire red-ended branch of each row standing. Letters increase from the front row toward the back (+Y). A_left sweeps the fingers left from row A's central gap. A successful cascade tips every piece by at least 45 degrees.",
+  "initial": {
+    "measurements": {
+      "gap_mm": {
+        "A": [
+          4,
+          -88
+        ],
+        "B": [
+          7,
+          0
+        ],
+        "C": [
+          0,
+          88
+        ]
+      },
+      "endpoints_mm": {
+        "teal": [
+          [
+            126.0,
+            -88.0
+          ],
+          [
+            127.0,
+            88.0
+          ],
+          [
+            134.0,
+            0.0
+          ]
+        ],
+        "red": [
+          [
+            -127.0,
+            88.0
+          ],
+          [
+            -120.0,
+            -0.0
+          ],
+          [
+            -118.0,
+            -88.0
+          ]
+        ]
+      },
+      "fallen_counts": {
+        "A_left": 0,
+        "A_right": 0,
+        "B_left": 0,
+        "B_right": 0,
+        "C_left": 0,
+        "C_right": 0
+      },
+      "pieces_per_branch": 6
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 3
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 6.149
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "A_right",
+      "after": {
+        "measurements": {
+          "gap_mm": {
+            "A": [
+              4,
+              -88
+            ],
+            "B": [
+              7,
+              0
+            ],
+            "C": [
+              0,
+              88
+            ]
+          },
+          "endpoints_mm": {
+            "teal": [
+              [
+                127.0,
+                88.0
+              ],
+              [
+                134.0,
+                -0.0
+              ],
+              [
+                146.4,
+                -87.9
+              ]
+            ],
+            "red": [
+              [
+                -127.0,
+                88.0
+              ],
+              [
+                -120.0,
+                -0.0
+              ],
+              [
+                -118.0,
+                -88.0
+              ]
+            ]
+          },
+          "fallen_counts": {
+            "A_left": 0,
+            "A_right": 6,
+            "B_left": 0,
+            "B_right": 0,
+            "C_left": 0,
+            "C_right": 0
+          },
+          "pieces_per_branch": 6
+        },
+        "tip_mm": [
+          43.0,
+          -88.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.071959,
+            0.476227,
+            -0.007712,
+            -2.069871,
+            0.006302,
+            2.546076,
+            0.701368
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "B_right",
+      "after": {
+        "measurements": {
+          "gap_mm": {
+            "A": [
+              4,
+              -88
+            ],
+            "B": [
+              7,
+              0
+            ],
+            "C": [
+              0,
+              88
+            ]
+          },
+          "endpoints_mm": {
+            "teal": [
+              [
+                127.0,
+                88.0
+              ],
+              [
+                146.4,
+                -87.9
+              ],
+              [
+                154.6,
+                0.1
+              ]
+            ],
+            "red": [
+              [
+                -127.0,
+                88.0
+              ],
+              [
+                -120.0,
+                -0.0
+              ],
+              [
+                -118.0,
+                -88.0
+              ]
+            ]
+          },
+          "fallen_counts": {
+            "A_left": 0,
+            "A_right": 6,
+            "B_left": 0,
+            "B_right": 6,
+            "C_left": 0,
+            "C_right": 0
+          },
+          "pieces_per_branch": 6
+        },
+        "tip_mm": [
+          46.0,
+          0.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.061538,
+            0.291246,
+            -0.024383,
+            -2.391087,
+            0.015789,
+            2.682201,
+            0.686352
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": "C_right",
+      "after": {
+        "measurements": {
+          "gap_mm": {
+            "A": [
+              4,
+              -88
+            ],
+            "B": [
+              7,
+              0
+            ],
+            "C": [
+              0,
+              88
+            ]
+          },
+          "endpoints_mm": {
+            "teal": [
+              [
+                146.4,
+                -87.9
+              ],
+              [
+                147.5,
+                88.4
+              ],
+              [
+                154.7,
+                0.1
+              ]
+            ],
+            "red": [
+              [
+                -127.0,
+                88.0
+              ],
+              [
+                -120.0,
+                -0.0
+              ],
+              [
+                -118.0,
+                -88.0
+              ]
+            ]
+          },
+          "fallen_counts": {
+            "A_left": 0,
+            "A_right": 6,
+            "B_left": 0,
+            "B_right": 6,
+            "C_left": 0,
+            "C_right": 6
+          },
+          "pieces_per_branch": 6
+        },
+        "tip_mm": [
+          39.0,
+          88.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.044105,
+            0.116864,
+            -0.073931,
+            -2.677132,
+            0.025256,
+            2.793577,
+            0.644121
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "gap_mm": {
+        "A": [
+          4,
+          -88
+        ],
+        "B": [
+          7,
+          0
+        ],
+        "C": [
+          0,
+          88
+        ]
+      },
+      "endpoints_mm": {
+        "teal": [
+          [
+            146.4,
+            -87.9
+          ],
+          [
+            147.5,
+            88.4
+          ],
+          [
+            154.7,
+            0.1
+          ]
+        ],
+        "red": [
+          [
+            -127.0,
+            88.0
+          ],
+          [
+            -120.0,
+            0.0
+          ],
+          [
+            -118.0,
+            -88.0
+          ]
+        ]
+      },
+      "fallen_counts": {
+        "A_left": 0,
+        "A_right": 6,
+        "B_left": 0,
+        "B_right": 6,
+        "C_left": 0,
+        "C_right": 6
+      },
+      "pieces_per_branch": 6
+    },
+    "tip_mm": [
+      39.0,
+      88.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.044105,
+        0.116864,
+        -0.073931,
+        -2.677132,
+        0.025256,
+        2.793577,
+        0.644121
+      ],
+      "qvel": [
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 10.47,
+    "warnings": 0,
+    "peak_speed_ratio": 0.5188,
+    "penetration_mm": 1.5157,
+    "peak_hand_force_n": 8.795,
+    "contact_ms": 646,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.00144,
+    "external": false
+  },
+  "recording_note": "Development run. Raw batch replies were not retained. The trajectory contains every command actually executed."
+}

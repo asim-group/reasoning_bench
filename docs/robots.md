@@ -1,5 +1,7 @@
 # Robot selection
 
+For tasks 05–20, use the [Panda lab guide](../tasks/lab/). It covers single-episode scoring, seven-joint commands, model calls, custom policies and the design loop. The paired interface below covers tasks 01–04.
+
 Run `reasoning-bench robots` to see the defaults and available arms. Omit `--robot` to use the setup pictured in the [task directory](../tasks/).
 
 ## Default robot descriptions

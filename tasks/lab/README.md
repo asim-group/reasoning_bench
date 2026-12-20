@@ -1,0 +1,128 @@
+# Panda manipulation lab
+
+[Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch a generated structure](five-beams.mp4) · [Recorded results](../../docs/baselines/lab/) · [Design loop](#design-loop)
+
+These 16 experimental tasks share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. The score is the percentage of individual episodes solved. Keep it separate from the paired score of tasks 01–04.
+
+## Run one task
+
+Use the [installation instructions](../../README.md#quick-start) first. The reference plan is privileged and runs locally.
+
+```bash
+reasoning-bench list
+reasoning-bench describe cantilever
+reasoning-bench run --task cantilever --level 3 --policy reference --seeds 0 1 2 --live
+```
+
+With a signed-in Codex CLI, run Astra or substitute a vision model from the [API providers](../../docs/agents.md). To keep the images that the agent actually saw, use `--save-frames`. Inference pauses physics. Space pauses the viewer and Esc hides it.
+
+```bash
+reasoning-bench run --task friction-lift --level 3 --model codex/gpt-6.3-astra \
+  --max-calls 8 --save-frames --out runs/probe --live
+reasoning-bench transcript runs/probe
+reasoning-bench replay runs/probe --video runs/probe.mp4
+reasoning-bench run --task twin-pin --level 3 --interface joints \
+  --model codex/gpt-6.3-astra --max-calls 8 --live
+```
+
+## Tasks
+
+Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.
+
+### Assembly
+
+| Recorded pose | Task | Reasoning and success condition |
+| --- | --- | --- |
+| [![Span Bridge](gallery/span-bridge.png)](gallery/span-bridge.png) | **05 · Span Bridge**<br>`span-bridge`<br>[Replay data](../../docs/baselines/lab/development/span-bridge/episode.json) | **Load paths and matching support heights**<br>Choose two equally tall piers. Both must carry the brass deck after release. |
+| [![Friction Lift](gallery/friction-lift.png)](gallery/friction-lift.png) | **06 · Friction Lift**<br>`friction-lift`<br>[Replay data](../../docs/baselines/lab/development/friction-lift/episode.json) | **Active mass identification under bounded grip**<br>Use a weak grasp to locate the light case. Deliver it and leave the others at home. |
+| [![Cantilever](gallery/cantilever.png)](gallery/cantilever.png) | **07 · Cantilever**<br>`cantilever`<br>[Replay data](../../docs/baselines/lab/development/cantilever/episode.json) | **Stack stability and nested centres of mass**<br>Project the top bar beyond the pedestal while every layer still supports the load above it. |
+| [![Twin Pin](gallery/twin-pin.png)](gallery/twin-pin.png) | **08 · Twin Pin**<br>`twin-pin`<br>[Replay data](../../docs/baselines/lab/development/twin-pin/episode.json) | **Relative spacing and insertion clearance**<br>Match the spacing of two teeth to the socket, then insert the plug to full depth. |
+| [![Pallet Cycle](gallery/pallet-cycle.png)](gallery/pallet-cycle.png) | **09 · Pallet Cycle**<br>`pallet-cycle`<br>[Replay data](../../docs/baselines/lab/development/pallet-cycle/episode.json) | **Permutation planning with one empty bay**<br>Reorder the front row using one empty rear bay. An occupied bay can jam the grasp. |
+
+### Mechanisms
+
+| Recorded pose | Task | Reasoning and success condition |
+| --- | --- | --- |
+| [![Crossbolt](gallery/crossbolt.png)](gallery/crossbolt.png) | **10 · Crossbolt**<br>`crossbolt`<br>[Replay data](../../docs/baselines/lab/development/crossbolt/episode.json) | **Mechanical interlocks and reversible sequences**<br>Withdraw the bolts, clear a sliding carriage and restore the mechanism. |
+| [![Abacus](gallery/abacus.png)](gallery/abacus.png) | **11 · Abacus**<br>`abacus`<br>[Replay data](../../docs/baselines/lab/development/abacus/episode.json) | **Unilateral contact, grouping and spatial arithmetic**<br>Align selected counters with brass dots while preserving the other counters. |
+| [![Index Wheel](gallery/index-wheel.png)](gallery/index-wheel.png) | **12 · Index Wheel**<br>`index-wheel`<br>[Replay data](../../docs/baselines/lab/development/index-wheel/episode.json) | **Rotary indexing and tangential contact**<br>Turn an offset crank through a sequence of arcs until the pointer reaches the target. |
+| [![Rocker Bank](gallery/rocker-bank.png)](gallery/rocker-bank.png) | **13 · Rocker Bank**<br>`rocker-bank`<br>[Replay data](../../docs/baselines/lab/development/rocker-bank/episode.json) | **Lever inversion and relative orientation**<br>Press the correct end of each lever so the specified side finishes higher. |
+| [![Spring Latch](gallery/spring-latch.png)](gallery/spring-latch.png) | **14 · Spring Latch**<br>`spring-latch`<br>[Replay data](../../docs/baselines/lab/development/spring-latch/episode.json) | **Compression, shear and mechanical capture**<br>Compress each plunger and slide the steel ear under its keeper before release. |
+
+### Sliding and impacts
+
+| Recorded pose | Task | Reasoning and success condition |
+| --- | --- | --- |
+| [![Shuffleboard](gallery/shuffleboard.png)](gallery/shuffleboard.png) | **15 · Shuffleboard**<br>`shuffleboard`<br>[Replay data](../../docs/baselines/lab/development/shuffleboard/episode.json) | **Infer sliding friction and time a release**<br>Calibrate a push on a spare slider and brake by choosing the duration before release. |
+| [![Impact Relay](gallery/relay-impact.png)](gallery/relay-impact.png) | **16 · Impact Relay**<br>`relay-impact`<br>[Replay data](../../docs/baselines/lab/development/relay-impact/episode.json) | **Transfer momentum under a protective cover**<br>Strike the first puck to move the second under a cover without crossing the foul line. |
+| [![Offset Gates](gallery/elbow-route.png)](gallery/elbow-route.png) | **17 · Offset Gates**<br>`elbow-route`<br>[Replay data](../../docs/baselines/lab/development/elbow-route/episode.json) | **Route a slider through staggered openings**<br>Thread a tile through offset openings using separate contact strokes. |
+| [![Sliding Rack](gallery/rack-sort.png)](gallery/rack-sort.png) | **18 · Sliding Rack**<br>`rack-sort`<br>[Replay data](../../docs/baselines/lab/development/rack-sort/episode.json) | **Plan a spatial permutation using one vacant station**<br>Permute five tiles by pushing into the vacancy. A push can change access to other tiles. |
+| [![Slot Turn](gallery/slot-turn.png)](gallery/slot-turn.png) | **19 · Slot Turn**<br>`slot-turn`<br>[Replay data](../../docs/baselines/lab/development/slot-turn/episode.json) | **Use a fence to rotate and feed a skewed billet**<br>Turn a skewed billet against a fence before feeding it into a narrow slot. |
+| [![Domino Fork](gallery/domino-fork.png)](gallery/domino-fork.png) | **20 · Domino Fork**<br>`domino-fork`<br>[Replay data](../../docs/baselines/lab/development/domino-fork/episode.json) | **Predict separate cascades and preserve fragile branches**<br>Tip only the chosen branches. Preserve the neighboring dominoes. |
+
+## Robot interface
+
+Every model receives the language goal, public measurements such as object centres or fixture positions, measured joints, tool position and gripper opening. The default model input adds overhead and side RGB images. Inspection rounds add an oblique view. Use `--images never` for a state-only model run. These experiments include simulator measurements, so report them separately from any vision-only benchmark.
+
+| Interface | What the agent chooses | Assistance |
+| --- | --- | --- |
+| `hybrid` | Named strokes or numeric commands | Inverse kinematics converts strokes into joint targets. |
+| `joints` | Numeric commands only | The model sees unranked candidate joint trajectories for all strokes. It must choose and send each vector. |
+| `servo` | Numeric commands only | The model gets a local geometric Jacobian, joint limits, hand rotation and contact force. No candidate trajectories are provided. IK sets the initial pose. |
+
+Each numeric command is `[q1, q2, q3, q4, q5, q6, q7, opening_mm, duration_ms]`. Use absolute radians, a jaw opening from 0 to 79 mm and 100 to 5000 ms per command. The first three Jacobian rows give world displacement in mm per radian. The last three give world angular displacement in radians per radian. The initial jaws close along X.
+
+```bash
+reasoning-bench run --task twin-pin --level 3 --interface servo \
+  --model codex/gpt-6.3-astra --max-calls 8 --live
+```
+
+A model can batch commands and look again between batches. The default model budget is three calls per episode. The physical action budget is separate. Joint tracks expand the stroke budget by the number of waypoints in the longest available stroke. For a custom policy, use `--policy path.py:Class` or `--policy exec:COMMAND`. The harness calls `reset()` for each seed and `act(obs)` for one action at a time. Return one vector, an available stroke in hybrid mode, or `"stop"`. Add `--rgb` for the overhead image in `obs["rgb"]`.
+
+The controller samples a minimum-jerk trajectory at 100 Hz and lengthens strokes to respect joint speed limits. Torque-limited drives track the interpolated targets. The nominal physics step is 2 ms. Twin Pin takes two substeps and Impact Relay takes four. Combined hand contact above 120 N, or above 75 N for 8 ms, aborts the episode. Each command includes 300 ms of settling. Success requires physical contact during the episode, a released hand below 0.05 N and a goal state that holds continuously for a further 250 ms.
+
+## Design loop
+
+Run a bounded design experiment with a signed-in Codex CLI. API models can also fill each role. Choose a new output directory for each independent experiment.
+
+```bash
+reasoning-bench rsi --task design --model codex/gpt-6.3-astra \
+  --rounds 4 --max-calls 5 --out runs/design
+reasoning-bench rsi --task design --model codex/gpt-6.3-astra \
+  --rounds 4 --max-calls 5 --out runs/design --resume
+```
+
+1. **Design.** The designer proposes a structure with three to five beams, masses, supports and required connections. A restricted schema excludes executable code. A separate planner checks stability during assembly and verifies that the Panda can build it. The actor never receives that plan.
+2. **Act.** A fresh model session controls the simulated robot. If the attempt fails, the next trial gets the previous actions, observed outcome and an extra camera view. The seed stays fixed. A failed trial stays in the record.
+3. **Check physics.** The evaluator repeats the commands at nominal and half time steps, checks an idle control and rejects warnings, external forces, missing contact, excessive speed, penetration over 2 mm or incomplete release. The privileged solution must pass these checks too.
+4. **Review.** An isolated vision model judges realism from timed views and numerical evidence. A closer inspection adds reverse angles and side views of releases. The reviewer can veto the result. Acceptance needs a pass and at least 4/5 for both physics and visuals by default.
+5. **Adapt.** Accepted trials advance through levels 1, 2 and 3, then move from hybrid to explicit joint commands. An accepted level-3 joint run completes that curriculum. Start with `--interface servo` for the harder track without suggested poses. Persistent design problems feed the critique back to the generator. A broken preset stops for repair so a new seed cannot hide the failure.
+
+Use `--task relay-impact` to work on one preset, or `--task all` for all 16 lab presets. Tasks 01–04 retain their paired evaluation. The generator currently creates variations of load-bearing structures. The other lab families are implemented in code. The loop changes designs, evidence and control difficulty. It does not update model weights, rewrite the simulator or publish model output to GitHub.
+
+Set `--designer` and `--reviewer` to separate provider/model IDs to change the models independently. By default the roles use isolated sessions of the same model. Keep settings identical on resume except for the number of additional rounds. Each task records `cycle.json` and per-round evidence. The command returns a nonzero exit code when the latest round for any selected task is unaccepted. Check `next.done` for completion and `next.blocked` for a preset awaiting repair.
+
+Budget up to `rounds × (max_calls + 2)` model decisions per task for design, action and review. A provider can charge for each request. The loop ends at the round budget and can resume from disk.
+
+## Measurements and limits
+
+See the [Astra experiments, audits and failed attempts](../../docs/baselines/lab/). The [seed 1 run](../../docs/baselines/lab/astra.json) solved 15 of 16 level-3 episodes on the first attempt with hybrid control. Impact Relay required feedback. That small sample and the availability of named actions limit what the result says about spatial reasoning.
+
+Reproduce the offline physics checks or play back the 49-command structure without a model key.
+
+```bash
+python tools/check_lab.py --seed 0 --out runs/reference.json
+reasoning-bench replay docs/baselines/lab/development/five-beams-joints \
+  --video runs/structure.mp4
+```
+
+To render a gallery view from a simulated trajectory, install Blender with Cycles and run from the repository root.
+
+```bash
+python tools/export_lab.py docs/baselines/lab/development/index-wheel \
+  --seconds 6.4 --out runs/wheel.json
+blender -b --factory-startup --python-exit-code 1 -P tools/render_studio.py -- \
+  runs/wheel.json --width 960 --samples 24 --view detail --out runs/wheel.png
+```
+
+The studio stills use measured poses and offline shading. The policy sees the live MuJoCo renderer. Finger compliance, friction, fixture geometry and drive gains are estimates. Collision geometry is simplified and arm self-collision coverage is incomplete. Matching two simulation steps checks numerical sensitivity. Physical transfer still requires measurements on a real rig.

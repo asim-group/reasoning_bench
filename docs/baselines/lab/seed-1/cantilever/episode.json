@@ -1,0 +1,507 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "cantilever",
+  "seed": 1,
+  "level": 3,
+  "scene": "77126b674c92545e141987fd6d6dfbf9e94c445342965efeebc4ce2b21c93a38",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Stack all 3 equal bars (100 mm long, 32 mm high) on a fixed 100 mm pedestal. The top bar must project at least 68 mm beyond its far edge and stay free of the hand. lift_barI picks from the table. stack_L_offset_D lowers at layer L (1 is bottom), with centre D mm beyond the pedestal centre toward +Y. Each layer carries the entire stack above it.",
+  "initial": {
+    "measurements": {
+      "bar0": [
+        -155.0,
+        -83.0,
+        16.0
+      ],
+      "bar1": [
+        -51.0,
+        -83.0,
+        16.0
+      ],
+      "bar2": [
+        -104.0,
+        58.0,
+        16.0
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 6
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.375,
+      "response": {
+        "skills": [
+          "lift_bar0",
+          "stack_1_offset_10",
+          "lift_bar1",
+          "stack_2_offset_30",
+          "lift_bar2",
+          "stack_3_offset_70"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "lift_bar0",
+      "after": {
+        "measurements": {
+          "bar0": [
+            -155.0,
+            -83.0,
+            194.8
+          ],
+          "bar1": [
+            -51.0,
+            -83.0,
+            16.0
+          ],
+          "bar2": [
+            -104.0,
+            58.0,
+            16.0
+          ]
+        },
+        "tip_mm": [
+          -154.97,
+          -82.93,
+          194.87
+        ],
+        "opening_mm": 39.93,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.299705,
+            0.416476,
+            -0.106054,
+            -1.883705,
+            0.057295,
+            2.297005,
+            0.350562
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": "stack_1_offset_10",
+      "after": {
+        "measurements": {
+          "bar0": [
+            135.0,
+            -60.2,
+            48.0
+          ],
+          "bar1": [
+            -51.0,
+            -83.0,
+            16.0
+          ],
+          "bar2": [
+            -104.0,
+            58.0,
+            16.0
+          ]
+        },
+        "tip_mm": [
+          135.0,
+          -60.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.039346,
+            0.231567,
+            0.041385,
+            -2.16496,
+            -0.014001,
+            2.396287,
+            0.875316
+          ],
+          "qvel": [
+            -0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "lift_bar1",
+      "after": {
+        "measurements": {
+          "bar0": [
+            135.0,
+            -60.2,
+            48.0
+          ],
+          "bar1": [
+            -51.0,
+            -83.0,
+            194.8
+          ],
+          "bar2": [
+            -104.0,
+            58.0,
+            16.0
+          ]
+        },
+        "tip_mm": [
+          -50.98,
+          -82.93,
+          194.88
+        ],
+        "opening_mm": 39.93,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.177068,
+            0.329028,
+            -0.062773,
+            -2.018662,
+            0.028393,
+            2.346614,
+            0.529024
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "stack_2_offset_30",
+      "after": {
+        "measurements": {
+          "bar0": [
+            135.0,
+            -60.2,
+            48.0
+          ],
+          "bar1": [
+            135.0,
+            -40.1,
+            80.0
+          ],
+          "bar2": [
+            -104.0,
+            58.0,
+            16.0
+          ]
+        },
+        "tip_mm": [
+          135.0,
+          -40.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.036342,
+            0.181411,
+            0.046983,
+            -2.238036,
+            -0.012816,
+            2.41921,
+            0.877569
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "lift_bar2",
+      "after": {
+        "measurements": {
+          "bar0": [
+            135.0,
+            -60.2,
+            48.0
+          ],
+          "bar1": [
+            135.0,
+            -40.1,
+            80.0
+          ],
+          "bar2": [
+            -104.0,
+            57.9,
+            194.9
+          ]
+        },
+        "tip_mm": [
+          -103.97,
+          58.06,
+          194.91
+        ],
+        "opening_mm": 39.93,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.234426,
+            0.032275,
+            -0.178675,
+            -2.44356,
+            0.009251,
+            2.47506,
+            0.365116
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": "stack_3_offset_70",
+      "after": {
+        "measurements": {
+          "bar0": [
+            135.0,
+            -60.2,
+            48.0
+          ],
+          "bar1": [
+            135.0,
+            -40.1,
+            80.0
+          ],
+          "bar2": [
+            135.0,
+            -0.2,
+            112.0
+          ]
+        },
+        "tip_mm": [
+          135.0,
+          0.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.026014,
+            0.081049,
+            0.063483,
+            -2.378052,
+            -0.008142,
+            2.458922,
+            0.881004
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "bar0": [
+        135.0,
+        -60.2,
+        48.0
+      ],
+      "bar1": [
+        135.0,
+        -40.1,
+        80.0
+      ],
+      "bar2": [
+        135.0,
+        -0.2,
+        112.0
+      ]
+    },
+    "tip_mm": [
+      135.0,
+      0.0,
+      195.0
+    ],
+    "opening_mm": 68.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        0.026014,
+        0.081049,
+        0.063483,
+        -2.378052,
+        -0.008142,
+        2.458922,
+        0.881004
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 28.59,
+    "warnings": 0,
+    "peak_speed_ratio": 0.5682,
+    "penetration_mm": 0.2249,
+    "peak_hand_force_n": 23.707,
+    "contact_ms": 14346,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

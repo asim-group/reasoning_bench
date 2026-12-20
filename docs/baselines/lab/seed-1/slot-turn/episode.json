@@ -1,0 +1,256 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "slot-turn",
+  "seed": 1,
+  "level": 3,
+  "scene": "5d3804f7170e22496f4cb73b5d7aa1c26ad1c634f3decc5c9322d826f3e3c315",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Align the amber 92 × 32 mm billet horizontally and feed it into the 39 mm slot with the teal stripe. Park its center within 8 mm of (-95,-64) mm with yaw within 3 degrees of horizontal. North is +Y. A press sweeps across the loading bay toward one guide. A feed sweeps along that slot. Its number is the intended center depth from x=0 for an aligned billet.",
+  "initial": {
+    "measurements": {
+      "billet_mm": [
+        85.0,
+        0.0
+      ],
+      "yaw_deg": 28.0,
+      "target_mm": [
+        -95,
+        -64
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 3
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 5.587,
+      "response": {
+        "skills": [
+          "press_south"
+        ],
+        "joints": []
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 5.876,
+      "response": {
+        "skills": [
+          "feed_south_95"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "press_south",
+      "after": {
+        "measurements": {
+          "billet_mm": [
+            85.1,
+            -63.6
+          ],
+          "yaw_deg": 0.0,
+          "target_mm": [
+            -95,
+            -64
+          ]
+        },
+        "tip_mm": [
+          85.0,
+          -38.8,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.079461,
+            0.367771,
+            0.066438,
+            -2.261091,
+            -0.048569,
+            2.627616,
+            0.810247
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "feed_south_95",
+      "after": {
+        "measurements": {
+          "billet_mm": [
+            -95.0,
+            -63.2
+          ],
+          "yaw_deg": -0.01,
+          "target_mm": [
+            -95,
+            -64
+          ]
+        },
+        "tip_mm": [
+          -33.8,
+          -64.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.302607,
+            0.45059,
+            0.084475,
+            -2.117631,
+            -0.067533,
+            2.56578,
+            0.615537
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "billet_mm": [
+        -95.0,
+        -63.2
+      ],
+      "yaw_deg": -0.01,
+      "target_mm": [
+        -95,
+        -64
+      ]
+    },
+    "tip_mm": [
+      -33.8,
+      -64.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.302607,
+        0.45059,
+        0.084475,
+        -2.117631,
+        -0.067533,
+        2.56578,
+        0.615537
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "physics": {
+    "seconds": 8.67,
+    "warnings": 0,
+    "peak_speed_ratio": 0.428,
+    "penetration_mm": 0.3704,
+    "peak_hand_force_n": 16.36,
+    "contact_ms": 588,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

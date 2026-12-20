@@ -1,0 +1,228 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 6,
+  "feedback": [
+    {
+      "actions": [
+        "strike_240"
+      ],
+      "observed": {
+        "amber_mm": [
+          5.8,
+          -1.3
+        ],
+        "blue_mm": [
+          78.1,
+          0.4
+        ],
+        "target_mm": [
+          33,
+          0
+        ],
+        "radius_mm": 11
+      },
+      "outcome": "budget"
+    }
+  ],
+  "task": "relay-impact",
+  "seed": 1,
+  "level": 3,
+  "scene": "872779f765784053825ce144006e91e2d4d9cb7fc62e59f8468d696d9dc71a2b",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.5,
+  "prompt": "Send the blue 60 g receiver into the ring at (33,0) mm beneath the transparent guard (center tolerance 11 mm). Stop the amber 80 g striker center before the red line at x=20 mm. Strike once. The number gives the duration in ms of the same 80 mm eastward push. Shorter is faster. Both pucks have sliding friction 0.12.",
+  "initial": {
+    "measurements": {
+      "amber_mm": [
+        -125.0,
+        -0.0
+      ],
+      "blue_mm": [
+        6.0,
+        0.0
+      ],
+      "target_mm": [
+        33,
+        0
+      ],
+      "radius_mm": 11
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 18.603,
+      "response": {
+        "skills": [
+          "strike_320"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "strike_320",
+      "after": {
+        "measurements": {
+          "amber_mm": [
+            -18.7,
+            -0.8
+          ],
+          "blue_mm": [
+            36.6,
+            0.2
+          ],
+          "target_mm": [
+            33,
+            0
+          ],
+          "radius_mm": 11
+        },
+        "tip_mm": [
+          -80.15,
+          0.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.183666,
+            0.348311,
+            -0.135779,
+            -2.298598,
+            0.096587,
+            2.641991,
+            0.389173
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "amber_mm": [
+        -18.7,
+        -0.8
+      ],
+      "blue_mm": [
+        36.6,
+        0.2
+      ],
+      "target_mm": [
+        33,
+        0
+      ],
+      "radius_mm": 11
+    },
+    "tip_mm": [
+      -80.15,
+      0.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.183666,
+        0.348311,
+        -0.135779,
+        -2.298598,
+        0.096587,
+        2.641991,
+        0.389173
+      ],
+      "qvel": [
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 4.15,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4842,
+    "penetration_mm": 0.2804,
+    "peak_hand_force_n": 1.503,
+    "contact_ms": 137,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

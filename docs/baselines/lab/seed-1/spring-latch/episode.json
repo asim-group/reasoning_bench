@@ -1,0 +1,390 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "spring-latch",
+  "seed": 1,
+  "level": 3,
+  "scene": "324cf42d62defc4041ceb1f7695574fd8280ccef98771fea20f138342ee40fce",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Latch each plunger under its teal keeper. The moving steel ears are 10 mm thick. They must pass between the keeper floor and ceiling. A stroke presses down by the indicated millimetres and drags 40 mm toward the front (-Y) or rear (+Y), then releases. Allow the spring to seat against the underside of the lid. Stations A onward run left to right. Aim within 4 mm of each teal end.",
+  "initial": {
+    "measurements": {
+      "A": {
+        "travel_y_mm": 0.0,
+        "ear_center_z_mm": 64.0,
+        "keeper_floor_ceiling_mm": [
+          32,
+          48
+        ],
+        "teal_end_y_mm": 40
+      },
+      "B": {
+        "travel_y_mm": 0.0,
+        "ear_center_z_mm": 64.0,
+        "keeper_floor_ceiling_mm": [
+          38,
+          54
+        ],
+        "teal_end_y_mm": -40
+      },
+      "C": {
+        "travel_y_mm": 0.0,
+        "ear_center_z_mm": 64.0,
+        "keeper_floor_ceiling_mm": [
+          32,
+          48
+        ],
+        "teal_end_y_mm": -40
+      }
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 4
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 6.729,
+      "response": {
+        "skills": [
+          "A_rear_24",
+          "B_front_18",
+          "C_front_24"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "A_rear_24",
+      "after": {
+        "measurements": {
+          "A": {
+            "travel_y_mm": 40.16,
+            "ear_center_z_mm": 43.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": 40
+          },
+          "B": {
+            "travel_y_mm": 0.0,
+            "ear_center_z_mm": 64.0,
+            "keeper_floor_ceiling_mm": [
+              38,
+              54
+            ],
+            "teal_end_y_mm": -40
+          },
+          "C": {
+            "travel_y_mm": 0.0,
+            "ear_center_z_mm": 64.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": -40
+          }
+        },
+        "tip_mm": [
+          -120.0,
+          40.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.309347,
+            0.174919,
+            -0.116348,
+            -2.379229,
+            0.036379,
+            2.552684,
+            0.331209
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "B_front_18",
+      "after": {
+        "measurements": {
+          "A": {
+            "travel_y_mm": 40.16,
+            "ear_center_z_mm": 43.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": 40
+          },
+          "B": {
+            "travel_y_mm": -39.79,
+            "ear_center_z_mm": 49.0,
+            "keeper_floor_ceiling_mm": [
+              38,
+              54
+            ],
+            "teal_end_y_mm": -40
+          },
+          "C": {
+            "travel_y_mm": 0.0,
+            "ear_center_z_mm": 64.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": -40
+          }
+        },
+        "tip_mm": [
+          0.0,
+          -40.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.143461,
+            0.271274,
+            -0.021475,
+            -2.231098,
+            0.009644,
+            2.502289,
+            0.613508
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "C_front_24",
+      "after": {
+        "measurements": {
+          "A": {
+            "travel_y_mm": 40.16,
+            "ear_center_z_mm": 43.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": 40
+          },
+          "B": {
+            "travel_y_mm": -39.79,
+            "ear_center_z_mm": 49.0,
+            "keeper_floor_ceiling_mm": [
+              38,
+              54
+            ],
+            "teal_end_y_mm": -40
+          },
+          "C": {
+            "travel_y_mm": -39.86,
+            "ear_center_z_mm": 43.0,
+            "keeper_floor_ceiling_mm": [
+              32,
+              48
+            ],
+            "teal_end_y_mm": -40
+          }
+        },
+        "tip_mm": [
+          120.0,
+          -40.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.002746,
+            0.256068,
+            0.052081,
+            -2.255091,
+            -0.022355,
+            2.510708,
+            0.856583
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "A": {
+        "travel_y_mm": 40.16,
+        "ear_center_z_mm": 43.0,
+        "keeper_floor_ceiling_mm": [
+          32,
+          48
+        ],
+        "teal_end_y_mm": 40
+      },
+      "B": {
+        "travel_y_mm": -39.79,
+        "ear_center_z_mm": 49.0,
+        "keeper_floor_ceiling_mm": [
+          38,
+          54
+        ],
+        "teal_end_y_mm": -40
+      },
+      "C": {
+        "travel_y_mm": -39.86,
+        "ear_center_z_mm": 43.0,
+        "keeper_floor_ceiling_mm": [
+          32,
+          48
+        ],
+        "teal_end_y_mm": -40
+      }
+    },
+    "tip_mm": [
+      120.0,
+      -40.0,
+      156.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        0.002746,
+        0.256068,
+        0.052081,
+        -2.255091,
+        -0.022355,
+        2.510708,
+        0.856583
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "physics": {
+    "seconds": 13.92,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3241,
+    "penetration_mm": 0.082,
+    "peak_hand_force_n": 8.054,
+    "contact_ms": 3824,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

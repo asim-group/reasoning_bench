@@ -1,5 +1,7 @@
 # Run an LLM as the robot policy
 
+For tasks 05–20, use the [Panda lab guide](../tasks/lab/). It covers single-episode scoring, seven-joint commands, model calls, custom policies and the design loop. The paired interface below covers tasks 01–04.
+
 Every model gets the same public observations and robot tools for a given task. The model picks one operation at a time. MuJoCo executes the motion locally. The next request contains the measured outcome, so a model can change its plan after hitting a wall, seeing the needle swing or overshooting a turn.
 
 This interaction takes inspiration from [RoboCurve’s Inspect Robots agent](https://github.com/robocurve/inspect-robots/tree/main/plugins/inspect-robots-agent). Reasoning Bench implements its own [agent loop](../reasoning_bench/agent.py), [robot tools](../reasoning_bench/robot_tools.py) and [API clients](../reasoning_bench/providers.py). It runs against the four simulated tasks without ROS, hardware, a provider SDK or a Codex login.

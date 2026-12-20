@@ -1,0 +1,358 @@
+{
+  "protocol": "lab-v1",
+  "task": "rocker-bank",
+  "seed": 0,
+  "level": 3,
+  "scene": "0e935f13554114f821bf79d80a9f407abc7b22c2b7945994a5bf572b5e088bf0",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "prompt": "Set each rocker so the end matching its medallion is higher than the other by a tilt of at least 12 degrees. Rockers A onward run left to right. The amber ends face front and the teal ends face rear. Each command presses one end down and lets go. Positive measured angles indicate rear up.",
+  "initial": {
+    "measurements": {
+      "rear_up_deg": {
+        "A": 0.0,
+        "B": 0.0,
+        "C": 0.0,
+        "D": 0.0
+      },
+      "medallions_left_to_right": [
+        "teal",
+        "teal",
+        "amber",
+        "teal"
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 5
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 7.715
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "A_front",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": 20.09,
+            "B": 0.0,
+            "C": 0.0,
+            "D": 0.0
+          },
+          "medallions_left_to_right": [
+            "teal",
+            "teal",
+            "amber",
+            "teal"
+          ]
+        },
+        "tip_mm": [
+          -102.0,
+          -39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.261116,
+            0.33071,
+            -0.081467,
+            -2.13896,
+            0.042384,
+            2.468213,
+            0.414072
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "B_front",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": 20.09,
+            "B": 20.09,
+            "C": -0.0,
+            "D": -0.0
+          },
+          "medallions_left_to_right": [
+            "teal",
+            "teal",
+            "amber",
+            "teal"
+          ]
+        },
+        "tip_mm": [
+          -34.0,
+          -39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.175288,
+            0.284804,
+            -0.050476,
+            -2.210417,
+            0.023524,
+            2.494744,
+            0.542891
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "C_rear",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": 20.09,
+            "B": 20.09,
+            "C": -20.09,
+            "D": 0.0
+          },
+          "medallions_left_to_right": [
+            "teal",
+            "teal",
+            "amber",
+            "teal"
+          ]
+        },
+        "tip_mm": [
+          34.0,
+          39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.105493,
+            0.076787,
+            -0.015131,
+            -2.518857,
+            0.002235,
+            2.595634,
+            0.662909
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "D_front",
+      "after": {
+        "measurements": {
+          "rear_up_deg": {
+            "A": 20.09,
+            "B": 20.09,
+            "C": -20.09,
+            "D": 20.09
+          },
+          "medallions_left_to_right": [
+            "teal",
+            "teal",
+            "amber",
+            "teal"
+          ]
+        },
+        "tip_mm": [
+          102.0,
+          -39.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.01629,
+            0.251919,
+            0.038033,
+            -2.261249,
+            -0.016118,
+            2.512932,
+            0.818978
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "rear_up_deg": {
+        "A": 20.09,
+        "B": 20.09,
+        "C": -20.09,
+        "D": 20.09
+      },
+      "medallions_left_to_right": [
+        "teal",
+        "teal",
+        "amber",
+        "teal"
+      ]
+    },
+    "tip_mm": [
+      102.0,
+      -39.0,
+      156.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.01629,
+        0.251919,
+        0.038033,
+        -2.261249,
+        -0.016118,
+        2.512932,
+        0.818978
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "physics": {
+    "seconds": 15.37,
+    "warnings": 0,
+    "peak_speed_ratio": 0.3975,
+    "penetration_mm": 0.0775,
+    "peak_hand_force_n": 17.994,
+    "contact_ms": 210,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "recording_note": "Development run. Raw batch replies were not retained. The trajectory contains every command actually executed."
+}

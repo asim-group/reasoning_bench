@@ -1,5 +1,7 @@
 # Evaluation guide
 
+For tasks 05–20, use the [Panda lab guide](../tasks/lab/). It covers single-episode scoring, seven-joint commands, model calls, custom policies and the design loop. The paired interface below covers tasks 01–04.
+
 Run the [quick start](../README.md) with Python 3.11 or 3.12. The CLI works as either `reasoning-bench` or `python -m reasoning_bench`. The built-in policies run locally without model downloads. Load trusted policies only.
 
 ## Agentic evaluation

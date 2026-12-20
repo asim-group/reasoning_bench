@@ -1,0 +1,532 @@
+{
+  "protocol": "lab-v1",
+  "task": "span-bridge",
+  "seed": 0,
+  "level": 3,
+  "scene": "dc7bfbb68f957183e2da6b8211be55ebb38eb16ee7909418f5987d62973feded",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "prompt": "Build a level bridge. Centre two matching piers on sites 0 and 1 at [(150, -68), (150, 48)] mm. Pier heights in mm: {'pier0': 44, 'pier1': 44, 'pier2': 36}. The brass deck must rest on both. set_I_height_H lowers a pier of height H onto site I. span_height_H lays the deck atop piers H mm high. lift grasps one piece at its starting point.",
+  "initial": {
+    "measurements": {
+      "deck": [
+        34.0,
+        -50.0,
+        16.0
+      ],
+      "pier0": [
+        -155.0,
+        -95.0,
+        22.0
+      ],
+      "pier1": [
+        -63.0,
+        -95.0,
+        22.0
+      ],
+      "pier2": [
+        -115.0,
+        45.0,
+        18.0
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 6
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.767
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "lift_pier0",
+      "after": {
+        "measurements": {
+          "deck": [
+            34.0,
+            -50.0,
+            16.0
+          ],
+          "pier0": [
+            -155.0,
+            -95.0,
+            194.8
+          ],
+          "pier1": [
+            -63.0,
+            -95.0,
+            22.0
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          -154.97,
+          -94.93,
+          194.87
+        ],
+        "opening_mm": 39.92,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.297288,
+            0.44658,
+            -0.1024,
+            -1.835431,
+            0.058142,
+            2.278849,
+            0.35784
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": "set_0_height_44",
+      "after": {
+        "measurements": {
+          "deck": [
+            34.0,
+            -50.0,
+            16.0
+          ],
+          "pier0": [
+            150.0,
+            -68.2,
+            22.0
+          ],
+          "pier1": [
+            -63.0,
+            -95.0,
+            22.0
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          150.0,
+          -68.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.061701,
+            0.255269,
+            0.044375,
+            -2.129845,
+            -0.016315,
+            2.384807,
+            0.9019
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "lift_pier1",
+      "after": {
+        "measurements": {
+          "deck": [
+            34.0,
+            -50.0,
+            16.0
+          ],
+          "pier0": [
+            150.0,
+            -68.2,
+            22.0
+          ],
+          "pier1": [
+            -63.0,
+            -95.0,
+            194.8
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          -62.98,
+          -94.93,
+          194.88
+        ],
+        "opening_mm": 39.92,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.188223,
+            0.36712,
+            -0.067123,
+            -1.959686,
+            0.033047,
+            2.325503,
+            0.511861
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "set_1_height_44",
+      "after": {
+        "measurements": {
+          "deck": [
+            34.0,
+            -50.0,
+            16.0
+          ],
+          "pier0": [
+            150.0,
+            -68.2,
+            22.0
+          ],
+          "pier1": [
+            150.0,
+            47.8,
+            22.0
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          150.0,
+          48.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.041476,
+            -0.037901,
+            0.090968,
+            -2.531756,
+            0.005706,
+            2.494004,
+            0.913226
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "lift_deck",
+      "after": {
+        "measurements": {
+          "deck": [
+            34.0,
+            -50.0,
+            194.8
+          ],
+          "pier0": [
+            150.0,
+            -68.2,
+            22.0
+          ],
+          "pier1": [
+            150.0,
+            47.8,
+            22.0
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          34.01,
+          -49.9,
+          194.85
+        ],
+        "opening_mm": 39.94,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.086044,
+            0.208961,
+            -0.015557,
+            -2.19825,
+            0.004811,
+            2.406817,
+            0.680564
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": "span_height_44",
+      "after": {
+        "measurements": {
+          "deck": [
+            150.0,
+            -10.1,
+            60.0
+          ],
+          "pier0": [
+            150.0,
+            -68.2,
+            22.0
+          ],
+          "pier1": [
+            150.0,
+            47.8,
+            22.0
+          ],
+          "pier2": [
+            -115.0,
+            45.0,
+            18.0
+          ]
+        },
+        "tip_mm": [
+          150.0,
+          -10.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.044101,
+            0.110224,
+            0.07277,
+            -2.338402,
+            -0.012515,
+            2.448298,
+            0.911455
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "deck": [
+        150.0,
+        -10.1,
+        60.0
+      ],
+      "pier0": [
+        150.0,
+        -68.2,
+        22.0
+      ],
+      "pier1": [
+        150.0,
+        47.8,
+        22.0
+      ],
+      "pier2": [
+        -115.0,
+        45.0,
+        18.0
+      ]
+    },
+    "tip_mm": [
+      150.0,
+      -10.0,
+      195.0
+    ],
+    "opening_mm": 68.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        0.044101,
+        0.110224,
+        0.07277,
+        -2.338402,
+        -0.012515,
+        2.448298,
+        0.911455
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 28.59,
+    "warnings": 0,
+    "peak_speed_ratio": 0.6008,
+    "penetration_mm": 0.2157,
+    "peak_hand_force_n": 23.775,
+    "contact_ms": 14346,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "recording_note": "Development run. Raw batch replies were not retained. The trajectory contains every command actually executed."
+}

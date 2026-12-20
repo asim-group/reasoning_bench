@@ -1,0 +1,1025 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "rack-sort",
+  "seed": 1,
+  "level": 3,
+  "scene": "94cef9087eaa24eacf376c8ae75ff5dccf565a289913a12747a61db8dfe77158",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Match all five square tiles to their colored station outlines. A_B pushes a tile from station A to the adjacent station B. Move one tile into the sole vacancy. Letters run left to right, numbers bottom to top. Keep centers within 9 mm of their marks. Pushing into an occupied station can knock other tiles out of reach.",
+  "initial": {
+    "measurements": {
+      "station_mm": {
+        "A1": [
+          -96,
+          -45
+        ],
+        "A2": [
+          -96,
+          45
+        ],
+        "B1": [
+          0,
+          -45
+        ],
+        "B2": [
+          0,
+          45
+        ],
+        "C1": [
+          96,
+          -45
+        ],
+        "C2": [
+          96,
+          45
+        ]
+      },
+      "goal_station": {
+        "blue": "A1",
+        "teal": "A2",
+        "amber": "B1",
+        "red": "B2",
+        "slate": "C1"
+      },
+      "tile_mm": {
+        "blue": [
+          -96.0,
+          45.0
+        ],
+        "teal": [
+          96.0,
+          45.0
+        ],
+        "amber": [
+          -96.0,
+          -45.0
+        ],
+        "red": [
+          96.0,
+          -45.0
+        ],
+        "slate": [
+          0.0,
+          45.0
+        ]
+      }
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 9
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.407,
+      "response": {
+        "skills": [
+          "B2_B1",
+          "C2_B2",
+          "C1_C2",
+          "B1_C1",
+          "A1_B1",
+          "A2_A1",
+          "B2_A2",
+          "C2_B2"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "B2_B1",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -96.0,
+              45.0
+            ],
+            "teal": [
+              96.0,
+              45.0
+            ],
+            "amber": [
+              -96.0,
+              -45.0
+            ],
+            "red": [
+              96.0,
+              -45.0
+            ],
+            "slate": [
+              0.1,
+              -45.1
+            ]
+          }
+        },
+        "tip_mm": [
+          0.0,
+          -19.25,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.155062,
+            0.342419,
+            -0.015566,
+            -2.303599,
+            0.010989,
+            2.645954,
+            0.606007
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 8
+      }
+    },
+    {
+      "action": "C2_B2",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -96.0,
+              45.0
+            ],
+            "teal": [
+              -0.2,
+              48.3
+            ],
+            "amber": [
+              -96.0,
+              -45.0
+            ],
+            "red": [
+              96.0,
+              -45.0
+            ],
+            "slate": [
+              0.1,
+              -45.1
+            ]
+          }
+        },
+        "tip_mm": [
+          32.2,
+          45.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.197259,
+            0.204503,
+            0.065429,
+            -2.536473,
+            -0.034003,
+            2.740343,
+            0.683513
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 7
+      }
+    },
+    {
+      "action": "C1_C2",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -96.0,
+              45.0
+            ],
+            "teal": [
+              -0.2,
+              48.3
+            ],
+            "amber": [
+              -96.0,
+              -45.0
+            ],
+            "red": [
+              96.1,
+              45.4
+            ],
+            "slate": [
+              0.1,
+              -45.1
+            ]
+          }
+        },
+        "tip_mm": [
+          96.0,
+          19.25,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.091449,
+            0.24974,
+            0.096041,
+            -2.462692,
+            -0.056775,
+            2.710717,
+            0.838623
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 6
+      }
+    },
+    {
+      "action": "B1_C1",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -96.0,
+              45.0
+            ],
+            "teal": [
+              -0.2,
+              48.3
+            ],
+            "amber": [
+              -96.0,
+              -45.0
+            ],
+            "red": [
+              96.1,
+              45.4
+            ],
+            "slate": [
+              96.2,
+              -44.2
+            ]
+          }
+        },
+        "tip_mm": [
+          63.8,
+          -45.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.091991,
+            0.381464,
+            0.041799,
+            -2.236571,
+            -0.031093,
+            2.617524,
+            0.759127
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": "A1_B1",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -96.0,
+              45.0
+            ],
+            "teal": [
+              -0.2,
+              48.3
+            ],
+            "amber": [
+              0.2,
+              -47.6
+            ],
+            "red": [
+              96.1,
+              45.4
+            ],
+            "slate": [
+              96.2,
+              -44.2
+            ]
+          }
+        },
+        "tip_mm": [
+          -32.2,
+          -45.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.205233,
+            0.408367,
+            -0.014727,
+            -2.18924,
+            0.011299,
+            2.59754,
+            0.556981
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "A2_A1",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -95.0,
+              -45.1
+            ],
+            "teal": [
+              -0.2,
+              48.3
+            ],
+            "amber": [
+              0.2,
+              -47.6
+            ],
+            "red": [
+              96.1,
+              45.4
+            ],
+            "slate": [
+              96.2,
+              -44.2
+            ]
+          }
+        },
+        "tip_mm": [
+          -96.0,
+          -19.25,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.285328,
+            0.39423,
+            -0.056005,
+            -2.214823,
+            0.042291,
+            2.608106,
+            0.411934
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "B2_A2",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -95.0,
+              -45.1
+            ],
+            "teal": [
+              -96.2,
+              48.0
+            ],
+            "amber": [
+              0.2,
+              -47.6
+            ],
+            "red": [
+              96.1,
+              45.4
+            ],
+            "slate": [
+              96.2,
+              -44.2
+            ]
+          }
+        },
+        "tip_mm": [
+          -63.8,
+          45.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.33097,
+            0.24744,
+            0.004626,
+            -2.46466,
+            -0.002721,
+            2.712097,
+            0.461387
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 2
+      }
+    },
+    {
+      "action": "C2_B2",
+      "after": {
+        "measurements": {
+          "station_mm": {
+            "A1": [
+              -96,
+              -45
+            ],
+            "A2": [
+              -96,
+              45
+            ],
+            "B1": [
+              0,
+              -45
+            ],
+            "B2": [
+              0,
+              45
+            ],
+            "C1": [
+              96,
+              -45
+            ],
+            "C2": [
+              96,
+              45
+            ]
+          },
+          "goal_station": {
+            "blue": "A1",
+            "teal": "A2",
+            "amber": "B1",
+            "red": "B2",
+            "slate": "C1"
+          },
+          "tile_mm": {
+            "blue": [
+              -95.0,
+              -45.1
+            ],
+            "teal": [
+              -96.2,
+              48.0
+            ],
+            "amber": [
+              0.2,
+              -47.6
+            ],
+            "red": [
+              -0.2,
+              45.2
+            ],
+            "slate": [
+              96.2,
+              -44.2
+            ]
+          }
+        },
+        "tip_mm": [
+          32.2,
+          45.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.273009,
+            0.206148,
+            0.135298,
+            -2.536118,
+            -0.070616,
+            2.739537,
+            0.709858
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 1
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "station_mm": {
+        "A1": [
+          -96,
+          -45
+        ],
+        "A2": [
+          -96,
+          45
+        ],
+        "B1": [
+          0,
+          -45
+        ],
+        "B2": [
+          0,
+          45
+        ],
+        "C1": [
+          96,
+          -45
+        ],
+        "C2": [
+          96,
+          45
+        ]
+      },
+      "goal_station": {
+        "blue": "A1",
+        "teal": "A2",
+        "amber": "B1",
+        "red": "B2",
+        "slate": "C1"
+      },
+      "tile_mm": {
+        "blue": [
+          -95.0,
+          -45.1
+        ],
+        "teal": [
+          -96.2,
+          48.0
+        ],
+        "amber": [
+          0.2,
+          -47.6
+        ],
+        "red": [
+          -0.2,
+          45.2
+        ],
+        "slate": [
+          96.2,
+          -44.2
+        ]
+      }
+    },
+    "tip_mm": [
+      32.2,
+      45.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.273009,
+        0.206148,
+        0.135298,
+        -2.536118,
+        -0.070616,
+        2.739537,
+        0.709858
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 1
+  },
+  "physics": {
+    "seconds": 30.05,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4407,
+    "penetration_mm": 0.3441,
+    "peak_hand_force_n": 8.925,
+    "contact_ms": 1920,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

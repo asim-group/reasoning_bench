@@ -1,0 +1,271 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "twin-pin",
+  "seed": 1,
+  "level": 3,
+  "scene": "3407862b17607b27808db2e41b5847ee6c73b9eff4dcfe49e41281830e1d37fe",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Fully insert a two-tooth plug in the rear socket. Tooth centre spacing by plug index is [66, 46, 26] mm. The slot centres lie at y=59.0 and y=125.0 mm, with 2 mm clearance per side. lift_plugI picks a plug. seat_yY lowers its centre at Y on the socket axis.",
+  "initial": {
+    "measurements": {
+      "plug0": [
+        -105.0,
+        -83.0,
+        36.0
+      ],
+      "plug1": [
+        0.0,
+        -83.0,
+        36.0
+      ],
+      "plug2": [
+        105.0,
+        -83.0,
+        36.0
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 2
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 5.89,
+      "response": {
+        "skills": [
+          "lift_plug0",
+          "seat_y92"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "lift_plug0",
+      "after": {
+        "measurements": {
+          "plug0": [
+            -105.0,
+            -83.0,
+            194.8
+          ],
+          "plug1": [
+            0.0,
+            -83.0,
+            36.0
+          ],
+          "plug2": [
+            105.0,
+            -83.0,
+            36.0
+          ]
+        },
+        "tip_mm": [
+          -104.97,
+          -82.91,
+          194.84
+        ],
+        "opening_mm": 39.94,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.252389,
+            0.368367,
+            -0.074478,
+            -1.958088,
+            0.036757,
+            2.324823,
+            0.438331
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": "seat_y92",
+      "after": {
+        "measurements": {
+          "plug0": [
+            36.0,
+            91.9,
+            36.0
+          ],
+          "plug1": [
+            0.0,
+            -83.0,
+            36.0
+          ],
+          "plug2": [
+            105.0,
+            -83.0,
+            36.0
+          ]
+        },
+        "tip_mm": [
+          36.0,
+          92.0,
+          195.0
+        ],
+        "opening_mm": 68.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.136738,
+            -0.158626,
+            0.005338,
+            -2.673592,
+            0.001438,
+            2.514968,
+            0.652766
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "plug0": [
+        36.0,
+        91.9,
+        36.0
+      ],
+      "plug1": [
+        0.0,
+        -83.0,
+        36.0
+      ],
+      "plug2": [
+        105.0,
+        -83.0,
+        36.0
+      ]
+    },
+    "tip_mm": [
+      36.0,
+      92.0,
+      195.0
+    ],
+    "opening_mm": 68.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.136738,
+        -0.158626,
+        0.005338,
+        -2.673592,
+        0.001438,
+        2.514968,
+        0.652766
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 9.83,
+    "warnings": 0,
+    "peak_speed_ratio": 0.52,
+    "penetration_mm": 0.2082,
+    "peak_hand_force_n": 23.764,
+    "contact_ms": 4782,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

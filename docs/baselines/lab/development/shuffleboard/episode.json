@@ -1,0 +1,256 @@
+{
+  "protocol": "lab-v1",
+  "task": "shuffleboard",
+  "seed": 0,
+  "level": 3,
+  "scene": "98dc1870903c7538b80755d4f5b2f185d70353051d97956edd5c1523cf511693",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "prompt": "Stop the blue slider's center within 12 mm of the ring at (54, -62) mm. The brass test slider shares the blue slider's wax (coefficient either 0.12 or 0.16). You may try it once before launching blue. Read its final position. Each name gives color and duration in ms for a 100 mm eastward push. Shorter is faster. After leaving the fingers, the slider coasts. A launched slider is out of the tool's reach.",
+  "initial": {
+    "measurements": {
+      "blue_mm": [
+        -108.0,
+        -62.0
+      ],
+      "target_mm": [
+        54,
+        -62
+      ],
+      "radius_mm": 12,
+      "brass_mm": [
+        -108.0,
+        62.0
+      ]
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 2
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 6.887
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 13.03
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "brass_400",
+      "after": {
+        "measurements": {
+          "blue_mm": [
+            -108.0,
+            -62.0
+          ],
+          "target_mm": [
+            54,
+            -62
+          ],
+          "radius_mm": 12,
+          "brass_mm": [
+            34.1,
+            61.3
+          ]
+        },
+        "tip_mm": [
+          -43.15,
+          62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.097647,
+            0.20615,
+            -0.182142,
+            -2.53859,
+            0.094953,
+            2.739801,
+            0.421953
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 1
+      }
+    },
+    {
+      "action": "blue_360",
+      "after": {
+        "measurements": {
+          "blue_mm": [
+            60.0,
+            -62.7
+          ],
+          "target_mm": [
+            54,
+            -62
+          ],
+          "radius_mm": 12,
+          "brass_mm": [
+            34.1,
+            61.3
+          ]
+        },
+        "tip_mm": [
+          -43.15,
+          -62.0,
+          104.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.044921,
+            0.457194,
+            -0.183424,
+            -2.115543,
+            0.147339,
+            2.561085,
+            0.452062
+          ],
+          "qvel": [
+            -0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 0
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "blue_mm": [
+        60.0,
+        -62.7
+      ],
+      "target_mm": [
+        54,
+        -62
+      ],
+      "radius_mm": 12,
+      "brass_mm": [
+        34.1,
+        61.3
+      ]
+    },
+    "tip_mm": [
+      -43.15,
+      -62.0,
+      104.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.044921,
+        0.457194,
+        -0.183424,
+        -2.115543,
+        0.147339,
+        2.561085,
+        0.452062
+      ],
+      "qvel": [
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 0
+  },
+  "physics": {
+    "seconds": 7.97,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4611,
+    "penetration_mm": 0.3288,
+    "peak_hand_force_n": 7.626,
+    "contact_ms": 110,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "recording_note": "Development run. Raw batch replies were not retained. The trajectory contains every command actually executed."
+}

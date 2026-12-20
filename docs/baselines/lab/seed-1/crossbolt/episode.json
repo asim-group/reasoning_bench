@@ -1,0 +1,512 @@
+{
+  "protocol": "lab-v1",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 8,
+  "feedback": null,
+  "task": "crossbolt",
+  "seed": 1,
+  "level": 3,
+  "scene": "4bcc0a50a7a3496a3856b3182f2677175154f10a35d361a74e26decb71962270",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "hybrid",
+  "rgb": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Move the carriage from the amber end to within 5 mm of the teal mark. The amber bolts A onward from left to right can slide out away from the lane or in toward it. Each gate stroke runs the whole lane. Avoid jamming it. Restore all bolts to their original positions.",
+  "initial": {
+    "measurements": {
+      "gate_x_mm": -114.0,
+      "teal_x_mm": 114,
+      "bolt_extension_from_home_mm": {
+        "A": 0.0,
+        "B": 0.0,
+        "C": 0.0
+      }
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 9
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 7.193,
+      "response": {
+        "skills": [
+          "A_out",
+          "B_out",
+          "C_out"
+        ],
+        "joints": []
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 7.517,
+      "response": {
+        "skills": [
+          "gate_right"
+        ],
+        "joints": []
+      }
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 6.979,
+      "response": {
+        "skills": [
+          "C_in",
+          "B_in",
+          "A_in"
+        ],
+        "joints": []
+      }
+    }
+  ],
+  "trajectory": [
+    {
+      "action": "A_out",
+      "after": {
+        "measurements": {
+          "gate_x_mm": -114.0,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 0.0,
+            "C": 0.0
+          }
+        },
+        "tip_mm": [
+          -64.0,
+          -54.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.217958,
+            0.336835,
+            -0.053531,
+            -2.128288,
+            0.028228,
+            2.464482,
+            0.49491
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 8
+      }
+    },
+    {
+      "action": "B_out",
+      "after": {
+        "measurements": {
+          "gate_x_mm": -114.0,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 26.18,
+            "C": 0.0
+          }
+        },
+        "tip_mm": [
+          0.0,
+          54.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.167265,
+            0.054415,
+            -0.031435,
+            -2.549832,
+            0.003339,
+            2.604219,
+            0.583877
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 7
+      }
+    },
+    {
+      "action": "C_out",
+      "after": {
+        "measurements": {
+          "gate_x_mm": -114.0,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 26.18,
+            "C": 25.77
+          }
+        },
+        "tip_mm": [
+          64.0,
+          -54.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.074544,
+            0.288144,
+            0.027475,
+            -2.204815,
+            -0.012921,
+            2.492816,
+            0.747493
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 6
+      }
+    },
+    {
+      "action": "gate_right",
+      "after": {
+        "measurements": {
+          "gate_x_mm": 114.54,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 26.18,
+            "C": 25.77
+          }
+        },
+        "tip_mm": [
+          86.0,
+          0.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.054516,
+            0.160813,
+            -0.061146,
+            -2.398791,
+            0.017791,
+            2.559236,
+            0.764696
+          ],
+          "qvel": [
+            0.0,
+            2e-06,
+            0.0,
+            1e-06,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": "C_in",
+      "after": {
+        "measurements": {
+          "gate_x_mm": 114.54,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 26.18,
+            "C": -0.34
+          }
+        },
+        "tip_mm": [
+          64.0,
+          -64.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            0.022832,
+            0.312366,
+            -0.068873,
+            -2.167583,
+            0.034384,
+            2.478969,
+            0.715568
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": "B_in",
+      "after": {
+        "measurements": {
+          "gate_x_mm": 114.54,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": 25.78,
+            "B": 0.21,
+            "C": -0.34
+          }
+        },
+        "tip_mm": [
+          0.0,
+          64.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.050822,
+            0.031209,
+            -0.151469,
+            -2.581846,
+            0.009331,
+            2.612679,
+            0.575124
+          ],
+          "qvel": [
+            -0.0,
+            2e-06,
+            -0.0,
+            1e-06,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": "A_in",
+      "after": {
+        "measurements": {
+          "gate_x_mm": 114.54,
+          "teal_x_mm": 114,
+          "bolt_extension_from_home_mm": {
+            "A": -1.55,
+            "B": 0.21,
+            "C": -0.34
+          }
+        },
+        "tip_mm": [
+          -64.0,
+          -64.0,
+          156.0
+        ],
+        "opening_mm": 0.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.117679,
+            0.363577,
+            -0.151041,
+            -2.090647,
+            0.083868,
+            2.448704,
+            0.461826
+          ],
+          "qvel": [
+            0.0,
+            1e-06,
+            0.0,
+            1e-06,
+            -0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 2
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {
+      "gate_x_mm": 114.54,
+      "teal_x_mm": 114,
+      "bolt_extension_from_home_mm": {
+        "A": -1.55,
+        "B": 0.21,
+        "C": -0.34
+      }
+    },
+    "tip_mm": [
+      -64.0,
+      -64.0,
+      156.0
+    ],
+    "opening_mm": 0.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.117679,
+        0.363577,
+        -0.151041,
+        -2.090646,
+        0.083868,
+        2.448704,
+        0.461826
+      ],
+      "qvel": [
+        -0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 2
+  },
+  "physics": {
+    "seconds": 27.51,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4391,
+    "penetration_mm": 0.1672,
+    "peak_hand_force_n": 5.681,
+    "contact_ms": 3452,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  }
+}

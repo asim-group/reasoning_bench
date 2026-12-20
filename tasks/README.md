@@ -1,6 +1,6 @@
 # Task directory
 
-Open a task for its prompt, variations, controls and scoring rules. Each pair of images shows the default arm setup and a close-up at the same simulated instant.
+Open a task for its prompt, variations, controls and scoring rules. Tasks 01–04 use paired evaluation. The [Panda manipulation lab](lab/) adds 16 single-episode tasks and a generator.
 
 | [01 · Linked Mazes](linked_mazes/) | [02 · Marble Maze](marble_maze/) |
 | --- | --- |
@@ -20,6 +20,15 @@ Open a task for its prompt, variations, controls and scoring rules. Each pair of
 | Choose a cube and distance for each probe. Infer the hidden load and predict how the balance will settle. | Every tilt affects all four marbles. Steer the last one into place while keeping the others in their pockets. |
 | [Watch the replay](balance/replay.mp4) · [Compare three weights](balance/contact.mp4) | [Watch the replay](four_marbles/replay.mp4) |
 
+## [05–20 · Panda manipulation lab](lab/)
+
+| [Assembly](lab/#assembly) | [Mechanisms](lab/#mechanisms) | [Sliding and impacts](lab/#sliding-and-impacts) |
+| --- | --- | --- |
+| [![Panda placing a deck](lab/gallery/span-bridge.png)](lab/#assembly) | [![Panda operating an index wheel](lab/gallery/index-wheel.png)](lab/#mechanisms) | [![Selective domino cascades](lab/gallery/domino-fork.png)](lab/#sliding-and-impacts) |
+| Infer mass, align pins and build stable structures. | Operate mechanical interlocks, springs, dials and levers. | Reason about motion after release, momentum transfer and contact geometry. |
+
+Use the [Franka Panda](../reasoning_bench/assets/panda/panda.urdf) with RGB, public measurements and joint feedback. [Browse all 16 tasks](lab/) · [Watch joint control](lab/twin-pin.mp4) · [Generate a new task](lab/#design-loop)
+
 ## Run the default arms
 
 These commands use the [Astra agent](../examples/astra/) and require a signed-in Codex CLI. Four Marbles automatically uses direct tilt after pickup.
@@ -30,6 +39,7 @@ sh examples/astra/run.sh --task marble-maze --robot so101 --live
 sh examples/astra/run.sh --task marble-maze --robot so101 --maze precision --direct-tilt --live
 sh examples/astra/run.sh --task balance --level 4 --camera-only --live
 sh examples/astra/run.sh --task four-marbles --live
+reasoning-bench run --task friction-lift --level 3 --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
 
 Choose another arm with [`--robot`](../docs/robots.md#default-robot-descriptions). The [SO-101 setup](../examples/arms/) includes a passive pivot at each handle. All policies receive a prompt and proprioception. Add `--rgb` for camera observations.
