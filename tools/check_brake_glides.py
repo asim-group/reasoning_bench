@@ -9,6 +9,7 @@ import math
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import closing
 from dataclasses import replace
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
@@ -24,6 +25,7 @@ else:
     import continuous_lab as study
 
 STEPS = ((0.002, 4), (0.001, 4), (0.001, 8), (0.001, 16))
+FINE_STEPS = (*STEPS, (0.001, 32), (0.001, 64))
 EVENT_S = 8.910
 
 
@@ -79,7 +81,7 @@ def instrument(design, trace):
     return replace(design, contact_rule=bind)
 
 
-def stress(index):
+def stress(index, *, steps=STEPS):
     level, seed = study.CONDITIONS[index % len(study.CONDITIONS)]
     original = build("blind-brake", seed, level, original_reference=True)
     with closing(Trial(original)) as trial:
@@ -98,7 +100,7 @@ def stress(index):
     # Derive the glides' friction and explicit inertia from the perturbed core.
     for name, design in (("original", base), ("glides", with_glides(base))):
         runs, samples = [], []
-        for dt, substeps in STEPS:
+        for dt, substeps in steps:
             trace = {}
             scene = replace(design, substeps=substeps)
             if index == 208:
@@ -146,17 +148,23 @@ def nominal(args):
     }
 
 
-def audit(workers):
+def audit(workers, indices=None, *, fine=False):
+    steps = FINE_STEPS if fine else STEPS
     cases = [(level, seed) for level in (1, 2, 3) for seed in range(GLIDES, GLIDES + 16)]
     with ProcessPoolExecutor(workers) as pool:
-        probes = list(pool.map(stress, [208, 13, 28, 30, 155]))
-        rows = list(pool.map(nominal, cases))
-    return {
+        probes = list(
+            pool.map(
+                partial(stress, steps=steps),
+                indices if indices is not None else [208, 13, 28, 30, 155],
+            )
+        )
+        rows = list(pool.map(nominal, cases)) if indices is None else []
+    result = {
         "scope": "Reference sensitivity and reachability in simulation. No policy scores.",
         "study": study.VERSION,
         "mujoco": mj.__version__,
         "numpy": np.__version__,
-        "stress_integration_ms": [1000 * dt / n for dt, n in STEPS],
+        "stress_integration_ms": [1000 * dt / n for dt, n in steps],
         "trace": (
             "Case 208 counts table contact points across four pucks at every contact step. "
             f"Front amber normal loads sampled at step end {EVENT_S:.3f} s."
@@ -166,6 +174,12 @@ def audit(workers):
         "stress": probes,
         "nominal": rows,
     }
+    if indices is not None:
+        for field in ("nominal_units", "nominal_passed_both", "nominal"):
+            del result[field]
+        if 208 not in indices:
+            del result["trace"]
+    return result
 
 
 def report(result):
@@ -185,13 +199,29 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--workers", type=int, default=2)
+    cli.add_argument("--indices", nargs="+", type=int, help="Only repeat these stress cases")
+    cli.add_argument(
+        "--fine",
+        action="store_true",
+        help="Add 0.03125 and 0.015625 ms integrations to the stress comparison",
+    )
     args = cli.parse_args()
     if args.out.exists() or args.workers < 1:
         cli.error("Choose a new file and a positive worker count")
-    result = audit(args.workers)
+    if args.indices is not None and (
+        min(args.indices) < 0 or len(set(args.indices)) != len(args.indices)
+    ):
+        cli.error("Use distinct nonnegative sample indices")
+    result = audit(args.workers, args.indices, fine=args.fine)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x") as stream:
         stream.write(report(result))
-    print(
-        f"{result['nominal_passed_both']}/{len(result['nominal'])} nominal cases passed both steps"
-    )
+    if args.indices is not None:
+        unresolved = [
+            r["index"] for r in result["stress"] if r["glides"]["resolution"]["unresolved"]
+        ]
+        print(f"Unresolved samples with glides {unresolved}")
+    else:
+        print(
+            f"{result['nominal_passed_both']}/{len(result['nominal'])} nominal cases passed both steps"
+        )

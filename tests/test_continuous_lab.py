@@ -5,16 +5,33 @@ import json
 import tempfile
 import unittest
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 import mujoco as mj
 
+from tools import check_brake_glides as glides
 from tools import continuous_lab as study
 from tools import refine_brake
 
 
 class ContinuousLabTests(unittest.TestCase):
+    def test_extra_refinements_leave_the_nominal_control_clock_unchanged(self):
+        self.assertEqual(glides.FINE_STEPS[:4], glides.STEPS)
+        design = glides.build("blind-brake", 0, 3)
+        for dt, substeps in glides.FINE_STEPS[-2:]:
+            with closing(glides.Trial(replace(design, substeps=substeps), dt=dt)) as t:
+                self.assertEqual(t.dt, 0.001 / substeps)
+                self.assertAlmostEqual(t.data.time, 0.2)
+                start = t.ticks
+                t._settle(0.01)
+                self.assertEqual(t.ticks - start, 10 * substeps)
+                self.assertAlmostEqual(t.data.time, 0.21)
+        for invalid in (3, 0, 128, True):
+            with self.assertRaisesRegex(ValueError, "power of two"):
+                glides.Trial(replace(design, substeps=invalid))
+
     def test_cylinder_overlap_uses_axis_and_plane_pose(self):
         model = mj.MjModel.from_xml_string("""
         <mujoco><worldbody>

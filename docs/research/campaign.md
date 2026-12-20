@@ -654,6 +654,8 @@ The [200-sample extension](trials/brake-200.json) has 151 stable successes, 30 m
 
 The [first 240 samples](trials/brake-240.json) include 178 stable successes, 34 misses, 27 step-sensitive cases and the one invalid run above. Each perturbation family contributed 60 samples. All 27 step-sensitive cases and the invalid case were replayed at four steps. Of the 27, eighteen changed verdict on the first halving and two changed on the last. The four unresolved indices are still 13, 28, 30 and 155. The original 200-sample results reproduced exactly. The report keeps rejected physics in a separate section so a missing verdict cannot count as a score change.
 
+The [280-sample audit](trials/brake-280.json) reproduced all earlier refinements. It found 204 stable successes, 40 misses, 35 step-sensitive cases and one invalid case. Eight new cases triggered refinement. In sample 242 the two finest landings moved 0.327 mm against a 0.039 mm margin. In 262 the verdict flipped from success to failure, with errors of 4.486 and 4.998 mm against a 4.5 mm radius. The four-step study now has **six unresolved cases**. The first four remain 13, 28, 30 and 155.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -661,6 +663,16 @@ The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the or
 On [the same sample 208 commands](trials/glides.json), all four integrations held. The core never contacted the table. At 8.910 s each foot supported 0.26323 N and the vertical velocity was zero. Maximum table overlap across the four runs was 0.01677 mm. The finest two landings still differed by 0.553 mm. All 48 nominal reference cases passed at both tested resolutions with at most 0.487 mm penetration anywhere on the rig.
 
 We also repeated four previously unresolved perturbations. At the two finest steps, samples 13, 30 and 155 had stable verdicts by the radial margin test. All three still flipped at coarser steps. Sample 28 remains unresolved with a 0.217 mm shift against a 0.166 mm margin. These results test a different physical geometry. Friction, inertia and compliance still need hardware measurements. Reproduce with `python -m tools.check_brake_glides --out runs/glides.json`.
+
+With the same commands and perturbations, the [glides on 242 and 262](trials/glides-280.json) also failed the four-step stability check. On 242 the finest landings shifted by 0.557 mm against a 0.121 mm margin. On 262 the verdict flipped again. The new contact geometry alone does not address these sensitivities.
+
+Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
+
+```bash
+python -m tools.refine_brake --pairs 280 --out runs/brake-280.json
+python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
+python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
+```
 
 ### Earlier boundary cases
 
