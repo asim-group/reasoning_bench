@@ -12,6 +12,19 @@ from lab.pucks import TASKS, build
 
 
 class SlidingTests(unittest.TestCase):
+    def test_numeric_slot_withdrawal_and_impulse_convergence(self):
+        samples = []
+        for dt in (0.002, 0.001):
+            trial = run("slot-turn", 2, 3, dt=dt, interface="joints")
+            self.assertTrue(trial["success"])
+            self.assertEqual(trial["integration_ms"], dt * 250)
+            self.assertGreaterEqual(trial["final"]["tip_mm"][2], 80)
+            self.assertEqual(trial["physics"]["final_hand_force_n"], 0)
+            self.assertLess(trial["support_loads"]["max_relative_residual"], 0.01)
+            samples.append(trial["normal_impulse_ns"])
+        self.assertGreater(min(samples), 0)
+        self.assertLess(abs(samples[0] / samples[1] - 1), 0.05)
+
     def test_curriculum_and_contact_driven_reference(self):
         for name in TASKS:
             self.assertGreater(len({build(name, i, 2).world for i in range(6)}), 1)

@@ -156,6 +156,7 @@ class Trial:
         self.error = ""
         self.external = False
         self.force = 0.0
+        self.normal_impulse = 0.0
         self.budget = design.budget
         self._force = np.zeros(6)
         self._is_arm = m.geom_contype == 16
@@ -200,6 +201,7 @@ class Trial:
                 mj.mj_contactForce(m, d, i, self._force)
                 force += self._force[0]
             self.force = force
+            self.normal_impulse += force * self.dt
             self.contacts += int(force > 0.1)
             self.peak_force = max(self.peak_force, force)
             self.stall = self.stall + 1 if force > 75 else 0

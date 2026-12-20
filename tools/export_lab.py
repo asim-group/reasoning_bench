@@ -10,13 +10,16 @@ import numpy as np
 from export_studio import geometry
 from lab.catalog import build
 from lab.core import Trial
+from lab.pucks import FINE_CONTACT
 
 
 def export(source, path, seconds=None):
     row = json.loads((source / "episode.json").read_text())
     design = build(row["task"], row["seed"], row["level"], row.get("blueprint"))
     commands = [s["action"] for s in row["trajectory"]]
-    if row["task"] == "twin-pin" and row.get("integration_ms", row["step_ms"]) == row["step_ms"]:
+    if (row["task"] == "twin-pin" or row["task"] in FINE_CONTACT) and row.get(
+        "integration_ms", row["step_ms"]
+    ) == row["step_ms"]:
         design.substeps = 1
     with closing(Trial(design, dt=row["step_ms"] / 1000)) as t:
         if row["scene"] != t.scene_hash:

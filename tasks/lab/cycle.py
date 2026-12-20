@@ -46,6 +46,7 @@ def review(model, folder, report, *, base_url=None):
             for p in (
                 folder / "review.png",
                 folder / "contacts.png",
+                folder / "transfers.png",
                 folder / "releases.png",
                 folder / "studio.png",
             )
@@ -80,7 +81,7 @@ def advance(state, result):
     elif result["status"] == "retry_policy":
         prior = state["feedback"] + [result["observed"]]
         next_state.update(feedback=prior[-3:], inspection=True)
-    elif result["status"] == "inspect" and not state["inspection"]:
+    elif result["status"] == "inspect" and not result.get("review_of"):
         next_state["inspection"] = True
     elif state["task"] == "design":
         next_state.update(
@@ -129,6 +130,11 @@ def _attempt(state, folder, settings):
         feedback=state["feedback"],
         base_url=base_url,
     )
+    return _assess(episode, folder, settings, inspection)
+
+
+def _assess(episode, folder, settings, inspection):
+    slug, seed, level = episode["task"], episode["seed"], episode["level"]
     actions = [step["action"] for step in episode["trajectory"]]
     if not episode["success"]:
         return {
@@ -146,9 +152,10 @@ def _attempt(state, folder, settings):
         folder,
         actions=actions,
         render=True,
-        blueprint=blueprint,
-        interface=state["interface"],
+        blueprint=episode.get("blueprint"),
+        interface=episode["interface"],
         inspection=inspection,
+        replay_completion=episode.get("completion", "release"),
     )
     if not measured["passed"]:
         # A stable reference already exists. The particular action chosen by
@@ -161,7 +168,7 @@ def _attempt(state, folder, settings):
                 "observed": [r["final"] for r in measured["runs"]],
             },
         }
-    verdict = review(settings["reviewer"], folder, measured, base_url=base_url)
+    verdict = review(settings["reviewer"], folder, measured, base_url=settings["base_url"])
     dump(folder / "verdict.json", verdict)
     if verdict["verdict"] == "inspect" and not inspection:
         return {"status": "inspect", "issue": verdict["limitation"]}
@@ -170,6 +177,25 @@ def _attempt(state, folder, settings):
     if verdict["visual"] < settings["min_visual"] or verdict["verdict"] == "inspect":
         return {"status": "inspect", "issue": verdict["limitation"]}
     return {"status": "accepted", "caveat": verdict["limitation"]}
+
+
+def _reinspect(previous, state, trial, settings):
+    """Keep the original geometry, actions and failures when only a better view is needed."""
+    from .cli import _verify
+
+    source = previous["folder"]
+    if not source.startswith("round-") or Path(source).name != source:
+        raise ValueError("Invalid source round")
+    row = json.loads((trial.parent / source / "episode.json").read_text())
+    if (
+        not row["success"]
+        or any(row[k] != state[k] for k in ("task", "seed", "level", "interface"))
+        or row["model"] != settings["model"]
+    ):
+        raise ValueError("Inspection must match the preceding successful episode")
+    _verify(source, row, None)
+    state["blueprint"] = row.get("blueprint")
+    return {**_assess(row, trial, settings, True), "review_of": source}
 
 
 def iterate(
@@ -250,7 +276,11 @@ def iterate(
             trial = trial.with_name(trial.name + "-retry")
         trial.mkdir(parents=True)
         print(f"{slug}  round {idx}  level {state['level']}  {state['interface']}", flush=True)
-        result = _attempt(state, trial, settings)
+        previous = log["rounds"][-1] if log["rounds"] else {}
+        if previous.get("status") == "inspect" and not previous.get("review_of"):
+            result = _reinspect(previous, state, trial, settings)
+        else:
+            result = _attempt(state, trial, settings)
         log["rounds"].append(
             {
                 "folder": trial.name,

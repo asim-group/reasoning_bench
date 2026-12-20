@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from .catalog import build
 from .core import Trial, frame_workbench
 from .experiment import dump, picture, run, telemetry
+from .optics import capture
 
 
 def _contact_strip(trial, history, file, inspection):
@@ -55,12 +56,12 @@ def _contact_strip(trial, history, file, inspection):
                     fill="white",
                     font_size=14,
                 )
-                out.paste(Image.fromarray(renderer.render()), (x, y + 28))
+                out.paste(Image.fromarray(capture(renderer)), (x, y + 28))
     out.save(file)
 
 
-def _releases(trial, history, file):
-    """Track every sustained grasp through release from outside the closing axis."""
+def _transfers(trial, history, file):
+    """Track the hand through sustained manipulation, including airborne transport."""
     events = []
     start = None
     for i, (_, force, *_) in enumerate(history):
@@ -68,16 +69,47 @@ def _releases(trial, history, file):
             if start is None:
                 start = i
         elif start is not None:
-            if history[i][0] - history[start][0] >= 0.1:
-                events.append(i)
+            if history[i][0] - history[start][0] >= 0.05:
+                events.append((start, i))
             start = None
     if not events:
         return
     if len(events) > 5:
         events = [events[k] for k in np.linspace(0, len(events) - 1, 5, dtype=int)]
+    size = 300
+    out = Image.new("RGB", (5 * size, len(events) * (size + 28)), (17, 28, 40))
+    draw = ImageDraw.Draw(out)
+    data = mj.MjData(trial.model)
+    with mj.Renderer(trial.model, height=size, width=size) as renderer:
+        for i, (start, end) in enumerate(events):
+            cam = mj.MjvCamera()
+            mj.mjv_defaultCamera(cam)
+            high = max(state[2][2] for state in history[start:end]) > 0.10
+            cam.distance, cam.elevation, cam.azimuth = (0.32, -14, 78) if high else (0.34, -45, 28)
+            for j, k in enumerate(np.linspace(start, end - 1, 5, dtype=int)):
+                moment, force, tip, qpos, _ = history[k]
+                cam.lookat[:] = tip
+                cam.lookat[2] -= 0.015
+                data.qpos[:] = qpos
+                mj.mj_forward(trial.model, data)
+                frame_workbench(renderer, data, cam)
+                x, y = j * size, i * (size + 28)
+                draw.text(
+                    (x + 8, y + 6),
+                    f"{moment:.3f} s    {force:.2f} N    Z {tip[2] * 1000:.1f} mm",
+                    fill="white",
+                    font_size=14,
+                )
+                out.paste(Image.fromarray(capture(renderer)), (x, y + 28))
+    out.save(file)
+    _releases(trial, history, file.with_name("releases.png"), [end for _, end in events])
+
+
+def _releases(trial, history, file, events):
+    """Track each release from outside the closing axis."""
     times = np.array([s[0] for s in history])
     size = 332
-    out = Image.new("RGB", (4 * size, len(events) * (size + 28)), (17, 28, 40))
+    out = Image.new("RGB", (5 * size, len(events) * (size + 28)), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     data = mj.MjData(trial.model)
     with mj.Renderer(trial.model, height=size, width=size) as renderer:
@@ -89,7 +121,10 @@ def _releases(trial, history, file):
             # Look through the two fingertips, toward the centre of the table.
             cam.distance, cam.elevation = 0.165, -6
             cam.azimuth = -86 if cam.lookat[1] > 0 else 86
-            for j, offset in enumerate((-0.02, 0.02, 0.18, 1.8)):
+            for j, offset in enumerate((-0.02, 0.02, 0.18, 1.8, 1.8)):
+                if j == 4:
+                    # Check seating and withdrawal from the perpendicular side.
+                    cam.azimuth, cam.elevation, cam.distance = 6, -13, 0.25
                 idx = int(np.argmin(abs(times - times[k] - offset)))
                 moment, force, _, qpos, _ = history[idx]
                 data.qpos[:] = qpos
@@ -102,7 +137,7 @@ def _releases(trial, history, file):
                     fill="white",
                     font_size=14,
                 )
-                out.paste(Image.fromarray(renderer.render()), (x, y + 28))
+                out.paste(Image.fromarray(capture(renderer)), (x, y + 28))
     out.save(file)
 
 
@@ -151,7 +186,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
         add("Overview", "arm")
         _contact_strip(t, history, file.with_name("contacts.png"), inspection)
         if inspection:
-            _releases(t, history, file.with_name("releases.png"))
+            _transfers(t, history, file.with_name("transfers.png"))
     out = Image.new("RGB", (len(frames) * 368, 398), (17, 28, 40))
     draw = ImageDraw.Draw(out)
     for i, (label, view) in enumerate(frames):
@@ -221,6 +256,7 @@ def audit(
                 completion=r["completion"],
                 final_tip_mm=r["final"]["tip_mm"],
                 support_loads=r.get("support_loads"),
+                normal_impulse_ns=r["normal_impulse_ns"],
                 integration_ms=dt * 1000 / getattr(design, "substeps", 1),
                 reason=r["reason"],
                 final=r["final"]["measurements"],

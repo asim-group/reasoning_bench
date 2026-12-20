@@ -526,6 +526,9 @@ def _slot(rng, level):
     )
 
 
+FINE_CONTACT = {"elbow-route", "rack-sort", "slot-turn"}
+
+
 def build(slug, seed, level):
     if slug not in TASKS or level not in (1, 2, 3):
         raise ValueError("Unknown sliding task or difficulty")
@@ -538,4 +541,8 @@ def build(slug, seed, level):
         "slot-turn": _slot,
         "domino-fork": _domino,
     }
-    return factory[slug](rng, level)
+    design = factory[slug](rng, level)
+    if slug in FINE_CONTACT:
+        # A coarse step resolves final poses but misses intermittent sliding contact.
+        design.substeps = 4
+    return design

@@ -10,9 +10,10 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly
+from . import agents, assembly, pucks
 from .catalog import build
 from .core import Trial, frame_workbench
+from .optics import capture
 
 
 def dump(file, data):
@@ -27,7 +28,7 @@ def picture(trial, camera="top", width=512):
     with mj.Renderer(trial.model, height=width, width=width) as r:
         frame_workbench(r, trial.data, camera)
         buffer = io.BytesIO()
-        Image.fromarray(r.render()).save(buffer, "PNG")
+        Image.fromarray(capture(r)).save(buffer, "PNG")
         return buffer.getvalue()
 
 
@@ -210,23 +211,28 @@ def run(
     replay_completion=None,
 ):
     design = build(slug, seed, level, blueprint)
-    completion = "release"
+    completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (slug in assembly.TASKS or slug == "design"):
         completion = "withdraw-165mm"
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
         completion = replay_completion
+    clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
     if completion == "withdraw-165mm":
         design.prompt += (
             " After the final release, withdraw the tool tip to Z at least 165 mm. "
             "The assembled objects must remain stable while the hand is clear."
         )
+    elif completion == "withdraw-80mm":
+        design.prompt += " Finish by withdrawing the tool tip to Z at least 80 mm."
     if replay_integration_ms is not None:
         if actions is None:
             raise ValueError("A recorded time step requires a recorded trajectory")
-        # Older Twin Pin trials ran with a single integration step.
-        if slug == "twin-pin" and replay_integration_ms == dt * 1000:
+        # Early insertion and sliding trials used a single integration step.
+        if (
+            slug == "twin-pin" or slug in pucks.FINE_CONTACT
+        ) and replay_integration_ms == dt * 1000:
             design.substeps = 1
         if replay_integration_ms != dt * 1000 / design.substeps:
             raise ValueError("Unknown integration step in replay")
@@ -276,7 +282,7 @@ def run(
         reason = "budget"
 
         def complete():
-            return t.success() and (completion == "release" or t.arm.tip(t.data)[2] >= 0.165)
+            return t.success() and (not clearance or t.arm.tip(t.data)[2] >= clearance)
 
         for step in range(t.budget):
             if not pending:
@@ -360,7 +366,8 @@ def run(
         record.update(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
         )
-        if slug == "design" or slug in assembly.TASKS:
+        record["normal_impulse_ns"] = round(float(t.normal_impulse), 6)
+        if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:
             viewer.end(t, record)

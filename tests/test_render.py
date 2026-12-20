@@ -24,6 +24,7 @@ class RenderTests(unittest.TestCase):
         from lab.catalog import build
         from lab.core import Trial as LabTrial
         from lab.core import frame_workbench
+        from lab.optics import capture
 
         with closing(LabTrial(build("twin-pin", 0, 3))) as t:
             before = t.data.qpos.copy()
@@ -33,6 +34,11 @@ class RenderTests(unittest.TestCase):
                 original = renderer.render().copy()
                 frame_workbench(renderer, t.data, "side")
                 profile = renderer.render()
+                direction = renderer.scene.lights[1].dir.copy()
+                first = capture(renderer)
+                np.testing.assert_array_equal(direction, renderer.scene.lights[1].dir)
+                self.assertGreater(np.abs(first.astype(float) - profile).mean(), 0.1)
+                np.testing.assert_array_equal(first, capture(renderer))
             np.testing.assert_array_equal(profile[110:], original[110:])
             self.assertLess((profile[:16].max(axis=2) < 10).mean(), 0.1)
             self.assertEqual(t.model.ngeom, count)

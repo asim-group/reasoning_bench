@@ -173,6 +173,38 @@ class CycleTests(unittest.TestCase):
         self.assertTrue(log["next"]["done"])
         self.assertFalse(log["next"]["feedback"])
 
+    def test_inspection_rescores_the_identical_motion_without_a_second_actor_call(self):
+        task = "twin-pin"
+        answers = [
+            ({"skills": build(task, 0, 3).reference, "joints": []}, "actor"),
+            (
+                {"physics": 4, "visual": 3, "verdict": "inspect", "limitation": "Hidden release."},
+                "critic",
+            ),
+            (
+                {"physics": 4, "visual": 4, "verdict": "pass", "limitation": "Synthetic lighting."},
+                "critic",
+            ),
+        ]
+        with (
+            patch.object(agents, "ask", side_effect=answers) as ask,
+            patch("lab.audit.sheet") as sheet,
+            patch("lab.experiment.picture", return_value=b"rgb"),
+        ):
+            log = cycle.iterate(
+                task, self.folder, level=3, rounds=2, model="openai/actor", reviewer="google/critic"
+            )
+        self.assertEqual(
+            [c.args[0] for c in ask.call_args_list],
+            ["openai/actor", "google/critic", "google/critic"],
+        )
+        self.assertEqual(log["rounds"][1]["review_of"], "round-001")
+        self.assertEqual(log["next"]["interface"], "joints")
+        first, second = sheet.call_args_list
+        self.assertEqual(first.args[1], second.args[1])
+        self.assertTrue(second.kwargs["inspection"])
+        self.assertFalse((self.folder / "round-002/episode.json").exists())
+
     def test_veto_and_no_reference_promotion(self):
         with self.assertRaises(ValueError):
             cycle.iterate("twin-pin", self.folder, model="reference")
