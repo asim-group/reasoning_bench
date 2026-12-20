@@ -713,6 +713,8 @@ The [first 240 samples](trials/brake-240.json) include 178 stable successes, 34 
 
 The [280-sample audit](trials/brake-280.json) reproduced all earlier refinements. It found 204 stable successes, 40 misses, 35 step-sensitive cases and one invalid case. Eight new cases triggered refinement. In sample 242 the two finest landings moved 0.327 mm against a 0.039 mm margin. In 262 the verdict flipped from success to failure, with errors of 4.486 and 4.998 mm against a 4.5 mm radius. The four-step study now has **six unresolved cases**. The first four remain 13, 28, 30 and 155.
 
+The [320-sample audit](trials/brake-320.json) spans 80 perturbations per family. It reproduces the previous refinements and brings the totals to 232 stable successes, 48 misses, 39 step-sensitive cases and one invalid run. Of the four new flags (287, 295, 310 and 311), 295 changed verdict on the first halving. All four passed the final stability check. Six earlier cases remain unresolved at four steps.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -726,10 +728,13 @@ With the same commands and perturbations, the [glides on 242 and 262](trials/gli
 Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
 
 ```bash
-python -m tools.refine_brake --pairs 280 --out runs/brake-280.json
+python -m tools.refine_brake --pairs 320 --out runs/brake-320.json
 python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
 python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
+python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glides-fine-320.json
 ```
+
+In the [six-step repeat of the other four cases](trials/glides-fine-320.json), the first four integrations exactly reproduced both base geometries and all command hashes. At the two finest steps both bases missed on 13 and 28 and held on 155. On 30 the original base missed twice. **With glides, 30 flipped from a hold to a miss** as the landing shifted by 1.462 mm against a 0.385 mm margin. Together with 242 this leaves two examples where the three-foot design still fails the six-step check. Further refinement can expose a new instability even when two earlier steps agree.
 
 ### Earlier boundary cases
 
