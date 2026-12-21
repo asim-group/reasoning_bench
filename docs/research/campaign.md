@@ -8,6 +8,8 @@ The [twelfth paired experiment](../../tasks/lab/#scale-transfer) gives the agent
 
 On the first centered pair, [Astra](trials/scale-transfer-astra-001/) sent 13 and 14 direct joint commands in six and seven decisions. The cube centers settled 198.90 and 119.64 mm along the beam. The measured release gaps were 2.91 and 1.04 mm. Both held level for 600 ms. All 26 request images were checked against the saved PNGs. This is a feasibility result on a single reference mark.
 
+[Replaying the frozen commands](trials/scale-transfer-astra-001/dynamics.json) at 0.5 ms preserved both successes. Moving either trajectory to the opposite load caused the fingers to touch the cube again at both 1 and 0.5 ms. A later [offset trial](trials/scale-transfer-audit-001/offset-timeout.json) timed out on a model request at seed 16 and remains unscored.
+
 | Level 3 controller and condition | Solved | Complete groups |
 | --- | ---: | ---: |
 | [Visual reference and lifted load](trials/scale-transfer-rgb-001/), all centered cases | 16/16 | 8/8 pairs |
