@@ -687,6 +687,8 @@ python -m tools.check_keeper --out runs/controls.jsonl
 python -m tools.check_keeper_trials docs/research/trials/keeper-astra-001 --out runs/keeper-force.json
 ```
 
+The [second Astra run](trials/keeper-astra-002/) used path-traced Cycles images on shifted seeds 131–133. The three reset PNGs were byte-identical. We kept [one reset image](trials/keeper-astra-002/spring-latch-0131/observation-0-0.png) and every later view, checking all ten hashes against the requests. All three attempts contacted the housing and overloaded after 2, 3 and 5 commands. The [1 ms replay](trials/keeper-astra-002/transfer.json) retained all three overloads. This trial changes both the image renderer and the channel depths. It does not isolate a camera effect.
+
 #### Does the rubber stop create a false overload?
 
 On seed 128 the plunger hit the lower stop, separated briefly and rebounded into the fingers. The 2 ms solver allowed 1.61 mm of overtravel. Simply stiffening the travel limit reduced the overtravel but left a rebound through the upper stop. We therefore also increased return damping from 5 to 11 N·s/m, near critical damping for the 90 g plunger and 340 N/m spring. This is a design choice pending physical measurements.
