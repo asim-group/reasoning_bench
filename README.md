@@ -1,4 +1,11 @@
-# Reasoning Bench
+<h1 align="center">
+  <a href="docs/images/asim-reasoning-bench.webp">
+    <picture>
+      <source media="(max-width: 680px)" srcset="docs/images/asim-reasoning-bench-mobile.webp">
+      <img src="docs/images/asim-reasoning-bench.webp" width="100%" alt="Asim Reasoning Bench — simulation views of all 20 robot tasks, listed in order below">
+    </picture>
+  </a>
+</h1>
 
 [![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [LLM agents](docs/agents.md) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
