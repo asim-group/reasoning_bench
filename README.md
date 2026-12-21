@@ -8,7 +8,7 @@ A MuJoCo benchmark for **agentic robotics**. A policy receives a language goal a
 
 Use the `--task` identifier to run a task. To preview the goal and scoring rules for task 08, run `reasoning-bench describe twin-pin`. All policies receive a language prompt and proprioception. API agents also receive RGB by default. Other policies can request camera images with `--rgb`.
 
-[Inspect the 20 camera views and physics checks](docs/research/trials/core20-001/). The report includes each task's integration steps, scripted outcomes and remaining visual limitations. It also compares two palm collision models on all 17 tasks that use a Panda by default.
+[Inspect the 20 camera views and physics checks](docs/research/trials/core20-001/). The report includes each task's integration steps, scripted outcomes and remaining visual limitations. It also compares two palm collision models on all 17 tasks that use a Panda by default. A [Domino Fork follow-up](docs/research/trials/domino-001/) investigates the largest contact overlap and tests direct joint control with a third camera.
 
 ### 01–04 · Paired tasks
 

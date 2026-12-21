@@ -11,7 +11,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, palm, pucks
+from . import agents, assembly, ballast_bridge, dock_sensor, domino, key_enclosure, palm, pucks
 from . import named_joints as named
 from .cameras import GUIDE_VIEWS, camera_data
 from .catalog import DOCK_TASKS, SERVO_TASKS, build
@@ -427,6 +427,7 @@ def run(
     motion_pair=False,
     camera_noise=None,
     fitted_pads=False,
+    domino_profile=None,
     palm_profile=None,
     joint_profile=None,
     named_joints=False,
@@ -444,6 +445,10 @@ def run(
         raise ValueError("Fitted Panda pads require Reversing Rail")
     if palm_profile is not None:
         palm.validate(palm_profile, slug, seed)
+    if domino_profile is not None:
+        domino.validate(domino_profile, slug)
+        if inspection and (not rgb or model == "reference"):
+            raise ValueError("Domino Fork inspection requires a policy receiving RGB")
     if camera_noise is not None:
         if slug not in DOCK_TASKS or model == "reference":
             raise ValueError("Camera noise requires a Pendulum Dock or Reversing Rail policy")
@@ -493,6 +498,13 @@ def run(
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
+    if domino_profile is not None:
+        domino.configure(design)
+        if inspection:
+            design.prompt += (
+                " The three simultaneous images show the board from above, the side and the front."
+                " In the front view, X points right and Z points up."
+            )
     design.fitted_pads = fitted_pads
     design.palm_profile = palm_profile
     if joint_profile is not None:
@@ -708,6 +720,7 @@ def run(
             **({"motion_pair": True} if motion_pair else {}),
             **({"fitted_pads": True} if fitted_pads else {}),
             **({"palm_profile": palm_profile} if palm_profile else {}),
+            **({"domino_profile": domino_profile} if domino_profile else {}),
             **({"camera_noise": camera_noise} if camera_noise is not None else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,
@@ -744,6 +757,7 @@ def run(
                 "interface",
                 "joint_profile",
                 "palm_profile",
+                "domino_profile",
                 "named_joints",
                 "step_ms",
                 "integration_ms",
@@ -836,7 +850,9 @@ def run(
                     break
                 if renderer in PAIRED_CAMERAS:
                     views = ["top", "side"]
-                elif design.cameras:
+                elif domino_profile and inspection:
+                    views = ["top", "side", "detail"]
+                elif design.cameras and not domino_profile:
                     views = list(design.cameras)
                 else:
                     views = ["top"] if policy is not None else ["top", "side"]
@@ -998,6 +1014,8 @@ def run(
                         pending, event = future.result()
                 else:
                     pending, event = request()
+                if domino_profile:
+                    event["action_index"] = step
                 if images:
                     event["image_sha256"] = [sha256(view).hexdigest() for view in images]
                 if motion_pair and step:

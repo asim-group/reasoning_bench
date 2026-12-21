@@ -4,6 +4,12 @@ The [20 core task checks](trials/core20-001/) cover the default cameras and comp
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Domino Fork
+
+The [contact audit](trials/domino-001/physics.md) traced the largest overlap in the 20-task review to a falling domino striking the table. The experimental `impact-v1` profile reduced maximum overlap from 1.437 to 0.405 mm across 24 scripted runs per condition. A [front camera](trials/domino-001/optics.md) exposed more tilted tiles under the palm. In the [direct joint trials](trials/domino-001/), Astra's twelve commands on Cycles seed 2 toppled 13 of the 18 requested dominoes at the scored step. Those same commands toppled all 18 and passed on both finest replays. The original failure remains in the score.
+
+An [independent controller](trials/domino-001/shortcut.md) solved all 16 selected boards at two step sizes by reading three pairs of color patches and replaying calibrated joint paths. The current task tests motion control, but a successful run alone tells us little about an agent's ability to predict a cascade.
+
 ## Scale Transfer
 
 The [twelfth paired experiment](../../tasks/lab/#scale-transfer) gives the agent seven Panda joints, a jaw aperture and a duration. The only built-in IK solve sets up the starting pose. After that, a test lift, transport, pitched approach, release and withdrawal are all the policy's responsibility. The two RGB views show a reference weight and the sloped landing surface. The actual cube and beam coordinates are withheld.
@@ -2146,6 +2152,10 @@ The [1,080-sample check](trials/brake-1080.json) added 23 holds, eight misses an
 The [1,120-sample check](trials/brake-1120.json) added 29 holds, five misses and six step-sensitive cases. Samples 1080 and 1095 bring the unresolved count to 23.
 
 The [1,160-sample check](trials/brake-1160.json) added 30 holds, eight misses and two step-sensitive cases. Both new cases resolved at finer steps. The unresolved count stayed at 23.
+
+The [1,200-sample check](trials/brake-1200.json) added 32 holds, three misses and five step-sensitive cases. The [1,240-sample check](trials/brake-1240.json) added 30 holds, five misses and five step-sensitive cases. All ten new cases resolved on refinement. The cumulative counts remained at 23 unresolved and three invalid.
+
+The [1,280-sample check](trials/brake-1280.json) added 27 holds, seven misses, five step-sensitive cases and one invalid case. Sample 1246 exceeded the penetration limit at 0.25 and 0.0625 ms. All four invalid cases are counted separately from the 23 unresolved step-sensitive cases.
 
 ### Earlier boundary cases
 

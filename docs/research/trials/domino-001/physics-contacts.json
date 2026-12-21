@@ -1,0 +1,65 @@
+{
+  "task": "domino-fork",
+  "level": 3,
+  "solver_profiles": {
+    "stock": "4 ms tile response. Independent slides with 20 ms stops.",
+    "prototype": "1 ms rigid, 4 ms hand. Independent slides with 20 ms stops.",
+    "limit_only": "Prototype with 4 ms stops. Independent slides.",
+    "impact_v1": "Prototype with 4 ms stops and finger_mimic equality."
+  },
+  "scope": "Unscored replays of the original Astra joint actions. No model calls. All use panda-rated-v1 and segmented-v1. Seed 2 omits the model stop when replaying commands alone. Stock steps below 1 ms and all 0.125 ms steps are offline diagnostics.",
+  "hash_fields": ["seed", "offered_commands", "sha256"],
+  "action_hashes": [
+    [2, 11, "8f7199c5d25f5326d1fc1f51ed23815177133744f3d87558fd85d85ad39cf023"],
+    [3, 12, "8d448ea80040a7f2e4068273b90000efc2c4c51519dfe9817094f8a150401496"]
+  ],
+  "fallen_order": ["A_left", "A_right", "B_left", "B_right", "C_left", "C_right"],
+  "fields": ["seed", "profile", "integration_ms", "outcome", "executed", "peak_hand_N", "peak_contact_depth_mm", "max_one_slide_overtravel_mm", "max_negative_sum_of_slides_mm", "fallen"],
+  "replays": [
+    [2, "impact-v1", 0.5, "plan_ended", 11, 15.483, 0.2894, 0.005455, 0.007401, [6, 0, 0, 0, 0, 0]],
+    [2, "impact-v1", 0.25, "plan_ended", 11, 19.178, 0.1905, 0.007922, 0.010634, [6, 0, 0, 0, 0, 0]],
+    [2, "prototype", 0.5, "plan_ended", 11, 15.252, 0.1824, 0.611598, 0.614219, [6, 0, 0, 0, 0, 0]],
+    [2, "prototype", 0.25, "plan_ended", 11, 19.715, 0.198, 0.523697, 0.526055, [6, 0, 0, 0, 0, 0]],
+    [2, "stock", 2.0, "plan_ended", 11, 5.58, 0.7389, 0.075647, 0.076412, [6, 0, 0, 0, 0, 0]],
+    [2, "stock", 1.0, "plan_ended", 11, 3.877, 0.951, 0.015128, 0.017853, [6, 0, 0, 0, 0, 0]],
+    [2, "stock", 0.5, "plan_ended", 11, 5.432, 1.1191, 0.209757, 0.212006, [6, 0, 0, 0, 0, 0]],
+    [2, "stock", 0.25, "plan_ended", 11, 4.894, 1.1669, 0.182362, 0.184503, [6, 0, 0, 0, 0, 0]],
+    [3, "impact-v1", 0.5, "overload", 6, 120.316, 0.3192, 0.036111, 0.047512, [0, 0, 6, 0, 6, 0]],
+    [3, "impact-v1", 0.25, "overload", 6, 122.756, 0.4138, 0.038764, 0.051741, [0, 0, 6, 0, 6, 0]],
+    [3, "impact-v1", 0.125, "overload", 6, 120.72, 0.3139, 0.034131, 0.045322, [0, 0, 6, 0, 5, 0]],
+    [3, "limit-only", 0.5, "overload", 6, 120.618, 0.4874, 0.046797, 0.047012, [0, 0, 6, 0, 6, 0]],
+    [3, "limit-only", 0.25, "overload", 6, 121.758, 0.4343, 0.048364, 0.048404, [0, 0, 6, 0, 6, 0]],
+    [3, "limit-only", 0.125, "overload", 6, 120.801, 0.3785, 0.046428, 0.04649, [0, 0, 6, 0, 6, 0]],
+    [3, "prototype", 0.5, "budget", 12, 62.967, 0.4207, 2.865284, 2.8666, [6, 0, 6, 0, 6, 6]],
+    [3, "prototype", 0.25, "overload", 6, 83.626, 0.3436, 3.068679, 3.068839, [0, 0, 6, 0, 6, 0]],
+    [3, "prototype", 0.125, "overload", 6, 83.712, 0.2844, 3.010724, 3.01218, [0, 0, 6, 0, 6, 0]],
+    [3, "stock", 2.0, "budget", 12, 62.254, 1.6268, 3.12659, 3.127002, [6, 0, 6, 0, 6, 6]],
+    [3, "stock", 1.0, "overload", 6, 80.911, 1.4484, 2.37885, 2.380235, [0, 0, 6, 0, 6, 0]],
+    [3, "stock", 0.5, "overload", 6, 80.636, 1.4444, 2.202899, 2.203191, [0, 0, 6, 0, 6, 0]],
+    [3, "stock", 0.25, "budget", 12, 53.022, 1.4345, 2.039821, 2.042057, [6, 0, 6, 0, 6, 6]]
+  ],
+  "warnings": 0,
+  "prototype_command6_fields": ["step_ms", "held_actuator_period_ms", "result", "red_C_left0_tilt_ms", "peak_at_ms", "peak_N", "max_20ms_mean_N", "max_contiguous_over75_ms", "tile", "part"],
+  "prototype_command6": [
+    [0.5, null, "budget", 6728.5, 6802.5, 49.4554, 18.63793, 0.0, "C_left0", "pad_left"],
+    [0.25, null, "overload", 6729.0, 6799.0, 83.6262, 73.42319, 8.0, "C_left0", "pad_left"],
+    [0.125, null, "overload", 6710.625, 6803.875, 83.7115, 73.86, 8.0, "C_left0", "pad_left"],
+    [0.25, 0.5, "overload", 6717.25, 6801.25, 83.5569, 73.73528, 8.0, "C_left0", "pad_left"],
+    [0.125, 0.5, "overload", 6716.625, 6801.125, 88.424, 76.86678, 8.0, "C_left0", "pad_left"]
+  ],
+  "impact_command6_fields": ["step_ms", "red_C_left0_tilt_ms", "peak_at_ms", "command", "normal_N_tile_part"],
+  "impact_command6": [
+    [0.5, 6733.5, 6784.5, 6, [[118.0286, "C_left0", "pad_left"], [2.2877, "C_left0", "pad_left"]]],
+    [0.25, 6711.5, 6780.0, 6, [[120.0404, "C_left0", "pad_left"], [2.7154, "C_left0", "pad_left"]]],
+    [0.125, 6711.375, 6781.5, 6, [[118.6689, "C_left0", "pad_left"], [2.0515, "C_left0", "pad_left"]]]
+  ],
+  "reference_joint_servo_fields": ["profile", "step_ms", "outcome", "peak_hand_N", "peak_contact_depth_mm", "max_one_slide_overtravel_mm", "max_negative_sum_of_slides_mm"],
+  "reference_joint_servo_seed3": [
+    ["prototype", 0.5, "success", 7.333, 0.2945, 0.032141, 0.032291],
+    ["prototype", 0.25, "success", 5.814, 0.259, 0.023942, 0.024936],
+    ["limit-only", 0.5, "success", 8.571, 0.3034, 0.016339, 0.016378],
+    ["limit-only", 0.25, "success", 6.795, 0.2912, 0.008437, 0.008473],
+    ["impact-v1", 0.5, "success", 8.022, 0.3866, 0.00088, 0.001167],
+    ["impact-v1", 0.25, "success", 7.153, 0.2301, 0.000796, 0.001088]
+  ]
+}

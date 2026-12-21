@@ -1,0 +1,241 @@
+{
+  "task": "domino-fork",
+  "level": 3,
+  "profile": "impact-v1",
+  "robot": "Panda",
+  "coupled_jaws": true,
+  "step_ms": 0.5,
+  "mujoco": "3.14.0",
+  "resolution": [
+    512,
+    512
+  ],
+  "renderer": "mujoco",
+  "controller": "joints reference",
+  "model_calls": 0,
+  "conditions": "All counts use impact-v1 physics. Only the detail camera changes. The stock physics pilot is excluded.",
+  "cameras": {
+    "old": {
+      "position_mm": [
+        360,
+        -660,
+        520
+      ],
+      "vertical_fov_deg": 35
+    },
+    "front": {
+      "position_mm": [
+        0,
+        -720,
+        460
+      ],
+      "aim_mm": [
+        0,
+        0,
+        51
+      ],
+      "vertical_fov_deg": 29
+    }
+  },
+  "sample": {
+    "commands": [
+      3,
+      7,
+      11
+    ],
+    "dwell_ms": 300,
+    "per_row": 6,
+    "post_sweep_tiles": 54,
+    "reset_pairs": 90
+  },
+  "method": {
+    "gap": "Minimum distance between convex silhouettes of adjacent projected 8 × 28 × 31 mm tiles.",
+    "span": "Largest minor span of a 4.8 mm brass mark with clear sight to its center. Use the best view per tile.",
+    "color": "At least 2 px and center pixel with R > G > B, R − B > 30 and B < 0.78 R on the same mark.",
+    "thresholds_px": [
+      1.5,
+      2,
+      2.5
+    ]
+  },
+  "layouts": [
+    {
+      "seed": 2,
+      "branches": [
+        "A_left",
+        "B_right",
+        "C_right"
+      ],
+      "scene_sha256": "1fc3153224bfb103f3b881c706c4762c2aab5ded2f70d54d01a6930f968ea8e8"
+    },
+    {
+      "seed": 5,
+      "branches": [
+        "A_right",
+        "B_left",
+        "C_left"
+      ],
+      "scene_sha256": "501b30a8ac43756c525f2061c20d08c4c7a2fce5e6b2b673e0ea7276d52bb8cf"
+    },
+    {
+      "seed": 11,
+      "branches": [
+        "A_right",
+        "B_right",
+        "C_left"
+      ],
+      "scene_sha256": "77f5ee4946bda0a520aac819730e54b36dad7af3ebf9db3d044c7f7cf390cba5"
+    }
+  ],
+  "reset": {
+    "top": {
+      "pairs_separated_2px": 90,
+      "min_gap_px": 4.5,
+      "upright_tiles_with_2px_mark": 0
+    },
+    "side": {
+      "pairs_separated_2px": 0,
+      "min_gap_px": 0.0,
+      "upright_tiles_with_2px_mark": 18
+    },
+    "old": {
+      "pairs_separated_2px": 0,
+      "min_gap_px": 0.0,
+      "upright_tiles_with_2px_mark": 25
+    },
+    "front": {
+      "pairs_separated_2px": 90,
+      "min_gap_px": 4.68,
+      "upright_tiles_with_2px_mark": 0
+    }
+  },
+  "after_sweep": {
+    "old": {
+      "projected_counts": [
+        52,
+        34,
+        19
+      ],
+      "min_best_span_px": 1.409,
+      "rgb_2px": 34,
+      "rgb_2px_by_seed": [
+        8,
+        16,
+        10
+      ]
+    },
+    "front": {
+      "projected_counts": [
+        54,
+        54,
+        40
+      ],
+      "min_best_span_px": 2.324,
+      "rgb_2px": 54,
+      "rgb_2px_by_seed": [
+        18,
+        18,
+        18
+      ]
+    },
+    "top_side": {
+      "projected_counts": [
+        41,
+        41,
+        41
+      ],
+      "min_best_span_px": 0.0,
+      "rgb_2px": 41,
+      "rgb_2px_by_seed": [
+        15,
+        13,
+        13
+      ]
+    },
+    "top_side_old": {
+      "projected_counts": [
+        54,
+        51,
+        44
+      ],
+      "min_best_span_px": 1.846,
+      "rgb_2px": 51,
+      "rgb_2px_by_seed": [
+        18,
+        17,
+        16
+      ]
+    },
+    "top_side_front": {
+      "projected_counts": [
+        54,
+        54,
+        54
+      ],
+      "min_best_span_px": 3.385,
+      "rgb_2px": 54,
+      "rgb_2px_by_seed": [
+        18,
+        18,
+        18
+      ]
+    }
+  },
+  "checks": {
+    "arm_only_boxes_per_scene": 36,
+    "mujoco_draw_lists_checked": 48,
+    "arm_only_boxes_drawn": 0,
+    "proxy_free_matches": {
+      "frames": [
+        "reset",
+        "A"
+      ],
+      "views": [
+        "top",
+        "side",
+        "old",
+        "front"
+      ],
+      "byte_identical_pngs": 24,
+      "pairs": 24
+    },
+    "cycles": {
+      "seed": 2,
+      "command": 3,
+      "view": "front",
+      "samples": 8,
+      "zero_alpha_entries": 36,
+      "removed_for_control": 36,
+      "both_png_sha256": "35c5fd5b54f78587ddabc12d65fddb4f572bc0ec1a3b5aa9d4ce67feedf77cf6"
+    },
+    "agent_inspection": {
+      "callback": "Offline replay",
+      "identical_pngs": 36
+    },
+    "reset_views": {
+      "custom_standard": [
+        "top"
+      ],
+      "custom_inspection": [
+        "top",
+        "side",
+        "detail"
+      ],
+      "agent_standard": [
+        "top",
+        "side"
+      ],
+      "agent_inspection": [
+        "top",
+        "side",
+        "detail"
+      ]
+    }
+  },
+  "published_png_sha256": {
+    "optics-reset-old.png": "3b5829cd9ab8879a284cfb2fea0d2a115456a0f2580127d89832e553d46f6da9",
+    "optics-reset-front.png": "a8207b7d5efd900c67d530d738ee5fb84134318f5fed866adee5ce72e97d4781",
+    "optics-sweep-old.png": "cf816d3113cf41cd69e20d1f0e34353250150d2ff4934e1acc835915b5ffcaca",
+    "optics-sweep-front.png": "443d8b255fcf1b8d5e03b38c2d817387934467d011d81f62cd5e403ac9d8beee"
+  }
+}

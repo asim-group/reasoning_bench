@@ -1,0 +1,82 @@
+{
+  "task": "domino-fork",
+  "mujoco": "3.14.0",
+  "gravity_m_s2": [0, 0, -9.81],
+  "source_sha256": "898a61d00a4d8297f2a5aaf0509966a2fa7a5d4fa4be0dcf775e820813bb7b40",
+  "scope": "Reference trajectories. Stock uses the default 39 mm sweep at z 23 mm. The independent-slide prototype and impact-v1 share 31 mm at z 27 mm. Each row uses the same layout, interface, palm and base step.",
+  "outcome_fields": ["result", "peak_contact_depth_mm", "peak_hand_normal_N", "hand_normal_impulse_Ns"],
+  "summary": {
+    "stock": {
+      "solved": 24,
+      "episodes": 24,
+      "warnings": 0,
+      "core_flags": [],
+      "peak_joint_speed_ratio": 0.5273,
+      "max_vertical_support_residual": 0.001966
+    },
+    "prototype": {
+      "solved": 24,
+      "episodes": 24,
+      "warnings": 0,
+      "core_flags": [],
+      "peak_joint_speed_ratio": 0.5273,
+      "max_vertical_support_residual": 0.009856
+    },
+    "impact-v1": {
+      "solved": 24,
+      "episodes": 24,
+      "warnings": 0,
+      "core_flags": [],
+      "peak_joint_speed_ratio": 0.5273,
+      "max_vertical_support_residual": 0.0
+    }
+  },
+  "matrix_fields": ["level", "seed", "interface", "palm", "stock_ms", "prototype_and_impact_ms", "stock", "prototype", "impact-v1"],
+  "matrix": [
+    [1, 0, "hybrid", "segmented-v1", 2.0, 0.5, ["success", 1.3569, 15.644, 2.509105], ["success", 0.1387, 8.763, 0.011553], ["success", 0.1825, 8.967, 0.011597]],
+    [1, 0, "hybrid", "segmented-v1", 1.0, 0.25, ["success", 1.0402, 9.445, 0.509106], ["success", 0.2054, 11.527, 0.011451], ["success", 0.1737, 6.546, 0.012694]],
+    [1, 0, "joints", "segmented-v1", 2.0, 0.5, ["success", 0.7327, 7.417, 1.081881], ["success", 0.1441, 8.874, 0.011099], ["success", 0.3189, 9.546, 0.011767]],
+    [1, 0, "joints", "segmented-v1", 1.0, 0.25, ["success", 0.7851, 9.363, 0.852313], ["success", 0.2668, 5.676, 0.011622], ["success", 0.2172, 7.419, 0.011704]],
+    [1, 0, "joints", "urdf", 2.0, 0.5, ["success", 0.7327, 7.417, 1.081881], ["success", 0.1441, 8.874, 0.011099], ["success", 0.3189, 9.546, 0.011767]],
+    [1, 0, "joints", "urdf", 1.0, 0.25, ["success", 0.7851, 9.363, 0.852313], ["success", 0.2668, 5.676, 0.011622], ["success", 0.2172, 7.419, 0.011704]],
+    [2, 3, "hybrid", "segmented-v1", 2.0, 0.5, ["success", 0.7755, 9.878, 0.346583], ["success", 0.2206, 6.947, 0.020039], ["success", 0.4008, 8.703, 0.021384]],
+    [2, 3, "hybrid", "segmented-v1", 1.0, 0.25, ["success", 1.2117, 10.699, 0.73405], ["success", 0.2697, 5.765, 0.02043], ["success", 0.2974, 5.408, 0.020974]],
+    [2, 3, "joints", "segmented-v1", 2.0, 0.5, ["success", 1.4142, 8.091, 1.977447], ["success", 0.3256, 7.336, 0.020548], ["success", 0.4048, 7.616, 0.021456]],
+    [2, 3, "joints", "segmented-v1", 1.0, 0.25, ["success", 1.1794, 8.935, 0.91626], ["success", 0.247, 5.838, 0.021183], ["success", 0.2958, 5.907, 0.021116]],
+    [2, 3, "joints", "urdf", 2.0, 0.5, ["success", 1.4142, 8.091, 1.977447], ["success", 0.3256, 7.336, 0.020548], ["success", 0.4048, 7.616, 0.021456]],
+    [2, 3, "joints", "urdf", 1.0, 0.25, ["success", 1.1794, 8.935, 0.91626], ["success", 0.247, 5.838, 0.021183], ["success", 0.2958, 5.907, 0.021116]],
+    [3, 2, "hybrid", "segmented-v1", 2.0, 0.5, ["success", 1.1444, 9.047, 1.456067], ["success", 0.2776, 7.555, 0.033968], ["success", 0.3711, 9.05, 0.031887]],
+    [3, 2, "hybrid", "segmented-v1", 1.0, 0.25, ["success", 1.1765, 9.168, 1.378606], ["success", 0.3066, 6.683, 0.033989], ["success", 0.276, 6.812, 0.031868]],
+    [3, 2, "joints", "segmented-v1", 2.0, 0.5, ["success", 1.3096, 9.33, 2.751835], ["success", 0.3682, 7.846, 0.030794], ["success", 0.3281, 9.143, 0.034243]],
+    [3, 2, "joints", "segmented-v1", 1.0, 0.25, ["success", 1.1055, 12.858, 6.26479], ["success", 0.2788, 6.535, 0.033484], ["success", 0.3096, 6.748, 0.034003]],
+    [3, 2, "joints", "urdf", 2.0, 0.5, ["success", 1.3096, 9.33, 2.751835], ["success", 0.3682, 7.846, 0.030794], ["success", 0.3281, 9.143, 0.034243]],
+    [3, 2, "joints", "urdf", 1.0, 0.25, ["success", 1.1055, 12.858, 6.26479], ["success", 0.2788, 6.535, 0.033484], ["success", 0.3096, 6.748, 0.034003]],
+    [3, 3, "hybrid", "segmented-v1", 2.0, 0.5, ["success", 0.8109, 9.917, 2.621926], ["success", 0.3942, 9.186, 0.033729], ["success", 0.2751, 12.58, 0.034658]],
+    [3, 3, "hybrid", "segmented-v1", 1.0, 0.25, ["success", 1.2143, 9.715, 1.199661], ["success", 0.2889, 6.092, 0.033189], ["success", 0.3086, 6.524, 0.034059]],
+    [3, 3, "joints", "segmented-v1", 2.0, 0.5, ["success", 1.4374, 12.669, 6.528184], ["success", 0.2945, 7.333, 0.031878], ["success", 0.3866, 8.022, 0.033024]],
+    [3, 3, "joints", "segmented-v1", 1.0, 0.25, ["success", 1.1612, 11.144, 4.180135], ["success", 0.259, 5.814, 0.032855], ["success", 0.2301, 7.153, 0.032943]],
+    [3, 3, "joints", "urdf", 2.0, 0.5, ["success", 1.4374, 12.669, 6.528184], ["success", 0.2945, 7.333, 0.031878], ["success", 0.3866, 8.022, 0.033024]],
+    [3, 3, "joints", "urdf", 1.0, 0.25, ["success", 1.1612, 11.144, 4.180135], ["success", 0.259, 5.814, 0.032855], ["success", 0.2301, 7.153, 0.032943]]
+  ],
+  "matched_joints_fields": ["level_3_seed", "integration_ms", "stock_offline", "prototype", "impact-v1"],
+  "matched_joints_segmented": [
+    [2, 0.5, ["success", 1.2279, 14.479, 6.386844], ["success", 0.3682, 7.846, 0.030794], ["success", 0.3281, 9.143, 0.034243]],
+    [2, 0.25, ["success", 1.1773, 16.022, 7.279961], ["success", 0.2788, 6.535, 0.033484], ["success", 0.3096, 6.748, 0.034003]],
+    [3, 0.5, ["success", 1.2114, 12.885, 7.225121], ["success", 0.2945, 7.333, 0.031878], ["success", 0.3866, 8.022, 0.033024]],
+    [3, 0.25, ["success", 1.1568, 16.217, 8.695887], ["success", 0.259, 5.814, 0.032855], ["success", 0.2301, 7.153, 0.032943]]
+  ],
+  "hash_fields": ["level", "seed", "stock_joint_commands_sha256", "prototype_and_impact_joint_commands_sha256"],
+  "joint_hashes": [
+    [1, 0, "ef6b37eecc38fd7cbb563e82e1627c376cb1b79d2110bae5f33809c9c2c3d6fa", "dcb836d5bc305bcb4a78ae4cf9abebc794a7a007f406b661e4d6a1dca931f085"],
+    [2, 3, "9b518ca3289986f1f62190f398038b8c77a2113c99be547668106cfb41d10b52", "8d0e13234c1dfdfe9438f7e24890f1f4eb9ec15c7f97933bd002f037cd98997b"],
+    [3, 2, "f289a1d6673ae74ab350c39b811dcef5952ddc1246f5299c63e1d37a3c0bc08c", "38930b50f4a774dc98f6a4a40b07cbd6ac19e1b8fe2d7c48bc83f81640fedecf"],
+    [3, 3, "902eb18c244040fefeb0cad9576ba7f4b14540d6bed13b85b11567de78dfc679", "44a8a179fedc25fcf089cdd16067f6f789387ef12fa682c8ace7ed7e5dd85419"]
+  ],
+  "stock_impact_fields": ["step_ms", "tile_against_plane", "at_ms", "depth_mm", "half_height_duration_ms", "duration_ge_1mm_ms", "max_tile_tile_mm", "max_hand_tile_mm"],
+  "stock_impact_level3_seed2_urdf": [
+    [2, "C_right5", 11594, 1.309581, 6, 2, 0.605538, 0.196124],
+    [1, "C_right5", 11578, 1.105519, 9, 3, 0.580616, 0.130382],
+    [0.5, "C_right5", 11580.5, 1.227878, 9.0, 5.0, 0.631633, 0.17065],
+    [0.25, "A_left5", 3057.75, 1.177264, 9.5, 4.5, 0.567941, 0.183014]
+  ]
+}

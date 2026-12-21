@@ -1029,6 +1029,28 @@ Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The 
 | [![Slot Turn](gallery/slot-turn.png)](gallery/slot-turn.png) | <a name="slot-turn"></a>**19 · Slot Turn**<br>`slot-turn`<br>[Replay data](../../docs/baselines/lab/development/slot-turn/episode.json) | **Use a fence to rotate and feed a skewed billet**<br>Turn a skewed billet against a fence before feeding it into a narrow slot. |
 | [![Domino Fork](gallery/domino-fork.png)](gallery/domino-fork.png) | <a name="domino-fork"></a>**20 · Domino Fork**<br>`domino-fork`<br>[Replay data](../../docs/baselines/lab/development/domino-fork/episode.json) | **Predict separate cascades and preserve fragile branches**<br>Tip only the chosen branches. Preserve the neighboring dominoes. |
 
+### Domino Fork contact and camera options
+
+The standard scene keeps the original trajectories and contact parameters. The experimental `--domino-profile impact-v1` separates hand contacts from tile impacts, couples the finger slides and uses a 0.5 ms physics step. The scripted sweep travels 31 mm at a height of 27 mm. A servo agent chooses its own motion. Keep profile and camera results separate. In particular, some [recorded overloads change at finer time steps](../../docs/research/trials/domino-001/).
+
+Run the scripted control, then try the same board with the signed-in Astra CLI.
+
+```bash
+reasoning-bench run --task domino-fork --level 3 --seeds 2 \
+  --domino-profile impact-v1 --palm-profile segmented-v1 \
+  --interface joints --policy reference --out runs/domino-reference
+reasoning-bench replay runs/domino-reference
+
+reasoning-bench run --task domino-fork --level 3 --seeds 2 \
+  --domino-profile impact-v1 --palm-profile segmented-v1 \
+  --model codex/gpt-6.3-astra --interface servo --named-joints --rated-joints \
+  --camera-only --camera inspection --max-calls 12 --save-frames \
+  --live --out runs/domino-agent
+reasoning-bench replay runs/domino-agent
+```
+
+With `--camera inspection`, the policy gets simultaneous overhead, side and front views. A custom policy receives them as `rgb`, `rgb_side` and `rgb_detail`. Without that option, a model gets the usual overhead and side images, and a custom RGB policy gets the overhead image. Add `--renderer cycles` for ray-traced inputs with local Blender. The [camera comparison](../../docs/research/trials/domino-001/optics.md) shows where the wrist blocks the view.
+
 ## Robot interface
 
 Every model receives the language goal, public measurements such as object centres or fixture positions, measured joints, tool position and gripper opening. The default model input adds overhead and side RGB images. Inspection rounds add an oblique view. Use `--images never` for a state-only model run. These experiments include simulator measurements, so report them separately from any vision-only benchmark.

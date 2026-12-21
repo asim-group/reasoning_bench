@@ -1,0 +1,45 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-80mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 12,
+  "feedback": null,
+  "task": "domino-fork",
+  "seed": 3,
+  "level": 3,
+  "scene": "c81d38c6bfefff40fea78f49221a37df41b87a9e2067d47a38317297dc5735be",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "joint_profile": "panda-rated-v1",
+  "named_joints": true,
+  "rgb": true,
+  "renderer": "mujoco",
+  "palm_profile": "segmented-v1",
+  "domino_profile": "impact-v1",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.5,
+  "prompt": "Topple each teal endpoint by starting its cascade at the middle gap. Leave the entire red-ended branch of each row standing. Letters increase from the front row toward the back (+Y). A_left sweeps the fingers left from row A's central gap. A successful cascade tips every piece by at least 45 degrees. Fast paths are stretched in time. The episode ends if measured speed exceeds 2.175 rad/s for joints 1–4, 2.61 rad/s for 5–7 or 0.2 m/s per finger. Finish by withdrawing the tool tip to Z at least 80 mm.",
+  "initial": {"measurements":{"gap_mm":{"A":[9,-88],"B":[2,0],"C":[9,88]},"endpoints_mm":{"teal":[[-130.0,0.0],[-123.0,-88.0],[131.0,88.0]],"red":[[-113.0,88.0],[134.0,0.0],[141.0,-88.0]]},"fallen_counts":{"A_left":0,"A_right":0,"B_left":0,"B_right":0,"C_left":0,"C_right":0},"pieces_per_branch":6},"tip_mm":[-100.0,150.0,200.0],"opening_mm":60.0,"joints":{"joint_names":["panda_joint1","panda_joint2","panda_joint3","panda_joint4","panda_joint5","panda_joint6","panda_joint7"],"qpos":[-0.345825,-0.212336,-0.159293,-2.711583,-0.055968,2.501105,0.328692],"qvel":[-0.0,0.0,-0.0,-0.0,-0.0,0.0,-0.0]},"remaining":12},
+  "calls": [
+    {"model":"gpt-6.3-astra","seconds":27.163,"response":{"joints":[{"panda_joint1":-0.151377,"panda_joint2":0.5122,"panda_joint3":0,"panda_joint4":-2.0401,"panda_joint5":0,"panda_joint6":2.5523,"panda_joint7":0.634021,"opening_mm":0,"duration_ms":1800}]},"action_index":0,"image_sha256":["c707aae617ac14396244c5fdc91273caa6f739dce0e519ebe32cfb9606444a8f","cf917d27a4d32d1b8ef4abd53d06e5af97165f168ede23d1a23918b04b182a65"]},
+    {"model":"gpt-6.3-astra","seconds":25.972,"response":{"joints":[{"panda_joint1":-0.13475,"panda_joint2":0.6762,"panda_joint3":0,"panda_joint4":-2.0031,"panda_joint5":0,"panda_joint6":2.6793,"panda_joint7":0.65065,"opening_mm":0,"duration_ms":900},{"panda_joint1":-0.241,"panda_joint2":0.7092,"panda_joint3":0,"panda_joint4":-1.9511,"panda_joint5":0,"panda_joint6":2.6603,"panda_joint7":0.5444,"opening_mm":0,"duration_ms":420}]},"action_index":1,"image_sha256":["6856379018968d71a5b1173486d34db497e748e47144b46a940066de11a48c93","8b128ffe72ae18af570d55f5f719dfbad549adfc8123115150ef6cb7446559f0"]}
+  ],
+  "trajectory": [
+    {"action":[-0.151377,0.5122,0,-2.0401,0,2.5523,0.634021,0,1800],"after":{"measurements":{"gap_mm":{"A":[9,-88],"B":[2,0],"C":[9,88]},"endpoints_mm":{"teal":[[-130.0,0.0],[-123.0,-88.0],[131.0,88.0]],"red":[[-113.0,88.0],[134.0,0.0],[141.0,-88.0]]},"fallen_counts":{"A_left":0,"A_right":0,"B_left":0,"B_right":0,"C_left":0,"C_right":0},"pieces_per_branch":6},"tip_mm":[0.01,-89.96,94.23],"opening_mm":0.0,"joints":{"joint_names":["panda_joint1","panda_joint2","panda_joint3","panda_joint4","panda_joint5","panda_joint6","panda_joint7"],"qpos":[-0.151377,0.5122,0.0,-2.0401,-0.0,2.5523,0.634021],"qvel":[-0.0,-0.0,-0.0,-0.0,0.0,-0.0,0.0]},"remaining":11}},
+    {"action":[-0.13475,0.6762,0,-2.0031,0,2.6793,0.65065,0,900],"after":{"measurements":{"gap_mm":{"A":[9,-88],"B":[2,0],"C":[9,88]},"endpoints_mm":{"teal":[[-130.0,0.0],[-123.0,-88.0],[131.0,88.0]],"red":[[-113.0,88.0],[134.0,0.0],[141.0,-88.0]]},"fallen_counts":{"A_left":0,"A_right":0,"B_left":0,"B_right":0,"C_left":0,"C_right":0},"pieces_per_branch":6},"tip_mm":[10.04,-89.82,20.54],"opening_mm":0.0,"joints":{"joint_names":["panda_joint1","panda_joint2","panda_joint3","panda_joint4","panda_joint5","panda_joint6","panda_joint7"],"qpos":[-0.13475,0.6762,0.0,-2.0031,-0.0,2.6793,0.65065],"qvel":[-0.0,-1e-06,-0.0,-0.0,0.0,-0.0,0.0]},"remaining":10}},
+    {"action":[-0.241,0.7092,0,-1.9511,0,2.6603,0.5444,0,420],"after":{"measurements":{"gap_mm":{"A":[9,-88],"B":[2,0],"C":[9,88]},"endpoints_mm":{"teal":[[-130.0,0.0],[-123.0,-88.0],[131.0,88.0]],"red":[[-113.0,88.0],[134.0,0.0],[141.0,-88.0]]},"fallen_counts":{"A_left":0,"A_right":0,"B_left":0,"B_right":0,"C_left":0,"C_right":0},"pieces_per_branch":6},"tip_mm":[-40.65,-90.36,17.43],"opening_mm":-0.0,"joints":{"joint_names":["panda_joint1","panda_joint2","panda_joint3","panda_joint4","panda_joint5","panda_joint6","panda_joint7"],"qpos":[-0.217703,0.701858,-0.000261,-1.962617,0.0001,2.664538,0.568025],"qvel":[-0.41008,0.106338,0.015804,0.186193,0.034089,-0.068875,-0.384473]},"remaining":9}}
+  ],
+  "reason": "overload",
+  "success": false,
+  "final": {"measurements":{"gap_mm":{"A":[9,-88],"B":[2,0],"C":[9,88]},"endpoints_mm":{"teal":[[-130.0,0.0],[-123.0,-88.0],[131.0,88.0]],"red":[[-113.0,88.0],[134.0,0.0],[141.0,-88.0]]},"fallen_counts":{"A_left":0,"A_right":0,"B_left":0,"B_right":0,"C_left":0,"C_right":0},"pieces_per_branch":6},"tip_mm":[-40.65,-90.36,17.43],"opening_mm":-0.0,"joints":{"joint_names":["panda_joint1","panda_joint2","panda_joint3","panda_joint4","panda_joint5","panda_joint6","panda_joint7"],"qpos":[-0.217703,0.701858,-0.000261,-1.962617,0.0001,2.664538,0.568025],"qvel":[-0.41008,0.106338,0.015804,0.186193,0.034089,-0.068875,-0.384473]},"remaining":9},
+  "physics": {"seconds":3.777,"warnings":0,"peak_speed_ratio":0.3473,"penetration_mm":0.2906,"peak_hand_force_n":158.619,"contact_ms":36,"final_hand_force_n":158.6188,"terminal_speed":15.98788,"external":false},
+  "normal_impulse_ns": 0.163062,
+  "pad_history": [
+    {"normal_n":[0.0,0.0],"downward_n":[0.0,0.0],"normal_impulse_ns":[0.0,0.0]},
+    {"normal_n":[0.0,0.0],"downward_n":[0.0,0.0],"normal_impulse_ns":[0.0,0.0]},
+    {"normal_n":[0.947,0.0],"downward_n":[-0.697,0.0],"normal_impulse_ns":[0.12064,0.0]}
+  ],
+  "support_loads": {"weight_n":6.35688,"max_relative_residual":64.048674,"vertical_contacts_n":[{"support":"A_left1","part":"A_left0","force_n":50.150118},{"support":"A_left1","part":"A_left2","force_n":1.132725},{"support":"A_left3","part":"A_left2","force_n":0.498981},{"support":"world","part":"A_left0","force_n":96.775063},{"support":"world","part":"A_left1","force_n":62.769138},{"support":"world","part":"A_left3","force_n":0.680427},{"support":"world","part":"A_left4","force_n":0.17658},{"support":"world","part":"A_left5","force_n":0.17658},{"support":"world","part":"A_right0","force_n":0.17658},{"support":"world","part":"A_right1","force_n":0.17658},{"support":"world","part":"A_right2","force_n":0.17658},{"support":"world","part":"A_right3","force_n":0.17658},{"support":"world","part":"A_right4","force_n":0.17658},{"support":"world","part":"A_right5","force_n":0.17658},{"support":"world","part":"B_left0","force_n":0.17658},{"support":"world","part":"B_left1","force_n":0.17658},{"support":"world","part":"B_left2","force_n":0.17658},{"support":"world","part":"B_left3","force_n":0.17658},{"support":"world","part":"B_left4","force_n":0.17658},{"support":"world","part":"B_left5","force_n":0.17658},{"support":"world","part":"B_right0","force_n":0.17658},{"support":"world","part":"B_right1","force_n":0.17658},{"support":"world","part":"B_right2","force_n":0.17658},{"support":"world","part":"B_right3","force_n":0.17658},{"support":"world","part":"B_right4","force_n":0.17658},{"support":"world","part":"B_right5","force_n":0.17658},{"support":"world","part":"C_left0","force_n":0.17658},{"support":"world","part":"C_left1","force_n":0.17658},{"support":"world","part":"C_left2","force_n":0.17658},{"support":"world","part":"C_left3","force_n":0.17658},{"support":"world","part":"C_left4","force_n":0.17658},{"support":"world","part":"C_left5","force_n":0.17658},{"support":"world","part":"C_right0","force_n":0.17658},{"support":"world","part":"C_right1","force_n":0.17658},{"support":"world","part":"C_right2","force_n":0.17658},{"support":"world","part":"C_right3","force_n":0.17658},{"support":"world","part":"C_right4","force_n":0.17658},{"support":"world","part":"C_right5","force_n":0.17658}]}
+}

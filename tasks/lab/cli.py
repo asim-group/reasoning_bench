@@ -2,11 +2,13 @@
 
 import json
 import math
+import re
 import sys
 from collections import Counter
 from contextlib import closing, nullcontext
 from copy import deepcopy
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 
 from reasoning_bench import __version__
@@ -16,7 +18,7 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
-from . import palm
+from . import domino, palm
 from .bayonet_load import condition as bayonet_condition
 from .cameras import GUIDE_VIEWS
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
@@ -158,6 +160,12 @@ def describe(task):
         "report measured poses and joint feedback. Use --images never to omit RGB. "
         "Use --renderer cycles for ray-traced policy RGB with local Blender."
         + (
+            " Add --domino-profile impact-v1 for 0.5 ms contact integration."
+            " Add --camera inspection for simultaneous top, side and front RGB."
+            if task == "domino-fork"
+            else ""
+        )
+        + (
             " Covered Spring Latch also supports --renderer workshop, stereo or benchpair and --pad-monitor report, guard or force."
             " Use seeds 160–183 at level 1 for two concealed channels in series."
             " Seeds 192–209 narrow the openings and add a third depth to each channel."
@@ -257,13 +265,28 @@ def _options(args):
         args.images == "never" and (args.rgb or args.save_frames or args.camera_only)
     ):
         raise ValueError("Choose --images always or --images never without RGB options")
+    domino_profile = getattr(args, "domino_profile", None)
+    if domino_profile is not None:
+        domino.validate(domino_profile, args.task)
+    inspection = getattr(args, "camera", None) == "inspection"
+    if getattr(args, "camera", None):
+        if not domino_profile or not inspection:
+            raise ValueError("Use --camera inspection with --domino-profile impact-v1")
+        if not (args.model or custom) or args.images == "never":
+            raise ValueError("Domino Fork inspection requires a policy receiving RGB")
     if args.renderer and (
         args.images == "never"
         or not (
             args.model
             or (
                 custom
-                and (args.camera_only or args.rgb or args.save_frames or args.images == "always")
+                and (
+                    inspection
+                    or args.camera_only
+                    or args.rgb
+                    or args.save_frames
+                    or args.images == "always"
+                )
             )
         )
     ):
@@ -366,6 +389,7 @@ def _options(args):
         **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
         **({"fitted_pads": True} if getattr(args, "fitted_pads", False) else {}),
         **({"palm_profile": palm_profile} if palm_profile else {}),
+        **({"domino_profile": domino_profile, "inspection": inspection} if domino_profile else {}),
         "camera_only": args.camera_only,
         "seeds": seeds,
         "case_ids": ids,
@@ -377,6 +401,7 @@ def _options(args):
         **({"camera_noise": camera_noise} if camera_noise else {}),
         "rgb": bool(
             (args.model and args.images != "never")
+            or inspection
             or args.camera_only
             or args.rgb
             or args.images == "always"
@@ -387,6 +412,36 @@ def _options(args):
     }
 
 
+def _domino_record(row, folder=None):
+    domino.validate(row["domino_profile"], row["task"])
+    if type(row.get("inspection")) is not bool or (
+        row["inspection"] and (not row["rgb"] or not row["calls"])
+    ):
+        raise ValueError("Invalid Domino Fork camera record")
+    if row.get("integration_ms") != row["step_ms"] / 4:
+        raise ValueError("Invalid Domino Fork integration step")
+    # Custom policies receive top RGB only unless inspection is enabled.
+    expected = 3 if row["inspection"] else (1 if row["model"].startswith("custom/") else 2)
+    for call in row["calls"]:
+        hashes = call.get("image_sha256", [])
+        step = call.get("action_index")
+        if (
+            type(step) is not int
+            or not 0 <= step <= len(row["trajectory"])
+            or not isinstance(hashes, list)
+            or len(hashes) != (expected if row["rgb"] else 0)
+            or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in hashes)
+            or len(set(hashes)) != len(hashes)
+        ):
+            raise ValueError("Invalid Domino Fork camera record")
+        # Published archives may include only a subset of the original views.
+        if folder is not None:
+            for index, digest in enumerate(hashes):
+                image = folder / f"observation-{step}-{index}.png"
+                if image.exists() and sha256(image.read_bytes()).hexdigest() != digest:
+                    raise ValueError(f"Domino Fork camera hash mismatch for {image.name}")
+
+
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
     for row in rows:
@@ -394,6 +449,13 @@ def _summary(rows, *, hand_load_profile=True):
             palm.validate(row["palm_profile"], row["task"], row["seed"])
         if row.get("palm_profile") != first.get("palm_profile"):
             raise ValueError("Score distinct Panda palm profiles separately")
+        if "domino_profile" in row:
+            _domino_record(row)
+        if row.get("domino_profile") != first.get("domino_profile") or (
+            row.get("task") == "domino-fork"
+            and row.get("inspection", False) != first.get("inspection", False)
+        ):
+            raise ValueError("Score distinct Domino Fork profiles and camera sets separately")
     if any("joint_profile" in row for row in rows) and any(
         row.get("joint_profile") != RATED for row in rows
     ):
@@ -514,6 +576,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["fitted_pads"] = True
     if first.get("palm_profile"):
         result["palm_profile"] = first["palm_profile"]
+    if first.get("domino_profile"):
+        result.update(domino_profile=first["domino_profile"], inspection=first["inspection"])
     if first.get("camera_noise"):
         result["camera_noise"] = first["camera_noise"]
     if first["task"] == "scale-transfer" and result.get("condition") in ("gimbal", "planar"):
@@ -645,6 +709,10 @@ def _show(result, as_json):
             access += "   /   fitted Panda pads"
         if result.get("palm_profile"):
             access += f"   /   palm {result['palm_profile']}"
+        if result.get("domino_profile"):
+            access += f"   /   {result['domino_profile']}"
+            if result["inspection"]:
+                access += "   /   top, side and front"
         if result.get("camera_noise"):
             noise = result["camera_noise"]
             access += f"   /   {noise['profile']} camera, noise seed {noise['seed']}"
@@ -766,6 +834,8 @@ def evaluate(args):
                 renderer=manifest["renderer"],
                 fitted_pads=manifest.get("fitted_pads", False),
                 palm_profile=manifest.get("palm_profile"),
+                domino_profile=manifest.get("domino_profile"),
+                inspection=manifest.get("inspection", False),
                 pad_monitor=manifest.get("pad_monitor"),
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
@@ -806,6 +876,8 @@ def _logs(folder):
     """Read CLI runs or individual episodes saved by the design loop."""
     if not (folder / "run.json").exists():
         row = _read(folder / "episode.json")
+        if "domino_profile" in row:
+            _domino_record(row, folder)
         return {f"{row['task']}-{row['seed']:04d}": row}
     manifest = _read(folder / "run.json")
     cases = _cases(manifest["task"], manifest["seeds"])
@@ -834,6 +906,16 @@ def _logs(folder):
             manifest.get("palm_profile") != palm.PROFILE or row.get("palm_profile") != palm.PROFILE
         ):
             raise ValueError(f"Palm profile mismatch for {case}")
+        if ("domino_profile" in manifest or "domino_profile" in row) and (
+            manifest.get("domino_profile") != domino.PROFILE
+            or row.get("domino_profile") != domino.PROFILE
+            or manifest["task"] != "domino-fork"
+            or type(manifest.get("inspection")) is not bool
+            or row.get("inspection") is not manifest["inspection"]
+        ):
+            raise ValueError(f"Domino Fork profile mismatch for {case}")
+        if "domino_profile" in row:
+            _domino_record(row, folder / case)
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
         if row.get("named_joints") is not manifest.get("named_joints") or (
@@ -900,6 +982,8 @@ def _zero_sign(value):
 
 def _verify(case, row, video):
     is_named = row.get("named_joints", False)
+    if "domino_profile" in row:
+        _domino_record(row)
     if (
         row["task"] == "scale-transfer"
         and row["seed"] >= 80
@@ -949,6 +1033,8 @@ def _verify(case, row, video):
             renderer=row.get("renderer", "mujoco"),
             fitted_pads=row.get("fitted_pads", False),
             palm_profile=row.get("palm_profile"),
+            domino_profile=row.get("domino_profile"),
+            inspection=row.get("inspection", False),
             joint_profile=row.get("joint_profile"),
             interface=row["interface"],
             named_joints=is_named,
@@ -977,6 +1063,7 @@ def _verify(case, row, video):
         *(("joint_profile",) if "joint_profile" in row else ()),
         *(("fitted_pads",) if "fitted_pads" in row else ()),
         *(("palm_profile",) if "palm_profile" in row else ()),
+        *(("domino_profile", "inspection") if "domino_profile" in row else ()),
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("lock",) if row["task"] == "bayonet" else ()),

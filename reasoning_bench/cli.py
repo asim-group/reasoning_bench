@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lab import cli as lab_cli
 from lab import cycle
+from lab.domino import PROFILE as DOMINO_PROFILE
 from lab.keeper import KEEPER_CAMERAS
 from lab.palm import PROFILE as PALM_PROFILE
 
@@ -96,6 +97,11 @@ def parser():
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
+        "--domino-profile",
+        choices=(DOMINO_PROFILE,),
+        help="Domino Fork with separate hand and tile contacts, finer integration and a shorter sweep.",
+    )
+    evaluate.add_argument(
         "--palm-profile",
         choices=(PALM_PROFILE,),
         help="Fit the palm collider to the Panda housing in Balance, core lab tasks and Planar Scale Transfer. Default uses the URDF.",
@@ -155,7 +161,7 @@ def parser():
     evaluate.add_argument(
         "--camera",
         choices=("perspective", "inspection", "skylight", "diffuse", "scale"),
-        help="Scale removes arm telemetry on Balance. Perspective on either tray, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
+        help="Scale removes arm telemetry on Balance. Perspective on either tray, inspection or skylight for Escapement, skylight or diffuse for Four Marbles, or inspection for Domino Fork impact-v1.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -532,6 +538,8 @@ def dispatch(args):
         )
     if args.command == "run" and args.fitted_pads and args.task != "reversing-rail":
         raise ValueError("--fitted-pads requires Reversing Rail")
+    if args.command == "run" and args.domino_profile and args.task != "domino-fork":
+        raise ValueError("--domino-profile requires --task domino-fork")
     if args.command == "run" and args.palm_profile and args.task not in (*lab_cli.TASKS, BALANCE):
         raise ValueError(
             "--palm-profile requires Balance, a core Panda lab task or Planar Scale Transfer"
@@ -569,8 +577,14 @@ def dispatch(args):
         raise ValueError(
             "--support requires Marble Maze and --wrist-sensors requires a tray servo task"
         )
-    if args.command == "run" and args.camera and args.task not in (*TRAY_TASKS, BALANCE):
-        raise ValueError("--camera requires --task marble-maze, four-marbles or balance")
+    if (
+        args.command == "run"
+        and args.camera
+        and args.task not in (*TRAY_TASKS, BALANCE, "domino-fork")
+    ):
+        raise ValueError(
+            "--camera requires --task marble-maze, four-marbles, balance or domino-fork"
+        )
     if (
         args.command == "run"
         and args.ball
