@@ -1290,6 +1290,14 @@ The [visibility check](trials/bayonet-cartridge-001/rays.json) sampled 6,190,144
 
 On 224 and 225 the [destination control](trials/bayonet-cartridge-001/destination.json) replayed the same gate maneuvers and changed only the final port selection. At both 0.25 and 0.125 ms the correct choice supported approximately 1.858 N. The opposite choice supported 1.354 N and missed the target. Each comparison reused a common reset image and recomputed the public pad readings during motion.
 
+| Live control on seeds 224–239 | Episodes | Complete pairs | What determines the seat |
+| --- | ---: | ---: | --- |
+| [PressSweep](trials/bayonet-cartridge-press-001/) | 8/16 | 0/8 | Initial image and press |
+| [Clearance](trials/bayonet-cartridge-clearance-001/) | 8/16 | 0/8 | Initial image and press, with later feedback used for traversal |
+| [Cartridge](trials/bayonet-cartridge-001/) | 16/16 | 8/8 | Initial image, press and second gate reaction |
+
+Within [each pair](trials/bayonet-cartridge-001/pairs.json), the initial observations, RGB hashes, pad readings and actions matched until the probe on command seven or ten. After the probe, the sum of the two rounded normal forces was 15.9–16.1 N on the clear path and 17.6–17.7 N on the blocked path. The images can also change at this point. Clearance and Cartridge followed identical trajectories through both gates. Their final four commands differed only when the deeper seat moved under teal. Both controls that ignored the second gate for seat selection missed the target load on eight trials. This result rules out the tested one-press strategy on these pairs.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.
@@ -1797,6 +1805,8 @@ The [720-sample check](trials/brake-720.json) retained the earlier results and r
 The [760-sample check](trials/brake-760.json) retained all earlier refinements and recorded 571 holds, 111 misses, 77 step-sensitive cases and one invalid run. Both newly flagged cases, 725 and 743, resolved at finer steps. Ten remain unresolved.
 
 The [800-sample check](trials/brake-800.json) reproduced the earlier refinements and recorded 598 holds, 116 misses, 84 step-sensitive cases and two invalid runs. Thirteen remain unresolved. In samples 766, 793 and 798 the landing shift still exceeded the smaller scoring margin at the two finest steps. [Sample 785](trials/glides-785.json) failed the support check at 0.5 ms and held at the three finer steps. With the same commands and the three-point base it held at all four steps. The original rejection remains in the count.
+
+[Two additional step halvings](trials/glides-fine-800.json) tested seven of those unresolved cases at 0.03125 and 0.015625 ms. Six met the landing stability criterion on the original base. The verdict for 397 still changed. With glides, 492 and 798 exceeded the landing margin, 598 had an invalid run and 793 changed verdict. These additional runs leave the original four-step classification intact.
 
 ### Three-point support for Blind Brake
 
