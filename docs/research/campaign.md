@@ -1321,6 +1321,10 @@ In the new [guide-limited trials](trials/bayonet-guide-limit-press-001/) PressSw
 
 When [all four Astra sequences from 224–227](trials/bayonet-guide-limit-lens-astra-001/frozen.json) were replayed under the new handling specification, each exceeded the torque limit at both integration steps. On the [first fresh pair](trials/bayonet-guide-limit-lens-astra-001/) Astra received the new instruction and fixed-focus RGB. It exceeded 0.42 N·m on command six of 288 and 12 N on command eight of 289. The frozen experiment holds the commands constant. The fresh runs change both the instruction and the optics.
 
+On [the next two fresh Astra trials](trials/bayonet-guide-limit-lens-astra-002/) the arm exceeded the torque limit once and missed the seating load once. Across these four trials Astra solved neither pair. The earlier unconstrained [226 and 227 audit](trials/bayonet-cartridge-molded-astra-002/clearance.json) reproduced both seatings at all three integration steps and with firmer guides. These are separate handling conditions.
+
+The [Cartridge transfer run](trials/bayonet-guide-limit-transfer-001/) solved 15/16 episodes on the positive-turn fixtures 320–335. On 323 one pad unloaded while the other carried almost the entire normal force. The controller mistook this for a blocked gate and exceeded the torque limit. The revised TwoPads controller checks the individual contacts and the direction of the vertical reaction. It solved [16/16 on the development fixtures](trials/bayonet-guide-limit-twopads-001/) and [16/16 on 336–351](trials/bayonet-guide-limit-twopads-002/). These are calibrated controllers. The second group exercises the same mechanism at a different angle.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.
@@ -1851,6 +1855,8 @@ python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glid
 ```
 
 In the [six-step repeat of the other four cases](trials/glides-fine-320.json), the first four integrations exactly reproduced both base geometries and all command hashes. At the two finest steps both bases missed on 13 and 28 and held on 155. On 30 the original base missed twice. **With glides, 30 flipped from a hold to a miss** as the landing shifted by 1.462 mm against a 0.385 mm margin. Together with 242 this leaves two examples where the three-foot design still fails the six-step check. Further refinement can expose a new instability even when two earlier steps agree.
+
+The [840-sample check](trials/brake-840.json) retains all 800 earlier results. There are now 625 holds, 121 misses, 92 step-sensitive cases and two invalid runs. Fifteen cases remain unresolved at the finest steps in this check.
 
 ### Earlier boundary cases
 
