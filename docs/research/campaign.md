@@ -30,6 +30,8 @@ On level 5, A and B exchange the two heaviest cubes. The next seed repeats both 
 
 The [Cycles repeat](trials/balance-close-cycles-dynamic-001/) of the first four visual episodes produced the same four commitments and successes. At 3 g separation, changing only the trim moved the estimated placement from 57 to 73 mm. The visual controller failed both variants of seed 5 at 74 mm, settling 6.92° away from level.
 
+The [perspective controller](trials/balance-close-lens-dynamic-001/) also solved those first four episodes. With the same lens on seed 0, [Astra](trials/balance-close-lens-astra-001/) selected the heavier cube in both orders but committed at 92 and 104 mm. The known-parameter controller chose 55 mm both times. Both Astra runs ended on the right stop. The [camera audit](trials/balance-close-lens-astra-001/camera.json) verified 56 image references, one shared reset and a maximum absolute dial error of 0.041° over 14 exposures. This compares the rendered indicator with its simulated pivot.
+
 On [60 separate level 4 test episodes](trials/balance-shortcut-001/balance-scale-vision.json), the four-probe linear estimator solved 30/60 and 7/30 pairs. The six-probe inverse dynamics estimator solved 47/60 and 20/30 pairs. Both the estimator and probe budget changed. Both saw only RGB and the announced reference distance.
 
 The [difficulty review](trials/balance-shortcut-001/balance-matched.json) also constructed two rigs outside the standard split. Six identical probe choices yielded the same six image-derived needle estimates. The full images differed. Both 66 mm placements failed. Repeating the probes and then placing at 68 and 63 mm respectively succeeded. This exposes a limitation of that particular estimator. The [diagnostic](../../tools/check_balance_twins.py) reproduces the physical trials.
@@ -2009,6 +2011,8 @@ In the [six-step repeat of the other four cases](trials/glides-fine-320.json), t
 The [840-sample check](trials/brake-840.json) retains all 800 earlier results. There are now 625 holds, 121 misses, 92 step-sensitive cases and two invalid runs. Fifteen cases remain unresolved at the finest steps in this check.
 
 The [880-sample check](trials/brake-880.json) retains the earlier refinements. It recorded 654 holds, 125 misses, 99 step-sensitive cases and two invalid runs. Sixteen remain unresolved.
+
+The [920-sample check](trials/brake-920.json) added 31 holds, four misses, four step-sensitive cases and one invalid run. Seventeen cases remain unresolved overall.
 
 ### Earlier boundary cases
 

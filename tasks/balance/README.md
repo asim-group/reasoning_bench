@@ -75,6 +75,12 @@ python -m tools.check_balance_camera runs/close-agent
 
 The [calibrated visual controller](../../examples/see_balance.py) reads the red stem and fits a damped pendulum model. Use `Dynamic` for the two orthographic cameras or `Perspective` for the lens. The model agent chooses probes and the final placement. The existing Panda controller executes each operation with IK. Report these results separately from direct joint control.
 
+| Level 5 through the perspective camera | After the third test placement |
+| --- | --- |
+| ![Astra sees three matching weights and the left stop](../../docs/research/trials/balance-close-lens-astra-001/frames/ed496bf2268acc28808fcd91f80566b03b9ee078cfd7d5002aedf09991151fb5.png) | ![The hand lifts clear as the scale swings right](../../docs/research/trials/balance-close-lens-astra-001/frames/8f9f1838603c92c127f44b54ae66f7c91e31125e267889e0cae04e83ea12d258.png) |
+
+These are [Astra's recorded observations](../../docs/research/trials/balance-close-lens-astra-001/camera.json) from seed 0A. On both variants it picked the right weight but set it too far from the pivot. See the [placement comparison](../../docs/research/campaign.md#can-near-equal-loads-be-separated).
+
 ## Policy interface
 
 The [policy API](../../docs/policies.md#balance) accepts one string per decision. Cube IDs 0, 1 and 2 follow their **original table positions**, left to right. Distances run along the deck from the pivot to the centre of the cube on the right.
