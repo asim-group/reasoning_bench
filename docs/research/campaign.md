@@ -1267,6 +1267,8 @@ The [440-sample check](trials/brake-440.json) has 329 holds, 63 misses, 47 step-
 
 The [480-sample check](trials/brake-480.json) recorded 358 holds, 70 misses, 51 step-sensitive cases and one invalid run. It reproduced all 440 earlier outcomes selected for refinement. Samples 447 and 453 changed verdict at the first halving in opposite directions. Samples 468 and 479 moved more than 2 mm. All four passed the final stability check, leaving seven earlier cases unresolved.
 
+The [520-sample check](trials/brake-520.json) recorded 391 holds, 73 misses, 55 step-sensitive cases and one invalid run. All previously refined histories were reproduced. Samples 492, 500 and 516 switched from hold to miss at the first halving. Sample 509 switched from miss to hold. The finer verdicts agreed, but sample 492 still failed the stability check. Eight cases remain unresolved.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -1280,7 +1282,7 @@ With the same commands and perturbations, the [glides on 242 and 262](trials/gli
 Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
 
 ```bash
-python -m tools.refine_brake --pairs 480 --out runs/brake-480.json
+python -m tools.refine_brake --pairs 520 --out runs/brake-520.json
 python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
 python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
 python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glides-fine-320.json
