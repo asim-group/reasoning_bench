@@ -46,6 +46,9 @@ The [Gimbal condition](../../tasks/lab/#gimbal) tests a weakness in the pitch-on
 | [Turn the wrist 30° and back](trials/gimbal-probe-001/) | 8/8 | 1/1 |
 | [Keep it still for the same time](trials/gimbal-still-001/) | 6/8 | 0/1 |
 | [Reverse the lateral correction](trials/gimbal-audit-001/gimbal-results.json) | 4/8 | 0/1 |
+| [Astra using named Panda joints](trials/gimbal-astra-001/) | 3/8 | 0/1 |
+
+[Astra's 46 decisions](trials/gimbal-astra-001/end-camera.json) used 138 verified images. Two attempts overloaded the gripper, two touched the cube again and one used an invalid support. All eight outcomes repeated with a [halved integration step](trials/gimbal-astra-001/dynamics.json). On each successful attempt, reversing only the hidden offset made the frozen commands fail at both steps.
 
 The [independent controller sweep](trials/gimbal-audit-001/gimbal-results.json) solved 64/64 placements in 21 commands each. It used the top image to identify the reference mark and the hand moment to identify the offset. [All eight checked command sequences](trials/gimbal-audit-001/cli-audit.json) matched the full CLI. Across 16 lateral pairs the rounded numeric inputs were identical through the seventh command. Turning the wrist produced opposite signs.
 
@@ -54,6 +57,57 @@ The [independent controller sweep](trials/gimbal-audit-001/gimbal-results.json) 
 **Mechanical review.** An early shaft penetrated the mat by 2.58 mm. The [revised cradle](trials/gimbal-audit-001/mechanics.json) cleared the rear rail by at least 0.539 mm across 3,256 nominal poses. At the two extreme reference marks, all 16 known-load placements passed at both 1 and 0.5 ms. All 16 deliberately incorrect lateral placements failed. The bearing bores remain idealized. Compliant stops allowed transient roll up to 5.073°.
 
 **Image review.** A [calibrated reader](../../tools/check_gimbal_optics.py) recovered pitch and roll from the end stripe in [178 MuJoCo and Cycles captures](trials/gimbal-audit-001/optical-audit.json). Maximum errors were 0.011° and 0.108° respectively. It also read 168 saved end views per controller with and [without the wrist turn](trials/gimbal-audit-001/optical-still.json). A single frame cannot verify speed, contact or dwell time. These checks cover simulation only.
+
+### Planar offsets
+
+Moving a hidden weight along both axes makes it possible to test whether a policy can estimate *how far* to compensate. In [Planar](../../tasks/lab/#planar), the reference mark and the camera mount can each recur with new loads. All three MuJoCo images match at reset within each group of eight tested. Each trial permits one placement. The policy sees three cameras, joint feedback, pad loads and the moment around world Y. It must send the seven joint angles, aperture and duration itself.
+
+| Level 3 placement in MuJoCo | Solved | Complete groups |
+| --- | ---: | ---: |
+| [Calibrate the camera and weigh at two angles](trials/planar-probe-002/), seeds 144–151 and 208–215 | 16/16 | 2/2 |
+| [Same controller on new offsets](trials/planar-fresh-001/), seeds 272–279 | 8/8 | 1/1 |
+| [Keep only the signs of both offsets](trials/planar-signs-001/), seeds 144–151 | 2/8 | 0/1 |
+| [Assume the original mount](trials/planar-fixed-001/) on the second mount, seeds 208–215 | 0/8 | 0/1 |
+
+**Isolate the two components.** Replaying the successful commands from seed 144 with the camera moved (208) gave identical physics. Changing only the Y offset (146) took roll to −5°. Changing only X (149) left pitch at 2.30°. Both failed. The [independent control sweep](trials/planar-audit-001/control.json) supplied the reference mark. Two moment readings solved 64/64. Keeping just the first reading solved 0/16, keeping just the second solved 2/16. All 32 lateral pairs had the same moment before the turn and opposite signs afterwards. Other numeric readings already differed in 10 of those pairs.
+
+**Mechanical check.** The [independent audit](trials/planar-audit-001/mechanics.json) reconstructed each body's inertia from four solid sections. It checked the gravitational torque at 576 poses and repeated 16 transfers at 0.5 ms. Those 16 passed at both steps. All 16 reversed lateral corrections failed. At 200 g the static roll tolerance corresponds to about 0.84 mm. Bearing clearances, grip compliance and camera appearance still need physical measurements.
+
+**Why wait six seconds?** In [two near misses](trials/planar-audit-001/boundary.json) the beam passed the first 600 ms hold, then drifted outside tolerance without another action. In one case this took only 196 ms. The Planar scorer checks the last 600 ms instead. Both near misses failed at both 1 and 0.5 ms. A [long withdrawal](trials/planar-audit-001/deadline.json) also exposed a timing bug. The scorer now stops the simulation exactly six seconds after landing, even during a command or a settling pause. Earlier conditions keep their original grading.
+
+The [unscored MuJoCo pilot](trials/planar-audit-001/astra-pilot.json) started before the instructions changed. Astra completed four placements, collided twice, overloaded the gripper once and used the wrong support once. We checked all 144 images and replayed the commands under the final rule at 1 and 0.5 ms. Both replays preserved the eight outcomes. The pilot stays separate because the model saw the earlier timing rule.
+
+**Astra with Cycles.** On [seeds 208–215](trials/planar-astra-cycles-001/) Astra solved all four 120 g placements and none at 200 g. This earns zero complete groups. It issued named joint commands over 51 decisions. We verified all 153 images, including this [side view just before withdrawal](trials/planar-astra-cycles-001/scale-transfer-0212/observation-15-1.png). After two request timeouts, on seeds 209 and 212, we restarted those episodes from reset. The [collection log](trials/planar-astra-cycles-001/collection.json) records both interruptions separately. We kept the first completed episode for every seed, including all physical failures.
+
+The [contact traces](trials/planar-astra-cycles-001/contacts.json) show the hand hitting the top right of the dial housing on all four heavy transfers. At 1 ms the combined force on the hand triggered the overload limit three times. One trial stopped for arm collision. [Halving the step](trials/planar-astra-cycles-001/dynamics.json) preserved all eight verdicts. The same contact on seed 208 was classified as arm collision at 0.5 ms. Replaying each successful command sequence with just X or just Y changed left the beam unbalanced in all eight swaps at both steps. These results cover one reference mark and one camera mount.
+
+The [Cycles reset check](trials/planar-astra-cycles-001/reset.json) found identical wide and side images. The end view varied by one intensity level at 31 of 262,144 pixels. Both versions appeared on the same load in separate runs of seed 208. The [end-camera reader](trials/planar-astra-cycles-001/end-camera.json) recovered roll to within 0.038° across the 51 requests. This measures consistency with the simulator.
+
+**A memorization check.** With known mass and reference position, a table of moments at a single 65° turn predicted a placement inside the static limits for all 64 calibration loads. It managed only 15/64 on seeds 272–335, with no complete groups. Two perpendicular moment measurements predicted 64/64 inside tolerance on those fresh loads. These [static calculations](trials/planar-audit-001/lookup.json) omit grasp motion and slip. Reproduce them with `python -m tools.check_planar_lookup`.
+
+**Camera check.** A [separate reader](trials/planar-audit-001/optical-audit.json) located both brass plugs, distinguishing both mounts and all eight marks in 128 MuJoCo and 18 Cycles reset images. The former single-row visual cue classified the lateral sign correctly in only 64/128 lifts. Fitting a new threshold for each mount recovered 56/64 signs on held-out marks. Moving the sample up by one pixel reduced that to 32/64. This is a visible response to lifting. It does not establish that the wrist turn is necessary.
+
+**Does the image cue survive a 1 mm camera shift?** The [optical controller](../../tools/check_planar_shortcut.py) skips the wrist turn. It takes one moment reading and matches the lifted cube to 40 calibrated images to estimate the lateral offset. Raising the wide camera by 1 mm left reference recognition intact but reduced successful placements from 32 to six. All 26 failures reached the six-second deadline out of balance. The wrist controller used the same reference reader and took a second moment reading after turning the cube. Its results stayed the same.
+
+| [Matched MuJoCo placements](trials/planar-audit-001/height.json) | Correct reference | Y estimate within 1 mm | Solved | Complete groups |
+| --- | ---: | ---: | ---: | ---: |
+| Image matching, nominal camera | 32/32 | 32/32 | 32/32 | 4/4 |
+| Image matching, camera 1 mm higher | 32/32 | 4/32 | 6/32 | 0/4 |
+| Wrist turn, nominal camera | 32/32 | 32/32 | 32/32 | 4/4 |
+| Wrist turn, camera 1 mm higher | 32/32 | 32/32 | 32/32 | 4/4 |
+
+This tests sensitivity to one camera displacement with fixed calibration. The [end-view reader](trials/planar-audit-001/end-camera.json) separately checked 336 actual policy frames against their hashes. Its maximum roll error was 0.045°.
+
+```bash
+for controller in optical wrist; do
+  for height in 0 1; do
+    python -m tools.check_planar_shortcut --controller "$controller" \
+      --height-mm "$height" --out "runs/$controller-$height.json"
+  done
+done
+```
+
+The [two Cycles controller runs](trials/planar-cycles-002/) reproduced the MuJoCo camera trajectories on seeds 144 and 208, including the same seven-joint targets, contact histories and terminal holds. Both passed individually. Neither camera group is complete, so they earn no group credit. The [42 end views](trials/planar-audit-001/end-cycles.json) yielded a maximum roll error of 0.078°. The brushed finish and reflected strip light are rendered with the moving weights. No surface or lighting parameter depends on the hidden mass.
 
 ## Balance through the policy camera
 
@@ -2068,6 +2122,10 @@ The [880-sample check](trials/brake-880.json) retains the earlier refinements. I
 The [920-sample check](trials/brake-920.json) added 31 holds, four misses, four step-sensitive cases and one invalid run. Seventeen cases remain unresolved overall.
 
 The [960-sample check](trials/brake-960.json) added 30 holds, six misses and four step-sensitive cases. Sample 933 remains unresolved after refinement, bringing the total to 18.
+
+The [1,000-sample check](trials/brake-1000.json) added 30 holds, four misses and six step-sensitive cases. Samples 980 and 982 remain unresolved. The [1,040-sample check](trials/brake-1040.json) added another 29 holds, six misses and five step-sensitive cases. The unresolved count stayed at 20.
+
+The [1,080-sample check](trials/brake-1080.json) added 23 holds, eight misses and nine step-sensitive cases. On sample 1062, the two finest simulations differed by 0.625 mm against a smaller radial margin of just 0.022 mm. This brings the unresolved count to 21.
 
 ### Earlier boundary cases
 

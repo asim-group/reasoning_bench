@@ -1,0 +1,390 @@
+{
+  "scope": "Level 3 Scale Transfer, 512 by 512 RGB. These are optical and recorded-command checks in simulation. No hardware photographs or policy scores are used.",
+  "reader": "Use the known loose weight location and two perspective mount hypotheses to project a 7-pixel-radius search for its brass plug. Select the stronger response. Project all eight left plugs from the unloaded stop configuration and compare a 6-pixel-radius patch at each. The color weight clips G minus B minus 40 between 0 and 30 and excludes pixels with R below 100 or R minus B below 70. Compare the brass centroid with the calibrated projection after decoding.",
+  "mujoco": {
+    "seeds": [
+      144,
+      271
+    ],
+    "samples": 128,
+    "distinct_top_inputs": 16,
+    "mount_correct": 128,
+    "mark_correct": 128,
+    "same_reader_assuming_default_mount_correct": 16,
+    "min_calibrated_adjacent_mark_spacing_px": 8.01222,
+    "min_reference_support_pixels": 39,
+    "min_loose_support_pixels": 75,
+    "max_reference_residual_px": 0.36693,
+    "max_loose_residual_px": 0.14486,
+    "max_runner_up_fraction": 0.21191,
+    "groups": 16,
+    "groups_with_identical_reset_pngs_in_all_three_views": 16,
+    "distinct_public_reset_and_prompt_hashes": 1,
+    "groups_with_identical_optical_joint_poses_after_each_command_0_to_7": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      0,
+      0
+    ],
+    "same_load_pairs_with_identical_commands_and_physical_joint_positions_through_lift": 64,
+    "same_load_pairs_with_identical_side_and_end_pngs_at_reset": 64,
+    "min_end_stripe_columns": 84,
+    "max_abs_end_pitch_error_deg_at_reset": 0.008274,
+    "max_abs_end_roll_error_deg_at_reset": 0.002542
+  },
+  "cycles": {
+    "description": "Eight samples per pixel on the satin finish. The first seed per group covers both mounts and all eight marks. Two extra matched seeds verify identical PNGs despite changing both internal offset coordinates.",
+    "seeds": [
+      144,
+      208,
+      145,
+      209,
+      200,
+      264,
+      152,
+      216,
+      160,
+      224,
+      168,
+      232,
+      176,
+      240,
+      184,
+      248,
+      192,
+      256
+    ],
+    "samples": 18,
+    "distinct_top_inputs": 16,
+    "mount_correct": 18,
+    "mark_correct": 18,
+    "same_reader_assuming_default_mount_correct": 3,
+    "min_calibrated_adjacent_mark_spacing_px": 8.01222,
+    "min_reference_support_pixels": 38,
+    "min_loose_support_pixels": 71,
+    "max_reference_residual_px": 0.30312,
+    "max_loose_residual_px": 0.16194,
+    "max_runner_up_fraction": 0.19943,
+    "matched_reset_top_pngs": 2,
+    "independent_mount_mark_cases": 16,
+    "same_reader_assuming_default_correct_on_16": 2
+  },
+  "legacy_sensitivity": {
+    "description": "Held the seven recorded lift commands fixed for each original lateral Gimbal trial. Moving only the top lens in height, count correct lateral signs from the RGB mean above 165 on row 369, columns 343 through 373. The final comparison uses the original Cycles top lens at 8 samples. All four original MuJoCo top views matched the saved trial pixels at zero displacement.",
+    "seeds": [
+      80,
+      81,
+      82,
+      84
+    ],
+    "correct_signs_of_four_by_camera_height_shift_mm": {
+      "0": 4,
+      "-5": 2,
+      "-2": 2,
+      "-1": 2,
+      "1": 2,
+      "2": 2,
+      "5": 2,
+      "cycles": 2
+    }
+  },
+  "lift": {
+    "description": "Drive the first seven public feedback commands of the fixed-reference direct-joint controller. They are independent of the assumed reference mark. Evaluate Y sign with the old threshold under both mounts. The three counts per strip are the row above, target row and row below. Also translate the strip by the rounded shift of the projected nominal grasp center. For the fitted comparison choose a row within five pixels of the new center giving the largest signed margin on the first four groups per mount and check the other four. These scores assess a single cue. They do not measure estimation of the full offset vector.",
+    "mounts": [
+      {
+        "mount": 0,
+        "samples": 64,
+        "projected_pixel_shift": [
+          11,
+          -6
+        ],
+        "original_correct": [
+          32,
+          32,
+          32
+        ],
+        "original_mean_range": [
+          132.4516,
+          132.7419
+        ],
+        "recentered_row": 363,
+        "recentered_half_open_columns": [
+          354,
+          385
+        ],
+        "recentered_correct": [
+          32,
+          32,
+          32
+        ],
+        "recentered_mean_range": [
+          190.4731,
+          204.172
+        ],
+        "fitted_row": 363,
+        "fitted_orientation": 1,
+        "fitted_margin": 0.78495,
+        "fitted_threshold": 195.58602,
+        "fitted_train_correct": 32,
+        "fitted_test_correct": 28,
+        "test_correct_shift_row_by_minus_or_plus_one": [
+          16,
+          16
+        ],
+        "test_correct_shift_threshold_by_minus_or_plus_one": [
+          24,
+          26
+        ]
+      },
+      {
+        "mount": 1,
+        "samples": 64,
+        "projected_pixel_shift": [
+          -11,
+          6
+        ],
+        "original_correct": [
+          32,
+          32,
+          32
+        ],
+        "original_mean_range": [
+          102.1075,
+          102.4086
+        ],
+        "recentered_row": 375,
+        "recentered_half_open_columns": [
+          332,
+          363
+        ],
+        "recentered_correct": [
+          32,
+          32,
+          32
+        ],
+        "recentered_mean_range": [
+          133.3871,
+          147.1935
+        ],
+        "fitted_row": 376,
+        "fitted_orientation": 1,
+        "fitted_margin": 0.92473,
+        "fitted_threshold": 209.72043,
+        "fitted_train_correct": 32,
+        "fitted_test_correct": 28,
+        "test_correct_shift_row_by_minus_or_plus_one": [
+          16,
+          6
+        ],
+        "test_correct_shift_threshold_by_minus_or_plus_one": [
+          24,
+          24
+        ]
+      }
+    ]
+  },
+  "finish": {
+    "description": "Seed 144 with the same direct joint trajectory, geometry and camera held fixed for each A/B. The final image uses the updated six-second terminal hold. Compare the old finish to the new brush and strip light on the center of the visible weight face. Values dx and dy are mean absolute intensity differences between adjacent pixels along each image axis. The reported intensity is the channel mean. These are contrast measures only.",
+    "sample_frames": [
+      {
+        "step": 0,
+        "view": "top",
+        "satin": true,
+        "position": [
+          348,
+          427,
+          372,
+          438
+        ],
+        "sd": 3.5513,
+        "mean": 125.0133,
+        "dx": 0.9016,
+        "dy": 3.9491
+      },
+      {
+        "step": 0,
+        "view": "top",
+        "satin": false,
+        "position": [
+          348,
+          427,
+          372,
+          438
+        ],
+        "sd": 1.6445,
+        "mean": 122.2022,
+        "dx": 0.4803,
+        "dy": 0.6061
+      },
+      {
+        "step": 7,
+        "view": "top",
+        "satin": true,
+        "position": [
+          356,
+          370,
+          382,
+          384
+        ],
+        "sd": 2.7299,
+        "mean": 131.079,
+        "dx": 0.7188,
+        "dy": 2.7628
+      },
+      {
+        "step": 7,
+        "view": "top",
+        "satin": false,
+        "position": [
+          356,
+          370,
+          382,
+          384
+        ],
+        "sd": 0.5147,
+        "mean": 127.9794,
+        "dx": 0.4291,
+        "dy": 0.4162
+      },
+      {
+        "step": 18,
+        "view": "side",
+        "satin": true,
+        "position": [
+          172,
+          232,
+          235,
+          286
+        ],
+        "sd": 14.378,
+        "mean": 134.0289,
+        "dx": 1.8792,
+        "dy": 3.9049
+      },
+      {
+        "step": 18,
+        "view": "side",
+        "satin": false,
+        "position": [
+          172,
+          232,
+          235,
+          286
+        ],
+        "sd": 9.889,
+        "mean": 136.8908,
+        "dx": 0.7225,
+        "dy": 1.2478
+      },
+      {
+        "step": 21,
+        "view": "end",
+        "satin": true,
+        "position": [
+          243,
+          172,
+          291,
+          221
+        ],
+        "sd": 5.1243,
+        "mean": 190.1565,
+        "dx": 0.5343,
+        "dy": 1.6039,
+        "roll_error_deg": -0.039703,
+        "pitch_error_deg": 0.000547
+      },
+      {
+        "step": 21,
+        "view": "end",
+        "satin": false,
+        "position": [
+          243,
+          172,
+          291,
+          221
+        ],
+        "sd": 3.3141,
+        "mean": 183.8273,
+        "dx": 0.4631,
+        "dy": 0.4366,
+        "roll_error_deg": -0.036349,
+        "pitch_error_deg": -0.000591
+      }
+    ]
+  },
+  "example_controller": {
+    "primary": {
+      "seeds": [
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        264
+      ],
+      "hits_by_mount_0_and_1": {
+        "Planar": [
+          8,
+          8
+        ],
+        "PlanarFixedCamera": [
+          8,
+          0
+        ],
+        "Policy": [
+          0,
+          0
+        ]
+      }
+    },
+    "satin": {
+      "seeds": [
+        144,
+        152,
+        160,
+        168,
+        176,
+        184,
+        192,
+        200,
+        208,
+        216,
+        224,
+        232,
+        240,
+        248,
+        256,
+        264
+      ],
+      "hits_by_mount_0_and_1": {
+        "Planar": [
+          8,
+          8
+        ],
+        "PlanarFixedCamera": [
+          8,
+          0
+        ],
+        "Policy": [
+          0,
+          0
+        ]
+      }
+    },
+    "scope": "One top frame per mount and reference mark. Counts are correct mark choices only. Compare the current two-mount reader, a reader assuming the first mount and the prior centered camera."
+  }
+}

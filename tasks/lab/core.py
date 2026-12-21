@@ -77,6 +77,8 @@ class Design:
     # A complete equipment model can supply its own assets, worktop and actuators.
     fixture_xml: str | None = None
     start_pose: tuple[float, float, float, float] | None = None
+    # Require the full hold at the end of the observation window after landing.
+    terminal_hold: bool = False
 
 
 def _couple_jaws(root):
@@ -248,6 +250,7 @@ class Trial:
         self.ticks = self.contacts = self.stall = self.used = 0
         self.peak_speed = self.penetration = self.peak_force = 0.0
         self.error = ""
+        self.finished = False
         self.external = False
         self.force = 0.0
         self.normal_impulse = 0.0
@@ -338,7 +341,7 @@ class Trial:
 
     def _settle(self, seconds):
         for _ in range(round(seconds / self.dt)):
-            if self.error:
+            if self.error or self.finished:
                 break
             self._step()
 
@@ -385,6 +388,12 @@ class Trial:
                 self.arm.target = start[:7] + i * self.dt * v[:7] + offset
                 self.data.ctrl[-2:] = start[7] + (i + 1) * self.dt * v[7]
                 self._step()
+                if self.finished:
+                    # The deadline may fall inside a long joint command.
+                    self.pose = np.r_[
+                        self.arm.tip(self.data) * 1000, 1000 * self.data.qpos[-2:].sum()
+                    ]
+                    return
                 if self.error:
                     return
                 if self.pad_monitor is not None and self.pad_monitor.stop(self):
@@ -401,7 +410,7 @@ class Trial:
             self.pose = dest.copy()
 
     def act(self, name):
-        if self.error or self.used >= self.budget:
+        if self.error or self.finished or self.used >= self.budget:
             raise ValueError("Episode already ended")
         if isinstance(name, str):
             if name not in self.design.skills:
@@ -422,7 +431,7 @@ class Trial:
             self.pads.begin_command()
         for waypoint in path:
             self._stroke(waypoint, joint=joint)
-            if self.error:
+            if self.error or self.finished:
                 break
         self._settle(self.design.settle_ms / 1000)
         if self.pads is not None:

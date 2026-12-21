@@ -90,7 +90,11 @@ def describe(task):
             + " On seeds 16–47 solve both masses and both load offsets per mark for credit. "
             "Seeds 48–79 repeat the same cases with a pitch moment sensor. "
             "On 80–143 the beam also rolls. Solve both masses at four internal offsets per mark. "
-            "Start with seeds 80 through 87. Run each set separately."
+            "Seeds 144–207 have a hidden offset along both axes. Repeat with the second camera "
+            "mount on 208–271. Add 128 for fresh offsets on both mounts. "
+            "From 144, hold through the last 600 ms of 6 seconds after landing. "
+            "At level 3 keep pitch within 0.6 degrees and roll within 0.45 degrees. "
+            "Solve all eight loads per group. Run distinct conditions separately."
         )
         return 0
     if task == "flywheel":
@@ -499,7 +503,7 @@ def _summary(rows, *, hand_load_profile=True):
         result["fitted_pads"] = True
     if first.get("camera_noise"):
         result["camera_noise"] = first["camera_noise"]
-    if first["task"] == "scale-transfer" and result.get("condition") == "gimbal":
+    if first["task"] == "scale-transfer" and result.get("condition") in ("gimbal", "planar"):
         from .gimbal import score
 
         result.update(score(rows))

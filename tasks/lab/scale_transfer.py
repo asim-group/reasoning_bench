@@ -28,8 +28,10 @@ MASSES = (120, 200)
 
 
 def condition(seed):
-    if type(seed) is not int or not 0 <= seed < 144:
-        raise ValueError("Scale Transfer uses seeds 0–143")
+    if type(seed) is not int or seed < 0:
+        raise ValueError("Scale Transfer requires a nonnegative integer seed")
+    if seed >= gimbal.PLANAR_START:
+        return "planar"
     if seed >= 80:
         return "gimbal"
     if seed < 16:
@@ -38,9 +40,12 @@ def condition(seed):
 
 
 def load_case(seed):
-    if condition(seed) == "gimbal":
+    variant = condition(seed)
+    if variant == "planar":
+        return gimbal.planar(seed, MARKS)
+    if variant == "gimbal":
         return gimbal.load(seed, MARKS)
-    if condition(seed) == "centered":
+    if variant == "centered":
         return *fixture(seed), 0
     # Repeat the same four physical cases with and without the torque sensor.
     block, item = divmod((seed - 16) % 32, 4)
@@ -65,21 +70,27 @@ def instrument(mark, mass, offset=0):
     cube = world.find("body[@name='cube0']")
     cube.set("pos", ".12 -.115 .025")
     if offset:
-        # Two solid halves with different densities have equal second moments
-        # about the geometric origin. Translate the axes through the COM.
+        # Four solid vertical quadrants centered at (i*a, j*a), a=12.5 mm,
+        # have masses m(1+i*x/a)(1+j*y/a)/4. E[XY]=xy, so the inertia
+        # about the displaced COM stays diagonal. One zero offset gives halves.
         dx, dy = offset if isinstance(offset, tuple) else (offset, 0)
         x, y = dx / 1000, dy / 1000
         kg = mass / 1000
         axial = kg * 0.05**2 / 6
-        cross = axial - kg * (x * x + y * y)
+        ixx = axial - kg * y * y
+        iyy = axial - kg * x * x
+        izz = axial - kg * (x * x + y * y)
+        if x and y:
+            # A matte worktop should not mirror a second set of dial markings.
+            root.find(".//material[@name='oak']").set("reflectance", "0")
         cube.find("geom[@name='cube0']").set("mass", "0")
         cube.insert(
             0,
             ET.Element(
                 "inertial",
-                pos=f"{x} 0 0" if x else f"0 {y} 0",
+                pos=f"{x or 0} {y or 0} 0",
                 mass=str(kg),
-                diaginertia=f"{axial} {cross} {cross}" if x else f"{cross} {axial} {cross}",
+                diaginertia=f"{ixx} {iyy} {izz}",
             ),
         )
     ref = world.find(".//body[@name='reference']")
@@ -111,8 +122,14 @@ def build(seed, level):
     if level not in (1, 2, 3):
         raise ValueError("Choose Scale Transfer level 1, 2 or 3")
     mark, mass, offset = load_case(seed)
-    two_axis = condition(seed) == "gimbal"
-    tolerance = (6, 3, 1.5)[level - 1]
+    variant = condition(seed)
+    planar = variant == "planar"
+    two_axis = variant in ("gimbal", "planar")
+    tolerance = (6, 3, 0.6 if planar else 1.5)[level - 1]
+    roll_limit = 0.45 if planar and level == 3 else 0.75
+    cameras = {**CAMERAS, "end": gimbal.END} if two_axis else CAMERAS
+    if planar:
+        cameras["top"] = {**CAMERAS["top"], "pos": gimbal.mount(seed)}
     description = (
         f"The reference is {mark} mm left of the pivot."
         if level < 3
@@ -136,26 +153,39 @@ def build(seed, level):
         "mean normal load under 5 N. Withdraw without touching the cube again. "
         f"Hold within {tolerance} degrees at under 1 degree/s for 600 ms. "
         "Open to at least 60 mm and retreat to Z>=340 mm for passive settling. "
-        "Complete the hold within 6 seconds of first mat contact. "
-        "Joint speed limits apply. Each command includes a 150 ms settling pause."
+        + (
+            "Maintain the hold throughout the final 600 ms of the 6 seconds after first mat contact. "
+            if planar
+            else "Complete the hold within 6 seconds of first mat contact. "
+        )
+        + "Joint speed limits apply. Each command includes a 150 ms settling pause."
     )
 
     if two_axis:
         prompt += (
             " The beam also rolls about its long axis, up to 5 degrees either way. "
-            "Hold roll within 0.75 degrees and roll speed below 1 degree/s throughout the same 600 ms. "
+            f"Hold roll within {roll_limit} degrees and roll speed below 1 degree/s throughout the same 600 ms. "
             "The third camera looks along -X. Its turquoise stripe shows roll. "
-            "The loose cube has two halves of different density. Its center of mass starts "
-            "7 mm along one of +X, -X, +Y or -Y from the center and rotates with the cube. "
-            "The hand senses the world Y moment about the fingertip midpoint."
         )
+        if planar:
+            prompt += (
+                "The cube has four vertical quadrants of different densities. Its center of mass "
+                "is offset along both X and Y, each by an unknown signed 1.5 to 6 mm. "
+                "The offset rotates with the cube. The wide camera is on one of two mounts. "
+            )
+        else:
+            prompt += (
+                "The loose cube has two halves of different density. Its center of mass starts "
+                "7 mm along one of +X, -X, +Y or -Y from the center and rotates with the cube. "
+            )
+        prompt += "The hand senses the world Y moment about the fingertip midpoint."
     elif offset:
         prompt += (
             " The loose cube has two solid halves of different density. Its center of mass "
             "is 7 mm to the left or right of the geometric center in its starting orientation. "
             "The offset rotates with the cube. Infer its direction during the lift."
         )
-        if condition(seed) == "offset-moment":
+        if variant == "offset-moment":
             prompt += " The hand also senses the world Y moment about the fingertip midpoint."
 
     def observe(data):
@@ -168,7 +198,7 @@ def build(seed, level):
     def level_and_still(data):
         if two_axis:
             roll = data.joint("roll")
-            if abs(degrees(roll.qpos[0])) > 0.75 or abs(degrees(roll.qvel[0])) >= 1:
+            if abs(degrees(roll.qpos[0])) > roll_limit or abs(degrees(roll.qvel[0])) >= 1:
                 return False
         joint = data.joint("pivot")
         return abs(degrees(joint.qpos[0])) <= tolerance and abs(degrees(joint.qvel[0])) < 1
@@ -186,9 +216,10 @@ def build(seed, level):
         sensor_profile=PROFILE,
         coupled_jaws=True,
         rate_limited=True,
-        cameras={**CAMERAS, "end": gimbal.END} if two_axis else CAMERAS,
+        cameras=cameras,
         fixture_xml=instrument(mark, mass, offset),
         start_pose=(120, -115, 200, 70),
+        terminal_hold=planar,
     )
 
 
@@ -213,6 +244,8 @@ class Transfer:
         self.release = self.landed = self.gap = None
         self.dt = t.dt
         self.dwell = 0
+        self.terminal_hold = t.design.terminal_hold
+        self.elapsed = None
 
     def relative(self):
         # The lowest corner depends on the cube's actual orientation at release.
@@ -281,14 +314,22 @@ class Transfer:
         if self.peak20 >= 5:
             t.error = "hard_landing"
             return
+        self.elapsed = t.ticks - self.landed
+        # A swinging beam can spend 600 ms near level and still settle outside
+        # tolerance. Check every contact above, but grade only the final window.
+        if self.terminal_hold and self.elapsed <= round(6 / self.dt) - round(0.6 / self.dt):
+            return
         steady = load > 0.1 and self.clear(t) and t.success() and self.relative()[0][0] > 0
         self.dwell = self.dwell + 1 if steady else 0
         if self.roll is not None:
             self.peak_dwell_roll = (
                 max(self.peak_dwell_roll, abs(degrees(self.roll.qpos[0]))) if steady else 0.0
             )
-        if t.ticks - self.landed >= round(6 / self.dt) and not self.balanced:
-            t.error = "unbalanced"
+        if self.elapsed >= round(6 / self.dt):
+            if not self.balanced:
+                t.error = "unbalanced"
+            elif self.terminal_hold:
+                t.finished = True
 
     @staticmethod
     def clear(t):
@@ -305,6 +346,10 @@ class Transfer:
 
     def result(self):
         transverse = {}
+        if self.terminal_hold:
+            transverse["after_landing_ms"] = (
+                None if self.elapsed is None else round(self.elapsed * self.dt * 1000, 4)
+            )
         if self.roll is not None:
             transverse.update(
                 release_xy_mm=self.release_xy,

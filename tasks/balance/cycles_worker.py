@@ -46,6 +46,16 @@ def main():
         warning=((0.85, 0.022, 0.004), 0.06, 0.33, 0.12),
     )
     studio.printed_scales(data["prints"])
+    if data.get("satin_weights"):
+        # A long, narrow source produces a moving highlight on the brushed sides.
+        studio.softbox(
+            "Bench strip",
+            (-0.46, -0.54, 0.30),
+            (0.075, 0.52),
+            3.2,
+            (1, 0.95, 0.90),
+            (0.10, 0.06, 0.17),
+        )
     if data.get("end_view"):
         studio.bench_surround()
         studio.softbox(
@@ -61,7 +71,9 @@ def main():
     for item in data["objects"]:
         if item["name"].startswith("end_screw_"):
             item["socket"] = True
-        if item["name"] == "mat":
+        if data.get("satin_weights") and item["material"] == "cube":
+            item["material"] = "weight_alloy"
+        elif item["name"] == "mat":
             item["material"] = "rubber"
         elif item["material"] == "oak":
             item["material"] = "trim_bench"
@@ -75,6 +87,7 @@ def main():
             "rubber",
             "teal",
             "panda_alloy",
+            "weight_alloy",
         )
         objects.append(studio.geometry(item, prototypes=prototypes, lab=grain))
     target = Path("frame.png").resolve()

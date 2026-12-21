@@ -1,0 +1,181 @@
+{
+  "scope": "Idealized static estimate with known mark and mass. No robot simulation or policy score.",
+  "single": "Calibrate four XY offsets per mark and mass on seeds 144–207. Use mg times (X cos(65°) − Y sin(65°)) with offsets in mm and weight in N. Round both table and observation to 1 mN m and choose the nearest value. Break ties by ascending X then Y. Also show best and worst tie resolutions, and the noiseless unrounded result.",
+  "dual": "Measure mg X and −mg Y at yaw 0° and 90°. Round each to 1 mN m and divide by weight. These are COM estimates before any dynamic placement correction.",
+  "tolerance": "With no slip, H = 0.02801799768417754 kg m / mass in kg − 0.0335 m. Compare absolute residuals to H tan(0.6°) axially and H tan(0.45°) laterally. The coupled comparison uses hypot(H, residual Y) instead of H for pitch.",
+  "margins_mm": {
+    "120": [
+      2.0943,
+      1.5707
+    ],
+    "200": [
+      1.11625,
+      0.83717
+    ]
+  },
+  "calibration": {
+    "seeds": [
+      144,
+      207
+    ],
+    "minimum_lookup_spacing_mNm": 2,
+    "one_projection": {
+      "outside_x": 0,
+      "outside_y": 0,
+      "outside_either": 0,
+      "outside_either_coupled": 0,
+      "inside_both": 64,
+      "groups_inside": 8,
+      "mae_mm": [
+        0.0,
+        0.0
+      ],
+      "max_error_mm": [
+        0.0,
+        0.0
+      ],
+      "outside_by_mass": {
+        "120": 0,
+        "200": 0
+      }
+    },
+    "tied_cases": [],
+    "outside_either_best_and_worst_ties": [
+      0,
+      0
+    ],
+    "two_projections_rounded": {
+      "outside_x": 0,
+      "outside_y": 0,
+      "outside_either": 0,
+      "outside_either_coupled": 0,
+      "inside_both": 64,
+      "groups_inside": 8,
+      "mae_mm": [
+        0.16688,
+        0.14471
+      ],
+      "max_error_mm": [
+        0.41684,
+        0.38263
+      ],
+      "outside_by_mass": {
+        "120": 0,
+        "200": 0
+      }
+    }
+  },
+  "fresh": {
+    "seeds": [
+      272,
+      335
+    ],
+    "minimum_lookup_spacing_mNm": 2,
+    "one_projection": {
+      "outside_x": 33,
+      "outside_y": 33,
+      "outside_either": 49,
+      "outside_either_coupled": 49,
+      "inside_both": 15,
+      "groups_inside": 0,
+      "mae_mm": [
+        2.15437,
+        1.29281
+      ],
+      "max_error_mm": [
+        8.08,
+        4.48
+      ],
+      "outside_by_mass": {
+        "120": 20,
+        "200": 29
+      }
+    },
+    "tied_cases": [
+      273,
+      278,
+      295,
+      312,
+      313,
+      315,
+      317,
+      324
+    ],
+    "outside_either_best_and_worst_ties": [
+      48,
+      50
+    ],
+    "two_projections_rounded": {
+      "outside_x": 0,
+      "outside_y": 0,
+      "outside_either": 0,
+      "outside_either_coupled": 0,
+      "inside_both": 64,
+      "groups_inside": 8,
+      "mae_mm": [
+        0.15637,
+        0.15407
+      ],
+      "max_error_mm": [
+        0.42316,
+        0.37158
+      ],
+      "outside_by_mass": {
+        "120": 0,
+        "200": 0
+      }
+    }
+  },
+  "fresh_unrounded_single": {
+    "seeds": [
+      272,
+      335
+    ],
+    "minimum_lookup_spacing_mNm": 2.17067,
+    "one_projection": {
+      "outside_x": 31,
+      "outside_y": 32,
+      "outside_either": 48,
+      "outside_either_coupled": 48,
+      "inside_both": 16,
+      "groups_inside": 0,
+      "mae_mm": [
+        1.96125,
+        1.18438
+      ],
+      "max_error_mm": [
+        8.08,
+        3.01
+      ],
+      "outside_by_mass": {
+        "120": 19,
+        "200": 29
+      }
+    },
+    "tied_cases": [],
+    "outside_either_best_and_worst_ties": [
+      48,
+      48
+    ],
+    "two_projections_rounded": {
+      "outside_x": 0,
+      "outside_y": 0,
+      "outside_either": 0,
+      "outside_either_coupled": 0,
+      "inside_both": 64,
+      "groups_inside": 8,
+      "mae_mm": [
+        0.15637,
+        0.15407
+      ],
+      "max_error_mm": [
+        0.42316,
+        0.37158
+      ],
+      "outside_by_mass": {
+        "120": 0,
+        "200": 0
+      }
+    }
+  }
+}

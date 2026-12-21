@@ -17,11 +17,15 @@ def pitch(angle):
     return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
 
 
-def plug_score(rgb, mark):
+def plug_score(rgb, mark, eye=(0, -660, 850)):
     """Project the top of a 50 mm reference cube and measure its brass fill plug."""
     # The beam starts on the left stop. The plug lies 58.5 mm above its center plane.
     point = np.array([0, 100, 180]) + pitch(SLOPE) @ [-mark, 0, 58.5]
-    relative = point - [0, -660, 850]
+    return brass_score(rgb, point - eye)
+
+
+def brass_score(rgb, relative):
+    """Score a circular region around the expected plug position in a wide view."""
     up = np.array([0, 0.69441489, 0.71957485])
     depth = relative @ [0, up[2], -up[1]]
     focal = rgb.shape[0] / (2 * np.tan(np.deg2rad(19)))
@@ -35,7 +39,7 @@ def plug_score(rgb, mark):
     return float(np.mean(np.clip(np.minimum(red - blue, green - blue) - 15, 0, 110)))
 
 
-def reference_mm(obs):
+def reference_mm(obs, mounts=((0, -660, 850),)):
     prompt = obs["prompt"]
     explicit = re.search(r"reference is (\d+) mm left", prompt, re.IGNORECASE)
     if explicit:
@@ -44,7 +48,10 @@ def reference_mm(obs):
     if "rgb" not in obs or not listed:
         raise ValueError("Scale Transfer level 3 requires the top RGB view and candidate marks")
     marks = [int(n) for n in listed[1].split(",")]
-    return max(marks, key=lambda mark: plug_score(obs["rgb"], mark))
+    rgb = obs["rgb"]
+    plug = np.array([120, -115, 50])
+    eye = max(mounts, key=lambda pose: brass_score(rgb, plug - pose))
+    return max(marks, key=lambda mark: plug_score(rgb, mark, eye))
 
 
 def joint_step(obs, xyz, angle, gap, ms):
@@ -228,3 +235,37 @@ class ReverseY(Gimbal):
     def project(self, first, turned, weight):
         x, y = super().project(first, turned, weight)
         return x, -y
+
+
+class Planar(Gimbal):
+    """Calibrate the camera from the loose weight and measure both lever arms."""
+
+    yaw = np.pi / 2
+    probe_ms = 1480
+    normal_gap = 1.95
+    mounts = ((-12, -660, 838), (12, -660, 862))
+
+    def reference(self, obs):
+        return reference_mm(obs, self.mounts)
+
+    def project(self, first, turned, weight):
+        # A quarter turn maps initial +Y to world -X. Use the nearest nominal
+        # mass to reduce quantization error in the measured downward forces.
+        force = (0.120 if weight < 0.160 * 9.81 else 0.200) * 9.81
+        # In this grip the cube rolls slightly before the jaws clear it.
+        # The 0.92 factor was calibrated on simulated transverse placements.
+        return 1000 * first / force, -0.92 * 1000 * turned / force
+
+
+class PlanarFixedCamera(Planar):
+    """Assume the first mount without using the loose plug to calibrate."""
+
+    mounts = Planar.mounts[:1]
+
+
+class PlanarSigns(Planar):
+    """Use the same measurements, but only keep the signs of the offsets."""
+
+    def project(self, first, turned, weight):
+        x, y = super().project(first, turned, weight)
+        return np.copysign(3.75, x), np.copysign(3.75, y)

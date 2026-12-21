@@ -1,0 +1,220 @@
+{
+  "scope": "Scale Transfer, level 3, Planar seeds 144–207. One load group per mark. The second camera mount repeats the same mechanics.",
+  "mujoco": "3.14.0",
+  "emitted_mjcf": {
+    "matching_camera_twins_except_top_camera_position": 64,
+    "matching_load_groups_except_top_camera_position_and_cube_inertia": 8,
+    "camera_mounts": [
+      [
+        "-.012 -.66 .838"
+      ],
+      [
+        ".012 -.66 .862"
+      ]
+    ],
+    "prompt_count": 1
+  },
+  "inertia": {
+    "method": "Sum four uniform 25 by 25 by 50 mm boxes at (+/-12.5,+/-12.5,0) mm about their shared center of mass using the parallel-axis theorem. The quadrant with signs i,j has mass m(1+i*x/12.5)(1+j*y/12.5)/4 for displacements x,y in mm. Compare with the compiled body inertia rotated into the housing frame.",
+    "loads": 64,
+    "density_kg_m3": [
+      299.06043,
+      3319.554
+    ],
+    "max_com_error_m": 2.6020852e-18,
+    "max_tensor_error_kgm2": 4.0657581e-20
+  },
+  "gravity": {
+    "method": "Project the moment of a load held at its ideal deck-frame center of mass onto both hinge axes. Add the negative MuJoCo gravity bias of the rig. Compare against -g D [sin(pitch) cos(roll), cos(pitch) sin(roll)], where D is the empty first moment below the pivot including the reference, less the load mass times 33.5 mm. Use all nine combinations of pitch -18, 0, 18 and roll -5, 0, 5 degrees per load. Check gravity only, before constraint forces.",
+    "poses": 576,
+    "max_torque_error_nm": 1.5265567e-16,
+    "static_margins": [
+      {
+        "mass_g": 120,
+        "stiffness_nm_rad": 0.23542036,
+        "x_mm": 2.0942969,
+        "y_mm": 1.5706976
+      },
+      {
+        "mass_g": 200,
+        "stiffness_nm_rad": 0.20912956,
+        "x_mm": 1.1162486,
+        "y_mm": 0.83717303
+      }
+    ]
+  },
+  "servo": {
+    "method": "Known reference distance, hidden load. The calibration controller computes 12 direct Panda joint targets using its own inverse kinematics. Grip at 44 mm, lift to 205 mm, increase joint 7 by 90 degrees, then restore it. Use the rounded public pad load and two world-Y moments to select weight at 1.57 N and estimate X then Y in mm as 1000*moment/weight, with weight computed from the selected mass. Aim the housing at (100*mark/mass-X,-Y) mm in deck coordinates. Add 2 mm in world Z with the hand aligned to the left stop. Open to 79 mm and withdraw. Use production contacts, speed limits and scoring for the whole motion. Grade the terminal 600 ms interval.",
+    "measurement": "All successful transfers held for the final 600 ms of 6 seconds after first mat contact. The beam was the sole final support. Settled peaks cover that entire interval. Rail margin is the minimum after first mat contact of 33 mm minus lateral center distance and projected box half-width. A positive margin rules out any lateral rail support. Dynamic measurements other than warning count, penetration, speed and rail margin cover successful trials.",
+    "production_1ms": {
+      "n": 64,
+      "passed": 64,
+      "errors": {},
+      "warnings": 0,
+      "external_forces": 0,
+      "peak_speed_fraction": 0.80612839,
+      "max_penetration_mm": 0.26395356,
+      "min_rail_margin_mm": 1.4782587,
+      "absolute_final_roll_deg": [
+        0.0046557158,
+        0.28535233
+      ],
+      "failures": [],
+      "max_error_xy_estimate_mm": [
+        0.41683996,
+        0.38263337
+      ],
+      "max_centroid_error_xy_mm": [
+        0.54374806,
+        0.53087968
+      ],
+      "release_gap_mm": [
+        1.0286,
+        1.5504
+      ],
+      "peak_20ms_load_n": [
+        1.73906,
+        3.29559
+      ],
+      "peak_settled_pitch_deg": 0.21058716,
+      "peak_settled_roll_deg": 0.28535233,
+      "peak_settled_speed_dps": 0.044889668,
+      "max_vertical_reaction_error_fraction": 1.8e-05,
+      "landing_to_end_s": [
+        6.0,
+        6.0
+      ]
+    },
+    "extreme_marks_0.5ms": {
+      "n": 16,
+      "passed": 16,
+      "errors": {},
+      "warnings": 0,
+      "external_forces": 0,
+      "peak_speed_fraction": 0.8061314,
+      "max_penetration_mm": 0.24091155,
+      "min_rail_margin_mm": 1.5112189,
+      "absolute_final_roll_deg": [
+        0.0030889675,
+        0.24933691
+      ],
+      "failures": [],
+      "max_error_xy_estimate_mm": [
+        0.41683996,
+        0.26263337
+      ],
+      "max_centroid_error_xy_mm": [
+        0.54272972,
+        0.47869344
+      ],
+      "release_gap_mm": [
+        1.1402,
+        1.5424
+      ],
+      "peak_20ms_load_n": [
+        1.82861,
+        3.32143
+      ],
+      "peak_settled_pitch_deg": 0.19186721,
+      "peak_settled_roll_deg": 0.24933691,
+      "peak_settled_speed_dps": 0.044896813,
+      "max_vertical_reaction_error_fraction": 9e-06,
+      "landing_to_end_s": [
+        6.0,
+        6.0
+      ]
+    },
+    "step_comparison": {
+      "pairs": 16,
+      "same_commands": 16,
+      "same_outcome": 16,
+      "max_change_xy_mm": [
+        0.032979868,
+        0.11914148
+      ],
+      "max_change_release_gap_mm": 0.0839,
+      "max_change_roll_deg": 0.064039834
+    },
+    "wrong_sign_y_1ms": {
+      "n": 16,
+      "passed": 0,
+      "errors": {
+        "unbalanced": 16
+      },
+      "warnings": 0,
+      "external_forces": 0,
+      "peak_speed_fraction": 0.80612837,
+      "max_penetration_mm": 0.26080711,
+      "min_rail_margin_mm": 1.4258623,
+      "absolute_final_roll_deg": [
+        1.4526636,
+        5.0000192
+      ]
+    },
+    "extreme_marks": "Seeds 144–151 and 200–207. The wrong-sign control reverses the lateral correction only.",
+    "public_weighing_1ms": {
+      "method": "Compare public 100 ms mean, rounded world-Y pad moments against the end-of-command static prediction mg times the horizontal lever from the pad midpoint to the mass centroid. Quantization, pad compliance and small residual motion affect the comparison.",
+      "mass_classifications_correct": 64,
+      "turned_hold_yaw_deg": [
+        -89.929205,
+        -89.928646
+      ],
+      "max_moment_error_nm": 0.00050332711,
+      "max_lever_error_mm": 0.10705309
+    }
+  },
+  "limits": "The reference mark is supplied. No visual recognition is tested here. Static margins consider one-axis errors in isolation and assume no slip. The 50 mm collision box idealizes its rounded exterior and the four densities include the enclosure. No experimental hardware validation.",
+  "boundary": {
+    "method": "Separate unscored corner checks on the same level 3 rig with both offsets at +/-6 mm. Each of four sign choices is crossed with both masses, both extreme reference marks, and both steps.",
+    "checks": {
+      "n": 32,
+      "passed": 32,
+      "errors": {},
+      "warnings": 0,
+      "external_forces": 0,
+      "peak_speed_fraction": 0.80613141,
+      "max_penetration_mm": 0.2548611,
+      "min_rail_margin_mm": 1.2827227,
+      "absolute_final_roll_deg": [
+        0.0016587933,
+        0.3121676
+      ],
+      "failures": [],
+      "max_error_xy_estimate_mm": [
+        0.11620795,
+        0.11620795
+      ],
+      "max_centroid_error_xy_mm": [
+        0.29682451,
+        0.58077236
+      ],
+      "release_gap_mm": [
+        0.9844,
+        1.4349
+      ],
+      "peak_20ms_load_n": [
+        1.73473,
+        3.22844
+      ],
+      "peak_settled_pitch_deg": 0.16981894,
+      "peak_settled_roll_deg": 0.3121676,
+      "peak_settled_speed_dps": 0.044665475,
+      "max_vertical_reaction_error_fraction": 9e-06,
+      "landing_to_end_s": [
+        6.0,
+        6.0
+      ]
+    },
+    "step_comparison": {
+      "pairs": 16,
+      "same_commands": 16,
+      "same_outcome": 16,
+      "max_change_xy_mm": [
+        0.17108809,
+        0.089688408
+      ],
+      "max_change_release_gap_mm": 0.0504,
+      "max_change_roll_deg": 0.048208017
+    }
+  }
+}

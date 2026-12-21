@@ -1,0 +1,100 @@
+{
+  "method": "Level 3 paired MuJoCo simulations. Four complete groups, each tested at nominal height and with the wide camera raised 1 mm. Calibration is fixed. Both controllers use the wide image for the reference and the initial lifted moment for X. Optical uses 40 synthetic template images to estimate Y. Wrist uses the moment after a quarter turn. All 128 placements reached the six-second deadline.",
+  "reproduce": "python -m tools.check_planar_shortcut --controller {optical,wrist} --height-mm {0,1} --out FILE.json (one invocation per combination)",
+  "summary": [
+    {
+      "controller": "optical",
+      "height_change_mm": 0,
+      "episodes": 32,
+      "marks_correct": 32,
+      "y_within_1mm": 32,
+      "groups_solved": 4,
+      "groups": 4,
+      "outcomes": {
+        "success": 32
+      }
+    },
+    {
+      "controller": "optical",
+      "height_change_mm": 1,
+      "episodes": 32,
+      "marks_correct": 32,
+      "y_within_1mm": 4,
+      "groups_solved": 0,
+      "groups": 4,
+      "outcomes": {
+        "unbalanced": 26,
+        "success": 6
+      }
+    },
+    {
+      "controller": "wrist",
+      "height_change_mm": 0,
+      "episodes": 32,
+      "marks_correct": 32,
+      "y_within_1mm": 32,
+      "groups_solved": 4,
+      "groups": 4,
+      "outcomes": {
+        "success": 32
+      }
+    },
+    {
+      "controller": "wrist",
+      "height_change_mm": 1,
+      "episodes": 32,
+      "marks_correct": 32,
+      "y_within_1mm": 32,
+      "groups_solved": 4,
+      "groups": 4,
+      "outcomes": {
+        "success": 32
+      }
+    }
+  ],
+  "columns": [
+    "seed",
+    "mark_mm",
+    "true_y_mm",
+    "optical_0_y_mm",
+    "optical_0_result",
+    "optical_1_y_mm",
+    "optical_1_result",
+    "wrist_y_mm_both_heights",
+    "wrist_result_both_heights"
+  ],
+  "placements": [
+    [144, 240, -5.86, -5, "success", 5, "unbalanced", -6.11621, "success"],
+    [145, 240, 4.51, 4, "success", 5, "success", 4.58716, "success"],
+    [146, 240, 4.51, 4, "success", 5, "success", 4.58716, "success"],
+    [147, 240, -5.86, -6, "success", -4, "unbalanced", -5.94631, "success"],
+    [148, 240, -5.86, -6, "success", -4, "unbalanced", -5.94631, "success"],
+    [149, 240, -5.86, -5, "success", 5, "unbalanced", -6.11621, "success"],
+    [150, 240, 4.51, 4, "success", -4, "unbalanced", 4.24737, "success"],
+    [151, 240, 4.51, 4, "success", -4, "unbalanced", 4.24737, "success"],
+    [200, 156, -2.51, -2, "success", 5, "unbalanced", -2.54842, "success"],
+    [201, 156, 4.1, 4, "success", 5, "success", 4.07747, "success"],
+    [202, 156, 4.1, 4, "success", -4, "unbalanced", 4.24737, "success"],
+    [203, 156, -2.51, -3, "success", -4, "success", -2.54842, "success"],
+    [204, 156, -2.51, -3, "success", -4, "success", -2.54842, "success"],
+    [205, 156, 4.1, 4, "success", -4, "unbalanced", 4.24737, "success"],
+    [206, 156, 4.1, 4, "success", 5, "success", 4.07747, "success"],
+    [207, 156, -2.51, -2, "success", 5, "unbalanced", -2.54842, "success"],
+    [208, 240, -5.86, -6, "success", 4, "unbalanced", -6.11621, "success"],
+    [209, 240, 4.51, 4, "success", -6, "unbalanced", 4.58716, "success"],
+    [210, 240, 4.51, 4, "success", -6, "unbalanced", 4.58716, "success"],
+    [211, 240, -5.86, -6, "success", -3, "unbalanced", -5.94631, "success"],
+    [212, 240, -5.86, -6, "success", -3, "unbalanced", -5.94631, "success"],
+    [213, 240, -5.86, -6, "success", 4, "unbalanced", -6.11621, "success"],
+    [214, 240, 4.51, 5, "success", -6, "unbalanced", 4.24737, "success"],
+    [215, 240, 4.51, 5, "success", -6, "unbalanced", 4.24737, "success"],
+    [264, 156, -2.51, -2, "success", -6, "unbalanced", -2.54842, "success"],
+    [265, 156, 4.1, 4, "success", -6, "unbalanced", 4.07747, "success"],
+    [266, 156, 4.1, 4, "success", -6, "unbalanced", 4.24737, "success"],
+    [267, 156, -2.51, -3, "success", -6, "unbalanced", -2.54842, "success"],
+    [268, 156, -2.51, -3, "success", -6, "unbalanced", -2.54842, "success"],
+    [269, 156, 4.1, 4, "success", -6, "unbalanced", 4.24737, "success"],
+    [270, 156, 4.1, 4, "success", -6, "unbalanced", 4.07747, "success"],
+    [271, 156, -2.51, -3, "success", 2, "unbalanced", -2.54842, "success"]
+  ]
+}

@@ -8,6 +8,29 @@ from balance import scene
 
 END = {"pos": ".78 .10 .18", "xyaxes": "0 1 0 0 0 1", "fovy": "26"}
 AXES = ((7, 0), (-7, 0), (0, 7), (0, -7))
+MOUNTS = ("-.012 -.66 .838", ".012 -.66 .862")
+PLANAR_START = 144
+MOUNT_SIZE = 64
+
+
+def mount(seed):
+    """Every new batch of loads is crossed with the same two independent mounts."""
+    return MOUNTS[((seed - PLANAR_START) // MOUNT_SIZE) % len(MOUNTS)]
+
+
+def planar(seed, marks):
+    """Cross two masses with a rectangle of eccentric loads and repeat on both mounts."""
+    if seed < PLANAR_START:
+        raise ValueError("Planar seeds start at 144")
+    batch, index = divmod(seed - PLANAR_START, len(MOUNTS) * MOUNT_SIZE)
+    group, case = divmod(index % MOUNT_SIZE, 8)
+    rng = Random(f"planar:{batch * len(marks) + group}")
+    # Each axis has its own two magnitudes. Twins can differ in just X or just Y.
+    xs = [-rng.randint(150, 600) / 100, rng.randint(150, 600) / 100]
+    ys = [-rng.randint(150, 600) / 100, rng.randint(150, 600) / 100]
+    cases = [(mass, (x, y)) for mass in (120, 200) for x in xs for y in ys]
+    rng.shuffle(cases)
+    return marks[group], *cases[case]
 
 
 def score(rows):

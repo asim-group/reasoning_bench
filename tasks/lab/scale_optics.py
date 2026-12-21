@@ -6,6 +6,7 @@ from balance.optics import BalanceCamera
 from PIL import Image
 
 from .cameras import camera_data
+from .gimbal import MOUNTS
 
 FOCUS = {"top": 0.99, "side": 0.656, "end": 0.49}
 
@@ -19,6 +20,8 @@ class ScaleLens(BalanceCamera):
     def description(self, t):
         camera = t.data.camera(self.view)
         settings = super().description(t)
+        if t.design.cameras["top"]["pos"] in MOUNTS:
+            settings["satin_weights"] = True
         if self.view == "end":
             settings["end_view"] = True
         settings.update(

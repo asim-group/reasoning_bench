@@ -35,6 +35,7 @@ FINISHES = {
     "gunmetal": ((0.134, 0.18, 0.218), 0.6, 0.32, 0.10),
     "copper": ((0.91, 0.39, 0.16), 0.86, 0.23, 0.08),
     "cube": ((0.58, 0.63, 0.68), 0.86, 0.285, 0.04),
+    "weight_alloy": ((0.53, 0.57, 0.60), 0.89, 0.32, 0.025),
     "panda_shell": ((0.78, 0.80, 0.83), 0.14, 0.30, 0.18),
     "panda_graphite": ((0.025, 0.030, 0.038), 0.22, 0.34, 0.10),
     "panda_slate": ((0.065, 0.071, 0.080), 0.24, 0.30, 0.09),
@@ -245,6 +246,22 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
         texture, distance, variation = pores, 0.000115, 0.27
         roughness = 0.52
+    elif name == "weight_alloy":
+        # The weight shell's mesh X axis is upright. Blend circumferential
+        # machining lines with broader changes in polish in the same frame.
+        tangent = tree.nodes.new("ShaderNodeVectorTransform")
+        tangent.vector_type = "VECTOR"
+        tangent.convert_from = "OBJECT"
+        tangent.convert_to = "WORLD"
+        tangent.inputs["Vector"].default_value = (0, 0.7071, 0.7071)
+        tree.links.new(tangent.outputs["Vector"], bsdf.inputs["Tangent"])
+        anisotropy = bsdf.inputs.get("Anisotropic") or bsdf.inputs["Anisotropic IOR Level"]
+        anisotropy.default_value = 0.41
+        lines = tree.nodes.new("ShaderNodeMixRGB")
+        lines.inputs[0].default_value = 0.31
+        tree.links.new(grain(62, (39, 1, 1)), lines.inputs[1])
+        tree.links.new(grain(48, (5, 1, 1.3), 0.2), lines.inputs[2])
+        texture, distance, variation = lines.outputs[0], 0.000012, 0.22
     elif name in ("bridge_alloy", "trim_case", "key_roof", "catch_cup", "catch_rail"):
         # Satin anodizing over longitudinal brushing. The optical axis rotates
         # with the extrusion, independently of the payload sealed inside.

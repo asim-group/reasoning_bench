@@ -1,0 +1,372 @@
+{
+  "scope": "Scale Transfer, level 3. Simulated tests only. All placements are graded over the final 600 ms of 6 s after landing. The two-moment controller and matched controls receive the reference mark for calibration. They use the public finite-resolution servo readings for identification and compute joint targets with the reported Jacobian. The optical control instead estimates the mark from a separate reset capture.",
+  "two_projections": "Seeds 144–207. Classify mass using total downward force at a 1.57 N threshold. Divide the initial moment by the nominal weight for X. Turn joint 7 by −π/2 rad and back in 1.48 s per motion. Divide the negative turned moment by the nominal weight for Y. Apply 92% of the inferred Y to allow for rolling during release. Use 1.95 mm nominal final normal clearance. Calibration used synthetic offsets before the scored sweep.",
+  "direct": {
+    "cases": 64,
+    "solved": 64,
+    "complete_groups": 8,
+    "outcomes": {
+      "success": 64
+    },
+    "failed_cases": [],
+    "command_counts": [
+      21
+    ],
+    "integration_ms": [
+      1.0
+    ],
+    "correct_xy_signs": 64,
+    "max_abs_commanded_offset_minus_true_mm": [
+      0.4168,
+      0.7224
+    ],
+    "max_abs_terminal_pitch_deg": 0.444004,
+    "max_abs_terminal_roll_deg": 0.223018,
+    "dwell_ms": [
+      600.0,
+      600.0
+    ],
+    "release_gap_mm": [
+      0.5514,
+      1.3161
+    ],
+    "peak_mat_20ms_n": [
+      1.60818,
+      3.11209
+    ],
+    "max_peak_speed_ratio": 0.7625,
+    "max_peak_hand_force_n": 23.808,
+    "max_penetration_mm": 0.2538,
+    "warnings": 0
+  },
+  "matched": {
+    "method": "Pairs differ only in Y weight offset. Compare finite-resolution public numeric observations after each lift command, leaving out images.",
+    "pairs": 32,
+    "same_full_history_through_command_0_to_8": [
+      32,
+      32,
+      32,
+      32,
+      32,
+      23,
+      22,
+      22,
+      0
+    ],
+    "different_fields_through_command_7_pairs": {
+      "5_normal_impulse_ns": 9,
+      "jacobian_mm_rad_per_rad": 1,
+      "joints": 1,
+      "tip_mm": 1,
+      "tool_rotation_world": 1,
+      "6_normal_impulse_ns": 1
+    },
+    "same_joint_targets_through_command_7": 31,
+    "same_moment_before_turn": 32,
+    "opposite_moment_after_turn": 32
+  },
+  "controls": "Seeds 144–151 and 200–207, same two wrist commands. Use signs and a constant 3.75 mm correction on both axes, or zero one correction while preserving the other. The half-step rerun uses 144–151.",
+  "signs_only": {
+    "cases": 16,
+    "solved": 8,
+    "complete_groups": 0,
+    "outcomes": {
+      "unbalanced": 8,
+      "success": 8
+    },
+    "failed_cases": [
+      144,
+      145,
+      147,
+      148,
+      149,
+      151,
+      200,
+      207
+    ],
+    "command_counts": [
+      21
+    ],
+    "integration_ms": [
+      1.0
+    ],
+    "correct_xy_signs": 16,
+    "max_abs_commanded_offset_minus_true_mm": [
+      1.64,
+      2.11
+    ],
+    "max_abs_terminal_pitch_deg": 1.147175,
+    "max_abs_terminal_roll_deg": 0.825247,
+    "dwell_ms": [
+      0.0,
+      600.0
+    ],
+    "release_gap_mm": [
+      0.6026,
+      1.2586
+    ],
+    "peak_mat_20ms_n": [
+      1.68509,
+      3.11283
+    ],
+    "max_peak_speed_ratio": 0.7625,
+    "max_peak_hand_force_n": 23.807,
+    "max_penetration_mm": 0.2471,
+    "warnings": 0
+  },
+  "first_only": {
+    "cases": 16,
+    "solved": 0,
+    "complete_groups": 0,
+    "outcomes": {
+      "unbalanced": 16
+    },
+    "failed_cases": [
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207
+    ],
+    "command_counts": [
+      21
+    ],
+    "integration_ms": [
+      1.0
+    ],
+    "correct_xy_signs": 0,
+    "max_abs_commanded_offset_minus_true_mm": [
+      0.4168,
+      5.86
+    ],
+    "max_abs_terminal_pitch_deg": 0.337597,
+    "max_abs_terminal_roll_deg": 2.804235,
+    "dwell_ms": [
+      0.0,
+      0.0
+    ],
+    "release_gap_mm": [
+      0.5927,
+      1.2571
+    ],
+    "peak_mat_20ms_n": [
+      1.62012,
+      3.11249
+    ],
+    "max_peak_speed_ratio": 0.7625,
+    "max_peak_hand_force_n": 23.807,
+    "max_penetration_mm": 0.2487,
+    "warnings": 0
+  },
+  "second_only": {
+    "cases": 16,
+    "solved": 2,
+    "complete_groups": 0,
+    "outcomes": {
+      "unbalanced": 14,
+      "success": 2
+    },
+    "failed_cases": [
+      144,
+      145,
+      146,
+      148,
+      149,
+      150,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207
+    ],
+    "command_counts": [
+      21
+    ],
+    "integration_ms": [
+      1.0
+    ],
+    "correct_xy_signs": 0,
+    "max_abs_commanded_offset_minus_true_mm": [
+      4.68,
+      0.6024
+    ],
+    "max_abs_terminal_pitch_deg": 2.531142,
+    "max_abs_terminal_roll_deg": 0.217561,
+    "dwell_ms": [
+      0.0,
+      600.0
+    ],
+    "release_gap_mm": [
+      0.6004,
+      1.2603
+    ],
+    "peak_mat_20ms_n": [
+      1.67516,
+      3.12921
+    ],
+    "max_peak_speed_ratio": 0.7625,
+    "max_peak_hand_force_n": 23.807,
+    "max_penetration_mm": 0.246,
+    "warnings": 0
+  },
+  "identical_first_nine_cmds_by_control": {
+    "signs_only": 16,
+    "first_only": 16,
+    "second_only": 16
+  },
+  "half_integration": {
+    "cases": 8,
+    "solved": 8,
+    "complete_groups": 1,
+    "outcomes": {
+      "success": 8
+    },
+    "failed_cases": [],
+    "command_counts": [
+      21
+    ],
+    "integration_ms": [
+      0.5
+    ],
+    "correct_xy_signs": 8,
+    "max_abs_commanded_offset_minus_true_mm": [
+      0.4111,
+      0.6024
+    ],
+    "max_abs_terminal_pitch_deg": 0.202526,
+    "max_abs_terminal_roll_deg": 0.184471,
+    "dwell_ms": [
+      600.0,
+      600.0
+    ],
+    "release_gap_mm": [
+      0.6561,
+      1.167
+    ],
+    "peak_mat_20ms_n": [
+      1.71101,
+      2.9116
+    ],
+    "max_peak_speed_ratio": 0.7625,
+    "max_peak_hand_force_n": 23.805,
+    "max_penetration_mm": 0.2059,
+    "warnings": 0
+  },
+  "optical_control": "Seeds 144–151, 200–215, 264–271. Keep the unturned moment for X. Omit the wrist turn. Estimate Y instead from the nearest 99 by 80 pixel RGB patch, top view rows 340:420 and columns 306:405 after command 7. Use mean absolute channel difference to 20 simulated templates for the measured mass, covering both mounts and ±2, 3, 4, 5, 6 mm Y at X=+2.75 mm. Use the template Y times 0.92. Inputs are saved before placement. When rerunning the final window, verify identical opening commands, lift poses and numeric observations at the image boundary. This calibration assumes fixed grip, mounts and renderer.",
+  "optical": {
+    "cases": 32,
+    "solved": 32,
+    "complete_groups": 4,
+    "outcomes": {
+      "success": 32
+    },
+    "failed_cases": [],
+    "command_counts": [
+      19
+    ],
+    "integration_ms": [
+      1.0
+    ],
+    "correct_xy_signs": 32,
+    "max_abs_commanded_offset_minus_true_mm": [
+      0.4168,
+      1.26
+    ],
+    "max_abs_terminal_pitch_deg": 0.362637,
+    "max_abs_terminal_roll_deg": 0.447665,
+    "dwell_ms": [
+      600.0,
+      600.0
+    ],
+    "release_gap_mm": [
+      0.8714,
+      1.4188
+    ],
+    "peak_mat_20ms_n": [
+      1.77093,
+      3.20551
+    ],
+    "max_peak_speed_ratio": 0.6529,
+    "max_peak_hand_force_n": 23.807,
+    "max_penetration_mm": 0.2404,
+    "warnings": 0
+  },
+  "optical_perturbation": "Reproject the same lifts at the nominal camera and with the wide camera raised exactly 1 mm. Verify nominal images byte-for-byte, check the reference detector on reset and measure Y inference after lift. No placement score on shifted cameras.",
+  "optical_camera": {
+    "elevation_delta_0mm": {
+      "images": 32,
+      "correct_visual_marks": 32,
+      "correct_signs": 32,
+      "abs_error_less_than_1mm": 32,
+      "mean_abs_y_error_mm": 0.35562,
+      "max_abs_y_error_mm": 0.86
+    },
+    "elevation_delta_1mm": {
+      "images": 32,
+      "correct_visual_marks": 32,
+      "correct_signs": 13,
+      "abs_error_less_than_1mm": 4,
+      "mean_abs_y_error_mm": 6.32188,
+      "max_abs_y_error_mm": 10.86
+    }
+  },
+  "grading_change": "Compare independent replays of the same controllers before and after requiring the 600 ms hold at the end of 6 s. Earlier results are superseded.",
+  "replayed": {
+    "direct": {
+      "paired": 64,
+      "same_targets": 64,
+      "earlier_successes": 64,
+      "corrected_successes": 64,
+      "changed_cases": []
+    },
+    "signs_only": {
+      "paired": 16,
+      "same_targets": 16,
+      "earlier_successes": 9,
+      "corrected_successes": 8,
+      "changed_cases": [
+        {
+          "seed": 151,
+          "earlier_outcome": "success",
+          "corrected_outcome": "unbalanced",
+          "identical_targets": true,
+          "earlier_stop_ms_after_contact": 3623,
+          "earlier_pitch_deg": -0.42985,
+          "corrected_pitch_deg": -0.62115,
+          "earlier_roll_deg": -0.14281,
+          "corrected_roll_deg": -0.142775
+        }
+      ]
+    },
+    "optical": {
+      "paired": 32,
+      "same_targets": 32,
+      "earlier_successes": 32,
+      "corrected_successes": 32,
+      "changed_cases": []
+    }
+  },
+  "cli_comparison": "Compare the two-moment commands and physical records with planar-probe-002 on both mounts (144–151 and 208–215). The last field compares the separate optical control image at command seven to the CLI top view.",
+  "cli": {
+    "rows": 16,
+    "matching_joint_commands": 16,
+    "matching_transfer": 16,
+    "matching_physics": 16,
+    "matching_outcome": 16,
+    "matching_lift_image": 16
+  }
+}

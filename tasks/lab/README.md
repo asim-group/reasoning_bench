@@ -65,7 +65,7 @@ The manifest, episodes and summary store `panda-rated-v1` when requested. Replay
 
 These are two of the [recorded Cycles inputs](../../docs/research/trials/scale-transfer-cycles-001/) to the example controller. The first camera sees the whole scale. The second looks along the landing zone. The wrist can block it during pickup. The release happens between frames.
 
-Move a single 50 mm cube onto the [Balance fixture](../balance/assets/) with the [Panda arm](../../reasoning_bench/assets/panda/panda.urdf). The left 100 g reference is bolted in place. The loose weight is 120 or 200 g. Level 1 gives the reference distance and allows 6° of tilt. Level 2 reduces this to 3°. On level 3 read the distance from RGB and finish within 1.5°.
+Move a single 50 mm cube onto the [Balance fixture](../balance/assets/) with the [Panda arm](../../reasoning_bench/assets/panda/panda.urdf). The left 100 g reference is bolted in place. The loose weight is 120 or 200 g. Level 1 gives the reference distance and allows 6° of pitch. Level 2 reduces this to 3°. On level 3 read the distance from RGB and finish within 1.5° of level, or 0.6° for [Planar](#planar).
 
 The agent controls seven absolute joint angles, aperture and duration. It receives two perspective views, joint readings, fingertip pose, the local Jacobian and the pad force history. The seed, cube position, true load and angle are hidden. The reset uses IK. During the episode the harness supplies no IK waypoints, grasp or placement actions. The [example controller](../../examples/scale_transfer.py) computes its own joint corrections by damped least squares. The arm is speed limited and the two fingers are coupled.
 
@@ -75,6 +75,7 @@ The agent controls seven absolute joint angles, aperture and duration. It receiv
 | 16–47 | Both masses crossed with a center of mass 7 mm left or right | All four placements per group starting at a multiple of four |
 | 48–79 | Same loads as 16–47, plus pitch moment readings at 0.001 N m resolution | All four placements per group |
 | 80–143 | Gimbal. Two masses crossed with a 7 mm offset in one of four directions, ±X or ±Y | All eight placements per reference mark |
+| 144 and up | Planar. Two masses crossed with four offsets that vary in both X and Y | All eight placements per reference mark and camera mount |
 
 Run each condition separately. Partial groups earn zero. The first command runs a vision and touch controller. The second runs the signed-in Astra client live. Add `--renderer cycles` with Blender on PATH for the f/11 workshop cameras.
 
@@ -108,6 +109,33 @@ reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-o
 reasoning-bench replay runs/gimbal
 python -m tools.check_gimbal_optics --stage saved --saved-run runs/gimbal --out runs/end-view
 ```
+
+### Planar
+
+| Find the reference | Align before release | Watch the deck roll |
+| --- | --- | --- |
+| ![Wide camera showing both plugs](../../docs/research/trials/planar-cycles-002/scale-transfer-0144/observation-0-0.png) | ![The lower corner approaching the mat](../../docs/research/trials/planar-cycles-002/scale-transfer-0144/observation-18-1.png) | ![End camera after opening the fingers](../../docs/research/trials/planar-cycles-002/scale-transfer-0144/observation-20-2.png) |
+
+These are [actual Cycles inputs](../../docs/research/trials/planar-cycles-002/scale-transfer-0144/) on seed 144 at reset and after commands 18 and 20. Both weights use the same brushed metal finish. The end view shows the deck before the six-second check finishes.
+
+The cube looks the same at every mass and offset. Four vertical sections of different densities put its center of mass between 1.5 and 6 mm off center **along each axis**. Both signs and distances matter. The hand reports one component of the moment. The [example controller](../../examples/scale_transfer.py) weighs the cube, turns it 90° in the air, reads the moment again and turns back. It computes its own joint targets. An agent can choose any valid strategy.
+
+On level 3 keep pitch within **0.6°** and roll within **0.45°**. On levels 1 and 2 the roll limit is 0.75°. At every level the arm must be clear and both angular speeds must remain below 1°/s throughout the **last 600 ms of the six seconds after landing**. This rejects a beam that briefly looks level during an oscillation. The six seconds are simulated time.
+
+The first 64 seeds (144–207) cover eight reference positions. Add 64 to repeat those loads with the wide camera moved 24 mm sideways and up. Add 128 to either set for another draw of the internal offsets. The signs and magnitudes stay hidden. The known position of the loose cube provides a way to calibrate the camera before reading the left weight.
+
+```bash
+reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-only \
+  --policy examples/scale_transfer.py:Planar --seeds 144 145 146 147 148 149 150 151 \
+  --save-frames --out runs/planar
+reasoning-bench replay runs/planar
+
+reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-only \
+  --named-joints --model codex/gpt-6.3-astra --renderer cycles --live \
+  --seeds 208 209 210 211 212 213 214 215 --max-calls 16 --save-frames --out runs/planar-astra
+```
+
+The second command uses the signed-in Codex CLI and requires Blender on PATH. Omit `--renderer cycles` for the faster MuJoCo camera. Compare `PlanarSigns`, which always corrects by 3.75 mm on each axis, and `PlanarFixedCamera`, which assumes the first camera mount. [Read the physical and optical checks](../../docs/research/campaign.md#planar-offsets).
 
 [Measurements, failures and limitations](../../docs/research/campaign.md#scale-transfer) · [Grading code](scale_transfer.py)
 

@@ -16,7 +16,7 @@ import numpy as np
 from lab.cameras import cycles
 from lab.core import Trial
 from lab.experiment import picture
-from lab.scale_transfer import Transfer, build
+from lab.scale_transfer import Transfer, build, condition
 from PIL import Image
 
 
@@ -97,13 +97,13 @@ def motions(folder, renderers, seeds):
     from lab.experiment import sense, servo_observation
     from lab.pads import PadFeedback
 
-    from examples.scale_transfer import Gimbal
+    from examples.scale_transfer import Gimbal, Planar
 
     for seed in seeds:
         with closing(Trial(build(seed, 3))) as t:
             t.pads = PadFeedback(t.model, t.dt, moment_data=t.data)
             t.on_step = monitor = Transfer(t)
-            actor = Gimbal()
+            actor = Planar() if condition(seed) == "planar" else Gimbal()
             for step in range(t.design.budget + 1):
                 stem = f"live-{seed}-{step:02}"
                 (folder / f"{stem}.jsonl").write_text("")
@@ -219,7 +219,7 @@ def measurements(folder, saved_run=None):
             "vertical_fov_deg": 26,
         },
         "grid": "Frozen kinematic fixtures span both pitch stops, level, both roll stops, the ±0.75 degree boundary, and four off-axis combinations. They do not model applied forces.",
-        "motion": "Level 3 calibration transfers use examples.scale_transfer.Gimbal with initial MuJoCo top RGB and servo feedback rounded by the public sensor_readings function. End images are withheld from the controller. MuJoCo samples every command boundary. Cycles uses 8 samples at reset and after commands 5, 8, 18, 19, 20 and 21.",
+        "motion": "Level 3 calibration transfers use the Gimbal or Planar example for the selected condition, with initial MuJoCo top RGB and servo feedback rounded by the public sensor_readings function. End images are withheld from the controller. MuJoCo samples every command boundary. Cycles uses 8 samples at reset and after commands 5, 8, 18, 19, 20 and 21.",
         "seeds": sorted(
             {int(r["file"].split("-")[1]) for r in results if r["file"].startswith("live-")}
         ),
