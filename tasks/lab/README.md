@@ -86,6 +86,19 @@ reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-o
 
 [Shuttle fixture](rail_shuttle.py) · [RGB controller](../../examples/rail_shuttle.py) · [Blind control and image swaps](../../docs/research/campaign.md#shuttle)
 
+### Matched ballast
+
+Seeds 96–127 cross two internal loads with the two clearances. The pendulum weighs 90 g either way. Moving the 74 g insert changes its swing period. Adjacent twins now have the same drive slot. Each group of four holds the arrow, index and goal fixed. The score counts solved pairs and the report also counts groups with all four successes. These trials use a 0.125 ms step. Keep them separate from the original Shuttle results.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --seeds 96 97 98 99 --policy examples/rail_shuttle.py:Swing --save-frames --out runs/ballast
+reasoning-bench replay runs/ballast
+python -m tools.audit_shuttle runs/ballast --out runs/ballast-check.json
+```
+
+The [calibration results](../../docs/research/campaign.md#matched-ballast) include the original visual controller, a second one that reads the red band and a control that uses finger impulses alone. Use seeds 104–127 for transfer.
+
 ### Fitted Panda pads
 
 Add `--fitted-pads` to a Reversing Rail run to use a convex pad shaped around the visible fingertips. It preserves the gripping planes, jaw travel and friction settings of the supplied Panda URDF. Cycles also gives the original fingertip surfaces a matte rubber finish. Both profiles use rigid contact. The fitted pad fills the tread grooves, so fine edge contact remains approximate. The default keeps the original box colliders for reproducible comparisons. Score each profile separately.

@@ -1202,6 +1202,19 @@ The [unchanged RGB controller on seeds 68–95](trials/rail-shuttle-transfer-001
 
 Grouping the [transfer records](trials/rail-shuttle-transfer-001/transfer.json) by [concealed ballast depth](../../tasks/lab/rail_shuttle.py) gives **0/14 deliveries at 15–24 mm and 9/14 at 60–69 mm**. The four development cases all used 66.45 mm. Index and target positions also varied across pairs. A useful follow-up is to keep both positions fixed, move the ballast alone and measure whether reading the swing during the outbound trip improves braking.
 
+### Matched ballast
+
+The [crossed fixture](../../tasks/lab/#matched-ballast) isolates ballast depth within each pair. The two calibration routes differ in drive direction. Their concealed inserts sit 20 and 66.45 mm below the pivot, giving estimated free periods of 377 and 518 ms. These are small-angle predictions from the simulated inertia.
+
+The [original controller](trials/rail-ballast-blind-001/) measured clearance correctly and solved the four deep loads only. At decision six, [Swing](trials/rail-ballast-rgb-001/) also compared the red band's position with the pivot. It selected a different pause and transport time for the shallow loads. Both controllers had identical commands through the reversal. Swing solved 8/8 on these calibration routes. The timing table was calibrated using simulated responses from these routes.
+
+| Same short slot, after reversal | Same long slot, after reversal |
+| --- | --- |
+| ![Short slot, upper load](trials/rail-ballast-rgb-001/reversing-rail-0096/observation-5-1.png) | ![Long slot, upper load](trials/rail-ballast-rgb-001/reversing-rail-0098/observation-5-1.png) |
+| ![Short slot, lower load](trials/rail-ballast-rgb-001/reversing-rail-0097/observation-5-1.png) | ![Long slot, lower load](trials/rail-ballast-rgb-001/reversing-rail-0099/observation-5-1.png) |
+
+**Is estimating swing necessary?** A reviewer found a gentler approach. Take up slack before each long movement and branch on the two finger impulses at decision eight. At the positive-drive calibration route the rounded readings were 1.29 and 1.26 N s for a short slot, 1.27 and 1.27 N s for a long slot. This [control](trials/rail-ballast-contact-001/) solved 4/4 without using camera readings. The archived policy name is `public.py:Policy`. [TakeUp](../../examples/rail_shuttle.py) reproduces its exact decisions from the public impulse readings on that route. This is a useful diagnostic of sensitivity to inertia, with an alternative solution that never estimates it.
+
 ### Panda fingertip contact
 
 A visual review flagged solver contacts outside the rounded tip of the Panda finger. Projecting the original collision box onto the rubber mesh on a [0.025 mm grid](trials/rail-fitted-001/footprint.json) put 6.8% of its face outside the visible outline. The [fitted prism](../../tasks/lab/rail_pad.py) stays inside the sampled outline and retains 95.9% of the support within 0.2 mm of the nominal gripping plane. About 18% of the prism face still spans recesses deeper than 1 mm. Its flat contact surface is an approximation for this handle.

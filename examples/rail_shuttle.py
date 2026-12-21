@@ -70,6 +70,13 @@ class Policy:
         # calibrations finish about 8 mm and 2 mm past the index.
         return 2 if carriage(obs["rgb_side"]) > self.index_mm + 5 else 8
 
+    def timing(self, obs, gap):
+        if gap == 8:
+            return 110, 1300, self.sign * 2.25
+        if self.sign == 1:
+            return 590, 840, 2.25
+        return 540, 850, -2
+
     def act(self, obs):
         if self.i == 0:
             self.sign, self.index_mm = legend(obs["rgb_side"])
@@ -83,15 +90,72 @@ class Policy:
             )
         if self.i == 5:
             gap = self.gap(obs)
-            forward = self.sign == 1
-            if gap == 8:
-                wait, move, release = 110, 1300, 2.25 if forward else -2.25
-            elif forward:
-                wait, move, release = 590, 840, 2.25
-            else:
-                wait, move, release = 540, 850, -2
+            wait, move, release = self.timing(obs, gap)
             end = (self.target + gap) * self.sign
             self.commands.extend([stroke(self.probe, wait), stroke(end, move), lift(end + release)])
+        if self.i == len(self.commands):
+            return "stop"
+        self.i += 1
+        return self.commands[self.i - 1].copy()
+
+
+def band_offset(rgb):
+    """Red band position relative to the pivot after the return probe, in mm."""
+    r, g, b = _image(rgb)[315:351, 125:310].transpose(2, 0, 1)
+    _, x = np.nonzero((r - g > 60) & (r - b > 55) & (r > 1.55 * g))
+    if len(x) < 70:
+        raise ValueError("Missing pendulum tip")
+    return _distance(x.mean() + 125.5, 26) - carriage(rgb)
+
+
+class Swing(Policy):
+    """Read the pendulum on the same exposure used to measure clearance.
+
+    Calibrated on the two drive directions at the −35 mm index and +85 mm goal.
+    The timing table approximates two different oscillation periods.
+    """
+
+    def timing(self, obs, gap):
+        if band_offset(obs["rgb_side"]) <= (12 if gap == 2 else 6.5):
+            return super().timing(obs, gap)
+        wait, move = (400, 900) if gap == 2 else (380, 1000) if self.sign > 0 else (370, 990)
+        return wait, move, 2.25 if self.sign > 0 else -2
+
+
+class OpenFirst(Policy):
+    """Keep the seven joint targets fixed while opening the fingers before lifting."""
+
+    def act(self, obs):
+        if self.i == 7:
+            self.commands.insert(7, [*self.commands[6][:7], 48, 110])
+        return super().act(obs)
+
+
+class TakeUp:
+    """Fixed positive drive, −35 mm index and +85 mm target. Uses finger impulses only."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.commands = [
+            stroke(0, 560, 60, True),
+            stroke(0, 430, 60),
+            stroke(0, 260, 28.5),
+            stroke(-4, 150),
+            stroke(-39, 990),
+            stroke(-33, 130),
+            stroke(-32, 110),
+        ]
+        self.i = 0
+
+    def act(self, obs):
+        if self.i == 7:
+            left, right = obs["pad_history"][-1]["normal_impulse_ns"]
+            if left - right > 0.015:
+                self.commands.extend([stroke(87, 1480), lift(89.25)])
+            else:
+                self.commands.extend([stroke(-27, 210), stroke(93, 1500), lift(95.25)])
         if self.i == len(self.commands):
             return "stop"
         self.i += 1

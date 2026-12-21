@@ -12,20 +12,31 @@ from lab.cli import _logs, _summary
 from lab.experiment import run
 from PIL import Image
 
-from examples.rail_shuttle import BlindSweep, Policy, carriage, legend
+from examples.rail_shuttle import (
+    BlindSweep,
+    OpenFirst,
+    Policy,
+    Swing,
+    band_offset,
+    carriage,
+    legend,
+)
+
+ACTORS = {f"custom/rail_shuttle.py:{cls.__name__}": cls for cls in (Policy, Swing, OpenFirst)}
 
 
 def read_case(folder, row):
     """Use only the original prompt and side camera for the decisions."""
-    if (row["task"], row["level"], row["model"], row["integration_ms"]) != (
-        "reversing-rail",
-        3,
-        "custom/rail_shuttle.py:Policy",
-        0.25,
-    ) or row["seed"] not in rail_shuttle.SEEDS:
+    if (
+        row["task"] != "reversing-rail"
+        or row["level"] != 3
+        or row["model"] not in ACTORS
+        or row["seed"] not in rail_shuttle.SEEDS
+        or row["integration_ms"] != (0.125 if row["seed"] in rail_shuttle.BALLAST else 0.25)
+    ):
         raise ValueError("Expected a level 3 Shuttle RGB controller")
     inputs = []
-    actor = Policy()
+    actor = ACTORS[row["model"]]()
     for i, (call, entry) in enumerate(zip(row["calls"], row["trajectory"], strict=True)):
         if len(call["image_sha256"]) != 2:
             raise ValueError("Expected both Shuttle cameras")
@@ -94,7 +105,33 @@ def audit(folder):
             "images_sha256": hashlib.sha256("".join(images).encode()).hexdigest(),
             "frozen": replay(seed, actions, 0.001, fitted_pads=fitted),
         }
-        if seed < 68:
+        if seed in rail_shuttle.BALLAST:
+            entry["depth_mm"] = spec.depth
+            if len(obs) > 5:
+                offset = band_offset(obs[5]["rgb_side"])
+                entry["tip_offset_mm"] = round(float(offset), 5)
+                if row["model"] == "custom/rail_shuttle.py:Swing":
+                    entry["shallow"] = [bool(offset > (12 if gain == 2 else 6.5)), spec.depth < 40]
+            twin = rows.get(seed ^ 1)
+            if seed < 104 and twin is not None and len(obs) > 5 and len(observations[seed ^ 1]) > 5:
+                if (
+                    row["prompt"] != twin["prompt"]
+                    or row["calls"][:4] != twin["calls"][:4]
+                    or actions[:5] != [t["action"] for t in twin["trajectory"][:5]]
+                ):
+                    raise ValueError("Expected the same approach and reset images across loads")
+                actor = ACTORS[row["model"]]()
+                exchanged = [
+                    actor.act(observations[seed ^ 1][i] if i == 5 else o) for i, o in enumerate(obs)
+                ]
+                if exchanged != [t["action"] for t in twin["trajectory"]]:
+                    raise ValueError(
+                        "Swapping the return view did not reproduce the twin's commands"
+                    )
+                entry["changed_commands"] = exchanged != actions
+                if exchanged != actions:
+                    entry["exchanged"] = [replay(seed, exchanged, 0.002, fitted_pads=fitted)]
+        if seed < 68 and (seed ^ 1) in rows:
             # Only the observed return image is exchanged. The incoming
             # motor history, reset RGB and all other images stay intact.
             twin = rows[seed ^ 1]
@@ -107,7 +144,7 @@ def audit(folder):
                 or row["calls"][5]["image_sha256"][1] == twin["calls"][5]["image_sha256"][1]
             ):
                 raise ValueError("Expected matched approaches and divergent return images")
-            actor = Policy()
+            actor = ACTORS[row["model"]]()
             exchanged = [
                 actor.act(observations[seed ^ 1][i] if i == 5 else o) for i, o in enumerate(obs)
             ]
@@ -127,8 +164,9 @@ def audit(folder):
                 for stop in (5, 3)
             }
         result.append(entry)
+    step = next(iter(rows.values()))["integration_ms"]
     return {
-        "scope": "Each direction, index and return pair gives the RGB estimate followed by the physical setting. The nominal integration step is 0.25 ms. Frozen controls use 0.125 ms. Image digests hash concatenated PNG SHA-256 hex strings in chronological view order. The blind sweep compares prototype and production stops in mm beyond the goal.",
+        "scope": f"Each direction, index, return and shallow pair gives the RGB estimate followed by the physical setting. The nominal integration step is {step} ms. Frozen controls use {step / 2} ms. Image digests hash concatenated PNG SHA-256 hex strings in chronological view order. The blind sweep compares prototype and production stops in mm beyond the goal.",
         "summary": summary,
         "episodes": result,
     }

@@ -77,7 +77,9 @@ def describe(task):
             "\nUse --interface servo --camera-only for a model or custom policy. "
             "Probe the drive and watch the front carriage. Add --motion-pair for "
             "two side exposures 40 ms apart. Seeds 32–63 introduce an 8 mm drive slot. "
-            "Seeds 64–95 require a visit to an amber index before reversing. " + scoring
+            "Seeds 64–95 require a visit to an amber index before reversing. "
+            "Seeds 96–127 cross two internal ballast positions with two return "
+            "clearances. Use groups of four starting with 96 97 98 99. " + scoring
         )
         return 0
     if task == "pendulum-dock":
@@ -214,7 +216,7 @@ def _options(args):
         from .reversing_rail import condition
 
         if len({condition(s) for s in seeds}) > 1:
-            raise ValueError("Run direct, slotted and shuttle transmissions separately")
+            raise ValueError("Run direct, slotted, shuttle and ballast trials separately")
     if args.task == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_START
@@ -332,7 +334,7 @@ def _summary(rows, *, hand_load_profile=True):
         from .reversing_rail import condition
 
         if len({condition(r["seed"]) for r in rows}) > 1:
-            raise ValueError("Score direct, slotted and shuttle transmissions separately")
+            raise ValueError("Score direct, slotted, shuttle and ballast trials separately")
         if any(row.get("sensor_profile") != CONTACT_PROFILE for row in rows):
             raise ValueError("Incompatible Reversing Rail timer")
     if any(row.get("fitted_pads") != first.get("fitted_pads") for row in rows):
@@ -372,8 +374,8 @@ def _summary(rows, *, hand_load_profile=True):
     if first["task"] == "reversing-rail":
         if condition(first["seed"]) == "slotted":
             result["slot_mm"] = 8
-        elif condition(first["seed"]) == "shuttle":
-            result["transmission"] = "shuttle"
+        elif condition(first["seed"]) in ("shuttle", "ballast"):
+            result["transmission"] = condition(first["seed"])
     if first["task"] == "pendulum-dock" and dock_damper.condition(first["seed"]):
         result["damper"] = dock_damper.condition(first["seed"])
     if first.get("motion_pair"):
@@ -393,6 +395,13 @@ def _summary(rows, *, hand_load_profile=True):
             pairs_solved=solved,
             score=round(100 * solved / len(pairs), 4),
         )
+        if result.get("transmission") == "ballast":
+            groups = {seed // 4 for seed in by_seed}
+            result.update(
+                ballast_groups=len(groups),
+                groups_solved=sum(all(by_seed.get(4 * i + j) for j in range(4)) for i in groups),
+                missing=4 * len(groups) - len(by_seed),
+            )
     if first["task"] == "spring-latch":
         from .keeper import cohort, stages
 
@@ -487,6 +496,11 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "ballast_groups" in result:
+            print(
+                f"Both loads and clearances   {result['groups_solved']}/{result['ballast_groups']}"
+                f"   Missing episodes {result['missing']}"
+            )
         if "quartets" in result:
             print(
                 f"Two-stage latch   Complete quartets solved {result['quartets_solved']}/{result['quartets']}   Missing episodes {result['missing']}"

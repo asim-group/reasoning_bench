@@ -15,13 +15,15 @@ PLAY = 0.004
 
 
 def condition(seed):
+    if seed in rail_shuttle.BALLAST:
+        return "ballast"
     if seed in rail_shuttle.SEEDS:
         return "shuttle"
     return "slotted" if seed in SLOTTED else "direct"
 
 
 def layout(seed):
-    """Twins share a load and target. Shuttles vary only the return clearance."""
+    """Adjacent twins vary one of drive ratio, return clearance or ballast."""
     if type(seed) is not int or seed < 0:
         raise ValueError("Choose a nonnegative Reversing Rail seed")
     if seed in rail_shuttle.SEEDS:
@@ -196,7 +198,7 @@ def build(seed, level):
         coupled_jaws=True,
         # A reversal can strike either slot flank at speed. Resolve the
         # shuttle's compression peak twice as often as the original slot.
-        substeps=8 if shuttle else 4,
+        substeps=16 if seed in rail_shuttle.BALLAST else 8 if shuttle else 4,
         settle_ms=50,
         sensor_profile=dock.CONTACT_PROFILE,
         contact_deadline_ms=deadline,
