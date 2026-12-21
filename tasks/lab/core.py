@@ -71,6 +71,7 @@ class Design:
     equalities: str = ""
     fitted_pads: bool = False
     pad_friction: float | None = None
+    rate_limited: bool = False
 
 
 def _couple_jaws(root):
@@ -343,8 +344,12 @@ class Trial:
             pos = p[:7] if joint else self.arm.solve(p[:3] / 1000)
             path.append(np.r_[pos, p[-1] / 2000])
         path = np.array(path)
-        # Uniformly lengthen the stroke to respect all seven URDF speed ratings.
-        steps = max(n, int(np.ceil(np.max(abs(np.diff(path, axis=0)) / RATES[:8]) / 0.009)))
+        # The largest displacement is for one of n intervals. Stretch the
+        # entire path by that interval's ratio, retaining 10% servo headroom.
+        # Earlier recordings used the single interval count as a total.
+        segment_s = np.max(abs(np.diff(path, axis=0)) / RATES[:8])
+        intervals = n if self.design.rate_limited else 1
+        steps = max(n, int(np.ceil(intervals * segment_s / 0.009)))
         if self.pad_monitor is not None:
             steps = max(steps, self.pad_monitor.descent_steps(self, path))
         if steps > n:

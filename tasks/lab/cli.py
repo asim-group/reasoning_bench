@@ -37,6 +37,8 @@ def list_tasks(start):
 
 
 def _default_seeds(task):
+    if task == "flywheel":
+        return [24, 25]
     if task == "bayonet":
         return [32, 33]
     if task == "moving-catch":
@@ -82,7 +84,8 @@ def describe(task):
             "\nUse --interface servo --camera-only with a model or custom policy. "
             "The two images show the same scale from above and from the right. "
             "Seeds 0–11 cross six index angles with two hidden inertias. "
-            "Run seeds 12–23 separately for paired changes in inertia and drag. " + scoring
+            "Seeds 12–23 pair changes in inertia and drag. The default 24–35 also enforce "
+            "measured joint speed limits. Run the three conditions separately. " + scoring
         )
         return 0
     if task == "bayonet":

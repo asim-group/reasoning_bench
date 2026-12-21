@@ -45,6 +45,9 @@ def coast(target, heavy, paired=False):
 
 
 class Policy:
+    probe_deg = 9
+    threshold_n = 0.9
+
     def __init__(self):
         self.reset()
 
@@ -53,12 +56,12 @@ class Policy:
         self.probed = False
 
     def heavy(self, obs):
-        return sum(obs["pad_history"][-1]["downward_n"]) > 0.9
+        return sum(obs["pad_history"][-1]["downward_n"]) > self.threshold_n
 
     def act(self, obs):
         if self.commands is None:
             self.target = round(marker(obs["rgb"]) / 15) * 15
-            self.commands = [*sequence(0)[:3], move(0, 9, 24, 100)]
+            self.commands = [*sequence(0)[:3], move(0, self.probe_deg, 24, 100)]
         if not self.commands and not self.probed:
             self.probed = True
             self.commands = coast(self.target, self.heavy(obs), "0.0028" in obs["prompt"])
@@ -70,6 +73,13 @@ class Fixed(Policy):
 
     def heavy(self, obs):
         return False
+
+
+class Gentle(Policy):
+    """Reduce the probe angle so the last joint stays below its rated speed."""
+
+    probe_deg = 7
+    threshold_n = 0.6
 
 
 class Lift:
@@ -89,3 +99,16 @@ class Lift:
 
     def act(self, obs):
         return self.commands.pop(0) if self.commands else "stop"
+
+
+class Slip(Lift):
+    """A two-stage wrist impulse calibrated on seeds 12 and 13."""
+
+    def reset(self):
+        self.commands = [
+            *sequence(0)[:3],
+            move(0, 39, 24, 740),
+            move(0, 45, 27.7, 100),
+            move(-18, 75, 48, 100),
+            move(-60, 75, 64, 600),
+        ]

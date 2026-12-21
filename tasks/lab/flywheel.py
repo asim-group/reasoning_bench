@@ -15,14 +15,15 @@ BRAKES = (0.0028, 0.00165)
 
 
 def condition(seed):
-    if type(seed) is not int or not 0 <= seed < 24:
-        raise ValueError("Flywheel uses seeds 0–23")
-    return "fixed-drag" if seed < 12 else "paired-drag"
+    if type(seed) is not int or not 0 <= seed < 36:
+        raise ValueError("Flywheel uses seeds 0–35")
+    return ("fixed-drag", "paired-drag", "rated")[seed // 12]
 
 
 def fixture(seed):
     condition(seed)
-    pair, member = divmod(seed, 2)
+    # Match the order of the previous twelve bearings in the rated trials.
+    pair, member = divmod(seed - 12 if seed >= 24 else seed, 2)
     swap = Random(f"rotor:{pair}").getrandbits(1)
     return (90, -90, 75, -75, 105, -105)[pair % 6], INERTIAS[member ^ swap]
 
@@ -40,6 +41,8 @@ class Coast:
 
     def __call__(self, t):
         d = t.data
+        if t.design.rate_limited and t.peak_speed > 1:
+            t.error = t.error or "speed_limit"
         # A zero-load solver contact cannot steer the rotor. Count even tiny
         # loaded contacts to exclude correction by a long light brush.
         if t.force > 0:
@@ -112,6 +115,7 @@ def build(seed, level):
     if level not in (1, 2, 3):
         raise ValueError("Invalid flywheel level")
     target, inertia = fixture(seed)
+    rated = condition(seed) == "rated"
     if condition(seed) == "fixed-drag":
         drag = DAMPING
         bearings = (
@@ -122,6 +126,11 @@ def build(seed, level):
         bearings = (
             "The hidden rotor has either 0.0016 kg m² inertia with 0.0028 N m s/rad viscous drag "
             "or 0.0032 kg m² inertia with 0.00165 N m s/rad viscous drag. "
+        )
+    if rated:
+        bearings += (
+            "The servo stretches fast moves. Exceeding a measured joint speed ends the attempt. "
+            "Limits are 2.175 rad/s for joints 1–4, 2.61 rad/s for 5–7 and 0.2 m/s per finger. "
         )
     tolerance = (10, 5, 2.5)[level - 1]
     parts = ['<body name="stand" pos="0 .15 0">']
@@ -193,6 +202,7 @@ def build(seed, level):
         substeps=8,
         settle_ms=50,
         coupled_jaws=True,
+        rate_limited=rated,
         sensor_profile=PROFILE,
         cameras={
             "top": {"pos": "0 -.16 .52", "xyaxes": "1 0 0 0 .80857 .58840", "fovy": "31"},

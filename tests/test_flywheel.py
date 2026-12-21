@@ -11,7 +11,8 @@ from lab.experiment import decision_request, run
 from lab.flywheel import INERTIAS, build, condition, fixture
 
 from examples.bayonet import move, sequence
-from examples.flywheel import Lift, coast, marker
+from examples.flywheel import Lift, Slip, coast, marker
+from tools.audit_flywheel import audit
 
 
 def play(seed, actions):
@@ -27,14 +28,14 @@ class FlywheelTests(unittest.TestCase):
                 self.assertEqual(request["available"], [])
                 return request, snapshot(t)
 
-        for seed in range(0, 24, 2):
+        for seed in range(0, 36, 2):
             a, b = fixture(seed), fixture(seed + 1)
             self.assertEqual(a[0], b[0])
             self.assertEqual(set(INERTIAS), {a[1], b[1]})
-        for seed in (0, 12):
+        for seed in (0, 12, 24):
             self.assertEqual(reset(seed), reset(seed + 1))
         with self.assertRaises(ValueError):
-            condition(24)
+            condition(36)
         with self.assertRaisesRegex(ValueError, "servo"):
             run("flywheel", 0, 3, interface="joints")
         with self.assertRaisesRegex(ValueError, "obscured"):
@@ -110,3 +111,25 @@ class FlywheelTests(unittest.TestCase):
         for seed in (0, 1):
             self.assertTrue(play(seed, commands)["success"])
             self.assertEqual(play(seed + 12, commands)["reason"], "missed_index")
+
+    def test_rated_joint_path_slows_the_same_release(self):
+        actions = Slip().commands
+        self.assertEqual(fixture(12), fixture(24))
+        old = play(12, actions)
+        rated = play(24, actions)
+        self.assertTrue(old["success"])
+        self.assertGreater(old["physics"]["peak_speed_ratio"], 3)
+        self.assertFalse(rated["success"])
+        self.assertLessEqual(rated["physics"]["peak_speed_ratio"], 1)
+
+    def test_rated_coast_matches_contact_impulse(self):
+        actions = [*sequence(0)[:3], move(0, 7, 24, 100), *coast(90, True, True)]
+        row = play(24, actions)
+        self.assertLess(row["physics"]["peak_speed_ratio"], 1)
+        for result in audit(row)["steps"]:
+            self.assertEqual(result["outcome"], "success")
+            self.assertLess(result["peak_torque_error_nm"], 1e-10)
+            self.assertLess(result["free"]["impulse_error_deg"], 1e-8)
+            self.assertLess(result["free"]["peak_continuous_error_deg"], 0.01)
+            self.assertEqual(result["free"]["peak_energy_rise_j"], 0)
+            self.assertEqual(result["free"]["peak_constraint_nm"], 0)

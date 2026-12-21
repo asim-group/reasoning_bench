@@ -48,16 +48,17 @@ The Panda has 12 direct motor commands. It receives two simultaneous 512 × 512 
 | --- | --- |
 | 0–11 | Inertia doubles between the rotors. Viscous drag stays constant. |
 | 12–23 | The lighter rotor has more drag. Equal angular impulses now produce different final angles. |
+| **24–35, default** | The same bearings as 12–23, with time scaling across the full path and a measured speed limit at each integration step. |
 
-Run each group separately. Both members of a pair must succeed. The [example policy](../../examples/flywheel.py) reads the index from the first RGB image and measures the load during a short wrist motion. It uses calibrated joint angles. A second policy called `Fixed` ignores the measured load.
+Run each group separately. Both members of a pair must succeed. The [example policy](../../examples/flywheel.py) reads the index from the first RGB image and measures the load during a short wrist motion. It uses calibrated joint angles. Use `Gentle` for the rated condition. The earlier `Policy` and its fixed-timing control `Fixed` use a faster probe. Seeds 0–23 preserve the earlier controller for comparison and can exceed the nominal speed limits.
 
 ```bash
 reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
-  --seeds 12 13 --policy examples/flywheel.py:Policy --out runs/wheel
+  --seeds 24 25 --policy examples/flywheel.py:Gentle --out runs/wheel
 reasoning-bench replay runs/wheel
 
 reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
-  --named-joints --seeds 12 13 --model codex/gpt-6.3-astra --max-calls 12 \
+  --named-joints --seeds 24 25 --model codex/gpt-6.3-astra --max-calls 12 \
   --renderer cycles --save-frames --live --out runs/wheel-agent
 ```
 
