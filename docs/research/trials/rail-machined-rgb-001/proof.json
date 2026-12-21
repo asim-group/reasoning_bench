@@ -1,0 +1,118 @@
+{
+  "scope": "Post hoc renderer diagnostics only. No new actor scores. Collision envelopes and MuJoCo dynamics unchanged.",
+  "renderer": "Blender 5.2.2 LTS CPU, 512x512 x 8 samples, fixed f/3.2 and dock-window-v1. No RGB editing.",
+  "mesh": {
+    "sleeves": 14,
+    "socket_heads": 22,
+    "rays": 2716,
+    "blocked_rays": 0,
+    "min_retainer_recess_mm": 0.43999481201171875,
+    "minimum_stationary_radial_clearance_mm": 0.018515815772027544
+  },
+  "travel": {
+    "scope": "Geometry only. Independent kinematic paths include both hard stops, excluding penetration beyond stops and ignoring motor/coupling reachability.",
+    "all_stop_positions_mm": [
+      68,
+      73,
+      78,
+      83,
+      88,
+      93,
+      103,
+      168
+    ],
+    "samples": 95736,
+    "sample_interval_mm": 0.05,
+    "min_radial_gap_mm": 0.05343546034030311,
+    "min_clearance_to_fixed_face_mm": 0.1199975349009037,
+    "min_clearance_between_sleeves_mm": 0.2399950698018074
+  },
+  "commands": "Stock and updated renders compared to replayed motor states and archived observation hashes. Axial clearance sampled across left and right hard limits for all distinct stop placements.",
+  "contrast_method": "At 12 exposed counterbore centres in top view and 6 visible front retainers on side, measure p95 minus p05 luma within 4.2 px. The threshold is descriptive. On a stock blank face a nearby edge may also cross it.",
+  "baselines": {
+    "128-7-current-top": 0,
+    "128-7-current-side": 0
+  },
+  "sensor": {
+    "original": {
+      "top_photos": 3,
+      "side_photos": 4,
+      "top_contrast_above20": 6,
+      "top_total": 36,
+      "top_pose7_median_dn": 4.702,
+      "front_pose7_median_dn": 90.184,
+      "clipped_near_left_cap": 0,
+      "read_drive": [
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ]
+      ],
+      "read_cart_mm": [
+        0.0,
+        0.0,
+        10.536433459538252,
+        8.780361216281877
+      ],
+      "sampled_ticks": 224,
+      "resolved_ticks": 224,
+      "median_tick_contrast_dn": 87.238,
+      "tip_motion_40ms_px": 17.752889140883212
+    },
+    "final": {
+      "top_photos": 3,
+      "side_photos": 4,
+      "top_contrast_above20": 36,
+      "top_total": 36,
+      "top_pose7_median_dn": 72.319,
+      "front_pose7_median_dn": 112.428,
+      "clipped_near_left_cap": 0,
+      "read_drive": [
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ],
+        [
+          1,
+          -35
+        ]
+      ],
+      "read_cart_mm": [
+        0.0,
+        0.0,
+        10.536433459538252,
+        8.780361216281877
+      ],
+      "sampled_ticks": 224,
+      "resolved_ticks": 224,
+      "median_tick_contrast_dn": 87.3965,
+      "tip_motion_40ms_px": 17.74575612435069
+    }
+  },
+  "tip_motion_change_px": -0.007133016532520742,
+  "archived_reset_fingerprint_equal": {
+    "96/97": true,
+    "128/129": true
+  },
+  "limits": "Geometry only. The bushing and housing details are visual. The existing ideal slides model the guides and no elastic fit, fastener preload, wear or real sensor validation was added."
+}

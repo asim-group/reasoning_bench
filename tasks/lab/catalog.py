@@ -4,8 +4,13 @@ from . import assembly, mechanisms, pucks
 
 MODULES = (assembly, mechanisms, pucks)
 DOCK_TASKS = ("pendulum-dock", "reversing-rail")
+SERVO_TASKS = (*DOCK_TASKS, "bayonet")
 TASKS = {slug: spec for module in MODULES for slug, spec in module.TASKS.items()}
 EXPERIMENTS = {
+    "bayonet": (
+        "Bayonet",
+        "Read the retaining slots, press and turn a sprung plug, then release both lugs",
+    ),
     "reversing-rail": (
         "Reversing Rail",
         "Probe the hidden transmission and deliver a suspended load in one release",
@@ -39,6 +44,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "bayonet":
+        from . import bayonet
+
+        return bayonet.build(seed, level)
     if slug == "reversing-rail":
         from . import reversing_rail
 

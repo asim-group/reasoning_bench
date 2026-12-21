@@ -13,7 +13,7 @@ from PIL import Image
 
 from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
 from .cameras import camera_data
-from .catalog import DOCK_TASKS, build
+from .catalog import DOCK_TASKS, SERVO_TASKS, build
 from .core import Trial, frame_workbench
 from .dock_exposure import INTERVAL_MS, DockExposure
 from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
@@ -404,19 +404,26 @@ def run(
         raise ValueError("Paired side exposures require a Pendulum Dock or Reversing Rail policy")
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
+    if slug == "bayonet" and interface != "servo":
+        raise ValueError("Bayonet requires --interface servo --camera-only")
     if (
-        slug in DOCK_TASKS
+        slug in SERVO_TASKS
         and model != "reference"
         and (interface != "servo" or not rgb or (actions is None and not camera_only))
     ):
-        raise ValueError(
-            "Pendulum Dock and Reversing Rail agents require --interface servo --camera-only"
-        )
+        raise ValueError("These agents require --interface servo --camera-only")
     if renderer == "cycles-window" and slug not in DOCK_TASKS:
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
-    if renderer == "cycles-lens" and slug != "reversing-rail":
+    if renderer in ("cycles-lens", "cycles-machined") and slug != "reversing-rail":
         raise ValueError("The fixed lens requires Reversing Rail")
-    if renderer not in ("mujoco", "cycles", "cycles-window", "cycles-lens", *KEEPER_CAMERAS):
+    if renderer not in (
+        "mujoco",
+        "cycles",
+        "cycles-window",
+        "cycles-lens",
+        "cycles-machined",
+        *KEEPER_CAMERAS,
+    ):
         raise ValueError("Unknown camera renderer")
     if pad_monitor is not None or renderer in KEEPER_CAMERAS:
         from .keeper import covered
@@ -464,20 +471,32 @@ def run(
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
         slug in assembly.TASKS
-        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch", *DOCK_TASKS)
+        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch", *SERVO_TASKS)
         or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
+    if slug == "bayonet":
+        completion = "withdraw-180mm"
+        # The two original pilots included a redundant 165 mm footer.
+        # Lock independently enforces the full 180 mm even in those replays.
+        if seed in (0, 1) and replay_completion == "withdraw-165mm" and actions is not None:
+            completion = replay_completion
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
         if (
-            slug in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch", *DOCK_TASKS)
+            slug
+            in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch", *SERVO_TASKS)
             and replay_completion != completion
         ):
             raise ValueError("This task requires withdrawal after release")
         completion = replay_completion
-    clearance = {"release": 0.0, "withdraw-165mm": 0.165, "withdraw-80mm": 0.08}[completion]
+    clearance = {
+        "release": 0.0,
+        "withdraw-165mm": 0.165,
+        "withdraw-180mm": 0.180,
+        "withdraw-80mm": 0.08,
+    }[completion]
     design.prompt = completion_prompt(design.prompt, completion)
     if replay_integration_ms is not None:
         if actions is None:
@@ -537,6 +556,11 @@ def run(
         ride = None
         journey = None
         exposures = None
+        lock = None
+        if slug == "bayonet":
+            from .bayonet_trace import Lock
+
+            t.on_step = lock = Lock(t, on_step)
         if slug in DOCK_TASKS:
             if slug == "reversing-rail":
                 from .reversing_rail import Journey
@@ -651,6 +675,8 @@ def run(
         reason = "budget"
 
         def complete():
+            if lock is not None and not lock.seated:
+                return False
             if journey is not None and not (journey.grasp and journey.route_clear):
                 return False
             if slug == "reversing-rail" and journey.crossing and not journey.crossing.crossed:
@@ -719,23 +745,37 @@ def run(
                         from .keeper_camera import render
 
                         images = render(source, views)
-                    elif rgb and renderer in ("cycles", "cycles-window", "cycles-lens"):
+                    elif rgb and renderer in (
+                        "cycles",
+                        "cycles-window",
+                        "cycles-lens",
+                        "cycles-machined",
+                    ):
                         from .cameras import cycles
 
                         lighting = {"window": True} if renderer != "cycles" else {}
-                        if renderer == "cycles-lens":
+                        if renderer in ("cycles-lens", "cycles-machined"):
                             lighting["lens"] = True
+                        if renderer == "cycles-machined":
+                            lighting["machined"] = True
                         images = cycles(source, views, **lighting)
                     elif rgb:
                         images = [picture(source, view) for view in views]
                     if exposures is not None and step:
                         earlier = exposures.earlier(
                             t,
-                            "cycles" if renderer in ("cycles-window", "cycles-lens") else renderer,
+                            "cycles"
+                            if renderer in ("cycles-window", "cycles-lens", "cycles-machined")
+                            else renderer,
                         )
                         if earlier is None:
                             raise ValueError("Missing the earlier side exposure")
-                        if renderer in ("cycles", "cycles-window", "cycles-lens"):
+                        if renderer in (
+                            "cycles",
+                            "cycles-window",
+                            "cycles-lens",
+                            "cycles-machined",
+                        ):
                             images.extend(cycles(earlier, ["side"], **lighting))
                         else:
                             images.append(picture(earlier, "side"))
@@ -855,10 +895,9 @@ def run(
                     reason = "invalid_action" if pending is None else "stop"
                     break
             action = pending.pop(0)
-            if (
-                journey is not None
-                and validate_reply(t, interface, {"skills": [], "joints": [action]}) is None
-            ):
+            if (journey is not None or lock is not None) and validate_reply(
+                t, interface, {"skills": [], "joints": [action]}
+            ) is None:
                 if actions is not None:
                     title = slug.replace("-", " ").title()
                     raise ValueError(f"Invalid {title} joint recording")
@@ -911,6 +950,8 @@ def run(
             record["rail_trace"] = rail.result(t)
         if passage is not None:
             record["passage"] = passage.result()
+        if lock is not None:
+            record["lock"] = lock.result()
         if ride is not None:
             record["ride"] = ride.result()
         if journey is not None:

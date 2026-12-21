@@ -733,6 +733,287 @@ def join_fixture_faces(replay, objects):
                     mods.move(len(mods) - 1, 0)
 
 
+def bayonet_pedestal(replay):
+    """Match only the fixed 24-sector bearing from the Bayonet workbench."""
+    names = {f"pedestal{i}": i for i in range(24)}
+    parts = {}
+    for idx, spec in enumerate(replay["objects"]):
+        slot = names.get(spec.get("name"))
+        if slot is None:
+            continue
+        if (
+            slot in parts
+            or spec["kind"] != "box"
+            or spec["body"] != "world"
+            or spec["material"] != "steel"
+            or tuple(spec["size"]) != (0.0195, 0.00665, 0.022)
+            or spec["rgba"][3] != 1
+        ):
+            return ()
+        parts[slot] = idx
+    if len(parts) != 24:
+        return ()
+    for slot, idx in parts.items():
+        a = tau * slot / 24
+        x, y = 0.0305 * cos(a), 0.15 + 0.0305 * sin(a)
+        # Exports round translations and quaternion components to six decimals.
+        for frame in replay["frames"]:
+            u, v, z, w, qx, qy, qz = frame[idx]
+            if (
+                max(
+                    abs(x - u),
+                    abs(y - v),
+                    abs(z - 0.03),
+                    abs(qx),
+                    abs(qy),
+                    abs(qz * cos(a / 2) - w * sin(a / 2)),
+                )
+                > 1e-6
+            ):
+                return ()
+    return tuple(parts[i] for i in range(24))
+
+
+def pedestal_mesh():
+    """Single steel annulus in pedestal0's local frame, leaving the shaft bore open."""
+    count = 192
+    vertices, faces = [], []
+    for z, radius in ((-0.022, 0.05), (0.022, 0.05), (0.022, 0.011), (-0.022, 0.011)):
+        # Preserve the nominal 11 and 50 mm tangent radii on the faceted mesh.
+        r = radius / cos(tau / (2 * count))
+        for i in range(count):
+            angle = tau * i / count
+            vertices.append((r * cos(angle) - 0.0305, r * sin(angle), z))
+    for j in range(4):
+        p, q = j * count, (j + 1) % 4 * count
+        for i in range(count):
+            k = (i + 1) % count
+            faces.append((p + i, p + k, q + k, q + i))
+    return vertices, faces
+
+
+def join_bayonet_pedestal(replay, objects):
+    # The 24 coplanar collision blocks cause black radial self-shadowing in Cycles.
+    # Keep every replay pose and the original steel material and edge bevel.
+    sectors = bayonet_pedestal(replay)
+    if not sectors:
+        return
+    root = objects[sectors[0]]
+    mesh = bpy.data.meshes.new("Turned pedestal")
+    vertices, faces = pedestal_mesh()
+    mesh.from_pydata(vertices, [], faces)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    mesh.set_sharp_from_angle(angle=radians(36))
+    mesh.materials.append(root.active_material)
+    root.data = mesh
+    for i in sectors[1:]:
+        objects[i].hide_render = True
+
+
+def uses_machined_rail(replay):
+    """Existing replays retain the original hardware, regardless of light or lens."""
+    if "hardware" not in replay:
+        return False
+    if replay.get("hardware") != "rail-machined-v1":
+        raise ValueError(f"Unknown replay hardware {replay['hardware']!r}")
+    # The counterbores are dimensioned for these specific slider and post envelopes.
+    boxes = {
+        (item["body"], tuple(item["size"])) for item in replay["objects"] if item["kind"] == "box"
+    }
+    posts = {
+        item["name"]
+        for item in replay["objects"]
+        if item["kind"] == "box" and tuple(item["size"]) == (0.011, 0.064, 0.062)
+    }
+    if (
+        replay.get("task") != "lab"
+        or not {"post_-204", "post_204"} <= posts
+        or not all((body, (0.025, 0.023, 0.012)) in boxes for body in ("cart", "driver"))
+    ):
+        raise ValueError("Machined hardware requires the Reversing Rail housing and sliders")
+    return True
+
+
+def rail_bush_mesh(y, z, half, seat=False):
+    """Turn a sleeve about X. Arguments are local millimetres, vertices are metres."""
+    # The OD is recessed on both sides. No lip projects into slider travel.
+    h = half - 0.12
+    r = 3.025 if seat else 3.06
+    profile = [
+        (h - 0.25, 5.48),
+        (h, 5.23),
+        (h, 3.55),
+        (h - 0.34, r),
+        (0.34 - h, r),
+        (-h, 3.55),
+        (-h, 5.23),
+        (0.25 - h, 5.48),
+    ]
+    vertices, faces = [], []
+    count = 48
+    for j, (x, radius) in enumerate(profile):
+        for i in range(count):
+            a = tau * i / count
+            vertices.append(
+                (x * 0.001, (y + radius * cos(a)) * 0.001, (z + radius * sin(a)) * 0.001)
+            )
+            p, q = j * count, ((j + 1) % len(profile)) * count
+            k = (i + 1) % count
+            faces.append((p + i, p + k, q + k, q + i))
+    return vertices, faces
+
+
+def machine_rail(replay, objects):
+    """Recess visual bushings and hardware inside the original MuJoCo envelopes.
+
+    Each component follows its parent's measured pose throughout a replay.
+    Dimensions and local offsets are in millimetres.
+    """
+
+    def part(parent, name, data, finish):
+        obj = bpy.data.objects.new(name, data)
+        bpy.context.collection.objects.link(obj)
+        obj.parent = parent
+        data.materials.append(material(finish, lab=True))
+        return obj
+
+    def stock(host, height, center, finish, replace=False):
+        data = bpy.data.meshes.new("Post")
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=2)
+        bmesh.ops.scale(bm, vec=(0.011, 0.064, height * 0.0005), verts=bm.verts[:])
+        bmesh.ops.translate(bm, vec=(0, 0, center * 0.001), verts=bm.verts[:])
+        bm.to_mesh(data)
+        bm.free()
+        if replace:
+            host.data = data
+            host.modifiers.clear()
+            data.materials.append(material(finish, lab=True))
+            return host
+        return part(host, "Bearing housing", data, finish)
+
+    def cut(obj, half=0, tunnels=(), top=(), front=(), trim=False):
+        # A single subtraction cuts the through-bushes and all blind counterbores.
+        data = bpy.data.meshes.new("Counterbores")
+        bm = bmesh.new()
+
+        def cylinder(r, depth, xyz, axis):
+            matrix = Matrix.Translation(tuple(v * 0.001 for v in xyz))
+            if axis:
+                matrix = matrix @ Matrix.Rotation(tau / 4, 4, axis)
+            bmesh.ops.create_cone(
+                bm,
+                cap_ends=True,
+                segments=48,
+                radius1=r * 0.001,
+                radius2=r * 0.001,
+                depth=depth * 0.001,
+                matrix=matrix,
+            )
+
+        for y, z in tunnels:
+            cylinder(5.5, 2 * half + 4, (0, y, z), "Y")
+        for x, y, z, r in top:
+            cylinder(r, 5, (x, y, z - 1.5), None)
+        for x, y, z, r in front:
+            cylinder(r, 5, (x, y + 1.5, z), "X")
+        bm.to_mesh(data)
+        bm.free()
+        tool = bpy.data.objects.new("Drill", data)
+        bpy.context.collection.objects.link(tool)
+        tool.parent = obj
+        tool.hide_render = True
+        tool.display_type = "WIRE"
+        obj.modifiers.clear()
+        sub = obj.modifiers.new("Drill", "BOOLEAN")
+        sub.operation = "DIFFERENCE"
+        sub.solver = "EXACT"
+        sub.object = tool
+        bevel = obj.modifiers.new("Mill edge", "BEVEL")
+        bevel.width = 0.00020 if trim else 0.00043
+        bevel.segments = 2
+        bevel.harden_normals = True
+        if trim:
+            return
+        for side, holes in ((False, top), (True, front)):
+            for x, y, z, r in holes:
+                screw = bpy.data.meshes.new("Socket")
+                socket_head(screw, (r - 0.55) * 0.001, 0.00178)
+                bolt = part(obj, "Socket head", screw, "key_gate" if r == 4.4 else "steel")
+                bolt.location = (
+                    x * 0.001,
+                    (y + (2.22 if side else 0)) * 0.001,
+                    (z - (0 if side else 2.22)) * 0.001,
+                )
+                if side:
+                    bolt.rotation_euler[0] = tau / 4
+                screw.materials.append(material("anodized", lab=True))
+                screw.polygons[-1].material_index = 1
+                chamfer = bolt.modifiers.new("Seat", "BEVEL")
+                chamfer.width = 0.00020
+                chamfer.segments = 2
+
+    def bushing(obj, y, z, half, seat=False):
+        vertices, faces = rail_bush_mesh(y, z, half, seat)
+        mesh = bpy.data.meshes.new("Guide bush")
+        mesh.from_pydata(vertices, [], faces)
+        part(obj, "Turned sleeve", mesh, "catch_shoe")
+        if seat:
+            # The stock shaft finishes at the post plane. Continue its seating
+            # through the new bore, stopping inside the existing outer end plug.
+            mesh = bpy.data.meshes.new("Inner shaft")
+            bm = bmesh.new()
+            matrix = Matrix.Translation((0, y * 0.001, z * 0.001)) @ Matrix.Rotation(
+                tau / 4, 4, "Y"
+            )
+            bmesh.ops.create_cone(
+                bm,
+                cap_ends=True,
+                segments=64,
+                radius1=0.003,
+                radius2=0.003,
+                depth=2 * half * 0.001,
+                matrix=matrix,
+            )
+            bm.to_mesh(mesh)
+            bm.free()
+            part(obj, "Shaft seat", mesh, "catch_rail")
+
+    for item, obj in zip(replay["objects"], objects, strict=True):
+        if obj is None:
+            continue
+        name, body, size = item["name"], item["body"], tuple(item["size"])
+        if name in ("post_-204", "post_204"):
+            tunnels = [(y - 110, 48) for y in (66, 80, 146, 160)]
+            stock(obj, 100, -12, "gunmetal", True)
+            cap = stock(obj, 24, 50, "trim_foot")
+            cut(obj, front=[(0, -65.4, -36, 4.35)])
+            wells = [(0, y - 110, 62, 4.4) for y in (54, 92, 133, 168)]
+            cut(cap, 11, tunnels, wells, [(0, -65.4, 49, 4.35)])
+            for y, z in tunnels:
+                bushing(obj, y, z, 11, True)
+        elif body == "front_guide" and size == (0.0095, 0.0007, 0.0505):
+            cut(obj, front=[(0, -0.7, z, 4.35) for z in (-44, 41)], trim=True)
+        elif body in ("cart", "driver") and size == (0.025, 0.023, 0.012):
+            tunnels = [(-4, 0), (10, 0)]
+            wells = [(x, y, 12, 3.6) for x in (-19, 19) for y in (-14, 14)]
+            front = [(x, -23, 0, 4.2) for x in (-18, 18)] if body == "cart" else []
+            cut(obj, 25, tunnels, wells, front)
+            for y, z in tunnels:
+                bushing(obj, y, z, 25)
+        elif name == "rail_collar":
+            tunnels = [(-4, 0), (10, 0)]
+            cut(obj, 5, tunnels)
+            for y, z in tunnels:
+                bushing(obj, y, z, 5)
+        elif item["kind"] == "cylinder" and (
+            (body == "cart" and round(size[0] * 1e6) in (3000, 1290))
+            or (body == "front_guide" and round(size[0] * 1e6) in (3300, 1419))
+        ):
+            # Recessed drives replace only the corresponding painted screw discs.
+            obj.hide_render = True
+
+
 def bench_surround():
     """Match the render-only panels in lab.core.frame_workbench for the low camera."""
     for axis in (0, 1):
@@ -844,6 +1125,7 @@ def main(argv):
     args = parser.parse_args(argv)
     with args.source.open(encoding="utf-8") as file:
         replay = json.load(file)
+    machined = uses_machined_rail(replay)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")
     if task not in ("linked-mazes", "marble-maze", "balance", "four-marbles", "lab"):
@@ -964,6 +1246,9 @@ def main(argv):
         objects.append(geometry(item, prototypes=prototypes, lab=task == "lab"))
     if task == "lab":
         join_fixture_faces(replay, objects)
+        join_bayonet_pedestal(replay, objects)
+        if machined:
+            machine_rail(replay, objects)
     for i in indices:
         for obj, pose in zip(objects, frames[i], strict=True):
             if obj is None:

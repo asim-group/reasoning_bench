@@ -78,9 +78,16 @@ def parser():
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
         "--renderer",
-        choices=("mujoco", "cycles", "cycles-window", "cycles-lens", *KEEPER_CAMERAS),
+        choices=(
+            "mujoco",
+            "cycles",
+            "cycles-window",
+            "cycles-lens",
+            "cycles-machined",
+            *KEEPER_CAMERAS,
+        ),
         help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
-        "Reversing Rail also supports cycles-lens with a fixed f/3.2 aperture. "
+        "Reversing Rail supports cycles-lens at f/3.2 and cycles-machined with recessed bearings. "
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
@@ -510,7 +517,11 @@ def dispatch(args):
         and args.task not in lab_cli.DOCK_TASKS
     ):
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
-    if args.command == "run" and args.renderer == "cycles-lens" and args.task != "reversing-rail":
+    if (
+        args.command == "run"
+        and args.renderer in ("cycles-lens", "cycles-machined")
+        and args.task != "reversing-rail"
+    ):
         raise ValueError("The fixed lens requires Reversing Rail")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")

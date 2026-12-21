@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and nine paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The nine experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and ten paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The ten experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -24,6 +24,37 @@ reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
+
+## Bayonet
+
+Grip the orange tab, push the plug down against a spring, turn it until both silver pins sit under the **teal** recesses, then let the spring lift them into place. Open the jaws and withdraw. The two sockets below are mechanically identical. The correct turn changes with the teal marking.
+
+| Seed 32 · farther recess | Seed 33 · nearer recess |
+| --- | --- |
+| ![Teal near the far end of the track](../../docs/research/trials/bayonet-choice-001/bayonet-0032/observation-0-0.png) | ![Teal beside the entrance](../../docs/research/trials/bayonet-choice-001/bayonet-0033/observation-0-0.png) |
+
+The [Panda](../../reasoning_bench/assets/panda/panda.urdf) gets the task prompt, two RGB views, joint feedback, a local Jacobian and finger loads. It has 16 commands. Each specifies seven absolute joint angles in radians, jaw opening in mm and a duration of 100–5,000 ms. No IK targets or plug coordinates are supplied during the motion. The initial tab dimensions and location appear in the prompt.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 32 33 --model codex/gpt-6.3-astra --max-calls 16 --save-frames --live --out runs/bayonet-astra
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 32 33 --policy examples/bayonet.py:Policy --save-frames --out runs/bayonet
+reasoning-bench replay runs/bayonet
+python -m tools.audit_bayonet runs/bayonet --out runs/bayonet-swap.json
+```
+
+Add `--renderer cycles` for ray-traced views with Blender. The [calibrated visual controller](../../examples/bayonet.py) reads both teal arcs in the initial image, then executes eight joint commands. The audit swaps only the reset image between paired trials and reruns the resulting commands at two integration steps.
+
+| Seeds | Physical setup |
+| --- | --- |
+| 0–7 | Opposite 45° turns, with four spring rates across pairs |
+| 8–31 | Opposite turns of 33°, 37°, 41°, 49°, 53° or 57°. A hard stop can guide the pins into place. |
+| 32 onward, default 32–33 | Two recesses per pin, separated by 20°. The same hardware demands different turns. Loading a silver recess ends the attempt. |
+
+The pins need at least 10.5 mm of downward travel to clear the lip. The plug has 14 mm of stroke. Only the fingertips may touch the tab. A red stop strike or contact with the housing ends the trial. Each pin must bear more than 0.05 N on its target while the hand is clear, the opening is at least 45 mm and the tip is at least 180 mm high. Maintain the seat for 250 ms. Levels 1–3 specify nominal angular tolerances of 3°, 2.5° and 2°. The physical fit is tighter at every level. Report the seed family and fraction of complete pairs solved.
+
+[Mechanism](bayonet.py) · [Contact rules](bayonet_trace.py) · [Shortcut tests and physics checks](../../docs/research/campaign.md#bayonet)
 
 ## Reversing Rail
 
@@ -162,6 +193,16 @@ Use `--renderer cycles-lens` to keep the window light and trace rays through a n
 | ![Astra side exposure](../../docs/research/trials/rail-shuttle-fitted-astra-001/reversing-rail-0066/observation-7-1.png) | ![Optics replay of the same hand and carriage](../../docs/research/trials/rail-lens-rgb-001/f32-66-7-current-side.png) |
 
 The [camera comparison](../../docs/research/trials/rail-lens-rgb-001/proof.json) covers 12 simulated views. All 472 ruler samples kept at least 20 levels of contrast on an 8-bit scale. Peak absolute tip localization error rose from 0.37 to 0.49 pixels. The [live RGB controller](../../docs/research/trials/rail-lens-rgb-001/) delivered both calibration loads using the new cameras. Real lens and material measurements are still missing.
+
+### Machined guides
+
+`--renderer cycles-machined` keeps the same f/3.2 optics and adds recessed socket heads and sleeves around the guide rods. It applies to every image sent to the Reversing Rail policy, including earlier side exposures.
+
+| Original guides | Sleeves and recessed fasteners |
+| --- | --- |
+| ![Hurdle replay with plain blocks](../../docs/research/trials/rail-machined-rgb-001/original-128-7-current-top.png) | ![Same pose with guide sleeves](../../docs/research/trials/rail-machined-rgb-001/final-128-7-current-top.png) |
+
+The [geometry review](../../docs/research/trials/rail-machined-rgb-001/proof.json) checked 95,736 kinematic positions and 2,716 bore rays. The smallest moving clearance was 0.053 mm. All 224 sampled ruler marks stayed readable. These visual details leave the ideal sliding constraints unchanged. Bearing preload, wear and real camera performance remain unmeasured.
 
 ## Pendulum Dock
 

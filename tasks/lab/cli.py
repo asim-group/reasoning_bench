@@ -16,7 +16,7 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
-from .catalog import DOCK_TASKS, EXPERIMENTS, build
+from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
 from .keeper import KEEPER_CAMERAS
@@ -34,6 +34,8 @@ def list_tasks(start):
 
 
 def _default_seeds(task):
+    if task == "bayonet":
+        return [32, 33]
     if task == "moving-catch":
         # Equal late positions at different speeds after the standard hold.
         return [100, 101]
@@ -72,6 +74,15 @@ def describe(task):
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
+    if task == "bayonet":
+        print(
+            "\nUse --interface servo --camera-only with a model or custom policy. "
+            "The top and side views show the direction of the retaining pockets. "
+            "Finger impulses are available after every movement. Seeds 0–31 have a single "
+            "pair of recesses. From 32 onward the correct detent changes between physically "
+            "matched scenes. " + scoring
+        )
+        return 0
     if task == "reversing-rail":
         print(
             "\nUse --interface servo --camera-only for a model or custom policy. "
@@ -150,12 +161,12 @@ def _options(args):
             raise ValueError(
                 "--start-grasped needs Moving Catch, --interface servo and --camera-only"
             )
-    if args.task in DOCK_TASKS and (args.model or ":" in (args.policy or "")):
+    if args.task == "bayonet" and not (args.model or ":" in (args.policy or "")):
+        raise ValueError("Bayonet requires a model or custom servo policy")
+    if args.task in SERVO_TASKS and (args.model or ":" in (args.policy or "")):
         args.interface = args.interface or "servo"
         if args.interface != "servo" or not args.camera_only:
-            raise ValueError(
-                "Pendulum Dock and Reversing Rail agents require --interface servo --camera-only"
-            )
+            raise ValueError("These agents require --interface servo --camera-only")
     if args.task in EXPERIMENTS:
         if args.interface == "hybrid":
             raise ValueError("This experiment requires numeric joint commands")
@@ -213,6 +224,8 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "bayonet" and min(seeds) < 32 <= max(seeds):
+        raise ValueError("Run single and competing Bayonet pockets separately")
     if args.task == "reversing-rail":
         from .reversing_rail import condition
 
@@ -636,7 +649,7 @@ def _logs(folder):
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
         if (
-            manifest["task"] in DOCK_TASKS
+            manifest["task"] in SERVO_TASKS
             and manifest["policy"] != "reference"
             and (
                 manifest["interface"] != "servo"
@@ -756,6 +769,7 @@ def _verify(case, row, video):
         *(("fitted_pads",) if "fitted_pads" in row else ()),
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
+        *(("lock",) if row["task"] == "bayonet" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
         *(("journey",) if row["task"] in DOCK_TASKS else ()),
         *(

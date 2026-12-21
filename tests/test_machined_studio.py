@@ -1,0 +1,95 @@
+"""Verify the opt-in rail geometry without requiring Blender on CI."""
+
+import runpy
+import sys
+import unittest
+from collections import Counter
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import numpy as np
+from lab import bayonet
+from lab.cameras import snapshot
+from lab.core import Trial
+from lab.reversing_rail import build
+
+
+class MachinedStudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        studio = Path(__file__).resolve().parents[1] / "tools" / "render_studio.py"
+        # Only the version check and numeric mesh generator run outside Blender.
+        with patch.dict(sys.modules, {n: Mock() for n in ("bmesh", "bpy", "mathutils")}):
+            cls.studio = runpy.run_path(str(studio))
+
+    def test_explicit_version_and_measured_envelope(self):
+        enabled = self.studio["uses_machined_rail"]
+        for seed in (0, 96, 128):
+            with self.subTest(seed=seed), closing(Trial(build(seed, 3))) as trial:
+                scene = snapshot(trial)
+                scene.update(lighting="dock-window-v1", lens="rail-lens-v1")
+                self.assertFalse(enabled(scene))
+                scene["hardware"] = "rail-machined-v1"
+                self.assertTrue(enabled(scene))
+                # The cap and counterbores assume the standard two end supports.
+                scene["objects"] = [o for o in scene["objects"] if o["name"] != "post_204"]
+                with self.assertRaisesRegex(ValueError, "Reversing Rail"):
+                    enabled(scene)
+
+    def test_unknown_hardware_cannot_silently_render_stock(self):
+        enabled = self.studio["uses_machined_rail"]
+        self.assertFalse(enabled({}))
+        for value in (None, False, "", "rail-machined-v2"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Unknown"):
+                enabled({"hardware": value})
+
+    def test_sleeve_surface_is_closed_and_clears_the_guide(self):
+        # Test all three housing lengths. A polygonal bore is narrowest
+        # between adjacent vertices, so check the facet midpoints as well.
+        for half, seat in ((5, False), (11, True), (25, False)):
+            with self.subTest(half=half):
+                points, faces = self.studio["rail_bush_mesh"](-4, 10, half, seat)
+                edges = Counter((i, j) for face in faces for i, j in zip(face, face[1:] + face[:1]))
+                self.assertTrue(edges)
+                self.assertTrue(
+                    all(count == 1 and edges[j, i] == 1 for (i, j), count in edges.items())
+                )
+                vertices = np.asarray(points) * 1000
+                self.assertAlmostEqual(np.max(abs(vertices[:, 0])), half - 0.12)
+                centers = vertices[np.asarray(list(edges))].mean(axis=1)
+                self.assertGreater(np.linalg.norm(centers[:, 1:] - [-4, 10], axis=1).min(), 3)
+                self.assertLess(np.linalg.norm(vertices[:, 1:] - [-4, 10], axis=1).max(), 5.49)
+
+    def test_bayonet_substitution_only_matches_the_fixed_pedestal(self):
+        sectors = self.studio["bayonet_pedestal"]
+        with closing(Trial(bayonet.build(0, 3))) as trial:
+            scene = snapshot(trial)
+        ids = sectors(scene)
+        self.assertEqual(len(ids), 24)
+        self.assertEqual(
+            [scene["objects"][i]["name"] for i in ids], [f"pedestal{i}" for i in range(24)]
+        )
+        # A later moving sector cannot be replaced by one fixed visual object.
+        pose = scene["frames"][0]
+        scene["frames"].append([p.copy() for p in pose])
+        scene["frames"][1][ids[9]][0] += 0.0001
+        self.assertFalse(sectors(scene))
+        scene["frames"].pop()
+        pose[ids[7]][3:] = [1, 0, 0, 0]
+        self.assertFalse(sectors(scene))
+        with closing(Trial(build(0, 3))) as trial:
+            self.assertFalse(sectors(snapshot(trial)))
+
+    def test_bayonet_annulus_is_closed_and_leaves_the_shaft_clear(self):
+        points, faces = self.studio["pedestal_mesh"]()
+        world_mm = np.asarray(points) * 1000 + (30.5, 150, 30)
+        self.assertEqual(set(np.round(world_mm[:, 2], 8)), {8, 52})
+        edges = Counter((i, j) for face in faces for i, j in zip(face, face[1:] + face[:1]))
+        self.assertTrue(all(count == 1 and edges[j, i] == 1 for (i, j), count in edges.items()))
+        # Check the midpoints of the horizontal circumferential edges.
+        ends = world_mm[np.asarray(list(edges))]
+        radii = np.linalg.norm(ends[:, :, :2] - [0, 150], axis=2)
+        around = np.isclose(radii[:, 0], radii[:, 1]) & (ends[:, 0, 2] == ends[:, 1, 2])
+        radial = np.linalg.norm(ends[around, :, :2].mean(axis=1) - [0, 150], axis=1)
+        self.assertEqual(set(np.round(radial, 8)), {11, 50})

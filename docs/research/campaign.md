@@ -1160,6 +1160,26 @@ reasoning-bench replay docs/research/trials/perspective-001
 
 In the [panel-lit Astra run](trials/joint-astra-002/) on the same pair as the overhead trial, both attempts reached lift height. The solid marble fell through at 3.622 s. On the hollow trial, the coupling moment reached 0.189 N·m at 0.845 s, exceeding the 0.18 N·m budget even though the peak handle force was only 1.16 N. [The replay audit](trials/joint-astra-002/audit.json) reproduced all 18 decisions and 50 exposures. The model chose different motions on each run. These outcomes do not establish a camera effect.
 
+## Bayonet
+
+The [task](../../tasks/lab/#bayonet) separates choosing an angle from executing a spring-loaded insertion. Two opposing capsule pins rotate under solid retaining lips. A passive hinge and slide constrain the shaft. The 150 g plug must be pressed and turned by contact. A latch counts only when the hand has withdrawn and both pins sustain measured normal loads. This is a synthetic fixture. No measured hardware curve supports the spring, damping, friction or resulting force readings yet.
+
+The [first Astra pair](trials/bayonet-astra-001/) completed one of two opposite 45° turns. One run touched the fixture after seven actions. The other held both pins for 849.75 ms, with 0.929 N on each at the end. Both replayed and all 26 RGB files matched their recorded hashes. The pilot had a redundant 165 mm footer alongside the 180 mm requirement. The scorer always required 180 mm. The current prompt states only 180 mm.
+
+The [calibrated image policy](trials/bayonet-001/) solved all eight 45° runs. Its reset image supplies the angle of the two arcs on the 100 mm plane. The physical calibration uses known camera intrinsics, a fixed approach and a joint interpolation derived from the rail controller. A [shortcut test](trials/bayonet-choice-001/single-pocket.json) supplied just the correct turn direction on seeds 8–19. A fixed 57° command and a finger-force stopping rule each solved 12/12 at both 0.25 and 0.125 ms. The stop itself aligned the pins. The fixed motion peaked at 64.9 N, compared with 19.2 N for the adaptive motion.
+
+**Competing recesses.** From seed 32 onward the plug can seat in either of two locations. We exchange only the teal and silver finishes and the corresponding scoring labels between adjacent seeds. The first loaded silver recess ends the trial. The [visual policy](trials/bayonet-choice-001/) solved 12/12, or six complete pairs, on 32–43. In an [independent control](trials/bayonet-choice-001/detents.json), a signed 60° command seated the farther pins in every case. It solved 6/12 and **zero pairs** at each timestep. Choosing the nearer recess reversed every result. Across 18 comparisons, the seven nonvisual observations before seating matched between twins, as did joint states, hand force and constraint forces through the first loaded contact. The comparison assumes fresh attempts without access to the seed order or prior feedback. It does not show that the visual controller needs online state estimation.
+
+```bash
+python -m tools.audit_bayonet_detents docs/research/trials/bayonet-choice-001/detents.json
+```
+
+**Camera review.** The initial Cycles export drew overlapping faces on the steel pedestal. A continuous annulus now leaves the 11 mm radius bore open. The [inspection](trials/bayonet-optics-001/signal.json) found 1,299 near-black pixels among 3,174 samples in the exposed overhead arc before the change and zero afterward. In the [side view](trials/bayonet-optics-001/full-side.png) the count fell from 573 of 1,462 to zero. Geometry for collision detection is unchanged.
+
+| First Cycles export | Corrected bearing |
+| --- | --- |
+| ![Dark spokes from coincident faces](trials/bayonet-optics-001/old-top.png) | ![Steel ring around the shaft](trials/bayonet-optics-001/full-top.png) |
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.
