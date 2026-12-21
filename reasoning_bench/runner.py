@@ -4,6 +4,7 @@ import hashlib
 import json
 import platform
 import sys
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 
@@ -94,6 +95,8 @@ def episode(
     wrist_sensors=False,
     ball=None,
     viewer=None,
+    start_at_gate=False,
+    reset_hashes=None,
     index=1,
 ):
     trial = make_trial(
@@ -116,10 +119,18 @@ def episode(
     try:
         if viewer is not None:
             viewer.begin(case.id, index, trial)
+        if start_at_gate:
+            from marble_maze.gate_start import approach
+
+            actions = approach(trial, case, viewer)
         while not trial.done:
             obs = observation(
                 trial, track, prompt, len(actions), moved, rgb, task=task, camera_only=camera_only
             )
+            if reset_hashes is not None and not actions:
+                digest = hashlib.sha256(obs["rgb"].tobytes()).hexdigest()
+                if reset_hashes.setdefault(case.seed, digest) != digest:
+                    raise ValueError(f"Different shared reset frames on seed {case.seed}")
             action = act(obs)
             if isinstance(action, str) and action == "stop":
                 break
@@ -204,13 +215,15 @@ def run(
     max_calls=None,
     base_url=None,
     save_frames=False,
+    start_at_gate=False,
+    share_reset=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
         raise ValueError(f"Unknown task {task!r}")
     spec = TASKS[task]
     track = spec.default_track if track is None else track
-    standard = default_prompt(task, maze)
+    standard = default_prompt(task, maze, start_at_gate=start_at_gate)
     prompt = standard if prompt is None else prompt
     if track not in spec.budgets:
         raise ValueError(f"{task} supports these tracks: {', '.join(spec.budgets)}")
@@ -249,10 +262,28 @@ def run(
         support=support,
         wrist_sensors=wrist_sensors,
         maze=maze,
+        start_at_gate=start_at_gate,
+        share_reset=share_reset,
+        ball=ball,
     )
     if task == BALANCE and level is None:
         level = 1
     suite = task_cases(task, split, seeds, maze=maze, level=level, ball=ball)
+    protocol = spec.protocol
+    if start_at_gate:
+        from marble_maze import gate_start
+
+        protocol = gate_start.PROTOCOL
+        for case in suite:
+            gate_start.commands(case)
+    exposures = nullcontext()
+    reset_hashes = {} if share_reset else None
+    if share_reset:
+        from marble_maze.cycles import _RESET_LIMIT, exposure_cache
+
+        if len(suite) > 2 * _RESET_LIMIT:
+            raise ValueError(f"--share-reset supports up to {_RESET_LIMIT} pairs per run")
+        exposures = exposure_cache()
     if task == MARBLE:
         settings["maze"] = maze
         if maze == "runoff":
@@ -278,7 +309,7 @@ def run(
         agent = None if builtin else load_policy(policy, timeout=timeout)
     manifest = {
         "version": __version__,
-        "protocol": spec.protocol,
+        "protocol": protocol,
         "task": task,
         **settings,
         **config,
@@ -292,7 +323,9 @@ def run(
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
         "canonical_prompt": prompt == standard,
-        "instructions": policy_instructions(task, track, camera_only, camera),
+        "instructions": policy_instructions(
+            task, track, camera_only, camera, start_at_gate=start_at_gate
+        ),
         "versions": {
             "python": platform.python_version(),
             "mujoco": mujoco.__version__,
@@ -307,7 +340,7 @@ def run(
 
             viewer = LiveViewer(manifest)
         (out / "run.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        with (out / "episodes.jsonl").open("x", encoding="utf-8") as log:
+        with exposures, (out / "episodes.jsonl").open("x", encoding="utf-8") as log:
             for i, case in enumerate(suite, 1):
                 if agent:
                     agent.reset()
@@ -336,6 +369,8 @@ def run(
                     wrist_sensors=wrist_sensors,
                     ball=ball,
                     viewer=viewer,
+                    start_at_gate=start_at_gate,
+                    reset_hashes=reset_hashes,
                     index=i,
                 )
                 row.update(episode_identity(manifest))

@@ -134,6 +134,27 @@ python -m tools.check_turnstile runs/escape-vision --out runs/escape-replay.json
 
 Replace `:Policy` with `:TimedPolicy` and use a fresh output directory to try the fixed retry schedule. Both use the camera to track the marble. [See the experiments](../../docs/research/campaign.md#passive-gates) for the controls, failed attempts and scope of the comparison.
 
+### Take control just before the gate
+
+`--start-at-gate` isolates the last manoeuvre on Escapement seeds 0, 3 and 364. MuJoCo first executes a recorded approach with both arms. The same commands run on both hidden stop directions. The robot takes over a moving tray with the last three camera exposures. The approach consumes 268, 308 or 304 of the original 600 ticks. The result uses a separate protocol, `escapement-continuation-v1`. Compare active control time with `mean_policy_actions`.
+
+| Perspective at 640 × 640 | Inspection at 960 × 960 |
+| --- | --- |
+| ![First visible gate response from the perspective camera](../../docs/research/trials/gate-inspect-001/perspective-me-0000-B-293.png) | ![Same pose from the inspection camera](../../docs/research/trials/gate-inspect-001/inspection-me-0000-B-293.png) |
+
+The inspection camera changes the actual policy input. It uses a closer fixed view with 16 light samples per exposure. Use either camera on uncovered Escapement with the standard stand. Omit `--start-at-gate` for the full task.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera inspection --maze escapement --start-at-gate \
+  --wrist-sensors --seeds 0 --model codex/gpt-6.3-astra \
+  --max-calls 72 --timeout 175 --save-frames --out runs/gate-agent --live
+reasoning-bench replay runs/gate-agent
+python -m tools.check_turnstile runs/gate-agent --physics-only --out runs/gate-contact.json
+```
+
+See the [takeover trials](../../docs/research/campaign.md#taking-over-before-contact) for replay checks and the failure cases.
+
 ## Visual covers
 
 Choose how much of the tray to hide with `--occlusion`. Omit the flag or pass `--occlusion none` for the full view. The images and counts below use classic layouts.
@@ -228,6 +249,8 @@ reasoning-bench run --task marble-maze --robot so101 --interface servo \
 ```
 
 Small intensity differences can occur between renders of the same pose. For agent trials, include `--save-frames` to preserve exactly what the model saw. The [camera audit](../../docs/research/campaign.md#cycles-policy-camera) reports the discrepancies and remaining optical limitations.
+
+For paired Cycles runs, add `--share-reset` to reuse the first exposure when both initial scenes, poses and render settings match exactly. The cache lasts one run and supports up to 32 pairs. Moving frames always render afresh. Independent image comparisons bypass the cache.
 
 ### Perspective camera
 

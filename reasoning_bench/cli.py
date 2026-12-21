@@ -79,6 +79,16 @@ def parser():
         "--renderer", choices=("mujoco", "cycles"), help="Lab or Marble Maze policy camera renderer"
     )
     evaluate.add_argument(
+        "--start-at-gate",
+        action="store_true",
+        help="Escapement diagnostic. Replay a common approach before the first decision.",
+    )
+    evaluate.add_argument(
+        "--share-reset",
+        action="store_true",
+        help="Reuse an identical Cycles reset within paired Runoff trials.",
+    )
+    evaluate.add_argument(
         "--support",
         choices=("contact",),
         help="Carry the SO-101 servo tray on physical stand contacts before pickup.",
@@ -90,8 +100,8 @@ def parser():
     )
     evaluate.add_argument(
         "--camera",
-        choices=("perspective",),
-        help="Fixed oblique camera with arms in view on Marble Maze servo.",
+        choices=("perspective", "inspection"),
+        help="Oblique servo camera, or 960 px inspection lens for uncovered Escapement.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -281,6 +291,10 @@ def _compare(args, folder, options):
                 comparison["camera"] = args.camera
             if args.renderer == "cycles":
                 comparison["renderer"] = args.renderer
+            if args.share_reset:
+                comparison["share_reset"] = True
+            if args.start_at_gate:
+                comparison["start_at_gate"] = True
             if args.support:
                 comparison["support"] = args.support
             if args.wrist_sensors:
@@ -308,6 +322,10 @@ def _compare(args, folder, options):
                 labels.append(comparison["camera"])
             if "renderer" in comparison:
                 labels.append(comparison["renderer"])
+            if comparison.get("share_reset"):
+                labels.append("shared reset")
+            if comparison.get("start_at_gate"):
+                labels.append("gate continuation")
             if "support" in comparison:
                 labels.append("contact stand")
             if comparison.get("wrist_sensors"):
@@ -362,10 +380,12 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and (args.start_at_gate or args.share_reset) and args.task != MARBLE:
+        raise ValueError("--start-at-gate and --share-reset require --task marble-maze")
     if args.command == "run" and (args.support or args.wrist_sensors) and args.task != MARBLE:
         raise ValueError("--support and --wrist-sensors require --task marble-maze")
     if args.command == "run" and args.camera and args.task != MARBLE:
-        raise ValueError("--camera perspective requires --task marble-maze")
+        raise ValueError("--camera requires --task marble-maze")
     if args.command == "run" and args.ball and (args.task != MARBLE or args.maze != "runoff"):
         raise ValueError("--ball requires --task marble-maze --maze runoff")
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
@@ -553,6 +573,8 @@ def dispatch(args):
             "camera": args.camera,
             "renderer": args.renderer if args.renderer != "mujoco" else None,
             "support": args.support,
+            "start_at_gate": args.start_at_gate,
+            "share_reset": args.share_reset,
             "wrist_sensors": args.wrist_sensors,
             "ball": args.ball,
             "occlusion": args.occlusion,

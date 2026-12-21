@@ -24,6 +24,8 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "lighting",
     "camera",
     "renderer",
+    "start_at_gate",
+    "share_reset",
     "support",
     "wrist_sensors",
     "ball",
@@ -60,6 +62,9 @@ def access(
     support=None,
     wrist_sensors=False,
     maze="classic",
+    start_at_gate=False,
+    share_reset=False,
+    ball=None,
 ):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
@@ -94,8 +99,19 @@ def access(
             raise ValueError("--lighting panel requires --task marble-maze --camera-only")
         settings["lighting"] = lighting
     if camera is not None:
-        if camera != "perspective" or task != MARBLE or track != "servo" or not camera_only:
-            raise ValueError("--camera perspective requires Marble Maze servo with --camera-only")
+        if (
+            camera not in ("perspective", "inspection")
+            or task != MARBLE
+            or track != "servo"
+            or not camera_only
+        ):
+            raise ValueError(f"--camera {camera} requires Marble Maze servo with --camera-only")
+        if camera == "inspection" and (
+            maze != "escapement" or occlusion != "none" or lighting or renderer
+        ):
+            raise ValueError(
+                "--camera inspection requires uncovered Escapement with default rendering and lighting"
+            )
         settings["camera"] = camera
     if (
         support not in (None, "contact")
@@ -118,6 +134,20 @@ def access(
         settings["renderer"] = renderer
     if support:
         settings["support"] = support
+    if type(start_at_gate) is not bool or (
+        start_at_gate and (maze != "escapement" or not camera or support or occlusion != "none")
+    ):
+        raise ValueError(
+            "--start-at-gate requires uncovered --maze escapement with --camera perspective or inspection on the standard stand"
+        )
+    if start_at_gate:
+        settings["start_at_gate"] = True
+    if type(share_reset) is not bool or (
+        share_reset and (renderer != "cycles" or ball != "paired")
+    ):
+        raise ValueError("--share-reset requires --renderer cycles --ball paired")
+    if share_reset:
+        settings["share_reset"] = True
     if wrist_sensors:
         settings["wrist_sensors"] = True
     return settings
@@ -274,6 +304,8 @@ def episode_identity(manifest):
         "lighting",
         "camera",
         "renderer",
+        "start_at_gate",
+        "share_reset",
         "support",
         "wrist_sensors",
         "ball",
@@ -304,10 +336,17 @@ def validate_robot(manifest):
             required.add("camera_only")
             if manifest.get("lighting") == "panel":
                 required.add("lighting")
-            if manifest.get("track") == "servo" and manifest.get("camera") == "perspective":
+            if manifest.get("track") == "servo" and manifest.get("camera") in (
+                "perspective",
+                "inspection",
+            ):
                 required.add("camera")
                 if manifest.get("renderer") == "cycles":
                     required.add("renderer")
+                    if manifest.get("share_reset") is True:
+                        required.add("share_reset")
+                if manifest.get("start_at_gate") is True:
+                    required.add("start_at_gate")
             if manifest.get("track") == "servo":
                 if manifest.get("support") == "contact":
                     required.add("support")

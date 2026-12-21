@@ -88,6 +88,11 @@ def summarize(manifest, rows):
     result.update(_metrics(rows))
     result["outcomes"] = dict(sorted(Counter(r["reason"] for r in rows).items()))
     result["mean_actions"] = round(mean(r["steps"] for r in rows), 3)
+    if manifest.get("start_at_gate"):
+        from marble_maze.gate_start import counts
+
+        prefix = counts()
+        result["mean_policy_actions"] = round(mean(r["steps"] - prefix[r["seed"]] for r in rows), 3)
     result["mean_sim_seconds"] = round(mean(r["time_s"] for r in rows), 4)
     result["peak_force_n"] = max(r["peak_force_n"] for r in rows)
     result["families"] = {
@@ -268,23 +273,36 @@ def read_run(folder):
     if task not in TASKS or ("robot" not in manifest and task != TASK):
         raise ValueError("Unsupported task for this run format")
     spec = TASKS[task]
+    continuation = manifest.get("start_at_gate", False)
+    protocol = spec.protocol
+    if continuation:
+        from marble_maze import gate_start
+
+        protocol = gate_start.PROTOCOL
     if task == BALANCE and manifest["protocol"] == "balance-v3":
         raise ValueError("Balance v3 used a delayed loading brake. Replay with version 0.9.0.")
     if task == BALANCE and manifest["protocol"] == "balance-v4":
         raise ValueError("Balance v4 used an active loading brake. Replay with version 0.9.1.")
     if (
-        manifest["protocol"] != spec.protocol
+        manifest["protocol"] != protocol
         or track not in spec.budgets
         or manifest["instructions"]
         != policy_instructions(
-            task, track, manifest.get("camera_only", False), manifest.get("camera")
+            task,
+            track,
+            manifest.get("camera_only", False),
+            manifest.get("camera"),
+            start_at_gate=continuation,
         )
         or type(manifest["budget"]) is not int
         or manifest["budget"] != action_budget(task, track, manifest.get("level"))
         or not isinstance(manifest["prompt"], str)
         or not manifest["prompt"].strip()
         or manifest["canonical_prompt"]
-        is not (manifest["prompt"] == default_prompt(task, manifest.get("maze", "classic")))
+        is not (
+            manifest["prompt"]
+            == default_prompt(task, manifest.get("maze", "classic"), start_at_gate=continuation)
+        )
         or manifest["prompt_sha256"] != hashlib.sha256(manifest["prompt"].encode()).hexdigest()
         or not isinstance(manifest["policy"], str)
         or not manifest["policy"]
@@ -304,6 +322,9 @@ def read_run(folder):
         support=manifest.get("support"),
         wrist_sensors=manifest.get("wrist_sensors", False),
         maze=manifest.get("maze", "classic"),
+        start_at_gate=continuation,
+        share_reset=manifest.get("share_reset", False),
+        ball=manifest.get("ball"),
     )
     actual = {k: manifest.get(k, "none") for k in settings}
     if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
@@ -342,6 +363,10 @@ def read_run(folder):
             or not _valid_measurements(row, task, track)
         ):
             raise ValueError(f"Inconsistent episode {case.id}")
+        if continuation:
+            prefix = gate_start.commands(case, row["scene_sha256"])
+            if canonical(row["actions"][: len(prefix)]) != canonical(prefix):
+                raise ValueError(f"Changed gate approach for {case.id}")
         if task == BALANCE and row["success"]:
             cube = int(row["actions"][-1].split()[1])
             if case.layout.masses[cube] != max(case.layout.masses):
@@ -363,6 +388,12 @@ def display(summary):
             condition += f"  /  camera {summary['camera']}"
         if "renderer" in summary:
             condition += f"  /  {summary['renderer']}"
+        if summary.get("share_reset"):
+            condition += "  /  shared reset"
+        if summary.get("start_at_gate"):
+            condition += (
+                f"  /  gate continuation ({summary['mean_policy_actions']:g} mean policy actions)"
+            )
         if "support" in summary:
             condition += "  /  contact stand"
         if summary.get("wrist_sensors"):

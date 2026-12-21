@@ -54,13 +54,14 @@ class ServoTrial(MarbleTrial):
         **kwargs,
     ):
         validate_fixture(arm)
-        if camera not in (None, "perspective"):
+        if camera not in (None, "perspective", "inspection"):
             raise ValueError("Unknown servo camera")
         if not camera_only:
             raise ValueError("Marble servo requires --camera-only")
         if renderer not in (None, "cycles"):
             raise ValueError("Unknown servo renderer")
         self.renderer = renderer
+        self.start_at_gate = self.check_approach = False
         self.cycles = None
         self.camera = camera
         if type(wrist_sensors) is not bool:
@@ -68,7 +69,7 @@ class ServoTrial(MarbleTrial):
         self.wrist_sensors = wrist_sensors
         super().__init__(layout, arm=arm, camera_only=True, **kwargs)
         m = self.model
-        if self.camera == "perspective":
+        if self.camera in ("perspective", "inspection"):
             from .optics import perspective
 
             mode = kwargs.get("occlusion", "none")
@@ -76,6 +77,10 @@ class ServoTrial(MarbleTrial):
             if mode == "hard":
                 mj.mj_fwdPosition(m, self.data)
             mj.mj_camlight(m, self.data)
+            if self.camera == "inspection":
+                from . import inspection
+
+                inspection.configure(self)
         if renderer == "cycles":
             from .cycles import CyclesCamera
 
@@ -99,6 +104,10 @@ class ServoTrial(MarbleTrial):
             super().close()
 
     def image(self):
+        if self.camera == "inspection":
+            from . import inspection
+
+            return inspection.image(self)
         if self.cycles is not None:
             return self.cycles.image()
         if self.camera is None:
@@ -108,6 +117,15 @@ class ServoTrial(MarbleTrial):
         renderer = self.cameras.top_scene(self.data)
         matte_arms(self.model, renderer.scene)
         return panel(renderer) if self.lighting == "panel" else renderer.render()
+
+    def video_frame(self):
+        """Preserve the standard 1280 × 640 replay format for all policy cameras."""
+        frame = super().video_frame()
+        if self.camera == "inspection":
+            from PIL import Image
+
+            return np.asarray(Image.fromarray(frame).resize((1280, 640), Image.Resampling.LANCZOS))
+        return frame
 
     def _initial(self, arm):
         # The calibrated bases put both pads at the handles at URDF home.
@@ -199,6 +217,10 @@ class ServoTrial(MarbleTrial):
     def _integrate(self):
         d = self.data
         mj.mj_step(self.model, d)
+        if self.check_approach:
+            vane = self.model.geom("vane").id
+            if any(vane in c.geom for c in d.contact) or abs(d.joint("check").qpos[0]) >= 0.015:
+                raise ValueError("Gate contact or stop engagement before takeover")
         # Inspect the loads that generated this step before mj_forward replaces them.
         v = self.drive.velocities
         self.max_speed = max(self.max_speed, float(np.max(abs(d.qvel[v]))))

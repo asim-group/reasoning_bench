@@ -125,6 +125,8 @@ def audit(folder):
             lighting=meta.get("lighting"),
             camera=meta.get("camera"),
             renderer=meta.get("renderer"),
+            start_at_gate=meta.get("start_at_gate", False),
+            share_reset=meta.get("share_reset", False),
             support=meta.get("support"),
             wrist_sensors=meta.get("wrist_sensors", False),
             ball=meta.get("ball"),

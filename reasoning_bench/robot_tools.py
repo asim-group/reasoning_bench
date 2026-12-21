@@ -271,15 +271,21 @@ def instructions(obs):
         else "red hole"
     )
     if obs["track"] == "servo":
-        if obs.get("camera") == "perspective":
+        if obs.get("camera") in ("perspective", "inspection"):
             sensing = (
                 "Images show the two arms and tray from a fixed perspective camera, 32.5 degrees "
                 "vertical field of view. Scale changes as you lift. Use image_times_ms to estimate "
                 "motion. Dark plates can hide the ball. "
             )
-        tray = (
-            "Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, "
+        pickup = (
+            "Both SO-101 arms are already carrying the raised tray. Keep both grips at 0 "
+            "to maintain their current engagement. The completed approach counts toward "
+            "the 600 ticks. You control all motion from here. "
+            if obs.get("start_at_gate")
+            else "Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, "
             "0 maintains it and -1 releases. Engage both before or with the first motion. "
+        )
+        tray = pickup + (
             "Each servo call adds the supplied milliradians to target_rad EVERY 50 ms tick. "
             "For each arm use joint_names order. Zero increments hold motor targets. "
             "Each pad_jacobian gives six rows of local derivatives for the five joints, "

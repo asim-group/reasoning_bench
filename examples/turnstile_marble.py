@@ -58,6 +58,23 @@ class Policy(camera.Policy):
         """Choose the right lane on a visible swing, left on a blocked tap."""
         return 1 if max(self.signal) > 0.21 else -1
 
+    def act(self, obs):
+        if self.step == 0 and obs.get("start_at_gate"):
+            # Reconstruct the approach from the last three camera exposures.
+            # No controller state from the scripted lift survives the handoff.
+            self.path = self.plan(obs["rgb"])
+            if not self.path:
+                return "stop"
+            self.index = len(self.path) - 1
+            self.step = obs["step"]
+            self.tilt = np.array([obs["proprio"][4], -obs["proprio"][3]])
+            for frame in obs["rgb_history"]:
+                position = self.tracker.observe(servo.runoff.separate(frame)[0], self.tilt)
+                if position is None:
+                    return "stop"
+                self.positions.append(position)
+        return super().act(obs)
+
     def waypoint(self, image, position):
         # Coordinates in mm relative to the goal, along the local right and
         # forward axes. Stop short of the hinge, withdraw, then line up again.

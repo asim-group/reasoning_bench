@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from marble_maze.cycles import CyclesCamera
+from marble_maze.cycles import CyclesCamera, exposure_cache
 from PIL import Image
 
 from reasoning_bench.report import read_run
@@ -43,7 +43,8 @@ def compare(folder):
     def image(camera):
         t = camera.trial
         where = t.scene_hash, round(t.data.time * 1000)
-        actual = render(camera)
+        with exposure_cache(enabled=False):
+            actual = render(camera)
         if where not in targets:
             return actual
         key = targets[where]

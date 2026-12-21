@@ -9,6 +9,10 @@ import shutil
 import subprocess
 import sysconfig
 import time
+from collections import OrderedDict
+from contextlib import contextmanager
+from contextvars import ContextVar
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -21,6 +25,24 @@ from reasoning_bench.studio import geometry
 WIDTH = 640
 SAMPLES = 22
 SEED = 13
+_RESET_LIMIT = 32
+_resets = ContextVar("cycles_resets", default=None)
+
+
+@contextmanager
+def exposure_cache(*, enabled=True):
+    """Share identical initial exposures within one sequential run only.
+
+    Exclude moving frames so a long episode cannot evict its partner's reset.
+    An independent audit can nest enabled=False or omit this context entirely.
+    """
+    entries, stats = OrderedDict(), {"hits": 0, "misses": 0}
+    token = _resets.set((entries, stats) if enabled else None)
+    try:
+        yield stats
+    finally:
+        _resets.reset(token)
+        entries.clear()
 
 
 def studio_path():
@@ -83,15 +105,39 @@ class CyclesCamera:
         self.closed = False
         self.last = self.rgb = None
 
-    def _start(self):
+    def _start(self, packet):
         blender = shutil.which("blender")
         studio = studio_path()
         worker = Path(__file__).with_name("cycles_worker.py")
         if not blender or not studio.is_file() or not worker.is_file():
             raise ValueError("Cycles needs Blender on PATH and the packaged studio renderer")
+        scene = json.dumps(scene_data(self.trial), allow_nan=False).encode()
+        pending = None
+        cache = _resets.get()
+        if cache is not None and self.trial.data.time == 0:
+            entries, stats = cache
+            # Bind the actual renderer inputs. Physical inertia, case IDs and
+            # policy metadata play no role in selecting an exposure.
+            binary = Path(blender).resolve()
+            key = (
+                binary,
+                binary.stat().st_mtime_ns,
+                sha256(worker.read_bytes()).digest(),
+                sha256(studio.read_bytes()).digest(),
+                sha256(scene).digest(),
+                packet,
+            )
+            if key in entries:
+                stats["hits"] += 1
+                entries.move_to_end(key)
+                self.rgb = np.frombuffer(entries[key], dtype=np.uint8).reshape(WIDTH, WIDTH, 3)
+                self.last = packet
+                return None
+            stats["misses"] += 1
+            pending = entries, key
         self.directory = TemporaryDirectory(prefix="runoff-camera-")
         path = Path(self.directory.name)
-        (path / "scene.json").write_text(json.dumps(scene_data(self.trial), allow_nan=False))
+        (path / "scene.json").write_bytes(scene)
         self.output = path / "ready.png"
         self.process = subprocess.Popen(
             [
@@ -112,6 +158,7 @@ class CyclesCamera:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        return pending
 
     def image(self):
         if self.closed:
@@ -120,8 +167,9 @@ class CyclesCamera:
         if packet == self.last:
             return self.rgb.copy()
         try:
+            pending = self._start(packet) if self.process is None else None
             if self.process is None:
-                self._start()
+                return self.rgb.copy()
             (self.output.parent / "pose.json").write_bytes(packet)
             self.process.stdin.write(b"render\n")
             self.process.stdin.flush()
@@ -138,6 +186,11 @@ class CyclesCamera:
                 self.rgb = np.array(im.convert("RGB"))
             self.output.unlink()
             self.last = packet
+            if pending is not None:
+                entries, key = pending
+                entries[key] = self.rgb.tobytes()
+                if len(entries) > _RESET_LIMIT:
+                    entries.popitem(last=False)
             return self.rgb.copy()
         except BaseException:
             self.close()

@@ -61,6 +61,8 @@ class LiveViewer:
             self.title += f" ({manifest['maze']})"
         if manifest.get("track") == "servo":
             self.title += " (joint servo)"
+        if manifest.get("start_at_gate"):
+            self.title += " (gate continuation)"
         if "maze" in manifest and manifest.get("camera_only"):
             self.title += " (camera-only)"
             if "lighting" in manifest:
@@ -79,7 +81,7 @@ class LiveViewer:
         self.context = None
         self.options = mj.MjvOption()
         self.top_options = mj.MjvOption()
-        self.perspective = manifest.get("camera") == "perspective"
+        self.perspective = manifest.get("camera") in ("perspective", "inspection")
         self.top_options.geomgroup[ARM_GROUP] = int(self.perspective)
         robot = manifest["robot"].upper()
         if robot == "URDF":

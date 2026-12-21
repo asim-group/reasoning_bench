@@ -136,7 +136,14 @@ TASKS = {
 }
 
 
-def default_prompt(task, maze):
+def default_prompt(task, maze, *, start_at_gate=False):
+    if start_at_gate:
+        return (
+            "You take over with both hands already carrying the tray. Roll the orange marble "
+            "through the purple spring-loaded gate to the green target. The gate opens in one "
+            "unknown direction. There are shallow traps in front of it. Avoid red-bordered "
+            "openings and hold the marble still on the target with the tray raised."
+        )
     if task == MARBLE and maze in ("turnstile", "escapement"):
         return (
             "Grasp both handles, raise the tray and roll the orange marble through the "
@@ -154,10 +161,16 @@ def default_prompt(task, maze):
     return TASKS[task].prompt
 
 
-def policy_instructions(task, track, camera_only, camera=None):
+def policy_instructions(task, track, camera_only, camera=None, *, start_at_gate=False):
     """Keep the saved contract consistent with the channels sent to a policy."""
-    if task == MARBLE and camera == "perspective" and track == "servo":
-        return _SERVO_ACTIONS + _MARBLE_CAMERA.replace(
+    if task == MARBLE and camera in ("perspective", "inspection") and track == "servo":
+        servo = _SERVO_ACTIONS
+        if start_at_gate:
+            servo = (
+                "Both SO-101 arms are already carrying the tray. Keep the couplings engaged. "
+                "The first step number includes the completed approach. " + servo.split(". ", 1)[1]
+            )
+        return servo + _MARBLE_CAMERA.replace(
             "overhead images", "fixed perspective images (32.5 degree vertical field of view)"
         )
     if task == MARBLE and camera_only and track == "continuous":
@@ -259,7 +272,11 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         "track": track,
         "prompt": prompt,
         "instructions": policy_instructions(
-            task, track, camera_only, getattr(trial, "camera", None)
+            task,
+            track,
+            camera_only,
+            getattr(trial, "camera", None),
+            start_at_gate=getattr(trial, "start_at_gate", False),
         ),
         "step": step,
         "remaining": action_budget(task, track, readings.get("level")) - step,
@@ -300,6 +317,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
                 obs["camera"] = trial.camera
             if trial.renderer:
                 obs["renderer"] = trial.renderer
+            if trial.start_at_gate:
+                obs["start_at_gate"] = True
     elif rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs

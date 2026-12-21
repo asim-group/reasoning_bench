@@ -723,7 +723,37 @@ python -m tools.check_turnstile docs/research/trials/vane-001 --swap-images --ou
 python -m tools.refine_servo docs/research/trials/joint-astra-003 --out runs/refined.json
 ```
 
+The [closed-loop integration check](trials/escape-fine.json) repeats all six Escapement cases with both controllers and fresh observations at a 0.5 ms solver step. The visual probe still solves 6/6 and the timed controller 3/6. Motor commands change with the images. A stable score under feedback does not establish convergence of a fixed motor sequence.
+
+### Taking over before contact
+
+The [continuation protocol](../../tasks/marble_maze/README.md#take-control-just-before-the-gate) separates handling the vane from acquiring and lifting the tray. Both trials in each pair start with identical commands. The simulator executes the approach from reset and checks the scene digest, grip, lift and absence of vane contact. The policy sees the moving tray through three recent exposures. There is no IK waypoint or gate-state channel.
+
+The [visual controller](trials/gate-vision-001/) solved all six continuations, averaging 131.3 active ticks. The [inspection version](trials/gate-inspect-001/) solved both trials on seed 0. Astra had a budget of 72 calls and used the same two SO-101 arms with wrist sensors. Each row below is one seed 0 pair.
+
+| Astra condition | B | A | Calls | Verified exposures |
+| --- | --- | --- | --- | --- |
+| [Perspective](trials/gate-astra-001/), standard prompt | Handle overload | Workspace limit | 7 | 21 |
+| [Perspective](trials/gate-astra-002/), prompt encouraging short pulses and wrist feedback | Success | Workspace limit | 38 | 114 |
+| [Inspection](trials/gate-inspect-astra-001/), standard prompt | Success | Handle overload | 23 | 69 |
+
+All six reached the vane. The two successful trials held the goal for 400 ms. In the short-pulse pair, A reached the goal for only 60 ms before the workspace limit. No run solved both sides. The commands already differed at takeover before the vane could move. These trials cannot attribute an improvement to the camera or prove the model inferred the hidden stop.
+
+Replaying the exact successful commands with the mechanical step reduced from 1 to 0.5 ms lost both holds. Final error changed from 2.46 to 8.61 mm for [perspective](trials/gate-astra-002/refined.json) and from 2.16 to 9.96 mm for [inspection](trials/gate-inspect-astra-001/refined.json). This check gives the model no chance to correct a changed trajectory. All six exchanged command sequences also failed on the opposite stop.
+
+#### Can the camera resolve the narrow grooves?
+
+The 960 px inspection lens widens the projected 2.6 mm groove from about 3.4 to 5.6 pixels on [seed 0](trials/gate-inspect-001/inspection-0.json) and from 3.7 to 5.7 pixels on [seed 3](trials/gate-inspect-001/inspection-3.json). One groove on seed 3 loses contrast. The pairs match pixel for pixel at ticks 292 and 333 respectively. One tick later 6,234 and 6,668 pixels differ. These checks address visibility and hidden-state leakage. The shadows still show banding and we lack a matched physical camera recording.
+
+```bash
+python -m tools.check_gate_feedback --generate --evidence runs/escape-fine --verify docs/research/trials/escape-fine.json
+python -m tools.check_inspection docs/research/trials/escape-001 --seed 0 --out runs/inspection.json
+python -m tools.refine_servo docs/research/trials/gate-inspect-astra-001 --out runs/refined.json
+```
+
 ### Cycles policy camera
+
+The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.
 
 The [camera check](trials/cycles-perspective/verification.json) sampled eight poses during a recorded trajectory. The calibrated tracker averaged 0.595 mm position error, compared with 0.716 mm under panel lighting. Each CPU exposure took 8.6–13.1 s. The two covered positions changed 935 pixels by one intensity level, so covered modes remain disabled for Cycles. The materials, camera and lighting still need matched photographs. There is no physical calibration of wrist or tray dynamics.
 
