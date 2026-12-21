@@ -90,6 +90,12 @@ def snapshot(t):
     pose = pose.round(6) + 0.0
     pose[:, 3:] /= np.linalg.norm(pose[:, 3:], axis=1, keepdims=True)
     objects = geometry(m)
+    if t.design.fitted_pads:
+        # Render the two original rubber surfaces. The new convex bodies
+        # are collision geometry only and remain invisible.
+        for item in objects:
+            if item.get("mesh") == "finger_graphite" and item["body"] in ("jaw_left", "jaw_right"):
+                item["material"] = "rubber"
     hidden = [
         mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, name) for name in ("sealed_core", "sealed_insert")
     ]

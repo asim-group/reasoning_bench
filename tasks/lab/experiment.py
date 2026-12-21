@@ -392,7 +392,10 @@ def run(
     start_grasped=False,
     motion_pair=False,
     camera_noise=None,
+    fitted_pads=False,
 ):
+    if type(fitted_pads) is not bool or (fitted_pads and slug != "reversing-rail"):
+        raise ValueError("Fitted Panda pads require Reversing Rail")
     if camera_noise is not None:
         if slug not in DOCK_TASKS or model == "reference":
             raise ValueError("Camera noise requires a Pendulum Dock or Reversing Rail policy")
@@ -427,6 +430,7 @@ def run(
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
+    design.fitted_pads = fitted_pads
     if slug == "spring-latch":
         from .keeper import covered
 
@@ -583,6 +587,7 @@ def run(
             "renderer": renderer,
             **({"pad_monitor": pad_monitor} if pad_monitor else {}),
             **({"motion_pair": True} if motion_pair else {}),
+            **({"fitted_pads": True} if fitted_pads else {}),
             **({"camera_noise": camera_noise} if camera_noise is not None else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,

@@ -58,6 +58,7 @@ def audit(folder):
             3,
             interface="servo",
             model=row["model"],
+            fitted_pads=row.get("fitted_pads", False),
             actions=actions,
             rgb=True,
             dt=0.001,

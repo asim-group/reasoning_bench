@@ -42,7 +42,7 @@ def read_case(folder, row):
     return inputs
 
 
-def replay(seed, actions, dt, *, stop_mm=3):
+def replay(seed, actions, dt, *, stop_mm=3, fitted_pads=False):
     with patch.object(rail_shuttle, "STOP_MM", stop_mm):
         row = run(
             "reversing-rail",
@@ -52,6 +52,7 @@ def replay(seed, actions, dt, *, stop_mm=3):
             model="audit",
             rgb=True,
             actions=actions,
+            fitted_pads=fitted_pads,
             dt=dt,
         )
     return {
@@ -73,6 +74,7 @@ def audit(folder):
     result = []
     for seed, row in rows.items():
         obs = observations[seed]
+        fitted = row.get("fitted_pads", False)
         actions = [t["action"] for t in row["trajectory"]]
         drive, index = legend(obs[0]["rgb_side"])
         spec = rail_shuttle.insert(seed)
@@ -90,7 +92,7 @@ def audit(folder):
             "final": row["final"]["measurements"],
             "commands_sha256": hashlib.sha256(json.dumps(actions).encode()).hexdigest(),
             "images_sha256": hashlib.sha256("".join(images).encode()).hexdigest(),
-            "frozen": replay(seed, actions, 0.001),
+            "frozen": replay(seed, actions, 0.001, fitted_pads=fitted),
         }
         if seed < 68:
             # Only the observed return image is exchanged. The incoming
@@ -111,12 +113,17 @@ def audit(folder):
             ]
             if exchanged != [t["action"] for t in twin["trajectory"]]:
                 raise ValueError("Return photo did not exchange decisions")
-            entry["exchanged"] = [replay(seed, exchanged, dt) for dt in (0.002, 0.001)]
+            entry["exchanged"] = [
+                replay(seed, exchanged, dt, fitted_pads=fitted) for dt in (0.002, 0.001)
+            ]
         if seed in (64, 65):
             blind = BlindSweep()
             sweep = list(blind.commands)
             entry["blind_sweep"] = {
-                str(stop): [replay(seed, sweep, dt, stop_mm=stop) for dt in (0.002, 0.001)]
+                str(stop): [
+                    replay(seed, sweep, dt, stop_mm=stop, fitted_pads=fitted)
+                    for dt in (0.002, 0.001)
+                ]
                 for stop in (5, 3)
             }
         result.append(entry)

@@ -1198,6 +1198,16 @@ The [visual controller](trials/rail-shuttle-001/) solved both development pairs 
 
 The [unchanged RGB controller on seeds 68–95](trials/rail-shuttle-transfer-001/transfer.json) decoded the direction, index position and return clearance correctly in all 28 episodes. It visited every index and delivered 9 loads, solving both twins in 2 of 14 pairs. All 19 misses came during delivery. Replaying the same commands at 0.125 ms changed seed 90 to a success. The controller's accurate readings and imperfect transfers separate a motion-control problem from a reading error in this sample.
 
+### Panda fingertip contact
+
+A visual review flagged solver contacts outside the rounded tip of the Panda finger. Projecting the original collision box onto the rubber mesh on a [0.025 mm grid](trials/rail-fitted-001/footprint.json) put 6.8% of its face outside the visible outline. The [fitted prism](../../tasks/lab/rail_pad.py) stays inside the sampled outline and retains 95.9% of the support within 0.2 mm of the nominal gripping plane. About 18% of the prism face still spans recesses deeper than 1 mm. Its flat contact surface is an approximation for this handle.
+
+The [contact replay](trials/rail-fitted-001/contact.json) measured each loaded jaw contact against the closest triangle of the visible finger. It used the same two [direct-drive Astra trajectories](trials/rail-window-astra-001/) for each profile. The original scenes and recorded motion reproduced exactly on the collection machine. At 0.5 ms, the worst distance fell from 2.601 to 0.070 mm across the two trials, with 55,530 loaded points on the fitted pads. At 0.25 ms the worst fitted distance was 0.0603 mm. The first run timed out and the second succeeded at both steps with both pads.
+
+Carriage motion changed by at most 0.021 mm. Instantaneous hand loads differed by over 3 N for a cumulative 187.5 ms in the second run at 0.5 ms. Averaging over 10 ms left differences up to 1.46 N. On the [four Shuttle development runs](trials/rail-fitted-001/transfer.json), the fitted pads scored 3/4 at 0.25 ms and 4/4 at 0.125 ms. Seed 66 changed from a missed delivery to a 313 ms hold. This sensitivity warrants keeping results separate.
+
+The [camera review](trials/rail-fitted-001/evidence.json) also compared materials at fixed poses. In the first side view sampled for this comparison, changing the visible fingertip from graphite to matte rubber reduced the 95th percentile of interior pad brightness from 63 to 42 on a 0–255 scale. Real pad deformation, force traces and appearance still require matched hardware measurements.
+
 ## Pendulum Dock
 
 The [window-lighting trial](trials/pendulum-window-001/) scored 1/2 with the registered visual controller, as did [the original lighting](trials/pendulum-motion-cycles-001/). The controller changed its timing on seed 64 and missed the hold again. Both new trajectories replayed and all 37 transmitted camera images matched their request records. [Compare the policy frames](../../tasks/lab/#window-lighting-for-both-rail-tasks) from the same probe.

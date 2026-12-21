@@ -83,6 +83,11 @@ def parser():
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
+        "--fitted-pads",
+        action="store_true",
+        help="Reversing Rail. Fit rigid collision pads to the Panda fingertip mesh and render matte rubber in Cycles.",
+    )
+    evaluate.add_argument(
         "--pad-monitor",
         choices=("report", "guard", "force"),
         help="Covered Spring Latch. Report pad bounds, guard travel, or also interrupt sustained pad loads.",
@@ -490,6 +495,8 @@ def dispatch(args):
         raise ValueError(
             "Pad monitoring and workshop, stereo or benchpair cameras require covered Spring Latch"
         )
+    if args.command == "run" and args.fitted_pads and args.task != "reversing-rail":
+        raise ValueError("--fitted-pads requires Reversing Rail")
     if (
         args.command == "run"
         and args.refine_impacts

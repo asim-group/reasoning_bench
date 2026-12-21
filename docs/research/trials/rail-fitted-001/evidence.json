@@ -1,0 +1,190 @@
+{
+  "scope": "Post-hoc projection checks for actual Reversing Rail Cycles observations on seeds 0 and 1. Negative gaps denote rigid overlap at a compliant contact. No real-world validation.",
+  "samples": [
+    [
+      0,
+      5
+    ],
+    [
+      0,
+      6
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      0,
+      9
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      1,
+      6
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      1,
+      9
+    ]
+  ],
+  "force_units": "Instantaneous normal force on each jaw in N. Pad history instead averages a time interval.",
+  "jaw_count": 16,
+  "contact_points": 62,
+  "jaw_contact_range": {
+    "normal_N": [
+      5.795856,
+      6.175053
+    ],
+    "box_gap_mm": [
+      -0.049386,
+      -0.024385
+    ],
+    "mesh_min_mm": [
+      -0.093283,
+      -0.083411
+    ],
+    "mesh_pad_delta_mm": [
+      0.054695,
+      0.063765
+    ],
+    "mesh_render_delta_mm": [
+      0.000371,
+      0.002724
+    ]
+  },
+  "projection_method": "Closest support patch and corresponding physical pad plane along finger normal. Separate contact-point distances use the nearest graphite STL triangle to each solver contact location. Occlusion can hide these points in the RGB image.",
+  "max_projection_px": {
+    "side": {
+      "contact_plane_delta_px": 0.064842,
+      "mesh_render_delta_px": 0.002719
+    },
+    "top": {
+      "contact_plane_delta_px": 0.060003,
+      "mesh_render_delta_px": 0.002222
+    }
+  },
+  "manifold_min_median_max": {
+    "mm": [
+      0.265352,
+      1.337975,
+      2.601199
+    ],
+    "top_px": [
+      0.196244,
+      0.31621,
+      2.438327
+    ],
+    "side_px": [
+      0.265028,
+      0.984739,
+      2.110993
+    ]
+  },
+  "manifold_distance_over_1mm_n": 31,
+  "over_1mm_normal_fraction": 0.5006,
+  "material_intervention": "Use existing rubber instead of panda_graphite on finger_graphite meshes of jaw_left and jaw_right only.",
+  "material_measurement": "Ray-cast visibility on 512 px native camera. Report 5th, median and 95th percentile of mean channel value after excluding a one-pixel silhouette margin.",
+  "material": {
+    "0-5-side": {
+      "n": 352,
+      "inner_px": 247,
+      "graphite": {
+        "p05_p50_p95_rgb": [
+          12.2,
+          39.33,
+          63.0
+        ],
+        "std": 15.498
+      },
+      "rubber": {
+        "p05_p50_p95_rgb": [
+          16.77,
+          29.33,
+          42.23
+        ],
+        "std": 8.242
+      },
+      "control_changed_channels": 0,
+      "changed_rgb_pixels": 3074,
+      "pad_mean_abs_difference": 10.87,
+      "non_pad_mean_abs_difference": 0.00517
+    },
+    "0-5-top": {
+      "n": 271,
+      "inner_px": 171,
+      "graphite": {
+        "p05_p50_p95_rgb": [
+          21.33,
+          28.0,
+          36.33
+        ],
+        "std": 5.068
+      },
+      "rubber": {
+        "p05_p50_p95_rgb": [
+          19.5,
+          26.33,
+          33.33
+        ],
+        "std": 5.738
+      },
+      "control_changed_channels": 0,
+      "changed_rgb_pixels": 3525,
+      "pad_mean_abs_difference": 5.3,
+      "non_pad_mean_abs_difference": 0.00687
+    },
+    "0-6-side": {
+      "n": 338,
+      "inner_px": 236,
+      "graphite": {
+        "p05_p50_p95_rgb": [
+          14.33,
+          39.5,
+          63.0
+        ],
+        "std": 16.519
+      },
+      "rubber": {
+        "p05_p50_p95_rgb": [
+          13.92,
+          27.83,
+          40.67
+        ],
+        "std": 8.396
+      },
+      "changed_rgb_pixels": 3587,
+      "pad_mean_abs_difference": 11.43,
+      "non_pad_mean_abs_difference": 0.00719
+    },
+    "0-6-top": {
+      "n": 239,
+      "inner_px": 144,
+      "graphite": {
+        "p05_p50_p95_rgb": [
+          18.67,
+          24.83,
+          31.0
+        ],
+        "std": 4.231
+      },
+      "rubber": {
+        "p05_p50_p95_rgb": [
+          19.72,
+          26.33,
+          34.95
+        ],
+        "std": 5.281
+      },
+      "changed_rgb_pixels": 2367,
+      "pad_mean_abs_difference": 2.93,
+      "non_pad_mean_abs_difference": 0.00408
+    }
+  }
+}

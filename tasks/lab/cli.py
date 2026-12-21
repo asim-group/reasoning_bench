@@ -282,6 +282,7 @@ def _options(args):
         "renderer": args.renderer or "mujoco",
         **({"hand_load_profile": True} if two_stage else {}),
         **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
+        **({"fitted_pads": True} if getattr(args, "fitted_pads", False) else {}),
         "camera_only": args.camera_only,
         "seeds": seeds,
         "case_ids": ids,
@@ -334,6 +335,8 @@ def _summary(rows, *, hand_load_profile=True):
             raise ValueError("Score direct, slotted and shuttle transmissions separately")
         if any(row.get("sensor_profile") != CONTACT_PROFILE for row in rows):
             raise ValueError("Incompatible Reversing Rail timer")
+    if any(row.get("fitted_pads") != first.get("fitted_pads") for row in rows):
+        raise ValueError("Score standard and fitted Panda pads separately")
     if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
         raise ValueError("Score different pad monitor settings separately")
     if any(row.get("setup_steps", 0) != first.get("setup_steps", 0) for row in rows):
@@ -375,6 +378,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["damper"] = dock_damper.condition(first["seed"])
     if first.get("motion_pair"):
         result["motion_pair"] = True
+    if first.get("fitted_pads"):
+        result["fitted_pads"] = True
     if first.get("camera_noise"):
         result["camera_noise"] = first["camera_noise"]
     if first["task"] in EXPERIMENTS:
@@ -467,6 +472,8 @@ def _show(result, as_json):
             access += f"   /   pad monitor {result['pad_monitor']} ({result['interruptions']} interruptions)"
         if result.get("motion_pair"):
             access += "   /   side exposures 40 ms apart"
+        if result.get("fitted_pads"):
+            access += "   /   fitted Panda pads"
         if result.get("camera_noise"):
             noise = result["camera_noise"]
             access += f"   /   {noise['profile']} camera, noise seed {noise['seed']}"
@@ -564,6 +571,7 @@ def evaluate(args):
                 calls=manifest["max_calls"],
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
+                fitted_pads=manifest.get("fitted_pads", False),
                 pad_monitor=manifest.get("pad_monitor"),
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
@@ -622,6 +630,8 @@ def _logs(folder):
             )
         ):
             raise ValueError(f"Invalid servo camera access for {case}")
+        if row.get("fitted_pads") is not manifest.get("fitted_pads"):
+            raise ValueError(f"Fingertip profile mismatch for {case}")
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
         if row.get("camera_noise") != manifest.get("camera_noise"):
@@ -711,6 +721,7 @@ def _verify(case, row, video):
             camera_noise=row.get("camera_noise"),
             pad_monitor=row.get("pad_monitor"),
             renderer=row.get("renderer", "mujoco"),
+            fitted_pads=row.get("fitted_pads", False),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],
@@ -727,6 +738,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("fitted_pads",) if "fitted_pads" in row else ()),
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),

@@ -86,6 +86,20 @@ reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-o
 
 [Shuttle fixture](rail_shuttle.py) · [RGB controller](../../examples/rail_shuttle.py) · [Blind control and image swaps](../../docs/research/campaign.md#shuttle)
 
+### Fitted Panda pads
+
+Add `--fitted-pads` to a Reversing Rail run to use a convex pad shaped around the visible fingertips. It preserves the gripping planes, jaw travel and friction settings of the supplied Panda URDF. Cycles also gives the original fingertip surfaces a matte rubber finish. Both profiles use rigid contact. The fitted pad fills the tread grooves, so fine edge contact remains approximate. The default keeps the original box colliders for reproducible comparisons. Score each profile separately.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --policy examples/rail_shuttle.py:Policy --seeds 64 65 66 67 --fitted-pads \
+  --save-frames --out runs/shuttle-fitted
+reasoning-bench replay runs/shuttle-fitted
+python -m tools.audit_rail_pads --out runs/pad-audit.json
+```
+
+The [contact audit](../../docs/research/campaign.md#panda-fingertip-contact) uses two archived Astra trajectories on the direct drive. It compares solver contacts with the visible mesh at two integration steps, independently of the Shuttle example.
+
 ### Window lighting for both rail tasks
 
 Use `--renderer cycles-window` with Blender on PATH for Reversing Rail or Pendulum Dock. A fixed rear window casts the fixture shadow toward the camera. The two lower-power front sources light the graduation marks and the gripper. The same setup renders the earlier side exposure when `--motion-pair` is active. The original lighting remains available with `--renderer cycles`.

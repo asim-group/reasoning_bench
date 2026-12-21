@@ -69,6 +69,7 @@ class Design:
     contact_deadline_ms: int | None = None
     # Passive mechanical linkages between moving parts of the fixture.
     equalities: str = ""
+    fitted_pads: bool = False
 
 
 def _couple_jaws(root):
@@ -144,6 +145,10 @@ def scene(design):
             shininess=".48" if metal else ".22",
         )
     add_arm(root, PANDA)
+    if design.fitted_pads:
+        from .rail_pad import fit_rail_pads
+
+        fit_rail_pads(root)
     if design.coupled_jaws:
         _couple_jaws(root)
     if design.equalities:
