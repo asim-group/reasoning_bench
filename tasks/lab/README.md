@@ -74,6 +74,8 @@ reasoning-bench run --task pendulum-dock --interface servo --level 3 --camera-on
   --save-frames --out runs/pendulum-motion --live
 ```
 
+For the [scripted motion controller](../../examples/pendulum_motion.py), replace `--model codex/gpt-6.3-astra` with `--policy examples/pendulum_motion.py:Policy` and choose a new output directory. It estimates the load from the change in marker position across 40 ms. Its calibration assumes this camera lens and the fixture's 1 mm spacing between possible insert depths.
+
 Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 
 ## Moving Catch

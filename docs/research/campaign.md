@@ -1195,6 +1195,12 @@ The new [paired exposure option](../../tasks/lab/#measuring-swing-from-two-expos
 
 On seed 32 the angle changed from +7.745° to −0.731° in the 40 ms interval. On seed 33 the motion reversed between exposures. Two images convey average motion and can still give the wrong instantaneous direction near a reversal.
 
+The [motion controller](../../examples/pendulum_motion.py) measures horizontal marker displacement over the two exposures. A constant lateral camera shift cancels in this difference. For the long-period loads it rounds the estimated insert depth to this fixture's 1 mm spacing. For short periods it uses another image of the marker relative to the teal target during braking. It reads no pad loads.
+
+In [development replays](trials/pendulum/motion.json), these commands solved 16/16 MuJoCo cases on seeds 0–7 and 32–39, which repeat the same eight mechanisms, and 7/8 Cycles cases on seeds 0–7. These were calibration images followed by command replay. On seed 4 the measured displacement was 6.720 px with MuJoCo and 6.635 px with Cycles. That difference shifted the estimate from 65 to 66 mm and the final pulse from 120 to 130 ms. We retained the original fit and its misses.
+
+As a control, the [earlier visual policy](trials/pendulum-motion-cycles-001/) received paired Cycles exposures on 64–65 and ignored the historical image. It held 65 for 375.5 ms and missed 64. Both runs replayed and the hashes of all 37 transmitted frames matched the saved files.
+
 ### Can a controller tolerate remounting its cameras?
 
 We moved each camera mount independently in three dimensions on seeds 64–95. The [geometric check](trials/pendulum/mounts/summary.json) found a maximum horizontal side-view target shift of 3.503 pixels. The tip stripe stayed in frame in 400 sampled poses. Across 16 pairs, [MuJoCo reset RGB](trials/pendulum/mounts/mujoco.json) and the geometry supplied to Cycles matched between twins. We checked [rendered Cycles resets](trials/pendulum/mounts/cycles.json) on one pair, 64 and 65. The tight crop and unusually clean surfaces remain limitations.
