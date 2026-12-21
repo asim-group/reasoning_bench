@@ -79,6 +79,8 @@ class Design:
     start_pose: tuple[float, float, float, float] | None = None
     # Require the full hold at the end of the observation window after landing.
     terminal_hold: bool = False
+    palm_profile: str | None = None
+    soft_shadows: bool = False
 
 
 def _couple_jaws(root):
@@ -157,6 +159,12 @@ def scene(design):
             shininess=".48" if metal else ".22",
         )
     add_arm(root, PANDA)
+    if design.palm_profile is not None:
+        from . import palm
+
+        if design.palm_profile != palm.PROFILE:
+            raise ValueError("Invalid palm profile for this fixture")
+        palm.apply(root)
     if design.pad_friction is not None:
         if not np.isfinite(design.pad_friction) or design.pad_friction <= 0 or design.fitted_pads:
             raise ValueError("Expected positive sliding friction on the standard Panda pads")

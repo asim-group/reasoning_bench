@@ -1,5 +1,7 @@
 # Physical reasoning experiments
 
+The [20 core task checks](trials/core20-001/) cover the default cameras and compare scripted trajectories at two physics steps. The experiments below test additional skills and control interfaces.
+
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
 ## Scale Transfer
@@ -58,6 +60,14 @@ The [independent controller sweep](trials/gimbal-audit-001/gimbal-results.json) 
 
 **Image review.** A [calibrated reader](../../tools/check_gimbal_optics.py) recovered pitch and roll from the end stripe in [178 MuJoCo and Cycles captures](trials/gimbal-audit-001/optical-audit.json). Maximum errors were 0.011° and 0.108° respectively. It also read 168 saved end views per controller with and [without the wrist turn](trials/gimbal-audit-001/optical-still.json). A single frame cannot verify speed, contact or dwell time. These checks cover simulation only.
 
+### Panda hand contact
+
+The [20-task audit](trials/core20-001/) includes a separate palm comparison on the 17 core tasks that default to the Panda. On Index Wheel, the closed fingers could catch the crank on the way up. A [2 mm outward component during the lift](trials/core20-001/index-wheel.md) eliminated all 12 late catches across the 24 matched pairs of joint paths. The original and revised trajectories both solved every case.
+
+The [palm audit](trials/palm-001/) found that the stock collider could hit the Scale Transfer dial while the visible hand was still over 6 mm away. The optional `--palm-profile segmented-v1` fits 34 convex pieces to the housing. The 95th percentile of early contact fell from 10.56 to 0.77 mm on 640 probes. In [frozen replays](trials/palm-001/replays.json), all 20 previous successes held at both time steps. One collision disappeared on seed 210, which still failed because the hand never released the load.
+
+On [two Index Wheel cases](trials/core20-001/index-wheel.md#can-an-agent-plan-the-motion), Astra issued rated joint commands without the waypoint library. It solved the clockwise case within 0.17° and pressed into the disc in the counterclockwise case. All four replay resolutions retained these outcomes.
+
 ### Planar offsets
 
 Moving a hidden weight along both axes makes it possible to test whether a policy can estimate *how far* to compensate. In [Planar](../../tasks/lab/#planar), the reference mark and the camera mount can each recur with new loads. All three MuJoCo images match at reset within each group of eight tested. Each trial permits one placement. The policy sees three cameras, joint feedback, pad loads and the moment around world Y. It must send the seven joint angles, aperture and duration itself.
@@ -82,6 +92,12 @@ The [unscored MuJoCo pilot](trials/planar-audit-001/astra-pilot.json) started be
 The [contact traces](trials/planar-astra-cycles-001/contacts.json) show the hand hitting the top right of the dial housing on all four heavy transfers. At 1 ms the combined force on the hand triggered the overload limit three times. One trial stopped for arm collision. [Halving the step](trials/planar-astra-cycles-001/dynamics.json) preserved all eight verdicts. The same contact on seed 208 was classified as arm collision at 0.5 ms. Replaying each successful command sequence with just X or just Y changed left the beam unbalanced in all eight swaps at both steps. These results cover one reference mark and one camera mount.
 
 The [Cycles reset check](trials/planar-astra-cycles-001/reset.json) found identical wide and side images. The end view varied by one intensity level at 31 of 262,144 pixels. Both versions appeared on the same load in separate runs of seed 208. The [end-camera reader](trials/planar-astra-cycles-001/end-camera.json) recovered roll to within 0.038° across the 51 requests. This measures consistency with the simulator.
+
+**New offsets with the segmented palm.** On [seeds 464–471](trials/palm-astra-001/), Astra solved three 120 g placements and [one 200 g placement](trials/palm-astra-001/scale-transfer-0466/observation-10-1.png) using direct joint commands and Cycles. Two attempts overloaded the hand, one struck the rig and one [touched the cube again](trials/palm-astra-001/scale-transfer-0470/observation-13-1.png) after release. Four successes out of eight earn zero complete groups. The offsets differ from seeds 208–215, so the change in heavy placements cannot be attributed to the palm alone.
+
+We verified all 159 request images and replayed all eight episodes. The [reset check](trials/palm-astra-001/reset.json) found identical wide and side views. In the end view 32 pixels varied by one intensity level, including two renders of seed 465. The [end-camera reader](trials/palm-astra-001/end-camera.json) recovered roll to within 0.073° across 53 requests. The [scripted probing controller](trials/palm-probe-001/) solved all eight loads with MuJoCo images and [both loads tested with Cycles](trials/palm-cycles-001/). The latter sample omits six loads and earns no group credit.
+
+[Frozen joint commands](trials/palm-astra-001/dynamics.json) retained all eight outcomes at 1 and 0.5 ms. For each of the four successful sequences, changing only X or only Y of the hidden center of mass left the beam unbalanced. All eight swaps failed at both steps. This establishes that those paths were sensitive to both offsets. It does not show how the agent selected the path.
 
 **A memorization check.** With known mass and reference position, a table of moments at a single 65° turn predicted a placement inside the static limits for all 64 calibration loads. It managed only 15/64 on seeds 272–335, with no complete groups. Two perpendicular moment measurements predicted 64/64 inside tolerance on those fresh loads. These [static calculations](trials/planar-audit-001/lookup.json) omit grasp motion and slip. Reproduce them with `python -m tools.check_planar_lookup`.
 
@@ -2126,6 +2142,10 @@ The [960-sample check](trials/brake-960.json) added 30 holds, six misses and fou
 The [1,000-sample check](trials/brake-1000.json) added 30 holds, four misses and six step-sensitive cases. Samples 980 and 982 remain unresolved. The [1,040-sample check](trials/brake-1040.json) added another 29 holds, six misses and five step-sensitive cases. The unresolved count stayed at 20.
 
 The [1,080-sample check](trials/brake-1080.json) added 23 holds, eight misses and nine step-sensitive cases. On sample 1062, the two finest simulations differed by 0.625 mm against a smaller radial margin of just 0.022 mm. This brings the unresolved count to 21.
+
+The [1,120-sample check](trials/brake-1120.json) added 29 holds, five misses and six step-sensitive cases. Samples 1080 and 1095 bring the unresolved count to 23.
+
+The [1,160-sample check](trials/brake-1160.json) added 30 holds, eight misses and two step-sensitive cases. Both new cases resolved at finer steps. The unresolved count stayed at 23.
 
 ### Earlier boundary cases
 

@@ -29,6 +29,7 @@ class MarbleTrial:
     """A prealigned pickup. The tray stays on its stand until the tool reaches the handle."""
 
     _scene = staticmethod(scene)
+    _board_light = "maze"
 
     def __init__(
         self,
@@ -91,7 +92,7 @@ class MarbleTrial:
         self.steps = self.dwell = self.contact_steps = 0
         self.peak = 0.0
         self._force = np.zeros(6)
-        self.cameras = Cameras()
+        self.cameras = Cameras(lighting=None if camera_only else self._board_light)
         self.on_frame = on_frame
         self.local = self._local()
         self.velocity = np.zeros_like(self.local[..., :2])

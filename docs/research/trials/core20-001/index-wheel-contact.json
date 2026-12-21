@@ -1,0 +1,108 @@
+{
+  "task": "index-wheel",
+  "level": 3,
+  "seed": 2,
+  "mujoco": "3.14.0",
+  "commands": 15,
+  "commands_sha256": "3d248edb621eb99ab0cef68e3504c95189f577691ec7bbe997816bdc94809eb3",
+  "profile": "urdf",
+  "units": "Times include the 200 ms startup. Load is summed positive arm-contact normal force. Width counts contiguous samples >= 50% of peak. Peak window spans 20 ms centered on the peak sample. All arrays follow dt_ms order.",
+  "duration_s": 15.96,
+  "unique_replays": 9,
+  "successes": 9,
+  "warnings": 0,
+  "controller": "Same 15 high-level commands. Native actuator target updates every integration step. Fixed runs repeat all nine recorded actuator inputs at the stated period, including gravity feedforward.",
+  "native": {
+    "dt_ms": [2.0, 1.0, 0.5, 0.25],
+    "peak_n": [13.420839, 45.88593, 45.882107, 41.955601],
+    "command": [3, 15, 15, 15],
+    "peak_start_ms": [2992.0, 14889.0, 14888.0, 14888.5],
+    "fwhm_ms": [2.0, 1.0, 0.5, 0.25],
+    "max_mean_20ms_n": [3.220444, 3.768289, 3.889323, 3.817692],
+    "max_window_start_ms": [13354.0, 13356.0, 13356.0, 13355.5],
+    "peak_window_mean_n": [1.955049, 2.294296, 1.147053, 0.840231],
+    "impulse_ns": [1.250252, 1.277875, 1.245102, 1.235175],
+    "final_deg": [-60.5594239, -60.7964385, -60.4431807, -60.3730883],
+    "withdrawal_peak_n": [8.782918, 45.88593, 45.882107, 41.955601],
+    "max_rotor_error_deg_vs_025ms": [0.186336, 0.42335, 0.070092, 0.0]
+  },
+  "fixed_2ms": {
+    "dt_ms": [2.0, 1.0, 0.5, 0.25],
+    "peak_n": [13.420839, 14.975858, 13.176283, 42.048327],
+    "command": [3, 13, 3, 15],
+    "peak_start_ms": [2992.0, 13357.0, 2992.5, 14888.0],
+    "fwhm_ms": [2.0, 4.0, 2.5, 0.25],
+    "max_mean_20ms_n": [3.220444, 4.058184, 3.852424, 3.850178],
+    "max_window_start_ms": [13354.0, 13357.0, 13356.5, 13356.25],
+    "peak_window_mean_n": [1.955049, 3.168495, 2.169323, 0.839625],
+    "impulse_ns": [1.250252, 1.244075, 1.234044, 1.244393],
+    "final_deg": [-60.5594239, -60.3846466, -60.3145753, -60.3664804],
+    "withdrawal_peak_n": [8.782918, 8.592171, 8.548667, 42.048327]
+  },
+  "fixed_1ms": {
+    "dt_ms": [1.0, 0.5, 0.25],
+    "peak_n": [45.88593, 12.867175, 12.560355],
+    "command": [15, 3, 3],
+    "peak_start_ms": [14889.0, 2992.0, 2992.0],
+    "fwhm_ms": [1.0, 2.5, 2.75],
+    "max_mean_20ms_n": [3.768289, 3.794167, 3.828116],
+    "max_window_start_ms": [13356.0, 13356.0, 13356.0],
+    "peak_window_mean_n": [2.294296, 2.148091, 2.150495],
+    "impulse_ns": [1.277875, 1.235164, 1.224197],
+    "final_deg": [-60.7964385, -60.3298667, -60.2880576],
+    "withdrawal_peak_n": [45.88593, 8.7526, 8.324532]
+  },
+  "peak_geoms": {
+    "3_or_13": [103, 141],
+    "15": [103, 142]
+  },
+  "withdrawal": {
+    "action": 15,
+    "start_ms": 14650,
+    "dt_ms": [2.0, 1.0, 0.5, 0.25],
+    "command_impulse_mNs": [20.698896, 49.929014, 27.208617, 21.103108],
+    "peak_times_ms": [14892.0, 14889.0, 14888.0, 14888.5],
+    "tip_max_displacement_mm_vs_025ms_over_run": [0.035238, 0.083293, 0.023195, 0.0],
+    "joint_pre_um": [0.010963828, -0.017877021, -0.002787231, -1.427172723],
+    "lower_limit_active": [false, true, true, true],
+    "limit_reaction_n": [0.0, 41.10066, 41.097128, 36.381678],
+    "single_step_diagnostics": "Restore each pre-impact state and move the left finger lower stop to 1 nm below or above current displacement. All other controls and mechanics unchanged.",
+    "stop_free_n": [8.782918, 8.600863, 8.589773, 8.949802],
+    "stop_engaged_n": [47.33414, 45.885911, 45.882105, 41.953951],
+    "one_ms_points": [
+      {
+        "pair": [103, 142],
+        "depth_um": 0.237165,
+        "normal_n": 22.97006,
+        "tangent_n": 25.267063,
+        "normal_mm_s": -4.32763,
+        "tangent_mm_s": 183.350955,
+        "world_force_n": [22.97617, -7.91472, -23.9896],
+        "position_mm": [-59.60319, 39.307614, 66.2],
+        "normal_world": [1.0, 0.000152, 0.000205],
+        "mu": 1.1
+      },
+      {
+        "pair": [103, 142],
+        "depth_um": 0.047555,
+        "normal_n": 22.91587,
+        "tangent_n": 25.207454,
+        "normal_mm_s": -4.329837,
+        "tangent_mm_s": 183.351499,
+        "world_force_n": [22.92197, -7.9017, -23.93113],
+        "position_mm": [-59.603095, 39.307614, 65.27329],
+        "normal_world": [1.0, 0.000152, 0.000205],
+        "mu": 1.1
+      }
+    ],
+    "one_ms_alternatives": {
+      "default": 45.88593,
+      "one_contact": 39.12032,
+      "ccd_tight": 45.969758,
+      "mu_05": 19.361953,
+      "mu_near_zero": 1.09904,
+      "ratio1": 39.23434,
+      "cold_start": 45.88593
+    }
+  }
+}

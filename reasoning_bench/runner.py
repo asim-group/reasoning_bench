@@ -88,6 +88,7 @@ def episode(
     task=TASK,
     robot="carriage",
     arm=None,
+    palm_profile=None,
     occlusion="none",
     camera_only=False,
     lighting=None,
@@ -110,6 +111,7 @@ def episode(
         task=task,
         robot=robot,
         arm=arm,
+        palm_profile=palm_profile,
         occlusion=occlusion,
         camera_only=camera_only,
         lighting=lighting,
@@ -211,6 +213,7 @@ def run(
     task=TASK,
     robot=None,
     arm=None,
+    palm_profile=None,
     maze="classic",
     level=None,
     camera_only=False,
@@ -258,6 +261,12 @@ def run(
     elif robot is None:
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
+    if palm_profile is not None:
+        from lab.palm import PROFILE
+
+        if task != BALANCE or robot != "panda" or palm_profile != PROFILE:
+            raise ValueError("Balance palm profile requires the bundled Panda")
+        config["palm_profile"] = palm_profile
     if type(servo_monitor) is not bool or (
         servo_monitor
         and not (task in TRAY_TASKS and policy == "agent" and track == "servo" and wrist_sensors)
@@ -400,6 +409,7 @@ def run(
                     task=task,
                     robot=robot,
                     arm=config["arm"],
+                    palm_profile=palm_profile,
                     occlusion=occlusion,
                     camera_only=camera_only,
                     lighting=lighting,

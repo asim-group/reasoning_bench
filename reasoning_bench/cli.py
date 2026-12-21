@@ -9,6 +9,7 @@ from pathlib import Path
 from lab import cli as lab_cli
 from lab import cycle
 from lab.keeper import KEEPER_CAMERAS
+from lab.palm import PROFILE as PALM_PROFILE
 
 from reasoning_bench.presets import PRESETS
 
@@ -93,6 +94,11 @@ def parser():
         "Bayonet seeds from 128 support cycles-machined with enclosed guides, "
         "cycles-molded with a textured handle and gripper and cycles-lens at f/7.1. "
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
+    )
+    evaluate.add_argument(
+        "--palm-profile",
+        choices=(PALM_PROFILE,),
+        help="Fit the palm collider to the Panda housing in Balance, core lab tasks and Planar Scale Transfer. Default uses the URDF.",
     )
     evaluate.add_argument(
         "--fitted-pads",
@@ -526,6 +532,10 @@ def dispatch(args):
         )
     if args.command == "run" and args.fitted_pads and args.task != "reversing-rail":
         raise ValueError("--fitted-pads requires Reversing Rail")
+    if args.command == "run" and args.palm_profile and args.task not in (*lab_cli.TASKS, BALANCE):
+        raise ValueError(
+            "--palm-profile requires Balance, a core Panda lab task or Planar Scale Transfer"
+        )
     if (
         args.command == "run"
         and args.refine_impacts
@@ -729,6 +739,7 @@ def dispatch(args):
                 "Level 5 swaps the top two masses with a gap of only 3–10 g. "
                 "The predict baseline uses public needle readings. "
                 "The oracle can read the hidden rig and cube masses."
+                "\nAdd --palm-profile segmented-v1 to fit the Panda contact surface to the visible palm."
                 "\nUse --camera-only to enable RGB and withhold numeric needle readings."
                 "\nAdd --camera scale to hide arm telemetry. Use --renderer cycles for a "
                 "matched view or cycles-lens to include the hand in perspective."
@@ -766,6 +777,7 @@ def dispatch(args):
         print(f"Run directory   {folder}", file=sys.stderr)
         options = {
             "policy": args.policy,
+            "palm_profile": args.palm_profile,
             "model": args.model,
             "images": args.images,
             "save_frames": args.save_frames,

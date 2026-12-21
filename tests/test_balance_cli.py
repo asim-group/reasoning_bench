@@ -78,6 +78,20 @@ class BalanceCliTests(unittest.TestCase):
         manifest.write_text(json.dumps(record))
         self.cli("replay", folder, expected=2)
 
+    def test_palm_profile_is_a_recorded_condition(self):
+        folder = self.root / "palm"
+        result = self.evaluate(folder, "--palm-profile", "segmented-v1")
+        self.assertEqual(result["palm_profile"], "segmented-v1")
+        self.assertEqual(result["pairs_solved"], 1)
+        self.cli("replay", folder)
+        manifest = folder / "run.json"
+        record = json.loads(manifest.read_text())
+        manifest.write_text(json.dumps({**record, "palm_profile": "unknown"}))
+        self.cli("report", folder, expected=2)
+        del record["palm_profile"]
+        manifest.write_text(json.dumps(record))
+        self.cli("replay", folder, expected=2)
+
     def test_explicit_urdf_reach_and_run(self):
         panda = Path(__file__).resolve().parents[1] / "reasoning_bench/assets/panda/panda.urdf"
         reach = self.cli("inspect-urdf", panda, "--task", "balance")
@@ -203,6 +217,11 @@ class BalanceCliTests(unittest.TestCase):
             ("balance", {"track": "continuous"}),
             ("balance", {"robot": "so101"}),
             ("balance", {"robot": "taku"}),
+            ("balance", {"robot": "carriage", "palm_profile": "segmented-v1"}),
+            ("balance", {"palm_profile": "unknown"}),
+            ("linked-mazes", {"palm_profile": "segmented-v1"}),
+            ("marble-maze", {"palm_profile": "segmented-v1"}),
+            ("four-marbles", {"palm_profile": "segmented-v1"}),
             ("balance", {"policy": "predict", "camera_only": True}),
             ("linked-mazes", {"level": 1}),
             ("marble-maze", {"camera_only": True}),

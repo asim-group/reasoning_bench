@@ -31,7 +31,21 @@ def _occlusion(depth, focal):
     return np.clip(1 - 0.065 * result, 0.65, 1)
 
 
-def capture(renderer, *, warmup_fill=False):
+def light_workbench(scene):
+    """Configure a freshly built camera scene with a less reflective key light."""
+    for light in scene.lights[: scene.nlight]:
+        if light.headlight:
+            light.ambient[:] *= 0.89
+        elif light.castshadow:
+            ray = np.array([0.39, 0.31, -1.0])
+            light.dir[:] = ray / np.linalg.norm(ray)
+            light.pos[:] = -ray
+            light.specular[:] *= 0.52
+        else:
+            light.diffuse[:] *= 0.96
+
+
+def capture(renderer, *, warmup_fill=False, soft_shadows=False):
     """Integrate a finite key light. No object masks or task data enter the image."""
     scene = renderer.scene
     key = next((scene.lights[i] for i in range(scene.nlight) if scene.lights[i].castshadow), None)
@@ -73,5 +87,10 @@ def capture(renderer, *, warmup_fill=False):
     ratio = (total.sum(axis=2) / samples + 1) / (fill.sum(axis=2) + 1)
     attenuation = Image.fromarray((ratio.clip(0, 1) * 255).astype(np.uint8))
     shadow = np.asarray(attenuation.filter(ImageFilter.GaussianBlur(1.7))) / np.float32(255)
-    light = _occlusion(depth, focal) * shadow
+    occlusion = _occlusion(depth, focal)
+    if soft_shadows:
+        # Smooth the steps between the three sampled horizon radii.
+        field = Image.fromarray(np.rint(occlusion * 255).astype(np.uint8))
+        occlusion = np.asarray(field.filter(ImageFilter.GaussianBlur(2.35)), dtype=np.float32) / 255
+    light = occlusion * shadow
     return np.rint(fill * light[:, :, None]).clip(0, 255).astype(np.uint8)

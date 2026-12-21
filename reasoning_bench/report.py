@@ -443,6 +443,8 @@ def display(summary):
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"
+        if summary.get("palm_profile"):
+            condition += f"  /  palm {summary['palm_profile']}"
         if summary.get("camera") == "scale":
             condition += "  /  scale without arm telemetry"
         if summary.get("renderer"):

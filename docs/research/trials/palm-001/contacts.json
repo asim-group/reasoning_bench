@@ -1,0 +1,132 @@
+{
+  "mujoco": "3.14.0",
+  "profile": "segmented-v1",
+  "compiled_geometry": {
+    "triangles": 7078,
+    "polygons": 8433,
+    "max_assigned_hull_distance_um": 1.001644,
+    "pieces": 34,
+    "overlap_um": 2
+  },
+  "stock_dial_replay": {
+    "step_ms": [1, 0.5],
+    "time_origin": "Stock terminal sample. Null means no visible touch through the end of that command.",
+    "case_center_mm": [0, 156, 294],
+    "case_half_mm": [64, 8, 35],
+    "mass_g": 200,
+    "level": 3,
+    "trials": [
+      {
+        "seed": 208,
+        "stop": ["overload", "arm_collision"],
+        "visual_gap_mm": [0.0, 0.0],
+        "first_visual_touch_ms": [-3.0, -3.0],
+        "min_visual_gap_full_command_mm": [0.0, 0.0],
+        "command_end_ms": [415.0, 416.0]
+      },
+      {
+        "seed": 209,
+        "stop": ["arm_collision", "arm_collision"],
+        "visual_gap_mm": [6.448587, 6.470719],
+        "first_visual_touch_ms": [203.0, 203.0],
+        "min_visual_gap_full_command_mm": [0.0, 0.0],
+        "command_end_ms": [456.0, 457.0]
+      },
+      {
+        "seed": 210,
+        "stop": ["overload", "overload"],
+        "visual_gap_mm": [6.245084, 6.255698],
+        "first_visual_touch_ms": [null, null],
+        "min_visual_gap_full_command_mm": [2.95438, 2.95439],
+        "command_end_ms": [504.0, 505.0]
+      },
+      {
+        "seed": 213,
+        "stop": ["overload", "overload"],
+        "visual_gap_mm": [0.398094, 0.411583],
+        "first_visual_touch_ms": [15.0, 15.5],
+        "min_visual_gap_full_command_mm": [0.0, 0.0],
+        "command_end_ms": [851.0, 852.0]
+      }
+    ]
+  },
+  "static_probes": {
+    "seed": 21638,
+    "clipped_corners": 4995,
+    "one_per_triangle": 7078,
+    "default_ccd_tolerance_m": 1e-06,
+    "misses_radius_2um": 2,
+    "misses_radius_10um": 0,
+    "missed_centers_mm": [
+      [-16.72023, -92.730403, 8.604466],
+      [22.800628, 93.174274, 15.0]
+    ],
+    "diagnostic_ccd_tolerance_m": 1e-07,
+    "diagnostic_misses_radius_2um": 0
+  },
+  "seam_strikes": {
+    "mass_g": 100,
+    "gravity": 0,
+    "tip_radii_mm": [0.6, 2.5],
+    "speed_m_s": [0.05, 0.1],
+    "step_ms": [1, 0.5],
+    "duration_ms": 22,
+    "yz_offsets_um": [
+      [0, 0],
+      [2, 2],
+      [2, -2],
+      [-2, 2],
+      [-2, -2],
+      [-10, -10],
+      [10, 10]
+    ],
+    "trials": 2464,
+    "misses": 0,
+    "max_active_contacts": 4,
+    "max_peak_n": 5.665298,
+    "centered_without_overlap_max_delta_peak_n": 0.011957,
+    "centered_without_overlap_max_delta_axial_impulse_mNs": 0.001903,
+    "centered_step_change_max_delta_peak_percent": 6.5166,
+    "constrained_x_only_max_peak_n": 366.551502
+  },
+  "isolated_dial": {
+    "seed": 20261221,
+    "first_gap_percentiles_mm": [50, 95, 99, 100],
+    "urdf": {
+      "count": 608,
+      "over_one_mm": 295,
+      "no_contacts_after_25um": 0,
+      "p50_95_99_max_mm": [0.883361, 9.090622, 11.665441, 12.367691]
+    },
+    "segmented-v1": {
+      "count": 608,
+      "over_one_mm": 26,
+      "no_contacts_after_25um": 0,
+      "p50_95_99_max_mm": [5.4e-05, 0.958256, 4.461031, 6.997887]
+    }
+  },
+  "joint_sweeps": {
+    "seed": 21638,
+    "case": "scale-transfer-0208",
+    "level": 3,
+    "axis": "axis0",
+    "trial_count": 384,
+    "palm_gap_p50_p95_p99_max_mm": [0.0, 0.936655, 3.128107, 5.257027],
+    "whole_arm_over_1mm": 17,
+    "witness_units": "q lists seven joint angles in radians followed by two jaw displacements in meters. gap_mm measures the palm and whole_mm includes the other arm meshes.",
+    "largest_palm_gap": {
+      "pieces": [12],
+      "q": [-0.169371643, -0.758093729, 0.229633214, -2.956483193, -0.483003238, 2.435397913, 0.044755494, 0.025, 0.025],
+      "gap_mm": 5.257027,
+      "whole_mm": 2.831422,
+      "nearest_body": "jaw_left:finger_graphite"
+    },
+    "largest_whole_arm_gap": {
+      "pieces": [0],
+      "q": [-0.184843628, -0.215186352, 0.232116656, -2.565183709, 0.056046236, 1.275706436, 2.725945766, 0.005, 0.005],
+      "gap_mm": 3.968453,
+      "whole_mm": 3.968453,
+      "nearest_body": "hand"
+    }
+  }
+}

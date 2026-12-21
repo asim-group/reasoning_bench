@@ -19,6 +19,36 @@ from reasoning_bench.robots import select_robot
 
 @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "Set BENCH_RENDER=1 for camera tests")
 class RenderTests(unittest.TestCase):
+    def test_default_board_lights_repeat_without_changing_the_physics(self):
+        import mujoco as mj
+
+        for task, spec in TASKS.items():
+            layout = spec.cases("smoke")[0].layout
+            robot, arm = select_robot(task=task)
+            with (
+                self.subTest(task=task),
+                closing(
+                    make_trial(spec.default_track, layout, task=task, robot=robot, arm=arm)
+                ) as t,
+            ):
+                pose = t.data.qpos.copy()
+                state = t.model.light_dir.copy()
+                first = t.image()
+                scene = t.cameras.top.scene
+                if task == BALANCE:
+                    self.assertFalse(scene.flags[mj.mjtRndFlag.mjRND_REFLECTION])
+                else:
+                    keys = [v for v in scene.lights[: scene.nlight] if v.castshadow]
+                    self.assertEqual(len(keys), 1)
+                    slope = np.linalg.norm(keys[0].dir[:2]) / abs(keys[0].dir[2])
+                    if task == "four-marbles":
+                        self.assertGreater(slope, 0.4)
+                    else:
+                        self.assertLess(slope, 0.2)
+                self.assertLess(np.abs(t.image().astype(float) - first).mean(), 0.1)
+                np.testing.assert_array_equal(t.data.qpos, pose)
+                np.testing.assert_array_equal(t.model.light_dir, state)
+
     def test_lab_profile_has_a_backdrop_and_preserves_simulation(self):
         import mujoco as mj
         from lab.catalog import build

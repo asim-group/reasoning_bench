@@ -4,6 +4,8 @@
 
 For direct control of each Panda joint, see [Scale Transfer](../lab/#scale-transfer). It uses the workshop balance with a single loose weight and a fixed left reference.
 
+The default Panda uses the URDF palm collider. Add `--palm-profile segmented-v1` to fit contact more closely around the side recesses of the hand. The [palm measurements](../../docs/research/trials/palm-001/) and [Balance checks at two integration steps](../../docs/research/trials/core20-001/) include the remaining sources of error. The profile is recorded for replay.
+
 > Find the heaviest of the three grey cubes. Place it on the right so the balance settles level after release, including any announced movement of the reference.
 
 | [The Panda tests a cube](replay.mp4) | Reading the needle |

@@ -249,6 +249,7 @@ def make_trial(
     task=TASK,
     robot="carriage",
     arm=None,
+    palm_profile=None,
     occlusion="none",
     camera_only=False,
     lighting=None,
@@ -260,6 +261,8 @@ def make_trial(
     support=None,
     ball=None,
 ):
+    if palm_profile is not None and (task != BALANCE or robot != "panda"):
+        raise ValueError("Balance palm profile requires the bundled Panda")
     if refine_impacts and (task != FOUR_MARBLES or track != "servo"):
         raise ValueError("Impact refinement requires Four Marbles servo")
     if task == FOUR_MARBLES and track == "servo":
@@ -300,7 +303,14 @@ def make_trial(
     if task == BALANCE:
         from balance.control import BalanceTrial
 
-        trial = BalanceTrial(layout, arm=arm, on_frame=on_frame, camera=camera, renderer=renderer)
+        trial = BalanceTrial(
+            layout,
+            arm=arm,
+            on_frame=on_frame,
+            camera=camera,
+            renderer=renderer,
+            palm_profile=palm_profile,
+        )
     elif task == FOUR_MARBLES:
         from four_marbles.control import FourMarblesTrial
 

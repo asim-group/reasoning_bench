@@ -13,6 +13,7 @@ from .scene import xml
 
 class FourMarblesTrial(MarbleTrial):
     _scene = staticmethod(partial(scene, build_xml=xml))
+    _board_light = "pockets"
 
     def __init__(
         self,

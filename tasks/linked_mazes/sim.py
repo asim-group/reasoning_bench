@@ -47,7 +47,7 @@ class Trial:
             self.data.qpos[3:] = self.data.ctrl[:] = start
         mj.mj_forward(self.model, self.data)
         self.pin_ids = [self.model.geom("pin_" + side).id for side in ("left", "right")]
-        self.cameras = Cameras(1056, 352)
+        self.cameras = Cameras(1056, 352, lighting="maze")
         self.on_frame = on_frame
         self.reason = ""
         self.moves = ""

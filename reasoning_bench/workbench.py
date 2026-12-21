@@ -60,6 +60,44 @@ def _grain():
     return (np.array([158, 126, 97]) + shade[:, :, None]).astype("uint8").ravel()
 
 
+def _board_lighting(scene, model, pockets):
+    """Keep shadows close to the rails so the overhead view shows one wall per rail."""
+    lights = scene.lights[: scene.nlight]
+    keys = [light for light in lights if light.castshadow]
+    if not keys:
+        return
+    key = keys[0]
+    for light in keys[1:]:
+        light.castshadow = False
+    # The open tray has no internal rails. A steeper shadow angle makes
+    # the ball's point of contact with the deck easier to locate.
+    ray = np.array([0.37, 0.44, -1.0] if pockets else [0.12, 0.096, -1.0])
+    key.dir[:] = ray / np.linalg.norm(ray)
+    key.pos[:] = -0.8 * ray
+    if not pockets:
+        key.diffuse[:] *= 0.85
+    key.specular[:] *= 0.45
+    if not pockets:
+        return
+    # A low fill light grazes the shallow recesses. All four inserts have
+    # the same finish regardless of the positions of the marbles.
+    if len(keys) > 1:
+        fill = keys[1]
+        ray = np.array([0.9, 0.45, -0.5])
+        fill.dir[:] = ray / np.linalg.norm(ray)
+        fill.diffuse[:] = (0.65, 0.62, 0.56)
+        fill.specular[:] = (0.07, 0.06, 0.05)
+    for light in lights:
+        if light.headlight:
+            light.ambient[:] *= 0.5
+    for geom in scene.geoms[: scene.ngeom]:
+        if geom.objtype == mj.mjtObj.mjOBJ_GEOM and model.geom(geom.objid).name.startswith(
+            "socket_"
+        ):
+            geom.rgba[:3] = (0.04, 0.45, 0.43)
+            geom.specular = 0.18
+
+
 class Cameras:
     """Lazy, independent GL contexts for policy observations and replay shots.
 
@@ -67,8 +105,9 @@ class Cameras:
     active on the next draw. Headless runs create neither renderer.
     """
 
-    def __init__(self, width=640, height=640):
+    def __init__(self, width=640, height=640, *, lighting=None):
         self.width, self.height = width, height
+        self.lighting = lighting
         self.options = mj.MjvOption()
         self.options.geomgroup[ARM_GROUP] = 0
         self.top = None
@@ -82,7 +121,13 @@ class Cameras:
         return self.top
 
     def observation(self, data):
-        return self.top_scene(data).render()
+        renderer = self.top_scene(data)
+        if self.lighting == "scale":
+            # A planar mirror on the worktop duplicates the dial below the scale.
+            renderer.scene.flags[mj.mjtRndFlag.mjRND_REFLECTION] = False
+        elif self.lighting in ("maze", "pockets"):
+            _board_lighting(renderer.scene, data.model, self.lighting == "pockets")
+        return renderer.render()
 
     def overview(self, data, drive):
         if self.replay is None:

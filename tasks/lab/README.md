@@ -4,6 +4,8 @@
 
 The 16 core lab tasks and twelve paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. Experiments score complete groups of matched episodes.
 
+[Inspect all 16 default camera views and joint replays](../../docs/research/trials/core20-001/). To compare the default URDF palm with a [closer fit to the visible hand](../../docs/research/trials/palm-001/), add `--palm-profile segmented-v1` on any core lab task or Planar Scale Transfer (seeds 144 and above). This changes the palm's contact surface only. Report results separately for each profile.
+
 ## Run one task
 
 Use the [installation instructions](../../README.md#quick-start) first. The reference plan is privileged and runs locally.

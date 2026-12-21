@@ -107,4 +107,6 @@ def build(slug, seed, level, blueprint=None):
         return blind_brake.build(slug, seed, level)
     if slug not in TASKS or level not in (1, 2, 3) or type(seed) is not int:
         raise ValueError("Invalid task, seed or level")
-    return next(m for m in MODULES if slug in m.TASKS).build(slug, seed, level)
+    design = next(m for m in MODULES if slug in m.TASKS).build(slug, seed, level)
+    design.soft_shadows = True
+    return design

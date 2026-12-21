@@ -10,6 +10,34 @@ from lab.mechanisms import TASKS, build
 
 
 class MechanismTests(unittest.TestCase):
+    def test_wheel_joint_lift_clears_the_crank(self):
+        from lab.experiment import joint_library, run
+
+        design = build("index-wheel", 2, 3)
+        for key, path in design.joint_skills.items():
+            straight = design.skills[key]
+            self.assertEqual(straight[-1][:2], straight[-2][:2])
+            self.assertEqual(path[:-1], straight[:-1])
+            self.assertEqual(path[-1][1:], straight[-1][1:])
+            dx = -2 if key.startswith("cw_") else 2
+            self.assertAlmostEqual(path[-1][0] - straight[-1][0], dx)
+        with closing(Trial(design)) as t:
+            library = joint_library(t)
+            actions = [step for key in design.reference for step in library[key]]
+        for dt in (0.002, 0.001):
+            with self.subTest(dt=dt):
+                loads = []
+
+                def monitor(t, loads=loads):
+                    if t.used == len(actions):
+                        loads.append(t.force)
+
+                result = run(
+                    "index-wheel", 2, 3, interface="joints", actions=actions, dt=dt, on_step=monitor
+                )
+                self.assertTrue(result["success"])
+                self.assertLess(max(loads), 2.0)
+
     def test_curriculum_and_reference_strokes(self):
         for name in TASKS:
             self.assertGreater(len({build(name, i, 1).world for i in range(6)}), 1)

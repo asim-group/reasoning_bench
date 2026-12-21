@@ -312,6 +312,7 @@ def _index_wheel(rng, level):
     _part(disc, "amber", (0, radius, 28.2), (9, 11), shape="cylinder", mass=23)
     _dot(disc, "brass", 0, radius, 39.4, 5)
     skills = {}
+    joint_skills = {}
     plan = []
     for a in range(-60, 61, 20):
         for d, label in ((-1, "ccw"), (1, "cw")):
@@ -324,6 +325,11 @@ def _index_wheel(rng, level):
                 x, y = _xy(radius, a + k * d)
                 path.append((x - d * 24.4, y, 57, 460))
             skills[key] = _stroke((x0 - d * 33, y0, 57), *path)
+            # A straight Cartesian lift bows toward the crank when interpolated
+            # in joint space. Back off 2 mm while lifting. Keep the original
+            # named strokes so recorded hybrid actions still replay exactly.
+            *sweep, lift = skills[key]
+            joint_skills[key] = [*sweep, (lift[0] - 2 * d, *lift[1:])]
     for a in range(0, goal, sign * 20):
         plan.append(f"{'cw' if sign == 1 else 'ccw'}_from_{a}")
 
@@ -356,6 +362,7 @@ def _index_wheel(rng, level):
         observe,
         grade,
         level + 2,
+        joint_skills=joint_skills,
     )
 
 

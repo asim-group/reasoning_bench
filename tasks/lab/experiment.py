@@ -11,14 +11,14 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
+from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, palm, pucks
 from . import named_joints as named
 from .cameras import GUIDE_VIEWS, camera_data
 from .catalog import DOCK_TASKS, SERVO_TASKS, build
 from .core import RATED, Trial, frame_workbench
 from .dock_exposure import INTERVAL_MS, DockExposure
 from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
-from .optics import capture
+from .optics import capture, light_workbench
 from .pads import PadFeedback, TransientPads
 
 BRIDGES = ("ballast-bridge", "load-share")
@@ -37,8 +37,13 @@ def dump(file, data):
 def picture(trial, camera="top", width=512):
     with mj.Renderer(trial.model, height=width, width=width) as r:
         frame_workbench(r, camera_data(trial), camera)
+        if trial.design.soft_shadows:
+            light_workbench(r.scene)
         buffer = io.BytesIO()
-        Image.fromarray(capture(r, warmup_fill=trial.design.warmup_fill)).save(buffer, "PNG")
+        rgb = capture(
+            r, warmup_fill=trial.design.warmup_fill, soft_shadows=trial.design.soft_shadows
+        )
+        Image.fromarray(rgb).save(buffer, "PNG")
         return buffer.getvalue()
 
 
@@ -422,6 +427,7 @@ def run(
     motion_pair=False,
     camera_noise=None,
     fitted_pads=False,
+    palm_profile=None,
     joint_profile=None,
     named_joints=False,
     replay_calls=None,
@@ -436,6 +442,8 @@ def run(
         raise ValueError("Expected recorded model calls with named joint commands")
     if type(fitted_pads) is not bool or (fitted_pads and slug != "reversing-rail"):
         raise ValueError("Fitted Panda pads require Reversing Rail")
+    if palm_profile is not None:
+        palm.validate(palm_profile, slug, seed)
     if camera_noise is not None:
         if slug not in DOCK_TASKS or model == "reference":
             raise ValueError("Camera noise requires a Pendulum Dock or Reversing Rail policy")
@@ -486,6 +494,7 @@ def run(
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
     design.fitted_pads = fitted_pads
+    design.palm_profile = palm_profile
     if joint_profile is not None:
         if joint_profile != RATED:
             raise ValueError("Unknown Panda joint profile")
@@ -698,6 +707,7 @@ def run(
             **({"pad_monitor": pad_monitor} if pad_monitor else {}),
             **({"motion_pair": True} if motion_pair else {}),
             **({"fitted_pads": True} if fitted_pads else {}),
+            **({"palm_profile": palm_profile} if palm_profile else {}),
             **({"camera_noise": camera_noise} if camera_noise is not None else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,
@@ -733,6 +743,7 @@ def run(
                 "scene",
                 "interface",
                 "joint_profile",
+                "palm_profile",
                 "named_joints",
                 "step_ms",
                 "integration_ms",

@@ -16,6 +16,7 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
+from . import palm
 from .bayonet_load import condition as bayonet_condition
 from .cameras import GUIDE_VIEWS
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
@@ -93,6 +94,7 @@ def describe(task):
             "Seeds 144–207 have a hidden offset along both axes. Repeat with the second camera "
             "mount on 208–271. Add 128 for fresh offsets on both mounts. "
             "From 144, hold through the last 600 ms of 6 seconds after landing. "
+            "Add --palm-profile segmented-v1 to fit the palm collider to the visible housing. "
             "At level 3 keep pitch within 0.6 degrees and roll within 0.45 degrees. "
             "Solve all eight loads per group. Run distinct conditions separately."
         )
@@ -274,6 +276,9 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    palm_profile = getattr(args, "palm_profile", None)
+    if palm_profile is not None:
+        palm.validate(palm_profile, args.task, min(seeds))
     if args.task == "scale-transfer":
         from .scale_transfer import condition
 
@@ -360,6 +365,7 @@ def _options(args):
         **({"hand_load_profile": True} if two_stage else {}),
         **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
         **({"fitted_pads": True} if getattr(args, "fitted_pads", False) else {}),
+        **({"palm_profile": palm_profile} if palm_profile else {}),
         "camera_only": args.camera_only,
         "seeds": seeds,
         "case_ids": ids,
@@ -383,6 +389,11 @@ def _options(args):
 
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
+    for row in rows:
+        if "palm_profile" in row:
+            palm.validate(row["palm_profile"], row["task"], row["seed"])
+        if row.get("palm_profile") != first.get("palm_profile"):
+            raise ValueError("Score distinct Panda palm profiles separately")
     if any("joint_profile" in row for row in rows) and any(
         row.get("joint_profile") != RATED for row in rows
     ):
@@ -501,6 +512,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["joint_profile"] = RATED
     if first.get("fitted_pads"):
         result["fitted_pads"] = True
+    if first.get("palm_profile"):
+        result["palm_profile"] = first["palm_profile"]
     if first.get("camera_noise"):
         result["camera_noise"] = first["camera_noise"]
     if first["task"] == "scale-transfer" and result.get("condition") in ("gimbal", "planar"):
@@ -630,6 +643,8 @@ def _show(result, as_json):
             access += "   /   rated joints"
         if result.get("fitted_pads"):
             access += "   /   fitted Panda pads"
+        if result.get("palm_profile"):
+            access += f"   /   palm {result['palm_profile']}"
         if result.get("camera_noise"):
             noise = result["camera_noise"]
             access += f"   /   {noise['profile']} camera, noise seed {noise['seed']}"
@@ -750,6 +765,7 @@ def evaluate(args):
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
                 fitted_pads=manifest.get("fitted_pads", False),
+                palm_profile=manifest.get("palm_profile"),
                 pad_monitor=manifest.get("pad_monitor"),
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
@@ -814,6 +830,10 @@ def _logs(folder):
             raise ValueError(f"Invalid servo camera access for {case}")
         if row.get("fitted_pads") is not manifest.get("fitted_pads"):
             raise ValueError(f"Fingertip profile mismatch for {case}")
+        if ("palm_profile" in manifest or "palm_profile" in row) and (
+            manifest.get("palm_profile") != palm.PROFILE or row.get("palm_profile") != palm.PROFILE
+        ):
+            raise ValueError(f"Palm profile mismatch for {case}")
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
         if row.get("named_joints") is not manifest.get("named_joints") or (
@@ -928,6 +948,7 @@ def _verify(case, row, video):
             pad_monitor=row.get("pad_monitor"),
             renderer=row.get("renderer", "mujoco"),
             fitted_pads=row.get("fitted_pads", False),
+            palm_profile=row.get("palm_profile"),
             joint_profile=row.get("joint_profile"),
             interface=row["interface"],
             named_joints=is_named,
@@ -955,6 +976,7 @@ def _verify(case, row, video):
         "scene",
         *(("joint_profile",) if "joint_profile" in row else ()),
         *(("fitted_pads",) if "fitted_pads" in row else ()),
+        *(("palm_profile",) if "palm_profile" in row else ()),
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("lock",) if row["task"] == "bayonet" else ()),

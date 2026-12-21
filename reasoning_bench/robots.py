@@ -16,6 +16,7 @@ ROBOTS = ("carriage", *sorted(PRESETS), "urdf")
 _DEFAULT_ROBOTS = {TASK: "wx250s", MARBLE: "so101", BALANCE: "panda", FOUR_MARBLES: "so101"}
 ROBOT_FIELDS = {"robot", "arm", "robot_sha256"}
 CONDITION_FIELDS = ROBOT_FIELDS | {
+    "palm_profile",
     "occlusion",
     "sensors",
     "maze",
@@ -382,6 +383,7 @@ def episode_identity(manifest):
         "servo_monitor",
         "union_deck",
         "refine_impacts",
+        "palm_profile",
         "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
@@ -453,6 +455,12 @@ def validate_robot(manifest):
             required.add("union_deck")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
+        if "palm_profile" in manifest:
+            from lab.palm import PROFILE
+
+            if manifest["palm_profile"] != PROFILE or manifest["robot"] != "panda":
+                raise ValueError("Invalid Balance palm profile")
+            required.add("palm_profile")
         if manifest.get("camera") == "scale":
             required.add("camera")
         if manifest.get("renderer") in ("cycles", "cycles-lens"):

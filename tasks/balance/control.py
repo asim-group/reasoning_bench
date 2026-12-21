@@ -34,9 +34,17 @@ def release_position(mm, pitch=-scene.LIMIT):
     return scene.PIVOT + along * (mm / 1000) + _normal(pitch) * (scene.MAT_TOP + scene.HALF)
 
 
-def _build(layout, arm):
+def _build(layout, arm, palm_profile=None):
     root = ET.fromstring(scene.xml(layout))
     add_arm(root, arm)
+    if palm_profile is not None:
+        from lab import palm
+
+        from reasoning_bench.presets import PRESETS
+
+        if palm_profile != palm.PROFILE or arm != PRESETS["panda"]:
+            raise ValueError("Invalid Panda palm profile")
+        palm.apply(root)
     source = ET.tostring(root, encoding="unicode")
     model = mj.MjModel.from_xml_string(source, assets=mesh_assets(arm))
     finish_wood(model)
@@ -45,13 +53,15 @@ def _build(layout, arm):
 
 
 class BalanceTrial:
-    def __init__(self, layout, *, arm=None, on_frame=None, camera=None, renderer=None):
+    def __init__(
+        self, layout, *, arm=None, on_frame=None, camera=None, renderer=None, palm_profile=None
+    ):
         if camera not in (None, "scale") or renderer not in (None, "cycles", "cycles-lens"):
             raise ValueError("Unsupported Balance camera")
         self.camera, self.renderer = camera, renderer
         self.cycles = None
         self.layout = layout
-        self.model, self.scene_hash = _build(layout, arm)
+        self.model, self.scene_hash = _build(layout, arm, palm_profile)
         self.data = d = mj.MjData(self.model)
         self.hand = BalanceArm(self.model, arm)
         self.drive = self.hand if arm else None
@@ -65,7 +75,7 @@ class BalanceTrial:
         self.mat = self.model.geom("mat").id
         self.cube_ids = [self.model.geom(f"cube{i}").id for i in range(3)]
         self.on_frame = on_frame
-        self.cameras = Cameras()
+        self.cameras = Cameras(lighting="scale")
         self.reason = ""
         self.loaded = None
         self.station = None

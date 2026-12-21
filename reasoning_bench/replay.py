@@ -66,6 +66,7 @@ def replay(folder, case_id=None, video=None):
                 task=task,
                 robot=robot,
                 arm=manifest.get("arm"),
+                palm_profile=identity.get("palm_profile"),
                 occlusion=identity["occlusion"],
                 camera_only=identity.get("camera_only", False),
                 lighting=identity.get("lighting"),
