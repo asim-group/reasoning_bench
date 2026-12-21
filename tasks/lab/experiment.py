@@ -116,7 +116,7 @@ def servo_observation(t):
     mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
     jac[:3] *= 1000
     history = t.pads.history.copy() if t.pads else []
-    coarse = t.design.sensor_profile in ("dock-contact-v1", "bayonet-load-v1")
+    coarse = t.design.sensor_profile in ("dock-contact-v1", "bayonet-load-v1", "flywheel-v1")
     if coarse:
         # Keep the original trace for the evaluator. Both model and Python
         # actors receive only the instrument-resolution readings.
@@ -430,6 +430,8 @@ def run(
         raise ValueError("Provide a custom model label and no replay actions with a policy")
     if slug == "bayonet" and interface != "servo":
         raise ValueError("Bayonet requires --interface servo --camera-only")
+    if slug == "flywheel" and interface != "servo":
+        raise ValueError("Flywheel requires --interface servo --camera-only")
     if (
         slug in SERVO_TASKS
         and model != "reference"
@@ -501,12 +503,17 @@ def run(
         or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
-    if slug == "bayonet":
+    if slug in ("bayonet", "flywheel"):
         completion = "withdraw-180mm"
-        # The two original pilots included a redundant 165 mm footer.
-        # Lock independently enforces the full 180 mm even in those replays.
-        if seed in (0, 1) and replay_completion == "withdraw-165mm" and actions is not None:
-            completion = replay_completion
+    # The two original Bayonet pilots included a redundant 165 mm footer.
+    # Lock independently enforces the full 180 mm even in those replays.
+    if (
+        slug == "bayonet"
+        and seed in (0, 1)
+        and replay_completion == "withdraw-165mm"
+        and actions is not None
+    ):
+        completion = replay_completion
     if replay_completion is not None:
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
@@ -583,6 +590,11 @@ def run(
         journey = None
         exposures = None
         lock = None
+        coast = None
+        if slug == "flywheel":
+            from .flywheel import Coast
+
+            t.on_step = coast = Coast(t, on_step)
         if slug == "bayonet":
             from .bayonet_load import condition
             from .bayonet_trace import Lock
@@ -717,6 +729,8 @@ def run(
         reason = "budget"
 
         def complete():
+            if coast is not None and not coast.released:
+                return False
             if lock is not None and not lock.seated:
                 return False
             if journey is not None and not (journey.grasp and journey.route_clear):
@@ -946,7 +960,7 @@ def run(
                     reason = "invalid_action" if pending is None else "stop"
                     break
             action = pending.pop(0)
-            if (journey is not None or lock is not None) and validate_reply(
+            if (journey is not None or lock is not None or coast is not None) and validate_reply(
                 t, interface, {"skills": [], "joints": [action]}
             ) is None:
                 if actions is not None:
@@ -971,6 +985,7 @@ def run(
                 rail.sample(t)
             if ride is not None:
                 ride.sample()
+            cleared = coast is not None and coast.wait_for_rest(t, clearance)
             record["trajectory"].append({"action": action, "after": sense(t)})
             if t.error:
                 reason = t.error
@@ -990,6 +1005,9 @@ def run(
                 if t.error:
                     reason = t.error
                     break
+            if cleared:
+                reason = "missed_index"
+                break
             # A cleared release on either side ends a Reversing Rail attempt.
             # Otherwise a blind batch could try both signs in the same episode.
             if committed:
@@ -1009,6 +1027,8 @@ def run(
             record["passage"] = passage.result()
         if lock is not None:
             record["lock"] = lock.result()
+        if coast is not None:
+            record["coast"] = coast.result(t)
         if ride is not None:
             record["ride"] = ride.result()
         if journey is not None:

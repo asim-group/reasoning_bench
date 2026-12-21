@@ -21,6 +21,7 @@ from .cameras import GUIDE_VIEWS
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
+from .flywheel import condition as flywheel_condition
 from .keeper import KEEPER_CAMERAS
 
 PROTOCOL = "lab-v1"
@@ -76,6 +77,14 @@ def describe(task):
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
+    if task == "flywheel":
+        print(
+            "\nUse --interface servo --camera-only with a model or custom policy. "
+            "The two images show the same scale from above and from the right. "
+            "Seeds 0–11 cross six index angles with two hidden inertias. "
+            "Run seeds 12–23 separately for paired changes in inertia and drag. " + scoring
+        )
+        return 0
     if task == "bayonet":
         print(
             "\nUse --interface servo --camera-only with a model or custom policy. "
@@ -174,6 +183,8 @@ def _options(args):
             )
     if args.task == "bayonet" and not (args.model or ":" in (args.policy or "")):
         raise ValueError("Bayonet requires a model or custom servo policy")
+    if args.task == "flywheel" and not (args.model or ":" in (args.policy or "")):
+        raise ValueError("Flywheel requires a model or custom servo policy")
     if args.task in SERVO_TASKS and (args.model or ":" in (args.policy or "")):
         args.interface = args.interface or "servo"
         if args.interface != "servo" or not args.camera_only:
@@ -239,6 +250,8 @@ def _options(args):
         raise ValueError("Enclosed Bayonet guides require seeds from 128")
     if args.task == "bayonet" and len({bayonet_condition(seed) for seed in seeds}) > 1:
         raise ValueError("Run distinct Bayonet conditions separately")
+    if args.task == "flywheel" and len({flywheel_condition(seed) for seed in seeds}) > 1:
+        raise ValueError("Run distinct Flywheel conditions separately")
     if args.task == "reversing-rail":
         from .reversing_rail import condition
 
@@ -345,6 +358,13 @@ def _summary(rows, *, hand_load_profile=True):
             (row.get("sensor_profile") == "bayonet-load-v1") != (row["seed"] >= 64) for row in rows
         ):
             raise ValueError("Incompatible Bayonet load profile")
+    if first["task"] == "flywheel":
+        from .flywheel import PROFILE
+
+        if any(row.get("sensor_profile") != PROFILE for row in rows):
+            raise ValueError("Incompatible Flywheel sensor profile")
+        if len({flywheel_condition(row["seed"]) for row in rows}) != 1:
+            raise ValueError("Score distinct Flywheel conditions separately")
     if first["task"] == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_PROFILE, CONTACT_START
@@ -408,6 +428,9 @@ def _summary(rows, *, hand_load_profile=True):
     }
     if first["task"] == "pendulum-dock" and shifted(first["seed"]):
         result["camera_mount"] = "displaced"
+    if first["task"] == "flywheel":
+        result["sensor_profile"] = first["sensor_profile"]
+        result["condition"] = flywheel_condition(first["seed"])
     if first["task"] == "bayonet" and first["seed"] >= 64:
         result["sensor_profile"] = first["sensor_profile"]
         if first["seed"] >= 88:
@@ -823,6 +846,7 @@ def _verify(case, row, video):
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("lock",) if row["task"] == "bayonet" else ()),
+        *(("coast",) if row["task"] == "flywheel" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
         *(("journey",) if row["task"] in DOCK_TASKS else ()),
         *(

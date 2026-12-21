@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and ten paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The ten experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and eleven paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The eleven experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -37,6 +37,33 @@ reasoning-bench replay runs/named-spring
 ```
 
 The [decoder](named_joints.py) orders each object by joint name. A missing, extra or out-of-range value rejects the entire batch before movement. The episode saves the original reply, its position in the action history and the motor vectors that actually ran. Replay reconstructs the batches from those fields and compares the resulting trajectory and outcome. Report named and vector trials separately.
+
+## Flywheel
+
+Grip the orange tab between both fingertips and spin the disk. Let go while it is moving. The ivory pointer has to coast to the center of the teal index. The furthest the wrist can drive the disk is 50° from the start, while the target lies 75°, 90° or 105° away in either direction. A second touch after 20 ms of separation ends the attempt. The only way to cover the remaining angle is to leave the wheel with enough angular velocity.
+
+The Panda has 12 direct motor commands. It receives two simultaneous 512 × 512 RGB views, joint readings, the local tool Jacobian and rounded fingertip forces and impulses. The model sees the possible bearing parameters. It has to read the target and infer how the installed wheel reacts. The arm starts clear of the wheel. The evaluator withholds the wheel angle, velocity, seed and inertia.
+
+| Seeds | Change inside each visually matched pair |
+| --- | --- |
+| 0–11 | Inertia doubles between the rotors. Viscous drag stays constant. |
+| 12–23 | The lighter rotor has more drag. Equal angular impulses now produce different final angles. |
+
+Run each group separately. Both members of a pair must succeed. The [example policy](../../examples/flywheel.py) reads the index from the first RGB image and measures the load during a short wrist motion. It uses calibrated joint angles. A second policy called `Fixed` ignores the measured load.
+
+```bash
+reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
+  --seeds 12 13 --policy examples/flywheel.py:Policy --out runs/wheel
+reasoning-bench replay runs/wheel
+
+reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
+  --named-joints --seeds 12 13 --model codex/gpt-6.3-astra --max-calls 12 \
+  --renderer cycles --save-frames --live --out runs/wheel-agent
+```
+
+Cycles uses local Blender. The side camera looks from +X, with +Y to the right. The disk has a brushed finish, a matte scale and a molded grip. The small bevels and surface grain are visual details. MuJoCo uses cylinders and a rectangular grip.
+
+After the fingers open to at least 52 mm and the tool rises to 180 mm, the evaluator advances MuJoCo for up to 15 simulated seconds. The disk must remain below 2°/s and inside the target for 250 ms. Levels 1, 2 and 3 allow errors of 10°, 5° and 2.5°. The unwrapped angle and the predicted final angle must both qualify. For an ideal viscous bearing the remaining rotation is the current speed multiplied by inertia divided by drag. The prediction checks for overshoot and never sets the simulated pose. Real bearing friction and contact compliance still need measurement.
 
 ## Bayonet
 

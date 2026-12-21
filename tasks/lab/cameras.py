@@ -157,6 +157,10 @@ def cycles(t, views, *, width=512, samples=8, window=False, lens=False, machined
         folder = Path(tmp)
         scene = folder / "scene.json"
         capture = snapshot(t)
+        if t.design.sensor_profile == "flywheel-v1":
+            if "detail" in views or window or lens or machined or guide is not None:
+                raise ValueError("Flywheel uses the standard top and side views")
+            capture["hardware"] = "flywheel-v1"
         if window:
             capture["lighting"] = "dock-window-v1"
         if lens:

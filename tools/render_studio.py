@@ -1063,7 +1063,7 @@ def uses_machined_rail(replay):
     """Existing replays retain the original hardware, regardless of light or lens."""
     if "hardware" not in replay:
         return False
-    if replay.get("hardware") in BAYONET_HARDWARE:
+    if replay.get("hardware") in (*BAYONET_HARDWARE, "flywheel-v1"):
         return False
     if replay.get("hardware") != "rail-machined-v1":
         raise ValueError(f"Unknown replay hardware {replay['hardware']!r}")
@@ -1362,7 +1362,7 @@ def ledge_grip(objects, specs):
     for obj, spec in zip(objects, specs, strict=True):
         if obj is None:
             continue
-        plug = spec["name"] == "handle" and spec["body"] == "plug"
+        plug = spec["name"] == "handle" and spec["body"] in ("plug", "rotor")
         pad = spec.get("mesh") == "finger_graphite"
         alloy = spec.get("mesh") == "finger_alloy"
         if not (plug or pad or alloy):
@@ -1483,6 +1483,246 @@ def molded_finish(tree, plug, pad):
         edge.samples = 4
         connect(normal, edge.inputs["Normal"])
         connect(edge.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def turned(obj, profile, finishes):
+    """Sweep local (radius mm, z mm, finish id) over 360° within the collision envelope."""
+    segments = 256
+    coords, faces, slots = [], [], []
+    for row, (radius, z, slot) in enumerate(profile):
+        for i in range(segments):
+            theta = tau * i / segments
+            coords.append((radius * 0.001 * cos(theta), radius * 0.001 * sin(theta), z * 0.001))
+            if row:
+                b = (row - 1) * segments
+                a = b + i
+                c = b + (i + 1) % segments
+                faces.append((a, c, c + segments, a + segments))
+                slots.append(slot)
+    faces.append(tuple(reversed(range(segments))))
+    slots.append(profile[0][2])
+    faces.append(tuple(range(len(coords) - segments, len(coords))))
+    slots.append(profile[-1][2])
+    mesh = bpy.data.meshes.new("Turned " + obj.name)
+    mesh.from_pydata(coords, [], faces)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+    mesh.set_sharp_from_angle(angle=radians(27))
+    for finish in finishes:
+        mesh.materials.append(finish)
+    mesh.polygons.foreach_set("material_index", slots)
+    obj.modifiers.clear()
+    obj.data = mesh
+
+
+def marked_oxide():
+    """Concentric turning grain on a satin anodized rotor."""
+    mat = material("case", lab=True).copy()
+    tree = mat.node_tree
+
+    def node(kind):
+        return tree.nodes.new("ShaderNode" + kind)
+
+    bsdf = tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.014, 0.029, 0.048, 1)
+    bsdf.inputs["Metallic"].default_value = 0.71
+    bsdf.inputs["Coat Weight"].default_value = 0.055
+    space = node("TexCoord").outputs["Object"]
+    xy = node("VectorMath")
+    xy.operation = "MULTIPLY"
+    xy.inputs[1].default_value = (1, 1, 0)
+    tree.links.new(space, xy.inputs[0])
+    radius = node("VectorMath")
+    radius.operation = "LENGTH"
+    tree.links.new(xy.outputs[0], radius.inputs[0])
+    noise = node("TexNoise")
+    noise.noise_dimensions = "1D"
+    noise.inputs["Scale"].default_value = 1450
+    noise.inputs["Detail"].default_value = 2.2
+    tree.links.new(radius.outputs["Value"], noise.inputs["W"])
+    bump = node("Bump")
+    bump.inputs["Strength"].default_value = 0.32
+    bump.inputs["Distance"].default_value = 0.000018
+    tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    rough = node("MapRange")
+    rough.inputs["To Min"].default_value = 0.32
+    rough.inputs["To Max"].default_value = 0.44
+    tree.links.new(noise.outputs["Fac"], rough.inputs["Value"])
+    tree.links.new(rough.outputs[0], bsdf.inputs["Roughness"])
+    tangent = node("VectorTransform")
+    tangent.vector_type = "VECTOR"
+    tangent.convert_from = "OBJECT"
+    tangent.convert_to = "WORLD"
+    tree.links.new(xy.outputs[0], tangent.inputs["Vector"])
+    tree.links.new(tangent.outputs[0], bsdf.inputs["Tangent"])
+    anisotropy = bsdf.inputs.get("Anisotropic") or bsdf.inputs["Anisotropic IOR Level"]
+    anisotropy.default_value = 0.44
+    return mat
+
+
+def flywheel_optics(scene, replay, objects, view):
+    """Apply the flywheel finish to the recorded camera and component poses."""
+    if view not in ("top", "side"):
+        raise ValueError("Flywheel requires the top or side camera")
+    # Move the key light clear of the pointer's reflected sight line.
+    key = scene.objects["Window"]
+    aim(key, (-0.55, -0.60, 0.84), (0, 0.11, 0.302))
+    key.data.size, key.data.size_y, key.data.energy = 0.39, 0.60, 26
+    if view == "top":
+        bench_surround()
+    pos = Vector(replay["cameras"][view]["pos"])
+    axes = Matrix([replay["cameras"][view]["mat"][i : i + 3] for i in [0, 3, 6]])
+    dof = scene.camera.data.dof
+    dof.focus_distance = (pos - Vector((0, 0.15, 0.105))).dot(axes.col[2])
+    dof.aperture_fstop = 8
+    dof.aperture_blades = 9
+    dof.use_dof = True
+    ledge_grip(objects, replay["objects"])
+    nickel = material("catch_rail", lab=True)
+    enamel = material("case", lab=True)
+    dark = material("graphite", lab=True)
+    rubber = material("rubber", lab=True)
+    oxide = marked_oxide()
+    # Low-sheen ground on the stationary printed scale prevents a reflected
+    # softbox from washing out the 1 mm marks at oblique angles.
+    ground = material("rubber", lab=True).copy()
+    g = ground.node_tree.nodes["Principled BSDF"]
+    g.inputs["Base Color"].default_value = (0.013, 0.018, 0.024, 1)
+    g.inputs["Specular IOR Level"].default_value = 0.18
+    g.inputs["Coat Weight"].default_value = 0
+    # A thin keyline down the exact center of the teal registration stripe.
+    index = material("ivory", lab=True).copy()
+    nodes = index.node_tree.nodes
+    link = index.node_tree.links.new
+    g = nodes["Principled BSDF"]
+    g.inputs["Specular IOR Level"].default_value = 0.18
+    g.inputs["Coat Weight"].default_value = 0
+    y = nodes.new("ShaderNodeSeparateXYZ")
+    link(nodes.new("ShaderNodeTexCoord").outputs["Object"], y.inputs[0])
+    dist = nodes.new("ShaderNodeMath")
+    dist.operation = "ABSOLUTE"
+    link(y.outputs["Y"], dist.inputs[0])
+    line = nodes.new("ShaderNodeMapRange")
+    line.inputs["From Min"].default_value = 0.00050
+    line.inputs["From Max"].default_value = 0.00065
+    link(dist.outputs[0], line.inputs["Value"])
+    mix = nodes.new("ShaderNodeMixRGB")
+    mix.inputs[1].default_value = (0.003, 0.045, 0.052, 1)
+    mix.inputs[2].default_value = (0.001, 0.51, 0.445, 1)
+    link(line.outputs[0], mix.inputs[0])
+    link(mix.outputs[0], g.inputs["Base Color"])
+
+    for obj, spec in zip(objects, replay["objects"], strict=True):
+        if obj is None:
+            continue
+        name = spec["name"]
+        if name == "table":
+            obj.material_slots[0].link = "OBJECT"
+            obj.material_slots[0].material = material("trim_bench", lab=True)
+        if spec["body"] == "stand":
+            if name == "foot":
+                turned(
+                    obj, [(108.5, -4, 0), (110, -2.5, 0), (110, 2.4, 0), (108.4, 4, 0)], [rubber]
+                )
+            if name == "drum":
+                turned(
+                    obj,
+                    [
+                        (103, -37, 0),
+                        (104, -36, 0),
+                        (104, -28, 0),
+                        (103.5, -27.5, 1),
+                        (103.5, -26.5, 1),
+                        (104, -26, 1),
+                        (104, 29, 0),
+                        (103.5, 29.5, 1),
+                        (103.5, 31, 1),
+                        (104, 31.5, 1),
+                        (104, 36, 0),
+                        (103, 37, 0),
+                    ],
+                    [enamel, dark],
+                )
+            if name == "flange":
+                turned(
+                    obj, [(108.4, -2, 0), (109, -1.4, 0), (109, 1.4, 0), (108.4, 2, 0)], [nickel]
+                )
+            if name == "scale":
+                turned(
+                    obj,
+                    [
+                        (108.5, -3, 0),
+                        (109, -2.5, 0),
+                        (109, 2, 0),
+                        (108, 3, 1),
+                        (107.5, 3, 1),
+                        (107.3, 3, 0),
+                    ],
+                    [ground, nickel],
+                )
+            if name == "index":
+                obj.material_slots[0].link = "OBJECT"
+                obj.material_slots[0].material = index
+            if name.startswith("tick"):
+                obj.material_slots[0].link = "OBJECT"
+                obj.material_slots[0].material = material("socket_land", lab=True)
+        if spec["body"] == "rotor":
+            if name == "rim":
+                turned(
+                    obj,
+                    [
+                        (89.4, -5, 0),
+                        (90, -4.4, 0),
+                        (90, -2, 0),
+                        (89.6, -1.65, 1),
+                        (89.6, -0.65, 1),
+                        (90, -0.3, 0),
+                        (90, 4.35, 0),
+                        (89.35, 5, 0),
+                    ],
+                    [nickel, dark],
+                )
+            if name == "disk":
+                turned(
+                    obj,
+                    [
+                        (89, -1, 0),
+                        (89, 0.6, 0),
+                        (88.6, 1, 1),
+                        (87.9, 1, 1),
+                        (85, 1, 0),
+                        (84.6, 0.79, 2),
+                        (84.3, 0.79, 2),
+                        (83.9, 1, 2),
+                        (45, 1, 0),
+                        (44.55, 0.7, 2),
+                        (44, 0.70, 2),
+                        (43.55, 1, 1),
+                        (39.5, 1, 0),
+                        (39.2, 0.82, 2),
+                        (38.9, 1, 2),
+                        (25.7, 1, 0),
+                        (25.35, 0.8, 2),
+                        (25.05, 1, 1),
+                        (24.4, 1, 1),
+                    ],
+                    [oxide, nickel, dark],
+                )
+            if name == "hub":
+                turned(
+                    obj,
+                    [
+                        (22.5, -8.5, 0),
+                        (23, -8, 0),
+                        (23, -6, 0),
+                        (22.55, -5.55, 1),
+                        (22.55, -4.3, 1),
+                        (23, -3.85, 0),
+                        (23, 7.8, 0),
+                        (22.3, 8.5, 0),
+                    ],
+                    [nickel, dark],
+                )
 
 
 def main(argv):
@@ -1641,6 +1881,8 @@ def main(argv):
         join_bayonet_pedestal(replay, objects)
         if replay.get("hardware") == "bayonet-molded-v1":
             ledge_grip(objects, replay["objects"])
+        if replay.get("hardware") == "flywheel-v1":
+            flywheel_optics(scene, replay, objects, args.view)
         if machined:
             machine_rail(replay, objects)
     for i in indices:
