@@ -6,9 +6,11 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
+from xml.etree import ElementTree as ET
 
 import numpy as np
 from marble_maze import gate_start
+from marble_maze.bimanual import _pin_mount
 from marble_maze.layout import cases
 from marble_maze.servo import ServoTrial
 
@@ -24,6 +26,22 @@ from tools.check_marble_agent import audit
 
 
 class GateStartTests(unittest.TestCase):
+    def test_numeric_roundoff_only_in_the_recorded_so101_mount(self):
+        raw = Path(gate_start.__file__).with_name("so101_mount.xml").read_bytes()
+        world = ET.Element("worldbody")
+        world.append(ET.fromstring(raw))
+        original = ET.tostring(world)
+        link = world.find(".//body[@name='left_lower_arm_link']")
+        link.set("pos", "-0.11257 -0.028 -2e-16")
+        self.assertNotEqual(ET.tostring(world), original)
+        _pin_mount(world)
+        self.assertEqual(ET.tostring(world), original)
+        link = world.find(".//body[@name='left_lower_arm_link']")
+        link.set("pos", "-0.11257 -0.028 1e-6")
+        changed = ET.tostring(world)
+        _pin_mount(world)
+        self.assertEqual(ET.tostring(world), changed)
+
     def config(self, out, **kw):
         return dict(
             task=MARBLE,

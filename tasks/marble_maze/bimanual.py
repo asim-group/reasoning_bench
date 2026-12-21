@@ -1,6 +1,8 @@
 """Two independent wrists, a passive tray and one grasp constraint per handle."""
 
 from copy import deepcopy
+from math import isclose
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -146,6 +148,39 @@ def _arms(root, spec):
     return [tool for _, tool in parts]
 
 
+def _pin_mount(world):
+    """Keep the URDF conversion's numeric spelling portable for gate replays.
+
+    The packaged subtree comes from the original SO-101 fixture. Compare every
+    attribute before substituting the exact reference bytes. A different
+    fixture stays untouched and the strict scene and replay digests still apply.
+    """
+    current = world.find("body[@name='torso']")
+    reference = ET.fromstring(Path(__file__).with_name("so101_mount.xml").read_bytes())
+    if current is None:
+        return
+    a, b = list(current.iter()), list(reference.iter())
+    if len(a) != len(b):
+        return
+    for local, recorded in zip(a, b, strict=True):
+        if (local.tag, len(local), local.keys()) != (recorded.tag, len(recorded), recorded.keys()):
+            return
+        for key, value in recorded.items():
+            if value == local.get(key):
+                continue
+            if key not in {"pos", "quat", "diaginertia", "axis", "fromto", "euler"}:
+                return
+            left, right = local.get(key).split(), value.split()
+            if len(left) != len(right) or not all(
+                isclose(float(x), float(y), abs_tol=1e-12, rel_tol=0)
+                for x, y in zip(left, right, strict=True)
+            ):
+                return
+    index = list(world).index(current)
+    world.remove(current)
+    world.insert(index, reference)
+
+
 def scene(layout, spec, *, occlusion="none", build_xml=xml):
     root = ET.fromstring(build_xml(layout, occlusion=occlusion))
     world = root.find("worldbody")
@@ -220,6 +255,8 @@ def scene(layout, spec, *, occlusion="none", build_xml=xml):
         xyaxes=_vec(np.r_[right, up]),
         fovy="46" if spec == PRESETS["taku"] else "35",
     )
+    if spec and spec.get("native") == "so101" and getattr(layout, "grooves", False):
+        _pin_mount(world)
     source = ET.tostring(root, encoding="unicode")
     model = mj.MjModel.from_xml_string(source, assets=mesh_assets(spec))
     finish_wood(model)

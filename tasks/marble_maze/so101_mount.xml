@@ -1,0 +1,93 @@
+<body name="torso" euler="0 0 -1.57079632679" pos="0.0030758648 0.25736616 0.089978215"><body name="left_mount" pos="0 0.145 0" quat="1 0 0 0" gravcomp="1">
+      <inertial pos="0.0137179 -5.19711e-05 0.0334843" quat="0.420519251231996 0.558762531252044 0.571979923251294 0.428703814316525" mass="0.147" diaginertia="0.000136126877759459 0.000131807279040324 0.000113232843200217" />
+      <body name="left_shoulder_link" pos="0.0388353 -8.97657e-09 0.0624" quat="1.76036378519955e-12 1.32679489667636e-06 -0.99999999999824 -1.32679489667636e-06" gravcomp="1">
+        <inertial pos="-0.0307604 -1.66727e-05 -0.0252713" quat="0.999864568843855 0.00149567882697642 0.00970839598520729 0.0132043160721694" mass="0.100006" diaginertia="8.37835512223696e-05 8.10388089425998e-05 2.39552398350307e-05" />
+        <joint name="left_shoulder_pan" range="-1.91986 1.91986" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+        <body name="left_upper_arm_link" pos="-0.0303992 -0.0182778 -0.0542" quat="0.499998163397448 -0.499999999996627 -0.499999999996627 -0.500001836602552" gravcomp="1">
+          <inertial pos="-0.0898471 -0.00838224 0.0184089" quat="0.453194717801342 0.454062912745581 0.541891096064094 0.542950696686559" mass="0.103" diaginertia="0.000150873160305093 0.000142486983402127 3.72450562927798e-05" />
+          <joint name="left_shoulder_lift" range="-1.74533 1.74533" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+          <body name="left_lower_arm_link" pos="-0.11257 -0.028 1.73763e-16" quat="0.707105482511236 -4.37667255807082e-16 1.80556437881756e-16 0.707108079859474" gravcomp="1">
+            <inertial pos="-0.0980701 0.00324376 0.0182831" quat="0.51072928839462 0.517005687260828 0.487966355552139 0.483476523902714" mass="0.104" diaginertia="0.00016026169955653 0.000145303643531217 2.83124569122536e-05" />
+            <joint name="left_elbow_flex" range="-1.69 1.69" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+            <body name="left_wrist_link" pos="-0.1349 0.0052 3.62355e-17" quat="0.707105482511236 1.72955355952925e-15 -1.11624123417867e-15 -0.707108079859474" gravcomp="1">
+              <inertial pos="-0.000103312 -0.0386143 0.0281156" quat="0.967143391174984 0.254226292438275 0.00162226197254137 -0.000146306980802688" mass="0.079" diaginertia="3.68264793472482e-05 2.74473772089725e-05 1.89434434437794e-05" />
+              <joint name="left_wrist_flex" range="-1.65806 1.65806" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+              <body name="left_gripper_link" pos="5.55112e-17 -0.0611 0.0181" quat="0.0172100724929312 -0.0172081334648047 0.706898659334947 0.706896017090137" gravcomp="1">
+                <inertial pos="0.000213627 0.000245138 -0.025187" quat="0.600717383441854 0.355993071798621 0.35862994972285 0.619509577992094" mass="0.087" diaginertia="4.33734930384478e-05 3.77228851682497e-05 2.42839217933023e-05" />
+                <joint name="left_wrist_roll" range="-2.74385 2.84121" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+                <body name="left_gripper_frame_link" pos="-0.0079 -0.000218121 -0.0981274" quat="1.32679489667753e-06 0 0.99999999999912 0" gravcomp="1">
+                  <inertial pos="0 0 0" mass="1e-09" diaginertia="0 0 0" quat="1 0 0 0" />
+                </body>
+                <body name="left_moving_jaw_so101_v1_link" pos="0.0202 0.0188 -0.0234" quat="0.706539874287042 0.706542469557675 0.0282767627901916 -0.0282766589238979" gravcomp="1">
+                  <inertial pos="-0.00157495 -0.0300244 0.0192755" quat="0.69526504131612 0.717965036808544 -0.0245617995488976 -0.023009698979381" mass="0.012" diaginertia="6.63582397494797e-06 5.29092012145526e-06 1.86522590359677e-06" />
+                  <geom pos="0 0 0.0189" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="moving_jaw_so101_v1" />
+                </body>
+              <body name="left_adapter" pos="-0.00289955742989816 5.39094376080115e-10 -0.025000000001399" quat="1 -3.8506579e-09 3.161215e-06 4.9977181e-09"><inertial pos="0 0 -.035" mass=".022" diaginertia=".000018 .000018 .000009" /><joint name="left_passive_pitch" type="hinge" axis="0 1 0" range="-.35 .35" damping=".002" pos="0 0 -.07" /></body><geom pos="0.0077 0.0001 -0.0234" quat="0.707105 -0.707108 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+                <geom pos="0 -0.000218214 0.000949706" quat="1.32679e-06 -1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="wrist_roll_follower_so101_v1" />
+                </body>
+            <geom pos="0 -0.0424 0.0306" quat="0.499998 0.5 0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_no_horn_v1" />
+              <geom pos="0 -0.028 0.0181" quat="0.499998 -0.5 -0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="wrist_roll_pitch_so101_v2" />
+              </body>
+          <geom pos="-0.0648499 -0.032 0.0182" quat="1.32679e-06 1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="under_arm_so101_v1" />
+            <geom pos="-0.0648499 -0.032 0.018" quat="1.32679e-06 -1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="motor_holder_so101_wrist_v1" />
+            <geom pos="-0.1224 0.0052 0.0187" quat="1.76036e-12 -1.32679e-06 1 -1.32679e-06" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+            </body>
+        <geom pos="-0.11257 -0.0155 0.0187" quat="9.38184e-07 -0.707105 0.707108 -9.38187e-07" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+          <geom pos="-0.065085 0.012 0.0182" quat="1.32679e-06 1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="upper_arm_so101_v1" />
+          </body>
+      <geom pos="-0.0303992 0.000422241 -0.0417" quat="0.499998 0.5 0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+        <geom pos="-0.0675992 -0.000177759 0.0158499" quat="0.499998 0.5 -0.5 0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="motor_holder_so101_base_v1" />
+        <geom pos="0.0122008 2.22413e-05 0.0464" quat="0.707105 -0.707108 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="rotation_pitch_so101_v1" />
+        </body>
+    <geom pos="-0.00636471 -9.94414e-05 -0.0024" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="base_motor_holder_so101_v1" />
+      <geom pos="-0.00636471 -8.97657e-09 -0.0024" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="base_so101_v2" />
+      <geom pos="0.0263353 -8.97657e-09 0.0437" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+      <geom pos="-0.0309827 -0.000199441 0.0474" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="waveshare_mounting_plate_so101_v2" />
+      </body>
+  <body name="right_mount" pos="0 -0.145 0" quat="1 0 0 0" gravcomp="1">
+      <inertial pos="0.0137179 -5.19711e-05 0.0334843" quat="0.420519251231996 0.558762531252044 0.571979923251294 0.428703814316525" mass="0.147" diaginertia="0.000136126877759459 0.000131807279040324 0.000113232843200217" />
+      <body name="right_shoulder_link" pos="0.0388353 -8.97657e-09 0.0624" quat="1.76036378519955e-12 1.32679489667636e-06 -0.99999999999824 -1.32679489667636e-06" gravcomp="1">
+        <inertial pos="-0.0307604 -1.66727e-05 -0.0252713" quat="0.999864568843855 0.00149567882697642 0.00970839598520729 0.0132043160721694" mass="0.100006" diaginertia="8.37835512223696e-05 8.10388089425998e-05 2.39552398350307e-05" />
+        <joint name="right_shoulder_pan" range="-1.91986 1.91986" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+        <body name="right_upper_arm_link" pos="-0.0303992 -0.0182778 -0.0542" quat="0.499998163397448 -0.499999999996627 -0.499999999996627 -0.500001836602552" gravcomp="1">
+          <inertial pos="-0.0898471 -0.00838224 0.0184089" quat="0.453194717801342 0.454062912745581 0.541891096064094 0.542950696686559" mass="0.103" diaginertia="0.000150873160305093 0.000142486983402127 3.72450562927798e-05" />
+          <joint name="right_shoulder_lift" range="-1.74533 1.74533" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+          <body name="right_lower_arm_link" pos="-0.11257 -0.028 1.73763e-16" quat="0.707105482511236 -4.37667255807082e-16 1.80556437881756e-16 0.707108079859474" gravcomp="1">
+            <inertial pos="-0.0980701 0.00324376 0.0182831" quat="0.51072928839462 0.517005687260828 0.487966355552139 0.483476523902714" mass="0.104" diaginertia="0.00016026169955653 0.000145303643531217 2.83124569122536e-05" />
+            <joint name="right_elbow_flex" range="-1.69 1.69" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+            <body name="right_wrist_link" pos="-0.1349 0.0052 3.62355e-17" quat="0.707105482511236 1.72955355952925e-15 -1.11624123417867e-15 -0.707108079859474" gravcomp="1">
+              <inertial pos="-0.000103312 -0.0386143 0.0281156" quat="0.967143391174984 0.254226292438275 0.00162226197254137 -0.000146306980802688" mass="0.079" diaginertia="3.68264793472482e-05 2.74473772089725e-05 1.89434434437794e-05" />
+              <joint name="right_wrist_flex" range="-1.65806 1.65806" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+              <body name="right_gripper_link" pos="5.55112e-17 -0.0611 0.0181" quat="0.0172100724929312 -0.0172081334648047 0.706898659334947 0.706896017090137" gravcomp="1">
+                <inertial pos="0.000213627 0.000245138 -0.025187" quat="0.600717383441854 0.355993071798621 0.35862994972285 0.619509577992094" mass="0.087" diaginertia="4.33734930384478e-05 3.77228851682497e-05 2.42839217933023e-05" />
+                <joint name="right_wrist_roll" range="-2.74385 2.84121" actuatorfrcrange="-10 10" axis="0 0 1" armature=".002" />
+                <body name="right_gripper_frame_link" pos="-0.0079 -0.000218121 -0.0981274" quat="1.32679489667753e-06 0 0.99999999999912 0" gravcomp="1">
+                  <inertial pos="0 0 0" mass="1e-09" diaginertia="0 0 0" quat="1 0 0 0" />
+                </body>
+                <body name="right_moving_jaw_so101_v1_link" pos="0.0202 0.0188 -0.0234" quat="0.706539874287042 0.706542469557675 0.0282767627901916 -0.0282766589238979" gravcomp="1">
+                  <inertial pos="-0.00157495 -0.0300244 0.0192755" quat="0.69526504131612 0.717965036808544 -0.0245617995488976 -0.023009698979381" mass="0.012" diaginertia="6.63582397494797e-06 5.29092012145526e-06 1.86522590359677e-06" />
+                  <geom pos="0 0 0.0189" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="moving_jaw_so101_v1" />
+                </body>
+              <body name="right_adapter" pos="-0.00289955742989816 5.39094376080115e-10 -0.025000000001399" quat="1 -3.8506579e-09 3.161215e-06 4.9977181e-09"><inertial pos="0 0 -.035" mass=".022" diaginertia=".000018 .000018 .000009" /><joint name="right_passive_pitch" type="hinge" axis="0 1 0" range="-.35 .35" damping=".002" pos="0 0 -.07" /></body><geom pos="0.0077 0.0001 -0.0234" quat="0.707105 -0.707108 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+                <geom pos="0 -0.000218214 0.000949706" quat="1.32679e-06 -1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="wrist_roll_follower_so101_v1" />
+                </body>
+            <geom pos="0 -0.0424 0.0306" quat="0.499998 0.5 0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_no_horn_v1" />
+              <geom pos="0 -0.028 0.0181" quat="0.499998 -0.5 -0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="wrist_roll_pitch_so101_v2" />
+              </body>
+          <geom pos="-0.0648499 -0.032 0.0182" quat="1.32679e-06 1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="under_arm_so101_v1" />
+            <geom pos="-0.0648499 -0.032 0.018" quat="1.32679e-06 -1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="motor_holder_so101_wrist_v1" />
+            <geom pos="-0.1224 0.0052 0.0187" quat="1.76036e-12 -1.32679e-06 1 -1.32679e-06" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+            </body>
+        <geom pos="-0.11257 -0.0155 0.0187" quat="9.38184e-07 -0.707105 0.707108 -9.38187e-07" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+          <geom pos="-0.065085 0.012 0.0182" quat="1.32679e-06 1 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="upper_arm_so101_v1" />
+          </body>
+      <geom pos="-0.0303992 0.000422241 -0.0417" quat="0.499998 0.5 0.5 -0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+        <geom pos="-0.0675992 -0.000177759 0.0158499" quat="0.499998 0.5 -0.5 0.500002" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="motor_holder_so101_base_v1" />
+        <geom pos="0.0122008 2.22413e-05 0.0464" quat="0.707105 -0.707108 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="rotation_pitch_so101_v1" />
+        </body>
+    <geom pos="-0.00636471 -9.94414e-05 -0.0024" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="base_motor_holder_so101_v1" />
+      <geom pos="-0.00636471 -8.97657e-09 -0.0024" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="base_so101_v2" />
+      <geom pos="0.0263353 -8.97657e-09 0.0437" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.1 0.1 0.1 1" density="0" mesh="sts3215_03a_v1" />
+      <geom pos="-0.0309827 -0.000199441 0.0474" quat="0.499998 0.5 0.500002 0.5" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.82 0.12 1" density="0" mesh="waveshare_mounting_plate_so101_v2" />
+      </body>
+  </body>
