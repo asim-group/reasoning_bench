@@ -151,6 +151,7 @@ def audit(folder):
             tray_estimate=config.get("tray_estimate", False),
             servo_monitor=config.get("servo_monitor", False),
             union_deck=meta.get("union_deck", False),
+            refine_impacts=meta.get("refine_impacts", False),
             ball=meta.get("ball"),
             seeds=meta["seeds"],
             split=meta["split"],

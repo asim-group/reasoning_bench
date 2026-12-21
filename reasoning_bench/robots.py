@@ -31,6 +31,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "tray_estimate",
     "servo_monitor",
     "union_deck",
+    "refine_impacts",
     "ball",
 }
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
@@ -66,6 +67,7 @@ def access(
     support=None,
     wrist_sensors=False,
     union_deck=False,
+    refine_impacts=False,
     maze="classic",
     start_at_gate=False,
     share_reset=False,
@@ -73,6 +75,8 @@ def access(
 ):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
+    if type(refine_impacts) is not bool or (refine_impacts and maze != "deflect"):
+        raise ValueError("--refine-impacts requires Four Marbles servo with --maze deflect")
     if maze in ("stagger", "shallow", "deflect") and (task != FOUR_MARBLES or track != "servo"):
         raise ValueError(f"--maze {maze} requires Four Marbles servo with --camera-only")
     if maze in ("turnstile", "escapement") and (task != MARBLE or track != "servo"):
@@ -114,6 +118,7 @@ def access(
             **({"ball": ball} if ball else {}),
             **({"wrist_sensors": True} if wrist_sensors else {}),
             **({"union_deck": True} if union_deck or maze != "classic" else {}),
+            **({"refine_impacts": True} if refine_impacts else {}),
         }
     if type(camera_only) is not bool or (camera_only and task not in (BALANCE, MARBLE)):
         raise ValueError("--camera-only requires Balance, Marble Maze or Four Marbles servo")
@@ -361,6 +366,7 @@ def episode_identity(manifest):
         "tray_estimate",
         "servo_monitor",
         "union_deck",
+        "refine_impacts",
         "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
@@ -414,6 +420,8 @@ def validate_robot(manifest):
         required.add("camera_only")
         if manifest.get("maze") in ("stagger", "shallow", "deflect"):
             required.update(("maze", "union_deck"))
+        if manifest.get("maze") == "deflect" and manifest.get("refine_impacts") is True:
+            required.add("refine_impacts")
         if manifest.get("ball") == "paired":
             required.add("ball")
         if manifest.get("camera") in ("skylight", "diffuse", "perspective"):

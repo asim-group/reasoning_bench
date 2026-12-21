@@ -109,6 +109,11 @@ def parser():
         "Turnstile, Escapement and Four Marbles, including the calibrated gate handoff.",
     )
     evaluate.add_argument(
+        "--refine-impacts",
+        action="store_true",
+        help="Deflect servo only. Use 0.125 ms integration near approaching collisions.",
+    )
+    evaluate.add_argument(
         "--servo-monitor",
         action="store_true",
         help="End repetitions early on projected height or wrist moment warnings for tray agents.",
@@ -362,6 +367,8 @@ def _compare(args, folder, options):
                 comparison["servo_monitor"] = True
             if args.union_deck:
                 comparison["union_deck"] = True
+            if args.refine_impacts:
+                comparison["refine_impacts"] = True
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -400,6 +407,8 @@ def _compare(args, folder, options):
                 labels.append("servo monitor")
             if comparison.get("union_deck"):
                 labels.append("union deck")
+            if comparison.get("refine_impacts"):
+                labels.append("refined impacts")
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -470,6 +479,12 @@ def dispatch(args):
         raise ValueError(
             "Pad monitoring and workshop, stereo or benchpair cameras require covered Spring Latch"
         )
+    if (
+        args.command == "run"
+        and args.refine_impacts
+        and (args.task != FOUR_MARBLES or args.maze != "deflect")
+    ):
+        raise ValueError("--refine-impacts requires Four Marbles servo with --maze deflect")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")
     if args.command == "run" and args.start_at_gate and args.task != MARBLE:
@@ -650,6 +665,7 @@ def dispatch(args):
                 "\nUse --maze stagger with servo for shallow interior pockets and a continuous deck."
                 "\nUse --maze shallow for wide pockets with two different release thresholds."
                 "\nUse --maze deflect for two outward-facing channels around the deep pockets."
+                " Add --refine-impacts to shorten the timestep near collisions."
                 "\nUse --camera perspective on servo for a fixed oblique view, optionally with --renderer cycles."
                 "\nUse --policy precision to control both arms from the public observations. Use --interface servo --camera-only for two SO-101 arms with direct joint commands and no ball measurements. "
                 "The run reports the final and best number of simultaneously seated marbles."
@@ -696,6 +712,7 @@ def dispatch(args):
             "tray_estimate": args.tray_estimate,
             "servo_monitor": args.servo_monitor,
             "union_deck": args.union_deck,
+            "refine_impacts": args.refine_impacts,
             "ball": args.ball,
             "occlusion": args.occlusion,
             "split": args.split,

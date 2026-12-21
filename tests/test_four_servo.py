@@ -291,6 +291,43 @@ class FourServoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_run(self.root)
 
+    def test_impact_clock_is_verified_and_hidden_from_the_agent(self):
+        for maze in ("classic", "stagger", "shallow"):
+            self.cli("--maze", maze, "--camera-only", "--refine-impacts", status=2)
+            self.assertFalse((self.root / "run.json").exists())
+        move = call(
+            "servo", left_grip=1, right_grip=1, left_mrad=[0] * 5, right_mrad=[0] * 5, ticks=2
+        )
+        self.decide.side_effect = [move, call("stop")] * 2
+        summary = self.cli(
+            "--maze",
+            "deflect",
+            "--camera-only",
+            "--ball",
+            "paired",
+            "--wrist-sensors",
+            "--refine-impacts",
+            "--save-frames",
+        )
+        self.assertTrue(summary["refine_impacts"])
+        self.assertEqual(summary["refined_ms"], 0)
+        for request in self.decide.call_args_list:
+            for name in ("impact_triggers", "refined_ms", "refine_impacts"):
+                self.assertNotIn(name, request.kwargs["prompt"])
+        self.assertEqual(audit(self.root)["calls"], 4)
+        self.assertEqual(len(replay(self.root)), 2)
+        meta, rows, _ = read_run(self.root)
+        del meta["refine_impacts"]
+        (self.root / "run.json").write_text(json.dumps(meta))
+        with self.assertRaises(ValueError):
+            read_run(self.root)
+        for row in rows:
+            for name in ("refine_impacts", "impact_triggers", "refined_ms"):
+                del row[name]
+        (self.root / "episodes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        with self.assertRaisesRegex(ValueError, "Scene changed"):
+            replay(self.root)
+
     def test_wide_mixed_depths_do_not_leak_into_agent_requests(self):
         self.decide.side_effect = [call("stop")] * 2
         self.cli("--maze", "shallow", "--camera-only", "--ball", "paired", "--save-frames")

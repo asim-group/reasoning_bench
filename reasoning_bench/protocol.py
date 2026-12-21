@@ -256,9 +256,12 @@ def make_trial(
     renderer=None,
     wrist_sensors=False,
     union_deck=False,
+    refine_impacts=False,
     support=None,
     ball=None,
 ):
+    if refine_impacts and (task != FOUR_MARBLES or track != "servo"):
+        raise ValueError("Impact refinement requires Four Marbles servo")
     if task == FOUR_MARBLES and track == "servo":
         from four_marbles.servo import FourServoTrial
 
@@ -273,6 +276,7 @@ def make_trial(
             renderer=renderer,
             wrist_sensors=wrist_sensors,
             union_deck=union_deck,
+            refine_impacts=refine_impacts,
             pattern=ball,
         )
         trial.robot = robot

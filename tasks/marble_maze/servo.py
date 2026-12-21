@@ -235,6 +235,19 @@ class ServoTrial(MarbleTrial):
         return self._advance(command)
 
     def _integrate(self):
+        self._servo_step(self._wrench_sample())
+
+    def _wrench_sample(self):
+        """Allocate one time bin in the trailing wrist sensor window."""
+        if not self.wrist_sensors:
+            return None
+        sample = self.wrenches[self.wrench_cursor]
+        sample.fill(0)
+        self.wrench_cursor = (self.wrench_cursor + 1) % len(self.wrenches)
+        return sample
+
+    def _servo_step(self, sample):
+        """Advance one solver step and accumulate the measured handle wrench."""
         d = self.data
         mj.mj_step(self.model, d)
         if self.union_deck is not None:
@@ -250,10 +263,6 @@ class ServoTrial(MarbleTrial):
         self.max_effort = max(self.max_effort, float(np.max(abs(effort))))
         # Each active weld contributes three translational and three angular
         # constraints. Capture the full force, including tension across the tray.
-        if self.wrist_sensors:
-            sample = self.wrenches[self.wrench_cursor]
-            sample.fill(0)
-            self.wrench_cursor = (self.wrench_cursor + 1) % len(self.wrenches)
         for i, active in enumerate(self.closed):
             if active:
                 rows = (d.efc_type == mj.mjtConstraint.mjCNSTR_EQUALITY) & (
@@ -269,9 +278,9 @@ class ServoTrial(MarbleTrial):
                     lever, forces[:3]
                 )
                 self.max_moment = max(self.max_moment, float(np.linalg.norm(moment)))
-                if self.wrist_sensors:
-                    sample[i, :3] = forces[:3]
-                    sample[i, 3:] = moment
+                if sample is not None:
+                    sample[i, :3] += forces[:3]
+                    sample[i, 3:] += moment
 
     def _evaluate(self, raised):
         d = self.data

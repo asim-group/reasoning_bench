@@ -115,6 +115,12 @@ reasoning-bench run --task four-marbles --maze deflect --robot so101 --interface
 
 Add `--renderer cycles` for path-traced agent observations. The [fixture audit](../../docs/research/campaign.md#deflect) separates single-pocket reachability from the full four-ball task.
 
+#### Shorter steps near impacts
+
+Add `--refine-impacts` to either Deflect command and choose a new output directory. The simulator estimates closing speed from the previous millisecond of motion. A fast approach to a guard, outer wall or another marble can trigger 16 ms of integration at 0.125 ms per step. Later approaches can extend the interval. The detector excludes individual socket facets and the deck.
+
+Motor targets, dwell and safety decisions retain their 1 kHz timing. The wrist estimator averages the eight force and torque samples per refined millisecond into its usual 10 ms window. Peak handle loads include the intermediate steps. The reported tray contact force still samples at 1 kHz. `refined_ms` and `impact_triggers` are evaluator metrics. Keep these runs separate from fixed-step scores.
+
 ### Perspective camera
 
 These are the 640 × 640 policy images after the same 41 motor commands. The oblique lens covers 32.5° vertically. The tray grows in the image during pickup. Cycles makes the sloping faces and ball shadows easier to see. Brightness also changes with position on the tray.

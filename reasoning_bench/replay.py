@@ -74,6 +74,7 @@ def replay(folder, case_id=None, video=None):
                 support=identity.get("support"),
                 wrist_sensors=identity.get("wrist_sensors", False),
                 union_deck=identity.get("union_deck", False),
+                refine_impacts=identity.get("refine_impacts", False),
                 ball=case.paired_ball if identity.get("ball") == "paired" else identity.get("ball"),
             )
             try:

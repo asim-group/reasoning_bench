@@ -1074,6 +1074,8 @@ The [warning audit](trials/four-stagger-astra-001/tray-limits.json) checked the 
 python -m tools.check_tray_limits --steps-us 1000 500 250 --out runs/tray-limits.json
 ```
 
+With the [repeat monitor enabled](trials/four-stagger-monitor-astra-001/), Astra exhausted its 128 requests on A after 691 ticks. It received four moment warnings and seated at most two balls. On B it reached 0.18015 N m on tick 254 without a warning. The monitor can interrupt repeated commands between ticks, but cannot arrest an overload inside a single tick. Both trials failed. The [audit](trials/four-stagger-monitor-astra-001/audit.json) reproduced 177 calls and 527 exposures. Model choices also changed between trials, so the difference in duration cannot be attributed solely to the monitor.
+
 #### Perspective control on Four Marbles
 
 The [matched images](../../tasks/four_marbles/#perspective-camera) come directly from the policy camera. The [optics check](trials/four-perspective-001/verification.json) found a worst orange centroid error of 0.254 pixels across nine Cycles frames. All three fixtures returned identical cached twin resets. Continuous synthetic lighting, clean plastic, clipping on the arms and the absence of measured lens distortion limit the comparison to a real camera.
@@ -1107,7 +1109,9 @@ Across all six pairs the first command difference occurred at tick 29. Swapping 
 
 The [independent impact study](trials/four-deflect/impacts.json) traced the first divergence larger than 0.1 mm to the 250 ms following guard contact on all six development trials. On seed 0A we copied the simulation at 3.550 s and changed the timestep for just 50 ms around one guard strike. With 1 ms integration the ball left that interval moving at +1.454 mm/s along X. With 0.125 ms integration it moved at −0.955 mm/s. We restored the original timestep and the next ball collision still arrived 4 ms earlier.
 
-On a stationary tray we varied the instant of impact across 19 launch phases. The range of rebound speeds shrank from 6.174 mm/s at a 1 ms step to 0.791 mm/s at 0.125 ms. Using the smaller step for just 16 ms near the impact gave a similar range of 0.791 mm/s. That result applies to one approach speed and geometry. The scored simulator still uses its original timestep.
+On a stationary tray we varied the instant of impact across 19 launch phases. The range of rebound speeds shrank from 6.174 mm/s at a 1 ms step to 0.791 mm/s at 0.125 ms. Using the smaller step for just 16 ms near the impact gave a similar range of 0.791 mm/s. That result applies to one approach speed and geometry.
+
+The optional [impact refinement](../../tasks/four_marbles/#shorter-steps-near-impacts) passed all 19 isolated launches with the same 0.791 mm/s spread. It starts when a gap closes faster than 20 mm/s and is less than the larger of 0.2 mm and two milliseconds of estimated travel. The [closed-loop controller](trials/four-impact-window-001/) solved all six development trials. The 92 triggers covered 1,469 of 103,738 simulated milliseconds (1.42%). All six streams reproduced their original adaptive-step outcomes and exposure-independent metrics on replay. The default 1 ms protocol is unchanged. These tests measure numerical sensitivity. Physical rebound speeds remain unmeasured.
 
 ```bash
 python -m tools.check_deflect_physics --out runs/deflect-impacts.json

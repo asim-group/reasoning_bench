@@ -94,6 +94,9 @@ def summarize(manifest, rows):
         prefix = counts(union_deck=manifest.get("union_deck", False))
         result["mean_policy_actions"] = round(mean(r["steps"] - prefix[r["seed"]] for r in rows), 3)
     result["mean_sim_seconds"] = round(mean(r["time_s"] for r in rows), 4)
+    if manifest.get("refine_impacts"):
+        result["refined_ms"] = sum(row["refined_ms"] for row in rows)
+        result["impact_triggers"] = sum(row["impact_triggers"] for row in rows)
     result["peak_force_n"] = max(r["peak_force_n"] for r in rows)
     result["families"] = {
         name: _metrics([r for r in rows if r["family"] == name])
@@ -152,6 +155,19 @@ def _valid_measurements(row, task, track):
         if type(row[key]) not in (int, float) or row[key] < 0:
             return False
     actions = row["actions"]
+    if row.get("refine_impacts"):
+        from .impact_window import WINDOW_MS
+
+        duration = round(row["time_s"] * 1000)
+        if not (
+            type(row.get("impact_triggers")) is int
+            and type(row.get("refined_ms")) is int
+            and 0 <= row["impact_triggers"] <= row["refined_ms"] <= duration
+            and row["refined_ms"] <= WINDOW_MS * row["impact_triggers"]
+        ):
+            return False
+    elif "refined_ms" in row or "impact_triggers" in row:
+        return False
     if task == BALANCE:
         return (
             all(balance.valid_action(a) for a in actions)
@@ -322,6 +338,7 @@ def read_run(folder):
         support=manifest.get("support"),
         wrist_sensors=manifest.get("wrist_sensors", False),
         union_deck=manifest.get("union_deck", False),
+        refine_impacts=manifest.get("refine_impacts", False),
         maze=manifest.get("maze", "classic"),
         start_at_gate=continuation,
         share_reset=manifest.get("share_reset", False),
@@ -407,6 +424,8 @@ def display(summary):
             condition += "  /  servo monitor"
         if summary.get("union_deck"):
             condition += "  /  union deck"
+        if summary.get("refine_impacts"):
+            condition += f"  /  refined impacts ({summary['refined_ms']} ms)"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"
