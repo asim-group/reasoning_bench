@@ -125,7 +125,7 @@ def snapshot(t):
     }
 
 
-def cycles(t, views, *, width=512, samples=8, window=False):
+def cycles(t, views, *, width=512, samples=8, window=False, lens=False):
     """Render the views requested by the actor. Never silently change renderer."""
     blender = shutil.which("blender")
     root = Path(__file__).resolve().parents[1]
@@ -138,6 +138,8 @@ def cycles(t, views, *, width=512, samples=8, window=False):
         raise ValueError("Cycles needs Blender on PATH and the packaged studio renderer")
     if not views or any(v not in ("top", "side", "detail") for v in views):
         raise ValueError("Unknown camera for Cycles")
+    if lens and (not window or "detail" in views):
+        raise ValueError("The fixed lens requires window lighting and the top or side view")
     images = []
     with TemporaryDirectory(prefix="lab-optics-") as tmp:
         folder = Path(tmp)
@@ -145,6 +147,8 @@ def cycles(t, views, *, width=512, samples=8, window=False):
         capture = snapshot(t)
         if window:
             capture["lighting"] = "dock-window-v1"
+        if lens:
+            capture["lens"] = "rail-lens-v1"
         scene.write_text(json.dumps(capture, allow_nan=False))
         for name in views:
             target = folder / f"{name}.png"

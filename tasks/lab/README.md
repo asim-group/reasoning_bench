@@ -124,6 +124,16 @@ Use `--renderer cycles-window` with Blender on PATH for Reversing Rail or Pendul
 
 These are actual policy inputs at the same probe pose. The [lighting review](../../docs/research/trials/dock-window-001/evidence.json) found clearer ruler marks across eight side views. Peak horizontal error in the red tip estimate grew from 0.535 to 0.575 pixels. The comparison uses simulated cameras only.
 
+### Fixed focus on Reversing Rail
+
+Use `--renderer cycles-lens` to keep the window light and trace rays through a nine-blade f/3.2 aperture. Both views keep their focus fixed throughout the episode, including the earlier side exposure. The rear panel seam softens while the gripper, ruler and swinging load remain near the focal plane.
+
+| Window light, pinhole | Same pose, f/3.2 |
+| --- | --- |
+| ![Astra side exposure](../../docs/research/trials/rail-shuttle-fitted-astra-001/reversing-rail-0066/observation-7-1.png) | ![Optics replay of the same hand and carriage](../../docs/research/trials/rail-lens-rgb-001/f32-66-7-current-side.png) |
+
+The [camera comparison](../../docs/research/trials/rail-lens-rgb-001/proof.json) covers 12 simulated views. All 472 ruler samples kept at least 20 levels of contrast on an 8-bit scale. Peak absolute tip localization error rose from 0.37 to 0.49 pixels. The [live RGB controller](../../docs/research/trials/rail-lens-rgb-001/) delivered both calibration loads using the new cameras. Real lens and material measurements are still missing.
+
 ## Pendulum Dock
 
 Move the orange handle to the teal mark and withdraw the Panda without leaving the brass bar swinging. Both rigs have the same appearance and the same total mass. A dense insert concealed in the bar changes its natural period. A hard stop can leave the cart in exactly the right place while the bar swings past the mark.

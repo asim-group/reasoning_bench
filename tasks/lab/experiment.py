@@ -414,7 +414,9 @@ def run(
         )
     if renderer == "cycles-window" and slug not in DOCK_TASKS:
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
-    if renderer not in ("mujoco", "cycles", "cycles-window", *KEEPER_CAMERAS):
+    if renderer == "cycles-lens" and slug != "reversing-rail":
+        raise ValueError("The fixed lens requires Reversing Rail")
+    if renderer not in ("mujoco", "cycles", "cycles-window", "cycles-lens", *KEEPER_CAMERAS):
         raise ValueError("Unknown camera renderer")
     if pad_monitor is not None or renderer in KEEPER_CAMERAS:
         from .keeper import covered
@@ -715,20 +717,23 @@ def run(
                         from .keeper_camera import render
 
                         images = render(source, views)
-                    elif rgb and renderer in ("cycles", "cycles-window"):
+                    elif rgb and renderer in ("cycles", "cycles-window", "cycles-lens"):
                         from .cameras import cycles
 
-                        lighting = {"window": True} if renderer == "cycles-window" else {}
+                        lighting = {"window": True} if renderer != "cycles" else {}
+                        if renderer == "cycles-lens":
+                            lighting["lens"] = True
                         images = cycles(source, views, **lighting)
                     elif rgb:
                         images = [picture(source, view) for view in views]
                     if exposures is not None and step:
                         earlier = exposures.earlier(
-                            t, "cycles" if renderer == "cycles-window" else renderer
+                            t,
+                            "cycles" if renderer in ("cycles-window", "cycles-lens") else renderer,
                         )
                         if earlier is None:
                             raise ValueError("Missing the earlier side exposure")
-                        if renderer in ("cycles", "cycles-window"):
+                        if renderer in ("cycles", "cycles-window", "cycles-lens"):
                             images.extend(cycles(earlier, ["side"], **lighting))
                         else:
                             images.append(picture(earlier, "side"))

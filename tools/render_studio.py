@@ -914,6 +914,15 @@ def main(argv):
         printed_scales(replay.get("prints", {}))
     if args.view in LAB_CAMERAS:
         lab_camera(scene, args.view, replay.get("cameras"))
+        if replay.get("lens") == "rail-lens-v1":
+            if not window or args.view not in ("top", "side"):
+                raise ValueError("The fixed rail lens requires a top or side window view")
+            # Keep focus fixed in world space, including during the earlier exposure.
+            dof = scene.camera.data.dof
+            dof.focus_distance = 0.827 if args.view == "side" else 0.832
+            dof.aperture_fstop = 3.2
+            dof.aperture_blades = 9
+            dof.use_dof = True
     elif args.view != "studio" or task == "four-marbles":
         mounts(replay)
     if args.device != "CPU":
