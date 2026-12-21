@@ -1194,6 +1194,10 @@ The [passive drive audit](trials/rail-slot-001/passive.json) starts the handle a
 
 The [visual controller](trials/rail-shuttle-001/) solved both development pairs at both timesteps. It used the arrow to orient its first trip. The first five image pairs and the arm and pad observations up to the amber index matched across each pair of twins. After reversing, swapping just the side image at decision six exchanged the remaining motor commands. The [eight exchanged runs](trials/rail-shuttle-001/transfer.json) all failed. The short-clearance cases hit the stop and the others missed the delivery. Pad readings can also change after reversal.
 
+[Astra on seeds 64 and 65](trials/rail-shuttle-astra-001/) visited the amber index on both attempts. It held there for 595 and 544 ms respectively. On the first attempt the carriage reached 85.114 mm with the pendulum still moving at 1.75 rad/s. On the second it struck the end stop. Neither attempt qualified for a single tick of stable delivery. Both runs used direct joint commands and paired side exposures. One pair gives little information about a model's general success rate.
+
+The [unchanged RGB controller on seeds 68–95](trials/rail-shuttle-transfer-001/transfer.json) decoded the direction, index position and return clearance correctly in all 28 episodes. It visited every index and delivered 9 loads, solving both twins in 2 of 14 pairs. All 19 misses came during delivery. Replaying the same commands at 0.125 ms changed seed 90 to a success. The controller's accurate readings and imperfect transfers separate a motion-control problem from a reading error in this sample.
+
 ## Pendulum Dock
 
 The [window-lighting trial](trials/pendulum-window-001/) scored 1/2 with the registered visual controller, as did [the original lighting](trials/pendulum-motion-cycles-001/). The controller changed its timing on seed 64 and missed the hold again. Both new trajectories replayed and all 37 transmitted camera images matched their request records. [Compare the policy frames](../../tasks/lab/#window-lighting-for-both-rail-tasks) from the same probe.
