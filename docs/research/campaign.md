@@ -1212,6 +1212,8 @@ Carriage motion changed by at most 0.021 mm. Instantaneous hand loads differed b
 
 The [camera review](trials/rail-fitted-001/evidence.json) also compared materials at fixed poses. In the first side view sampled for this comparison, changing the visible fingertip from graphite to matte rubber reduced the 95th percentile of interior pad brightness from 63 to 42 on a 0–255 scale. Real pad deformation, force traces and appearance still require matched hardware measurements.
 
+On [two new direct-drive Astra episodes](trials/rail-fitted-window-astra-001/) with the fitted pads, window lighting and paired exposures, one attempt touched the fixture and the other timed out at 85.1 mm. On [the reversed Shuttle pair](trials/rail-shuttle-fitted-astra-001/) both attempts reached the index. They ended at 86.622 and 84.790 mm with the pendulum 3.82° and 4.74° from vertical. The limit was 1°. All four trajectories replayed and the 101 recorded input image hashes matched. These are new model decisions, so differences from earlier attempts cannot be attributed to pad geometry alone.
+
 ## Pendulum Dock
 
 The [window-lighting trial](trials/pendulum-window-001/) scored 1/2 with the registered visual controller, as did [the original lighting](trials/pendulum-motion-cycles-001/). The controller changed its timing on seed 64 and missed the hold again. Both new trajectories replayed and all 37 transmitted camera images matched their request records. [Compare the policy frames](../../tasks/lab/#window-lighting-for-both-rail-tasks) from the same probe.
