@@ -90,6 +90,14 @@ In the recorded separate-probe trials, both MuJoCo images were byte-identical ac
 
 On the +90° group Astra released at speeds that would bring the wheel to 46.43°, 83.74° and 69.27° in the first three trials. The fourth ended on excessive force before the two fingertips established a grip. All [four outcomes repeated](trials/flywheel-independent-astra-001/bearing.json) at 0.125 ms.
 
+### Sensor offset and changing grip
+
+The same six layouts and 24 bearings were repeated with a simulated yaw sensor offset shared by all four bearings in a layout. The six offsets are +0.95, −0.95, +0.45, −0.45, −0.75 and +0.75 mN·m. The offset accumulates with elapsed time and affects only the reading. No force or torque is applied to the scene.
+
+The [one-way probe](trials/flywheel-offset-single-001/) fell from 24/24 to **14/24**, solving only one complete layout. The [opposing sweeps](trials/flywheel-offset-reverse-001/) solved **24/24 and all six layouts**. Each sweep lasted 750 ms plus 50 ms of settling. Their signed difference cancels the constant component before rounding error. On seed 60 the two readings were −1 and +3 mN·m·s. On seed 61 they were 0 and +2. This separation survived the simulated quantization. It does not establish robustness to time-varying drift.
+
+We also tested a controller that ignores the yaw sensor. It loosens the jaws for a reversal, measures the normal impulse, then closes the fingers before launch. Both [Grip](trials/flywheel-independent-grip-002/) and [Reverse](trials/flywheel-independent-reverse-002/) solved 4/4 on the nominal +90° setup. When sliding friction fell from 1.10 to 1.05, [Grip](trials/flywheel-lower-grip-002/) solved 3/4 and [Reverse](trials/flywheel-lower-reverse-002/) solved 4/4. The missed Grip release approached 66.32°. With friction increased to 1.15, [Grip](trials/flywheel-higher-grip-002/) solved 3/4 and [Reverse](trials/flywheel-higher-reverse-002/) solved 4/4. The failure switched to a different bearing, overshooting to 128.95°. The friction perturbations test the calibration of each probe under the same camera and target conditions.
+
 ## What changed in Blind Brake
 
 The [task guide](../../tasks/lab/#blind-brake) describes the two-lane collision experiment. An independent [review](blind-brake-review.md) reproduced a bypass by reversing the two impacts. Scoring now checks the collision order, requires the rear receiver to settle, rejects hand contact with either blue puck and scores paired outcomes. Two templates describe the same setup on both variants. The launch timing is up to the actor.
