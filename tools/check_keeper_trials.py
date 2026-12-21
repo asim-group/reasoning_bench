@@ -61,6 +61,7 @@ def replay(row, seed, dt):
         seed,
         1,
         interface="servo",
+        pad_monitor=row.get("pad_monitor"),
         model="replay",
         actions=actions,
         dt=dt,
@@ -98,8 +99,57 @@ def replay(row, seed, dt):
     }
 
 
-def audit(folder):
+def check_frames(folder, rows):
+    """Bind the camera exposures to actual decisions, including interrupted batches."""
+    root = Path(folder)
+    if not (root / "run.json").is_file():
+        raise ValueError("Frame verification needs a complete run directory")
+    seen = set()
+    steps = {}
+    for case, row in rows.items():
+        step = 0
+        steps[case] = []
+        strokes = row["trajectory"]
+        for call in row["calls"]:
+            steps[case].append(step)
+            path = root / case / f"observation-{step}-0.png"
+            hashes = call.get("image_sha256", [])
+            if len(hashes) != 1:
+                raise ValueError(f"Expected a single camera exposure for {case}")
+            # The compact archive stores only one copy of each unique PNG.
+            if path.exists():
+                if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[0]:
+                    raise ValueError(f"Changed frame for {case} at step {step}")
+                seen.add(hashes[0])
+            elif hashes[0] not in seen:
+                raise ValueError(f"Missing frame for {case} at step {step}")
+            reply = call["response"]
+            if not isinstance(reply, dict) or reply.get("skills") or "joints" not in reply:
+                raise ValueError("Expected a direct joint reply")
+            for vector in reply["joints"]:
+                if step >= len(strokes):
+                    if row["reason"] in ("success", "overload", "invalid_physics"):
+                        break
+                    raise ValueError(f"Unexpected extra command for {case}")
+                stroke = strokes[step]
+                if stroke["action"] != vector:
+                    raise ValueError(f"Changed command for {case} at step {step}")
+                step += 1
+                if stroke["after"].get("pads", {}).get("interruption"):
+                    break
+        if step != len(strokes):
+            raise ValueError(f"Missing decision for {case}")
+    return {
+        "scope": "Saved request PNG digests and executed joint vectors. No fresh rendering or model authentication.",
+        "decision_steps": steps,
+        "unique_frames": len(seen),
+        "exposures": sum(map(len, steps.values())),
+    }
+
+
+def audit(folder, *, frames=False):
     rows = _logs(Path(folder))
+    camera = check_frames(folder, rows) if frames else None
     traces = []
     for row in rows.values():
         seed = row["seed"]
@@ -128,6 +178,7 @@ def audit(folder):
     return {
         "scope": "Frozen servo trajectories. Identical commands are tested on each keeper within a triplet until termination or exhaustion. Peak loads sum all normal contacts on the hand. A new policy could adapt differently.",
         "traces": traces,
+        **({"camera": camera} if frames else {}),
     }
 
 
@@ -135,8 +186,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--out", type=Path, required=True)
+    cli.add_argument("--frames", action="store_true", help="Verify saved model images and replies")
     args = cli.parse_args()
-    result = audit(args.folder)
+    result = audit(args.folder, frames=args.frames)
     with args.out.open("x") as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write("\n")

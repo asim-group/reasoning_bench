@@ -211,6 +211,7 @@ class Trial:
         self.budget = design.budget
         self._force = np.zeros(6)
         self.pads = None
+        self.pad_monitor = None
         self._is_arm = m.geom_contype == 16
         self._contact_rule = design.contact_rule(m) if design.contact_rule else None
         self._contacts_valid = self._contact_rule is None
@@ -276,6 +277,8 @@ class Trial:
             self.stall = 0
         if d.warning.number.any() or self.penetration > 0.006:
             self.error = "invalid_physics"
+        if self.pad_monitor is not None:
+            self.pad_monitor.peak = max(self.pad_monitor.peak, self.force)
         if self.on_step is not None:
             self.on_step(self)
         if self.on_frame and self.ticks % round(0.04 / self.dt) == 0:
@@ -326,6 +329,12 @@ class Trial:
                 self._step()
                 if self.error:
                     return
+                if self.pad_monitor is not None and self.pad_monitor.stop(self):
+                    # The drive holds its measured angles. Settling, contact
+                    # loads and the normal overload checks continue in act().
+                    self.arm.target = self.data.qpos[self.arm.axes].copy()
+                    self.pose = np.r_[self.arm.tip(self.data) * 1000, 2000 * self.data.ctrl[-1]]
+                    return
         self.arm.target = path[-1, :7].copy()
         if joint:
             self.arm.ik.scratch.qpos[self.arm.axes] = self.arm.target
@@ -349,6 +358,8 @@ class Trial:
         else:
             raise ValueError("Use a skill or seven joint targets, aperture and duration")
         self.used += 1
+        if self.pad_monitor is not None:
+            self.pad_monitor.begin(self)
         if self.pads is not None:
             self.pads.begin_command()
         for waypoint in path:

@@ -44,6 +44,7 @@ def sense(trial):
         "measurements": trial.observe(),
         "tip_mm": (trial.arm.tip(d) * 1000).round(2).tolist(),
         "opening_mm": round(float(d.qpos[-2:].sum() * 1000), 2),
+        **({"pads": trial.pad_monitor.readings(trial)} if trial.pad_monitor is not None else {}),
         "joints": trial.arm.joint_state(d),
         "remaining": trial.budget - trial.used,
     }
@@ -348,6 +349,7 @@ def run(
     model="reference",
     rgb=True,
     renderer="mujoco",
+    pad_monitor=None,
     camera_only=False,
     calls=3,
     folder=None,
@@ -369,8 +371,19 @@ def run(
 ):
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
-    if renderer not in ("mujoco", "cycles"):
+    if renderer not in ("mujoco", "cycles", "workshop"):
         raise ValueError("Unknown camera renderer")
+    if pad_monitor is not None or renderer == "workshop":
+        from .keeper import covered
+
+        if (
+            slug != "spring-latch"
+            or not covered(seed, level)
+            or model == "reference"
+            or interface != "servo"
+            or pad_monitor not in (None, "report", "guard")
+        ):
+            raise ValueError("Use a covered Spring Latch servo policy for the selected sensor")
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
@@ -440,7 +453,12 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if design.sensor_profile == "key-transient-v1":
+        if pad_monitor is not None:
+            from .keeper import PadMonitor
+
+            t.pads = t.pad_monitor = PadMonitor(t, pad_monitor)
+            t.design.prompt += t.pad_monitor.description()
+        elif design.sensor_profile == "key-transient-v1":
             t.pads = TransientPads(t.model, t.dt)
         elif (
             interface == "servo"
@@ -501,6 +519,7 @@ def run(
             "interface": interface,
             "rgb": bool(rgb and model != "reference"),
             "renderer": renderer,
+            **({"pad_monitor": pad_monitor} if pad_monitor else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,
             "integration_ms": t.dt * 1000,
@@ -610,7 +629,11 @@ def run(
                     sources = []
                 for source in sources:
                     images = []
-                    if rgb and renderer == "cycles":
+                    if rgb and renderer == "workshop":
+                        from .keeper_camera import render
+
+                        images = render(source, views)
+                    elif rgb and renderer == "cycles":
                         from .cameras import cycles
 
                         images = cycles(source, views)
@@ -717,6 +740,10 @@ def run(
             if viewer:
                 viewer.action(step + 1, action)
             t.act(action)
+            if t.pad_monitor is not None and t.pad_monitor.interruption and actions is None:
+                # Discard unexecuted commands from a model batch. During
+                # replay, actions already contains executed commands only.
+                pending.clear()
             if start_grasped and t.used == len(pickup):
                 check_grasp(t)
             if rail is not None:

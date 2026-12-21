@@ -1,5 +1,7 @@
 """Incremental joint control of two SO-101 arms around a free tray."""
 
+import hashlib
+
 import mujoco as mj
 import numpy as np
 
@@ -51,6 +53,7 @@ class ServoTrial(MarbleTrial):
         camera=None,
         renderer=None,
         wrist_sensors=False,
+        union_deck=False,
         **kwargs,
     ):
         validate_fixture(arm)
@@ -61,6 +64,9 @@ class ServoTrial(MarbleTrial):
         if renderer not in (None, "cycles"):
             raise ValueError("Unknown servo renderer")
         self.renderer = renderer
+        if type(union_deck) is not bool or (union_deck and not layout.runoff):
+            raise ValueError("Union deck requires a Runoff, Turnstile or Escapement layout")
+        self.union_deck = None
         self.start_at_gate = self.check_approach = False
         self.cycles = None
         self.camera = camera
@@ -95,9 +101,18 @@ class ServoTrial(MarbleTrial):
             self.wrench_cursor = 0
         if mj.mj_isSparse(m):
             raise ValueError("This servo fixture requires a dense constraint Jacobian")
+        if union_deck:
+            from .deck import MovingDeck
+
+            self.union_deck = MovingDeck(self)
+            self.scene_hash = hashlib.sha256(
+                f"union-deck-v1/{self.scene_hash}".encode()
+            ).hexdigest()
 
     def close(self):
         try:
+            if self.union_deck is not None:
+                self.union_deck.restore()
             if self.cycles is not None:
                 self.cycles.close()
         finally:
@@ -217,6 +232,8 @@ class ServoTrial(MarbleTrial):
     def _integrate(self):
         d = self.data
         mj.mj_step(self.model, d)
+        if self.union_deck is not None:
+            self.union_deck.update()
         if self.check_approach:
             vane = self.model.geom("vane").id
             if any(vane in c.geom for c in d.contact) or abs(d.joint("check").qpos[0]) >= 0.015:

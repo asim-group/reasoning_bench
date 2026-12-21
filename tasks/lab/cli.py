@@ -76,7 +76,12 @@ def describe(task):
         "seven joint angles in radians, jaw opening in mm and duration in ms. --interface servo omits IK waypoints and gives a local Jacobian. All modes "
         "report measured poses and joint feedback. Use --images never to omit RGB. "
         "Use --renderer cycles for ray-traced policy RGB with local Blender."
-        "\n--policy reference uses a privileged plan. Custom policies use --policy path.py:name "
+        + (
+            " Covered Spring Latch also supports --renderer workshop and --pad-monitor report or guard."
+            if task == "spring-latch"
+            else ""
+        )
+        + "\n--policy reference uses a privileged plan. Custom policies use --policy path.py:name "
         "or --policy exec:COMMAND. Add --rgb for custom policies. "
         f"Use --camera-only to omit numeric object measurements. {scoring}"
     )
@@ -160,6 +165,10 @@ def _options(args):
         from .keeper import covered
 
         lids = [covered(seed, args.level or 1) for seed in seeds]
+        if (args.pad_monitor or args.renderer == "workshop") and not (
+            all(lids) and (custom or args.model)
+        ):
+            raise ValueError("Use a covered Spring Latch servo policy for the selected sensor")
         if any(lids):
             if not all(lids):
                 raise ValueError("Run covered and open Spring Latch cases separately")
@@ -200,6 +209,7 @@ def _options(args):
         "level": args.level or 1,
         "interface": args.interface or "hybrid",
         "renderer": args.renderer or "mujoco",
+        **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
         "camera_only": args.camera_only,
         "seeds": seeds,
         "case_ids": ids,
@@ -220,6 +230,8 @@ def _options(args):
 
 def _summary(rows):
     first = rows[0]
+    if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
+        raise ValueError("Score different pad monitor settings separately")
     if any(row.get("setup_steps", 0) != first.get("setup_steps", 0) for row in rows):
         raise ValueError("Score grasped starts separately from full episodes")
     succeeded = sum(row["success"] for row in rows)
@@ -263,6 +275,13 @@ def _summary(rows):
         from .load_share import result as load_result
 
         result["pier_loads"] = [load_result(row) for row in rows]
+    if first.get("pad_monitor"):
+        result["pad_monitor"] = first["pad_monitor"]
+        result["interruptions"] = sum(
+            stroke["after"]["pads"]["interruption"] is not None
+            for row in rows
+            for stroke in row["trajectory"]
+        )
     if first["task"] == "inertial-trim":
         from .inertial_trim import result as trim_result
 
@@ -275,6 +294,8 @@ def _show(result, as_json):
         print(json.dumps(result, indent=2, allow_nan=False))
     else:
         access = "   /   privileged plan" if result["privileged"] else ""
+        if result.get("pad_monitor"):
+            access += f"   /   pad monitor {result['pad_monitor']} ({result['interruptions']} interruptions)"
         if "setup_steps" in result:
             access += f"   /   grasped start ({result['setup_steps']} setup commands)"
         print(
@@ -344,6 +365,7 @@ def evaluate(args):
                 calls=manifest["max_calls"],
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
+                pad_monitor=manifest.get("pad_monitor"),
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
                 folder=target if args.save_frames else None,
@@ -389,6 +411,18 @@ def _logs(folder):
     rows = {}
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
+        if row.get("pad_monitor") != manifest.get("pad_monitor"):
+            raise ValueError(f"Pad monitor mismatch for {case}")
+        if manifest.get("renderer") == "workshop" or manifest.get("pad_monitor"):
+            from .keeper import covered
+
+            if not (
+                manifest["task"] == "spring-latch"
+                and covered(seed, manifest["level"])
+                and manifest["policy"] != "reference"
+                and manifest.get("pad_monitor") in (None, "report", "guard")
+            ):
+                raise ValueError(f"Invalid covered Spring Latch sensor for {case}")
         if manifest["task"] == "spring-latch":
             from .keeper import covered
 
@@ -442,6 +476,7 @@ def _verify(case, row, video):
             replay_integration_ms=row.get("integration_ms", row["step_ms"]),
             replay_completion=row.get("completion", "release"),
             start_grasped=bool(row.get("setup_steps")),
+            pad_monitor=row.get("pad_monitor"),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],

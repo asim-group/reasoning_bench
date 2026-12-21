@@ -28,6 +28,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "share_reset",
     "support",
     "wrist_sensors",
+    "union_deck",
     "ball",
 }
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
@@ -61,6 +62,7 @@ def access(
     renderer=None,
     support=None,
     wrist_sensors=False,
+    union_deck=False,
     maze="classic",
     start_at_gate=False,
     share_reset=False,
@@ -134,6 +136,21 @@ def access(
         settings["renderer"] = renderer
     if support:
         settings["support"] = support
+    if type(union_deck) is not bool or (
+        union_deck
+        and (
+            task != MARBLE
+            or track != "servo"
+            or maze not in ("runoff", "turnstile", "escapement")
+            or start_at_gate
+        )
+    ):
+        raise ValueError(
+            "--union-deck requires a full Marble Maze servo run on Runoff, Turnstile or "
+            "Escapement without --start-at-gate"
+        )
+    if union_deck:
+        settings["union_deck"] = True
     if type(start_at_gate) is not bool or (
         start_at_gate and (maze != "escapement" or not camera or support or occlusion != "none")
     ):
@@ -308,6 +325,7 @@ def episode_identity(manifest):
         "share_reset",
         "support",
         "wrist_sensors",
+        "union_deck",
         "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
@@ -352,6 +370,8 @@ def validate_robot(manifest):
                     required.add("support")
                 if manifest.get("wrist_sensors") is True:
                     required.add("wrist_sensors")
+                if manifest.get("union_deck") is True:
+                    required.add("union_deck")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":

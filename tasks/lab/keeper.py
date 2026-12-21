@@ -2,8 +2,11 @@
 
 from xml.etree import ElementTree as ET
 
+import numpy as np
+
 from .core import Design
 from .mechanisms import _part, _spring_latch, _stroke, _xml
+from .pads import PadFeedback
 
 # The second triplet shifts each channel by one millimetre and changes order.
 _DEPTH_MM = {128: 18, 129: 24, 130: 12, 131: 13, 132: 17, 133: 23}
@@ -12,6 +15,97 @@ DAMPED_SOURCES = {seed + 16: seed for seed in _DEPTH_MM}
 
 def covered(seed, level):
     return level == 1 and type(seed) is int and (seed in _DEPTH_MM or seed in DAMPED_SOURCES)
+
+
+class PadMonitor(PadFeedback):
+    """Pad kinematics and measured shear. The guard sees only the two finger boxes."""
+
+    def __init__(self, t, mode):
+        super().__init__(t.model, t.dt)
+        self.mode = mode
+        self.shear = np.zeros((len(self.window), 2))
+        self.ids = list(self.index)
+        self.sizes = t.model.geom_size[self.ids]
+        self.begin(t)
+
+    def description(self):
+        description = (
+            " Fixture dimensions in mm. Cap top at rest Z 85, stroke 27, cover top Z 75,"
+            " clear slot X from -21 to +21. tip_mm is the midpoint between pads."
+            " When upright the lowest rubber is 9.5 mm below the tip."
+            " pads reports both pads' combined outer bounds in world coordinates,"
+            " measured tip displacement and the last command's peak normal load."
+            " In pad_history, opposition_y_n gives the left and right forces resisting +Y"
+            " averaged over the last 100 ms. Zero can also mean no contact."
+        )
+        if self.mode == "guard":
+            description += (
+                " The pad guard interrupts downward motion below Z 60 or a downward or"
+                " outward approach below Z 78 with either pad outside X ±20.75."
+                " It holds the measured joint angles, cancels the rest of the batch and"
+                " reports the interruption. The interrupted action consumes one command."
+            )
+        return description
+
+    def bounds(self, t):
+        d = t.data
+        half = np.abs(d.geom_xmat[self.ids].reshape(2, 3, 3)) @ self.sizes[..., None]
+        center = d.geom_xpos[self.ids]
+        low = (center - half[..., 0]).min(axis=0)
+        high = (center + half[..., 0]).max(axis=0)
+        return 1000 * low, 1000 * high
+
+    def begin(self, t):
+        self.interruption = None
+        self.peak = 0.0
+        self.initial = t.arm.tip(t.data).copy()
+        low, high = self.bounds(t)
+        self.previous = low[2], max(-low[0], high[0])
+
+    def stop(self, t):
+        if self.mode != "guard":
+            return False
+        low, high = self.bounds(t)
+        z, outer = low[2], max(-low[0], high[0])
+        # Ignore servo jitter slower than 2 mm/s. These are the last sampled
+        # poses, so this interlock cannot guarantee avoidance of an impact.
+        down = self.previous[0] - z > 2 * self.dt
+        outward = outer - self.previous[1] > 2 * self.dt
+        self.previous = z, outer
+        if down and z < 60:
+            self.interruption = "travel"
+        elif z < 78 and outer > 20.75 and (down or outward):
+            self.interruption = "cover"
+        return self.interruption is not None
+
+    def readings(self, t):
+        low, high = self.bounds(t)
+        return {
+            "min_xyz_mm": low.round(2).tolist(),
+            "max_xyz_mm": high.round(2).tolist(),
+            "tip_delta_mm": ((t.arm.tip(t.data) - self.initial) * 1000).round(2).tolist(),
+            "peak_n": round(float(self.peak), 1),
+            "interruption": self.interruption,
+        }
+
+    def begin_step(self):
+        super().begin_step()
+        self.shear[self.slot] = 0
+
+    def contact(self, contact, wrench):
+        super().contact(contact, wrench)
+        for geom, sign in zip(contact.geom, (1, -1), strict=True):
+            pad = self.index.get(geom)
+            if pad is not None:
+                self.shear[self.slot, pad] += sign * (
+                    wrench[:3] @ contact.frame.reshape(3, 3)[:, 1]
+                )
+
+    def finish_command(self):
+        super().finish_command()
+        count = min(self.count, len(self.window))
+        mean = self.shear[:count].mean(axis=0) if count else np.zeros(2)
+        self.history[-1]["opposition_y_n"] = mean.round(1).tolist()
 
 
 def build(seed, level):

@@ -321,6 +321,7 @@ def read_run(folder):
         renderer=manifest.get("renderer"),
         support=manifest.get("support"),
         wrist_sensors=manifest.get("wrist_sensors", False),
+        union_deck=manifest.get("union_deck", False),
         maze=manifest.get("maze", "classic"),
         start_at_gate=continuation,
         share_reset=manifest.get("share_reset", False),
@@ -398,6 +399,8 @@ def display(summary):
             condition += "  /  contact stand"
         if summary.get("wrist_sensors"):
             condition += "  /  wrist sensors"
+        if summary.get("union_deck"):
+            condition += "  /  union deck"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"

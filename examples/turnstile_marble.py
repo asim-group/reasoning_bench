@@ -122,6 +122,24 @@ class Policy(camera.Policy):
         return servo.CARRY + servo.PITCH * self.tilt[0] - servo.ROLL * self.tilt[1]
 
 
+class EarlyRetreat(Policy):
+    """Back away after two clear RGB readings instead of completing the push."""
+
+    def reset(self):
+        super().reset()
+        self.open_frames = 0
+
+    def waypoint(self, image, position):
+        if 14 <= self.age < 37:
+            angle = vane_angle(image, self.path[-2] == (4, 5))
+            self.open_frames = self.open_frames + 1 if angle is not None and angle > 0.21 else 0
+            if self.open_frames >= 2:
+                # The first confirmed angle already entered the inherited
+                # signal buffer. Retain the normal retreat and lane choice.
+                self.age = 37
+        return super().waypoint(image, position)
+
+
 class TimedPolicy(Policy):
     """Retry on a fixed clock, with RGB marble tracking and no gate-angle sensing.
 

@@ -129,6 +129,7 @@ def audit(folder):
             share_reset=meta.get("share_reset", False),
             support=meta.get("support"),
             wrist_sensors=meta.get("wrist_sensors", False),
+            union_deck=meta.get("union_deck", False),
             ball=meta.get("ball"),
             seeds=meta["seeds"],
             split=meta["split"],

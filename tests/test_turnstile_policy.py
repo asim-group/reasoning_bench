@@ -1,6 +1,7 @@
 """Check the passive gate, mirrored stop and deferred visual decision."""
 
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -9,7 +10,7 @@ from marble_maze.layout import pair, solve
 from marble_maze.scene import xml
 from marble_maze.turnstile import add_gate
 
-from examples.turnstile_marble import Policy, vane_angle
+from examples.turnstile_marble import EarlyRetreat, Policy, vane_angle
 
 
 def fixed_deck(seed, direction, grooves=False):
@@ -45,6 +46,23 @@ def rolling_test(seed, direction):
 
 
 class TurnstileTests(unittest.TestCase):
+    def test_retreat_requires_consecutive_visible_motion(self):
+        actor = EarlyRetreat()
+        actor.reset()
+        actor.path = [(5, 4), (5, 5)]
+        actor.age = 14
+        # A dropped image breaks the first pair. The two later clear
+        # readings end the push and preserve evidence for lane choice.
+        with patch("examples.turnstile_marble.vane_angle", side_effect=lambda image, east: image):
+            for angle in (0.25, None, 0.26):
+                np.testing.assert_allclose(actor.waypoint(angle, None), [0.095, 0.0685])
+            np.testing.assert_allclose(actor.waypoint(0.28, None), [0.090, 0.054])
+        self.assertEqual(actor.age, 38)
+        self.assertEqual(actor.choose_side(), 1)
+        actor.reset()
+        self.assertEqual(actor.open_frames, 0)
+        self.assertEqual(actor.signal, [])
+
     def test_only_range_differs_between_stops(self):
         def setup(direction):
             root = ET.fromstring(xml(pair(0, maze="runoff")[0]))

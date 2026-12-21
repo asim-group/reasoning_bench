@@ -76,7 +76,14 @@ def parser():
     evaluate = commands.add_parser("run", help="Evaluate a policy on the selected task and seeds")
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
-        "--renderer", choices=("mujoco", "cycles"), help="Lab or Marble Maze policy camera renderer"
+        "--renderer",
+        choices=("mujoco", "cycles", "workshop"),
+        help="Policy camera renderer. Workshop is the oblique Cycles camera on covered Spring Latch.",
+    )
+    evaluate.add_argument(
+        "--pad-monitor",
+        choices=("report", "guard"),
+        help="Covered Spring Latch only. Report pad bounds or also interrupt unsafe approaches.",
     )
     evaluate.add_argument(
         "--start-at-gate",
@@ -92,6 +99,12 @@ def parser():
         "--support",
         choices=("contact",),
         help="Carry the SO-101 servo tray on physical stand contacts before pickup.",
+    )
+    evaluate.add_argument(
+        "--union-deck",
+        action="store_true",
+        help="Treat adjoining deck slabs as one contact surface on full SO-101 servo runs "
+        "of Runoff, Turnstile and Escapement.",
     )
     evaluate.add_argument(
         "--wrist-sensors",
@@ -299,6 +312,8 @@ def _compare(args, folder, options):
                 comparison["support"] = args.support
             if args.wrist_sensors:
                 comparison["wrist_sensors"] = True
+            if args.union_deck:
+                comparison["union_deck"] = True
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -330,6 +345,8 @@ def _compare(args, folder, options):
                 labels.append("contact stand")
             if comparison.get("wrist_sensors"):
                 labels.append("wrist sensors")
+            if comparison.get("union_deck"):
+                labels.append("union deck")
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -380,6 +397,14 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if (
+        args.command == "run"
+        and (args.pad_monitor or args.renderer == "workshop")
+        and args.task != "spring-latch"
+    ):
+        raise ValueError("--pad-monitor and --renderer workshop require covered Spring Latch")
+    if args.command == "run" and args.union_deck and args.task != MARBLE:
+        raise ValueError("--union-deck requires --task marble-maze")
     if args.command == "run" and (args.start_at_gate or args.share_reset) and args.task != MARBLE:
         raise ValueError("--start-at-gate and --share-reset require --task marble-maze")
     if args.command == "run" and (args.support or args.wrist_sensors) and args.task != MARBLE:
@@ -576,6 +601,7 @@ def dispatch(args):
             "start_at_gate": args.start_at_gate,
             "share_reset": args.share_reset,
             "wrist_sensors": args.wrist_sensors,
+            "union_deck": args.union_deck,
             "ball": args.ball,
             "occlusion": args.occlusion,
             "split": args.split,

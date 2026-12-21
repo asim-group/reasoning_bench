@@ -378,6 +378,34 @@ Level 1 reserves 128–130 for the initial triplet and 131–133 for reordered c
 
 Use seeds `144 145 146 147 148 149` for the same six channels with a firmer travel limit and a nearly critically damped plunger. The original cases remain available to reproduce older contact traces. Earlier random level 1 trials on these twelve reserved seeds need their original code revision.
 
+### Looking under the wrist
+
+The optional workshop camera sends the policy a 640 × 640 path-traced image from the front of the bench. On the overhead camera the wrist often hides the entire cap. The lower view keeps its orange edge visible while the fingers press. The rear target can still disappear behind the hand.
+
+| Before contact | Press | Slide |
+| --- | --- | --- |
+| ![Covered plunger](../../docs/research/trials/keeper-camera/workshop-128-reset.png) | ![Fingers holding the plunger down](../../docs/research/trials/keeper-camera/workshop-128-pressed.png) | ![Fingers and plunger after the slide](../../docs/research/trials/keeper-camera/workshop-128-slide.png) |
+
+Use local Blender on your PATH for `--renderer workshop`. Every decision pauses simulation while the camera renders. These example views use the calibrated controller. The live agent chooses its own joint angles.
+
+```bash
+reasoning-bench run --task spring-latch --level 1 --seeds 144 145 146 \
+  --camera-only --interface servo --renderer workshop --pad-monitor report \
+  --model codex/gpt-6.3-astra --max-calls 12 --save-frames \
+  --out runs/keeper-workshop --live
+reasoning-bench replay runs/keeper-workshop
+python -m tools.check_keeper_trials runs/keeper-workshop --frames --out runs/workshop-check.json
+```
+
+Changing the camera and selecting a motion limit are independent choices. Keep `--renderer mujoco` for the faster overhead view. Omit `--pad-monitor` for the original servo interface.
+
+| Pad monitor | What changes |
+| --- | --- |
+| `report` | Adds fixture dimensions, current pad bounds, measured tip displacement, peak hand load and resistance along Y. The requested trajectory runs under the original limits. |
+| `guard` | Adds the same measurements and interrupts a descent below 60 mm or an approach to a side cover. The servos hold the measured angles, the physics continues through settling and the policy gets another observation if it has budget left. |
+
+Both settings expose only robot measurements and static dimensions. Channel depth and plunger position stay hidden. The guard checks sampled pad positions and can miss high forces inside the slot. Report these scores separately. See the [transfer tests](../../docs/research/campaign.md#does-astra-use-fingertip-feedback).
+
 ## Tasks
 
 Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.

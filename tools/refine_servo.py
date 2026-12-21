@@ -30,6 +30,7 @@ def rerun(meta, case, recorded, actions, parts):
             lighting=meta.get("lighting"),
             occlusion=meta["occlusion"],
             wrist_sensors=meta.get("wrist_sensors", False),
+            union_deck=meta.get("union_deck", False),
             ball=case.paired_ball,
         )
     ) as t:

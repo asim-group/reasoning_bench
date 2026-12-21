@@ -706,6 +706,29 @@ The [stop audit](trials/keeper-damped-001/stop.json) includes a stop-only contro
 python -m tools.check_keeper_stop --out runs/stop.json
 ```
 
+#### Does Astra use fingertip feedback?
+
+The [oblique camera](trials/keeper-camera/verification.json) looks toward the press from 290 mm in front and 490 mm above the work surface. A 17.69 mm press moved the centre of the orange band down 25 pixels. The three reset renders matched. In a separate [occlusion check](trials/keeper-camera/occlusion.json), the housing blocked 12,000 rays aimed at the concealed lips across all twelve fixtures, even before excluding the internal parts from light transport. This tests that specific viewpoint. It does not validate the optics against a physical camera.
+
+The first [damped Astra trial with pad measurements](trials/keeper-astra-005/) used the original overhead camera, no guard and no IK waypoints. The model solved 144 in five commands and 145 in ten. It exhausted twelve commands on 146. All 24 requested images passed the [archive check](trials/keeper-astra-005/transfer.json). Both successes repeated at 1 ms. The failure became an overload at 1 ms.
+
+The [72 paired comparisons](trials/keeper-astra-005/monitor.json) help distinguish a good guess from a correction. The first successful sequence worked on two of six depths. Its first press happened to fit both. On 145, Astra received 8.1 N of resistance on command six, then pressed about 6 mm deeper. This worked on 145 and 149. Two shallower channels had identical numeric histories through command six and needed a correction in the opposite direction. These observations leave open whether the model could reliably select the next probe.
+
+The optional pad guard interrupted each of nine earlier failed approaches on the original and damped mechanisms at both solver steps. These replays end after the first interruption. No retry is credited. Six successful tactile sequences stayed unchanged at both steps. When we applied the successful 145 commands on 144 and 148, both still overloaded with the guard enabled. Pressing on an already inserted ear can produce a large force within the geometric limits.
+
+| Live Astra run, same damped triplet | 144 | 145 | 146 | Interruptions |
+| --- | --- | --- | --- | --- |
+| [Overhead, measurements](trials/keeper-astra-005/) | Success | Success | Budget | 0 |
+| [Overhead, guard](trials/keeper-astra-006/) | Success | Success | Success | 1 |
+| [Workshop, guard](trials/keeper-astra-004/) | Stopped | Success | Success | 0 |
+
+On the overhead guarded run Astra recovered from a cover interruption on 144. Each of the three [recorded sequences](trials/keeper-astra-006/transfer.json) succeeded at its own depth and failed on both other depths at 2 and 1 ms. The two successful [workshop sequences](trials/keeper-astra-004/transfer.json) also retained their successes at 1 ms. The guard never intervened in that run. Each row samples just three agent trajectories. The results cannot separate sampling variation from a camera or guard effect. Both guarded archives keep the common reset and the last image for each episode. We checked all 52 exposures against the local request logs.
+
+```bash
+python -m tools.check_pad_monitor --out runs/pad-monitor.json
+python -m tools.check_keeper_trials docs/research/trials/keeper-astra-005 --frames --out runs/keeper-check.json
+```
+
 ### Passive gates
 
 On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.
@@ -764,6 +787,27 @@ With the original approach, the inspection sequence maintained the full hold at 
 python -m tools.check_gate_phases docs/research/trials/gate-inspect-astra-001 --out runs/inspection-phases.json
 python -m tools.check_gate_phases docs/research/trials/gate-inspect-001 --feedback --out runs/vision-phases.json
 ```
+
+#### Why can a marble stop on a slope?
+
+The perforated board is assembled from adjoining flat boxes. Each box can generate its own sphere contact near their common boundary. The second contact can point sideways, creating resistance on a nominally flat surface. We compared two adjoining halves of a 24 mm square cut from seed 0 against a solid plate of the same dimensions, with the original 3 g marble and gravity of 9.81 m/s².
+
+| Test | Solid plate | Split plate | Split plate with `--union-deck` |
+| --- | --- | --- | --- |
+| Downhill from rest, 0.001 rad, 1 ms | Crossed in 663 ms | No crossing in 1 s | Crossed in 663 ms |
+| Level, 30 mm/s launch, 1 ms | 29.29 mm/s after 200 ms | 27.94 mm/s | 29.29 mm/s |
+
+The [nine isolated tests](trials/deck-seams.json) repeat 30 and 50 mm/s launches and the shallow slope at 1, 0.5 and 0.25 ms. All reported measurements with the [contact change](../../tasks/marble_maze/deck.py) matched the solid plate at the recorded precision. A solid sphere rolling without losses would cover the initial 1.5 mm in about 654 ms using acceleration `(5/7) g sin(0.001)`. The simulated contact includes rolling resistance. [Separate checks](../../tests/test_deck_seams.py) preserve two-sided contact over the 2.6 mm slots and confirm open apertures. This identifies one cause of sticking. It cannot attribute a particular agent failure to the seam or establish real-world rolling resistance.
+
+On the full [six-episode run](trials/union-001/) the original RGB probe solved five. On 364-B the vane opened during the probe and the marble lodged in the physical groove on the way back. It stayed 27.1 mm short of the target at tick 600. The [alternative controller](../../examples/turnstile_marble.py) starts withdrawing after two consecutive images show a vane angle above 0.21 rad. Use `examples/turnstile_marble.py:EarlyRetreat` to test that response.
+
+```bash
+python -m tools.check_deck_seams --out runs/deck-seams.json
+```
+
+The [early withdrawal trial](trials/union-early-001/) solved both sides of seed 364. We chose the timing change after observing the failure on this seed, so this is a targeted repair. On the [full seed 0 pair with Astra](trials/union-astra-001/), both arms grasped and lifted the tray. Wrist moments reached 0.18015 and 0.18049 N·m against a limit of 0.18 N·m. The episodes ended after 88 and 46 ticks. The [camera audit](trials/union-astra-001/audit.json) checked 26 decision requests and 74 exposures.
+
+On the original deck we also ran the [visual controller on fresh inspection frames](trials/gate-inspect-001/phases.json). It solved both sides of the seed 0 continuation for each combination of 1 and 0.5 ms before and after takeover, with a maximum final error below 0.381 mm. This is a separate controller demonstration. Each run starts from reset.
 
 #### Can the camera resolve the narrow grooves?
 

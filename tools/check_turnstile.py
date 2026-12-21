@@ -204,6 +204,7 @@ def start(stack, meta, case, row):
         renderer=meta.get("renderer"),
         support=meta.get("support"),
         wrist_sensors=meta.get("wrist_sensors", False),
+        union_deck=meta.get("union_deck", False),
     )
     stack.callback(t.close)
     if t.scene_hash != row["scene_sha256"]:

@@ -16,6 +16,55 @@ from reasoning_bench.cli import main
 
 
 class LabCliTests(unittest.TestCase):
+    @patch("lab.agents.ask")
+    @patch("lab.keeper_camera.render", return_value=[b"camera"])
+    def test_guard_interrupts_one_batch_then_returns_to_the_model(self, render, ask):
+        source = json.loads(
+            Path("docs/research/trials/keeper-astra-001/spring-latch-0129/episode.json").read_text()
+        )
+        command = source["trajectory"][0]["action"]
+        ask.side_effect = [
+            ({"skills": [], "joints": [command, command]}, "stub"),
+            ({"skills": [], "joints": []}, "stub"),
+        ]
+        flags = [
+            "--model",
+            "codex/test",
+            "--camera-only",
+            "--interface",
+            "servo",
+            "--pad-monitor",
+            "guard",
+            "--renderer",
+            "workshop",
+            "--out",
+            self.folder,
+        ]
+        for task, seed in (("relay-impact", 0), ("spring-latch", 9), ("marble-maze", 0)):
+            self.cli("run", "--task", task, "--seeds", seed, *flags, expected=2)
+            self.assertFalse(self.folder.exists())
+        summary = json.loads(
+            self.cli("run", "--task", "spring-latch", "--seeds", 145, *flags, "--json")
+        )
+        self.assertEqual(summary["interruptions"], 1)
+        self.assertEqual(summary["pad_monitor"], "guard")
+        _role, prompt, _, images = ask.call_args.args[1:]
+        packet = json.loads(prompt)
+        self.assertIn("Joint servo", packet["mode"])
+        self.assertNotIn("waypoint_library", packet)
+        self.assertEqual(len(packet["history"]), 1)
+        self.assertEqual(packet["observation"]["remaining"], 11)
+        self.assertEqual(packet["observation"]["pads"]["interruption"], "cover")
+        self.assertNotIn("measurements", packet["observation"])
+        self.assertEqual(images, [b"camera"])
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+        self.assertEqual(render.call_count, 2)
+        manifest = self.folder / "run.json"
+        manifest.write_text(
+            json.dumps({**json.loads(manifest.read_text()), "pad_monitor": "report"})
+        )
+        self.cli("report", self.folder, expected=2)
+
     def test_covered_spring_latch_separates_reference_and_direct_control(self):
         basic = ["run", "--task", "spring-latch", "--seeds", "128", "--out", self.folder]
         actor = ["--model", "codex/test"]

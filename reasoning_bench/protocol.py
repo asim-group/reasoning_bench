@@ -217,9 +217,14 @@ def make_trial(
     camera=None,
     renderer=None,
     wrist_sensors=False,
+    union_deck=False,
     support=None,
     ball=None,
 ):
+    if type(union_deck) is not bool or (
+        union_deck and (task != MARBLE or track != "servo" or not getattr(layout, "runoff", ()))
+    ):
+        raise ValueError("Union deck requires a Runoff, Turnstile or Escapement servo layout")
     if support not in (None, "contact") or (
         (support or wrist_sensors) and (task != MARBLE or track != "servo")
     ):
@@ -251,7 +256,12 @@ def make_trial(
             camera_only=camera_only,
             lighting=lighting,
             **(
-                {"camera": camera, "wrist_sensors": wrist_sensors, "renderer": renderer}
+                {
+                    "camera": camera,
+                    "wrist_sensors": wrist_sensors,
+                    "union_deck": union_deck,
+                    "renderer": renderer,
+                }
                 if track == "servo"
                 else {}
             ),
