@@ -13,7 +13,7 @@ import mujoco as mj
 import numpy as np
 from lab.cli import _logs
 from lab.experiment import run
-from lab.keeper import cohort, covered
+from lab.keeper import PAIRED_CAMERAS, cohort, covered
 
 
 class Loads:
@@ -115,7 +115,7 @@ def check_frames(folder, rows):
         for call in row["calls"]:
             steps[case].append(step)
             hashes = call.get("image_sha256", [])
-            if len(hashes) != (2 if row.get("renderer") == "stereo" else 1):
+            if len(hashes) != (2 if row.get("renderer") in PAIRED_CAMERAS else 1):
                 raise ValueError(f"Wrong number of camera exposures for {case}")
             exposures += len(hashes)
             for index, expected in enumerate(hashes):

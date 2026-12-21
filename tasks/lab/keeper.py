@@ -11,6 +11,8 @@ from .pads import PadFeedback
 # The second triplet shifts each channel by one millimetre and changes order.
 _DEPTH_MM = {128: 18, 129: 24, 130: 12, 131: 13, 132: 17, 133: 23}
 DAMPED_SOURCES = {seed + 16: seed for seed in _DEPTH_MM}
+PAIRED_CAMERAS = ("stereo", "benchpair")
+KEEPER_CAMERAS = ("workshop", *PAIRED_CAMERAS)
 
 
 def stages(seed, level):

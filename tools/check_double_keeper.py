@@ -18,7 +18,7 @@ from lab.double_keeper import ceiling_loads
 from lab.keeper import PadMonitor, build
 
 from examples import double_keeper as controls
-from examples import precision_keeper, precision_sweep
+from examples import gentle_sweep, precision_keeper, precision_sweep
 
 INPUTS = {
     controls.Policy: "opposition_y_n",
@@ -41,12 +41,18 @@ PRECISION_INPUTS = {
     precision_keeper.FixedMiddle: None,
     precision_sweep.BlindSweep: None,
 }
+EFFORT_INPUTS = {
+    precision_keeper.Policy: "opposition_y_n",
+    precision_sweep.BlindSweep: None,
+    gentle_sweep.GentleSweep: None,
+}
 
 
-def measure(case):
+def measure(case, *, effort=False):
     seed, dt, cls = case
     actor = cls()
-    field = (PRECISION_INPUTS if seed >= 192 else INPUTS)[cls]
+    inputs = PRECISION_INPUTS if seed >= 192 else INPUTS
+    field = (EFFORT_INPUTS if effort else inputs)[cls]
     commands, history, interruptions = [], [], []
     with closing(Trial(build(seed, 1), dt=dt)) as t:
         t.pads = t.pad_monitor = PadMonitor(t, "guard")
@@ -75,7 +81,7 @@ def measure(case):
                     break
         if t.external or t.data.warning.number.any():
             raise ValueError(f"Unreliable physics for {case}")
-        return {
+        row = {
             "seed": seed,
             "dt_ms": round(dt * 1000),
             "actor": cls.__name__,
@@ -88,13 +94,26 @@ def measure(case):
             "final_ceiling_n": ceiling_loads(t.data).round(3).tolist(),
             "reason": t.error or ("success" if held else "unseated"),
         }
+        if effort:
+            row.update(
+                sim_s=round(float(t.data.time), 3),
+                impulse_ns=round(float(t.normal_impulse), 6),
+                contact_ms=round(t.contacts * t.dt * 1000),
+            )
+        return row
 
 
-def check(groups, out):
+def check(groups, out, *, effort=False):
+    from functools import partial
+
     cases = []
     for start in groups:
         width = 8 if start < 192 else 9
         actors = PRECISION_INPUTS if width == 9 else INPUTS
+        if effort:
+            if width != 9:
+                raise ValueError("Compare effort on the precision matrices 192 and 201")
+            actors = EFFORT_INPUTS
         cases.extend(
             (seed, dt, cls)
             for dt in (0.002, 0.001)
@@ -104,7 +123,7 @@ def check(groups, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     counts = Counter()
     with out.open("x") as stream, ProcessPoolExecutor(2) as pool:
-        for row in pool.map(measure, cases):
+        for row in pool.map(partial(measure, effort=effort), cases):
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
             width = 8 if row["seed"] < 192 else 9
             start = row["seed"] - (row["seed"] - 192) % width
@@ -119,6 +138,11 @@ if __name__ == "__main__":
     cli.add_argument(
         "--groups", type=int, nargs="+", choices=(160, 168, 176, 192, 201), default=[160, 168, 176]
     )
+    cli.add_argument(
+        "--effort",
+        action="store_true",
+        help="Compare impulse, duration and peak force on --groups 192 201",
+    )
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
-    check(args.groups, args.out)
+    check(args.groups, args.out, effort=args.effort)

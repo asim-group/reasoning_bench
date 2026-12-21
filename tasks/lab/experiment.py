@@ -15,6 +15,7 @@ from . import agents, assembly, ballast_bridge, key_enclosure, pucks
 from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
+from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
 from .optics import capture
 from .pads import PadFeedback, TransientPads
 
@@ -371,9 +372,9 @@ def run(
 ):
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
-    if renderer not in ("mujoco", "cycles", "workshop", "stereo"):
+    if renderer not in ("mujoco", "cycles", *KEEPER_CAMERAS):
         raise ValueError("Unknown camera renderer")
-    if pad_monitor is not None or renderer in ("workshop", "stereo"):
+    if pad_monitor is not None or renderer in KEEPER_CAMERAS:
         from .keeper import covered
 
         if (
@@ -453,7 +454,7 @@ def run(
     if interface not in ("hybrid", "joints", "servo") or calls < 1:
         raise ValueError("Expected hybrid, joints or servo and a positive call budget")
     with closing(Trial(design, dt=dt)) as t:
-        if renderer == "stereo":
+        if renderer in PAIRED_CAMERAS:
             t.design.prompt += (
                 " The two simultaneous images are an oblique view from above and a low front view."
                 " World X points right in both. The front view shows height along Z."
@@ -610,7 +611,7 @@ def run(
                 if len(record["calls"]) >= calls:
                     reason = "call_limit"
                     break
-                if renderer == "stereo":
+                if renderer in PAIRED_CAMERAS:
                     views = ["top", "side"]
                 elif design.cameras:
                     views = list(design.cameras)
@@ -636,12 +637,15 @@ def run(
                     sources = []
                 for source in sources:
                     images = []
-                    if rgb and renderer == "stereo":
-                        from .keeper_stereo import render
+                    if rgb and renderer in PAIRED_CAMERAS:
+                        if renderer == "benchpair":
+                            from .keeper_benchpair import render
+                        else:
+                            from .keeper_stereo import render
 
                         images = render(source, views)
                         if len(images) != 2:
-                            raise ValueError("Stereo requires two simultaneous camera images")
+                            raise ValueError("Expected two simultaneous camera images")
                     elif rgb and renderer == "workshop":
                         from .keeper_camera import render
 

@@ -763,6 +763,23 @@ python -m tools.check_double_keeper --out runs/double-controls.jsonl
 python -m tools.check_keeper_stereo --out runs/stereo.json
 ```
 
+#### Two views of the same press
+
+We replayed the first two [Astra commands on 160](trials/keeper-camera/benchpair/replay.json) with fixed optical centers and aim. The original `stereo` images below are the ones sent to the agent. The `benchpair` images show how the same physical states look with fixed focus, a curved neutral backdrop and revised lighting and materials.
+
+| State | Original front view | Revised front view |
+| --- | --- | --- |
+| Approach | ![Dark base behind fingers](trials/keeper-camera/benchpair/stereo-160-1-side.png) | ![Separate rubber edges visible against paper](trials/keeper-camera/benchpair/benchpair-160-1-side.png) |
+| Press | ![Original depressed cap](trials/keeper-camera/benchpair/stereo-160-2-side.png) | ![Same depression with revised lighting](trials/keeper-camera/benchpair/benchpair-160-2-side.png) |
+
+In the region between the approaching pads and cap the standard deviation of gray levels fell from 51.52 to 1.64. Pad contrast against its surroundings rose from 38.58 to 100.19 levels. The metal jaw lost contrast. The first press compressed the cap by 17.43 mm in simulation. The estimate from two views changed from 17.32 to 17.14 mm. Better separation of the pad outline did not improve this depth estimate.
+
+The [audit](trials/keeper-camera/benchpair/verification.json) checks the eight archived images, replays both poses and samples the center and eight rim points of each lens. The fixed fixture occluded the channel lips on all 1,350,000 sampled reset rays. Shadows, surface wear, the undeformed rubber and the render-only backdrop still need comparisons with physical equipment. These images alone provide no evidence of a change in policy success.
+
+```bash
+python -m tools.check_benchpair --out runs/benchpair.json
+```
+
 ### Precision latch
 
 The 14 mm openings leave 2 mm on either side of a centered ear. Each opening independently requires 12, 18 or 24 mm of compression. The [middle-depth probe](../../tests/test_precision_keeper.py) produces the same blocked readings on opposite sides of the target. An observation after a single push cannot always tell a controller which way to correct.
@@ -781,6 +798,28 @@ These are retrospective force counts across the full sequences. The 15 N cut ill
 ```bash
 python -m tools.check_double_keeper --groups 192 201 --out runs/precision-controls.jsonl
 reasoning-bench report docs/research/trials/precision-public-001
+```
+
+#### Can a blind controller also press gently?
+
+Yes. The [new fixed sweep](../../examples/gentle_sweep.py) leaves the cap partially inside the first opening while it repositions the fingers. It advances more slowly under load. The controller reads no image, force or proprioception. We froze its 20 joint commands after calibration on 192–200 and then applied them unchanged to 201–209. The [search record](trials/gentle-sweep.json) includes earlier failed attempts.
+
+The [108 full-sequence trials](trials/precision-effort.jsonl) cover all 18 fixtures at both timesteps. All three controllers succeeded everywhere. The table shows the 2 ms results with all commands executed, even if an earlier withdrawal would have satisfied the ordinary evaluator.
+
+| Controller | Mean simulation time | Mean normal impulse | Maximum hand load | Solved at ≤15 N |
+| --- | --- | --- | --- | --- |
+| Fingertip resistance | 13.31 s | 49.46 N·s | 13.80 N | 18/18 |
+| Original blind sweep | 19.41 s | 44.35 N·s | 30.09 N | 2/18 |
+| Slower blind sweep | 28.79 s | 89.46 N·s | 12.73 N | 18/18 |
+
+With the step halved, the slower blind sequence reached a maximum of 12.98 N. A peak limit alone cannot establish that the agent used contact feedback. Counting only releases that also took at most 20 s and accumulated at most 80 N·s gives 18, 2 and 0 successes respectively at both steps. We selected these illustrative limits after seeing the results. The primary metric remains episode success.
+
+The [ordinary CLI run](trials/precision-gentle-001/) also solved all 18 cases under 15 N. Early completion shortened twelve episodes to 19 actions. The other six used 20. Their combined mean duration was 28.11 s. The recorded actions in each episode match the corresponding prefix of the same blind trajectory.
+
+```bash
+python -m tools.check_double_keeper --effort --groups 192 201 --out runs/effort.jsonl
+reasoning-bench report docs/research/trials/precision-public-001 --max-hand-n 15 --max-sim-s 20 --max-impulse-ns 80
+reasoning-bench report docs/research/trials/precision-gentle-001 --max-hand-n 15 --max-sim-s 20 --max-impulse-ns 80
 ```
 
 ### Passive gates

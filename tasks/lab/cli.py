@@ -1,6 +1,7 @@
 """CLI adapter for the independent, single-episode Panda tasks."""
 
 import json
+import math
 import sys
 from collections import Counter
 from contextlib import closing, nullcontext
@@ -18,6 +19,7 @@ from reasoning_bench.runner import _policy_label
 from .catalog import EXPERIMENTS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
+from .keeper import KEEPER_CAMERAS
 
 PROTOCOL = "lab-v1"
 TASKS = {**CORE_TASKS, **EXPERIMENTS}
@@ -77,7 +79,7 @@ def describe(task):
         "report measured poses and joint feedback. Use --images never to omit RGB. "
         "Use --renderer cycles for ray-traced policy RGB with local Blender."
         + (
-            " Covered Spring Latch also supports --renderer workshop or stereo and --pad-monitor report or guard."
+            " Covered Spring Latch also supports --renderer workshop, stereo or benchpair and --pad-monitor report or guard."
             " Use seeds 160–183 at level 1 for two concealed channels in series."
             " Seeds 192–209 narrow the openings and add a third depth to each channel."
             if task == "spring-latch"
@@ -169,7 +171,7 @@ def _options(args):
 
         lids = [stages(seed, args.level or 1) for seed in seeds]
         two_stage = lids[0] == 2
-        if (args.pad_monitor or args.renderer in ("workshop", "stereo")) and not (
+        if (args.pad_monitor or args.renderer in KEEPER_CAMERAS) and not (
             all(lids) and (custom or args.model)
         ):
             raise ValueError("Use a covered Spring Latch servo policy for the selected sensor")
@@ -326,6 +328,30 @@ def _summary(rows, *, hand_load_profile=True):
     return result
 
 
+def _effort(rows, *, peak_n=None, impulse_ns=None, sim_s=None):
+    """Recount successes under simultaneous limits without changing any verdict."""
+    limits = {"peak_n": peak_n, "impulse_ns": impulse_ns, "sim_s": sim_s}
+    limits = {name: value for name, value in limits.items() if value is not None}
+    if not limits:
+        return None
+    if any(not math.isfinite(value) or value < 0 for value in limits.values()):
+        raise ValueError("Use finite, nonnegative hand load, impulse and time limits")
+    matches = []
+    for row in rows:
+        readings = {
+            "peak_n": row["physics"].get("peak_hand_force_n"),
+            "impulse_ns": row.get("normal_impulse_ns"),
+            "sim_s": row["physics"].get("seconds"),
+        }
+        for key in limits:
+            value = readings[key]
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"Missing or invalid {key} in episode {row['seed']}")
+        if row["success"] and all(readings[k] <= v for k, v in limits.items()):
+            matches.append(row["seed"])
+    return {"limits": limits, "successes": len(matches), "seeds": matches}
+
+
 def _show(result, as_json):
     if as_json:
         print(json.dumps(result, indent=2, allow_nan=False))
@@ -359,6 +385,11 @@ def _show(result, as_json):
                     for limit, count in result["successes_at_or_below_n"].items()
                 )
             )
+        if "effort" in result:
+            effort = result["effort"]
+            units = {"peak_n": "N peak", "impulse_ns": "N s impulse", "sim_s": "s elapsed"}
+            limits = ", ".join(f"≤{v:g} {units[k]}" for k, v in effort["limits"].items())
+            print(f"Solved within limits   {effort['successes']}/{result['episodes']}   {limits}")
         if "pairs" in result:
             print(
                 f"Both twins solved {result['pairs_solved']}/{result['pairs']}   "
@@ -466,7 +497,7 @@ def _logs(folder):
         row = _read(folder / case / "episode.json")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
             raise ValueError(f"Pad monitor mismatch for {case}")
-        if manifest.get("renderer") in ("workshop", "stereo") or manifest.get("pad_monitor"):
+        if manifest.get("renderer") in KEEPER_CAMERAS or manifest.get("pad_monitor"):
             from .keeper import covered
 
             if not (
@@ -580,6 +611,11 @@ def inspect(args):
     )
     summary = _summary(rows, hand_load_profile=profile)
     if args.command == "report":
+        effort = _effort(
+            rows, peak_n=args.max_hand_n, impulse_ns=args.max_impulse_ns, sim_s=args.max_sim_s
+        )
+        if effort is not None:
+            summary["effort"] = effort
         return _show(summary, args.json)
     selected = args.case
     video = getattr(args, "video", None)

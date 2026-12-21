@@ -432,6 +432,16 @@ With local Blender, `--renderer stereo` sends two simultaneous Cycles images in 
 | --- | --- |
 | ![Apparent contact in the oblique image](../../docs/research/trials/keeper-camera/trial-145-1-top.png) | ![Clearance visible under the fingers](../../docs/research/trials/keeper-camera/trial-145-1-side.png) |
 
+#### Fixed focus and a neutral background
+
+Select `--renderer benchpair` in the same command for the two 640 × 640 policy images below. The lenses keep the same centers and fields of view as `stereo`. Their focus stays fixed as the hand moves. The backdrop is a rendering prop behind the latch. Only the mechanism and arm participate in contact. The two examples show the same pre-contact pose replayed from Astra on seed 160.
+
+| Oblique at f/11 | Front at f/16 |
+| --- | --- |
+| ![Fingertip alignment viewed from above](../../docs/research/trials/keeper-camera/benchpair/benchpair-160-1-top.png) | ![Clear gap against the neutral background](../../docs/research/trials/keeper-camera/benchpair/benchpair-160-1-side.png) |
+
+See the [same-pose comparison](../../docs/research/campaign.md#two-views-of-the-same-press) for the change in visibility and its limitations.
+
 ### Precision latch
 
 Seeds 192–200 narrow the openings to 14 mm. Each channel has three possible depths. A blocked push at the middle height can feel the same whether the opening is higher or lower. The policy can learn more by probing again. Seeds 201–209 repeat the nine combinations in a different order with each depth shifted by 0.5 mm. Run the two matrices separately from the wider channels.
@@ -445,6 +455,14 @@ reasoning-bench report runs/precision --json
 ```
 
 For comparison, replace `--model codex/gpt-6.3-astra` with `--policy examples/precision_keeper.py:Policy` or `--policy examples/precision_sweep.py:BlindSweep` and choose a new output directory. Both controllers can solve every tested layout. Their [peak loads differ](../../docs/research/campaign.md#precision-latch). The report counts successful releases at or below several peak hand loads in newtons. The thresholds are retrospective diagnostics. They do not change the simulation or score. The JSON field `success_peaks_n` lists the recorded peaks in ascending order.
+
+The [slower fixed sweep](../../examples/gentle_sweep.py) also solves every layout under 15 N. Use `report` to check a combination of limits on the same successful episodes. For example, the following command counts releases within 20 simulated seconds, 15 N peak load and 80 N·s accumulated normal impulse.
+
+```bash
+reasoning-bench report runs/precision --max-sim-s 20 --max-hand-n 15 --max-impulse-ns 80
+```
+
+All three flags are optional for Lab reports. Simulated time includes settling and the release hold. Waiting for the model or renderer adds no simulated time. Impulse integrates the sum of normal forces on the hand, so a long press at moderate force can accumulate a large impulse. The [comparison](../../docs/research/campaign.md#can-a-blind-controller-also-press-gently) uses these limits to illustrate a tradeoff. The official score and the saved episode remain unchanged.
 
 ## Tasks
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lab import cli as lab_cli
 from lab import cycle
+from lab.keeper import KEEPER_CAMERAS
 
 from reasoning_bench.presets import PRESETS
 
@@ -77,8 +78,8 @@ def parser():
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
         "--renderer",
-        choices=("mujoco", "cycles", "workshop", "stereo"),
-        help="Policy camera renderer. Covered Spring Latch offers workshop or two-view stereo Cycles.",
+        choices=("mujoco", "cycles", *KEEPER_CAMERAS),
+        help="Policy camera renderer. Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
         "--pad-monitor",
@@ -244,6 +245,17 @@ def parser():
     )
     report = commands.add_parser("report", help="Recompute metrics from a full episode log")
     report.add_argument("folder", type=Path)
+    report.add_argument(
+        "--max-hand-n", type=float, help="Lab diagnostic, maximum peak hand load in newtons"
+    )
+    report.add_argument(
+        "--max-impulse-ns",
+        type=float,
+        help="Lab diagnostic, maximum accumulated normal impulse in N s",
+    )
+    report.add_argument(
+        "--max-sim-s", type=float, help="Lab diagnostic, maximum elapsed simulation time in seconds"
+    )
     for sub in (evaluate, report):
         sub.add_argument("--json", action="store_true", help="Print the summary as JSON")
     play = commands.add_parser("replay", help="Re-simulate logged actions and verify the outcomes")
@@ -399,11 +411,11 @@ def _compare_models(models, folder, options):
 def dispatch(args):
     if (
         args.command == "run"
-        and (args.pad_monitor or args.renderer in ("workshop", "stereo"))
+        and (args.pad_monitor or args.renderer in KEEPER_CAMERAS)
         and args.task != "spring-latch"
     ):
         raise ValueError(
-            "Pad monitoring and workshop or stereo cameras require covered Spring Latch"
+            "Pad monitoring and workshop, stereo or benchpair cameras require covered Spring Latch"
         )
     if args.command == "run" and args.union_deck and args.task != MARBLE:
         raise ValueError("--union-deck requires --task marble-maze")
@@ -433,6 +445,10 @@ def dispatch(args):
         raise ValueError("--renderer is available on Lab tasks and Marble Maze only")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
         return lab_cli.inspect(args)
+    if args.command == "report" and any(
+        v is not None for v in (args.max_hand_n, args.max_impulse_ns, args.max_sim_s)
+    ):
+        raise ValueError("Hand force, impulse and time diagnostics require a Lab run")
     if args.command == "models":
         from .providers import KEYS
 

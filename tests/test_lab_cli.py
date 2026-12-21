@@ -16,6 +16,70 @@ from reasoning_bench.cli import main
 
 
 class LabCliTests(unittest.TestCase):
+    def test_effort_limits_use_one_episode_and_leave_score_unchanged(self):
+        from lab.cli import _effort
+
+        rows = [
+            {
+                "seed": i,
+                "physics": {"peak_hand_force_n": peak, "seconds": time},
+                "normal_impulse_ns": impulse,
+                "success": ok,
+            }
+            for i, (peak, time, impulse, ok) in enumerate(
+                (
+                    (15, 20, 80, True),
+                    (15, 21, 79, True),
+                    (16, 20, 79, True),
+                    (14, 20, 81, True),
+                    (10, 10, 40, False),
+                )
+            )
+        ]
+        self.assertEqual(_effort(rows, peak_n=15, sim_s=20, impulse_ns=80)["seeds"], [0])
+        self.assertEqual(_effort(rows, peak_n=15)["seeds"], [0, 1, 3])
+        del rows[0]["normal_impulse_ns"]
+        with self.assertRaisesRegex(ValueError, "impulse"):
+            _effort(rows, impulse_ns=80)
+        root = Path("docs/research/trials/precision-public-001")
+        for value in ("nan", "inf", "-1"):
+            self.cli("report", root, "--max-hand-n", value, expected=2)
+        data = json.loads(self.cli("report", root, "--max-hand-n", 15, "--max-sim-s", 0, "--json"))
+        self.assertEqual(data["score"], 100)
+        self.assertEqual(data["effort"]["successes"], 0)
+        self.assertNotIn("effort", json.loads(self.cli("report", root, "--json")))
+
+    @patch("lab.agents.ask", return_value=({"skills": [], "joints": []}, "stub"))
+    @patch("lab.keeper_benchpair.render", return_value=[b"oblique", b"elevation"])
+    def test_benchpair_matches_stereo_interface_and_is_replay_bound(self, render, ask):
+        from tools.check_keeper_trials import _logs, check_frames
+
+        flags = [
+            "run",
+            "--model",
+            "codex/test",
+            "--interface",
+            "servo",
+            "--camera-only",
+            "--renderer",
+            "benchpair",
+            "--save-frames",
+            "--out",
+            self.folder,
+        ]
+        self.cli(*flags, "--task", "relay-impact", expected=2)
+        self.cli(*flags, "--task", "spring-latch", "--seeds", 1, expected=2)
+        self.assertFalse(self.folder.exists())
+        self.cli(*flags, "--task", "spring-latch", "--seeds", 192)
+        self.assertEqual(ask.call_args.args[-1], [b"oblique", b"elevation"])
+        self.assertIn("two simultaneous images", ask.call_args.args[2])
+        self.assertEqual(check_frames(self.folder, _logs(self.folder))["exposures"], 2)
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+        render.assert_called_once()
+        path = self.folder / "run.json"
+        path.write_text(json.dumps({**json.loads(path.read_text()), "renderer": "stereo"}))
+        self.cli("report", self.folder, expected=2)
+
     @patch("lab.agents.ask", return_value=({"skills": [], "joints": []}, "stub"))
     @patch("lab.keeper_stereo.render", return_value=[b"oblique", b"elevation"])
     def test_double_latch_budget_camera_order_and_replay(self, render, ask):
