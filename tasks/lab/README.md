@@ -355,6 +355,29 @@ The `joints` interface gives candidate poses. Use `--interface servo` for direct
 
 With Blender on PATH, `--renderer cycles` renders the current MuJoCo pose at every decision. The model receives overhead and oblique RGB views. A local policy receives the overhead view. Rendering pauses simulation time. The live spectator and video replay still use MuJoCo. The optional renderer fails explicitly if unavailable. The [campaign log](../../docs/research/campaign.md) gives measured results, shortcuts and limitations.
 
+## Covered Spring Latch
+
+The Panda has 12 commands to press the rubber cap, slide a carriage 40 mm away from the robot and withdraw. Two steel ears have to enter a concealed channel. Pressing too hard can leave them below the opening. The first 9 mm of travel feel the same across the three channel heights. A short forward push tests whether the ears have cleared the lip.
+
+![Initial policy view of the covered latch](../../docs/research/trials/keeper-astra-001/spring-latch-0128/observation-0-0.png)
+
+The task tests active touch, memory of previous contacts and controlled release. With `--camera-only --interface servo`, the policy gets RGB, arm feedback, the local Jacobian and finger loads. It sends seven joint targets in radians, jaw opening in mm and duration in ms. The channel height and IK targets stay private. The carriage must remain seated after the fingers withdraw.
+
+```bash
+reasoning-bench run --task spring-latch --level 1 --seeds 128 129 130 \
+  --camera-only --interface servo --model codex/gpt-6.3-astra \
+  --max-calls 12 --save-frames --out runs/keeper-astra --live
+
+reasoning-bench run --task spring-latch --level 1 --seeds 128 129 130 131 132 133 \
+  --camera-only --interface servo --rgb --policy examples/keeper.py:Policy \
+  --out runs/keeper-probe
+python -m tools.check_keeper_trials runs/keeper-probe --out runs/transfer.json
+```
+
+Level 1 reserves 128–130 for the initial triplet and 131–133 for reordered channels shifted by 1 mm. The [calibrated example](../../examples/keeper.py) decides when to slide using changes in fingertip load. The [contact experiments](../../docs/research/campaign.md#covered-spring-latch) include fixed-depth controls, force perturbations and a timestep-sensitive overload.
+
+Use seeds `144 145 146 147 148 149` for the same six channels with a firmer travel limit and a nearly critically damped plunger. The original cases remain available to reproduce older contact traces. Earlier random level 1 trials on these twelve reserved seeds need their original code revision.
+
 ## Tasks
 
 Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.

@@ -156,6 +156,22 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "spring-latch":
+        from .keeper import covered
+
+        lids = [covered(seed, args.level or 1) for seed in seeds]
+        if any(lids):
+            if not all(lids):
+                raise ValueError("Run covered and open Spring Latch cases separately")
+            if custom or args.model:
+                if not args.camera_only or args.interface != "servo":
+                    raise ValueError(
+                        "Covered Spring Latch requires --interface servo --camera-only"
+                    )
+            else:
+                args.interface = args.interface or "joints"
+                if args.interface != "joints":
+                    raise ValueError("Use --interface joints for the privileged reference")
     if args.task == "keyhole-track" and (custom or args.model) and not args.camera_only:
         from .keyhole_track import enclosed
 
@@ -373,6 +389,19 @@ def _logs(folder):
     rows = {}
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
+        if manifest["task"] == "spring-latch":
+            from .keeper import covered
+
+            if (
+                covered(seed, manifest["level"])
+                and manifest["policy"] != "reference"
+                and (
+                    manifest["interface"] != "servo"
+                    or manifest.get("camera_only") is not True
+                    or manifest["rgb"] is not True
+                )
+            ):
+                raise ValueError(f"Invalid covered Spring Latch access for {case}")
         expected = {k: manifest[k] for k in ("protocol", "task", "level", "interface", "rgb")}
         expected.update(seed=seed, model=manifest["policy"], step_ms=2.0)
         if row.get("renderer", "mujoco") != manifest.get("renderer", "mujoco"):

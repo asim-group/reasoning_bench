@@ -1,0 +1,207 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-80mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 12,
+  "feedback": null,
+  "task": "spring-latch",
+  "seed": 129,
+  "level": 1,
+  "scene": "1ea941875a49a1d2359285e9bef1366e58c50d44e7467bbb2c6f5b1b29886ec3",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "mujoco",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Seat the covered spring latch under the teal rear keeper. Press the rubber cap at (0, 0) mm, slide toward +Y and release with the carriage at 40 ± 4 mm. The 10 mm thick steel ears must enter a 16 mm high channel. Its center requires 11–25 mm of depression. The ears reach the lip after 9 mm of travel. Finish with the hand clear. Finish by withdrawing the tool tip to Z at least 80 mm.",
+  "initial": {
+    "measurements": {},
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 12
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 21.083,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.178093,
+            0.3782,
+            0,
+            -2.3598,
+            0,
+            2.738,
+            0.607305,
+            0,
+            1800
+          ]
+        ]
+      },
+      "image_sha256": [
+        "89f28b7e55a07c6056188e60a1e01138c6e3de4b4f1bb1b6d61f5d1408c5d928"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.178093,
+        0.3782,
+        0,
+        -2.3598,
+        0,
+        2.738,
+        0.607305,
+        0,
+        1800
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          -8.91,
+          6.1,
+          84.37
+        ],
+        "opening_mm": 2.96,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.187418,
+            0.345642,
+            -0.008977,
+            -2.378843,
+            -0.003136,
+            2.725031,
+            0.592218
+          ],
+          "qvel": [
+            0.061444,
+            0.087631,
+            0.032802,
+            0.121246,
+            -0.006848,
+            0.002482,
+            0.168055
+          ]
+        },
+        "remaining": 11
+      }
+    }
+  ],
+  "reason": "overload",
+  "success": false,
+  "final": {
+    "measurements": {},
+    "tip_mm": [
+      -8.91,
+      6.1,
+      84.37
+    ],
+    "opening_mm": 2.96,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.187418,
+        0.345642,
+        -0.008977,
+        -2.378843,
+        -0.003136,
+        2.725031,
+        0.592218
+      ],
+      "qvel": [
+        0.061444,
+        0.087631,
+        0.032802,
+        0.121246,
+        -0.006848,
+        0.002482,
+        0.168055
+      ]
+    },
+    "remaining": 11
+  },
+  "physics": {
+    "seconds": 1.648,
+    "warnings": 0,
+    "peak_speed_ratio": 0.2831,
+    "penetration_mm": 0.1374,
+    "peak_hand_force_n": 419.607,
+    "contact_ms": 72,
+    "final_hand_force_n": 419.6068,
+    "terminal_speed": 0.05409,
+    "external": false
+  },
+  "normal_impulse_ns": 1.121518,
+  "pad_history": [
+    {
+      "normal_n": [
+        8.437,
+        2.436
+      ],
+      "downward_n": [
+        -8.437,
+        -2.436
+      ],
+      "normal_impulse_ns": [
+        0.84372,
+        0.2778
+      ]
+    }
+  ]
+}

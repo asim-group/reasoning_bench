@@ -439,14 +439,13 @@ def _rocker_bank(rng, level):
     )
 
 
-def _spring_latch(rng, level):
+def _spring_latch(rng, level, *, fixed=None, inner=None):
     root = _base(61 * level + 9, 86)
     plan, skills, goals = [], {}, {}
     for i in range(level):
         x = (2 * i - level + 1) * 60
         tag = "ABC"[i]
-        direction = rng.choice((-1, 1))
-        depth = rng.choice((12, 18, 24))
+        direction, depth = fixed or (rng.choice((-1, 1)), rng.choice((12, 18, 24)))
         goals[tag] = (direction, depth)
         # A pair of guides carries the spring carriage. The vertical plunger
         # can slide laterally with it only while both ears clear the keeper.
@@ -487,8 +486,9 @@ def _spring_latch(rng, level):
             color = "teal" if s == direction else "slate"
             for side in (-1, 1):
                 _part(root, "slate", (x + side * 48, s * 42, 41), (5, 23, 29))
-                _part(root, color, (x + side * 34, s * 42, 76 - depth), (9, 23, 4))
-                _part(root, "steel", (x + side * 34, s * 42, 52 - depth), (9, 23, 4))
+                lips = root if inner is None else inner
+                _part(lips, color, (x + side * 34, s * 42, 76 - depth), (9, 23, 4))
+                _part(lips, "steel", (x + side * 34, s * 42, 52 - depth), (9, 23, 4))
                 for t in (26, 58):
                     _dot(root, "steel", x + side * 48, s * t, 70.2, 2.1)
             _dot(root, color, x, s * 75, 12.25, 4)

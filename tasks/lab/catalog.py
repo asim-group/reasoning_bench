@@ -34,6 +34,11 @@ def build(slug, seed, level, blueprint=None):
         from . import moving_catch
 
         return moving_catch.build(slug, seed, level)
+    if slug == "spring-latch":
+        from . import keeper
+
+        if keeper.covered(seed, level):
+            return keeper.build(seed, level)
     if slug == "keyhole-track":
         from . import keyhole_track
 

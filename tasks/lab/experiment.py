@@ -374,6 +374,18 @@ def run(
     if camera_only and not rgb:
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
+    if slug == "spring-latch":
+        from .keeper import covered
+
+        if covered(seed, level):
+            if model == "reference":
+                if interface == "servo":
+                    raise ValueError(
+                        "The reference uses IK. Select joints or supply a servo policy."
+                    )
+                interface = "joints"
+            elif interface != "servo" or (actions is None and not camera_only):
+                raise ValueError("Covered Spring Latch requires --interface servo --camera-only")
     if start_grasped:
         from .moving_catch import GRASP, check_grasp
 

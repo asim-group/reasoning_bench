@@ -16,6 +16,22 @@ from reasoning_bench.cli import main
 
 
 class LabCliTests(unittest.TestCase):
+    def test_covered_spring_latch_separates_reference_and_direct_control(self):
+        basic = ["run", "--task", "spring-latch", "--seeds", "128", "--out", self.folder]
+        actor = ["--model", "codex/test"]
+        for flags in (
+            ["--camera-only"],
+            ["--interface", "servo"],
+            ["--interface", "joints", "--camera-only"],
+        ):
+            with self.subTest(flags=flags):
+                self.cli(*basic, *flags, *actor, expected=2)
+                self.assertFalse(self.folder.exists())
+        self.cli(*basic, "--policy", "reference")
+        manifest = json.loads((self.folder / "run.json").read_text())
+        self.assertEqual(manifest["interface"], "joints")
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

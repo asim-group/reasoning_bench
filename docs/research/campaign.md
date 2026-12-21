@@ -665,6 +665,43 @@ The [development controller](trials/contact-runoff-001/) solved 20/20 episodes w
 
 On the original stand, [Astra with the new wrist readings](trials/joint-astra-003/) solved **1/2 episodes and 0/1 pairs**. The solid marble trial exceeded 0.18 N·m after 41 commands. On the hollow marble, the agent reached the target in 170 commands and held for 400 ms. [All 45 decisions and 131 exposures](trials/joint-astra-003/audit.json) replayed. The [same commands at half the timestep](trials/joint-astra-003/refined.json) missed by 84.47 mm on the hollow marble. Both swapped sequences fell through at both resolutions. The nominal success is sensitive to simulation timing. Replaying a fixed trajectory gives no measure of how the agent would adapt to fresh observations at 0.5 ms.
 
+### Covered Spring Latch
+
+Can the Panda find an unseen channel by touch? Three identical covers conceal slots that require 18, 24 or 12 mm of cap depression. A second triplet uses 13, 17 and 23 mm. The actor has 12 commands. The first three commands of the calibrated controller yield identical public feedback on the original triplet. Its fourth command pushes against the lip. The controller compares the summed finger loads before and after the push, backs off if blocked and probes deeper.
+
+| Controller | Original timestep (2 ms) | Half timestep (1 ms) |
+| --- | --- | --- |
+| [Fingertip feedback](trials/keeper-public-001/) | 6/6 | 6/6 |
+| Each of three fixed depths | 2/6 | 2/6 |
+| Reversed feedback | 0/6 | 0/6 |
+| Excess depression | 2/6 | 2/6 |
+
+The [privileged reachability check](trials/keeper-reference-001/) solved all six at 2 ms. The public controller uses offline joint calibration. It makes no IK calls during the trial. Replaying its [frozen joint commands](trials/keeper-public-001/transfer.json) succeeded on 6/6 matching channels and 0/12 other channels within each triplet at both timesteps. These comparisons cover specific sequences. A different fixed strategy may still succeed.
+
+The [force controls](trials/keeper-public-001/controls.jsonl) also expose the classifier's sensitivity. Adding 0.6 N to the post-push reading preserved all six successes. Adding 1.1 N reduced that to two. Subtracting 1.5 N gave two successes at 2 ms and six at 1 ms. The blocked push changed enough to cross the 0.9 N decision threshold after the artificial offset.
+
+[Astra](trials/keeper-astra-001/) received matching reset images and issued 7, 1 and 2 commands on seeds 128–130. All three nominal runs ended in overload. The [contact breakdown](trials/keeper-astra-001/transfer.json) shows that the last two hit the housing. The first pressed the rubber cap past its nominal stop. At 1 ms its peak fell from 201 to 52 N and the commands ran out with the latch unseated. Count that overload as numerically sensitive. Neither force is a hardware measurement.
+
+```bash
+python -m tools.check_keeper --out runs/controls.jsonl
+python -m tools.check_keeper_trials docs/research/trials/keeper-astra-001 --out runs/keeper-force.json
+```
+
+#### Does the rubber stop create a false overload?
+
+On seed 128 the plunger hit the lower stop, separated briefly and rebounded into the fingers. The 2 ms solver allowed 1.61 mm of overtravel. Simply stiffening the travel limit reduced the overtravel but left a rebound through the upper stop. We therefore also increased return damping from 5 to 11 N·s/m, near critical damping for the 90 g plunger and 340 N/m spring. This is a design choice pending physical measurements.
+
+| Same seven commands | 2 ms | 1 ms | 0.5 ms | 0.25 ms |
+| --- | --- | --- | --- | --- |
+| Original peak hand load (N) | 201.33 | 51.94 | 29.94 | 21.62 |
+| Damped peak hand load (N) | 40.62 | 40.67 | 40.69 | 40.70 |
+
+The [stop audit](trials/keeper-damped-001/stop.json) includes a stop-only control. With both changes, the cap reaches 27.055 mm and the hand runs out of commands without seating it. The two early housing strikes still overload at every resolution. The [direct tactile controller](trials/keeper-damped-001/) solved all six damped channels on seeds 144–149. Its commands transferred to none of the other channels in each triplet at either 2 or 1 ms. The archived Astra score on the original mechanism stays unchanged.
+
+```bash
+python -m tools.check_keeper_stop --out runs/stop.json
+```
+
 ### Passive gates
 
 On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.
