@@ -1577,7 +1577,18 @@ def main(argv):
         printed_scales(replay.get("prints", {}))
     if args.view in LAB_CAMERAS:
         lab_camera(scene, args.view, replay.get("cameras"))
-        if replay.get("lens") == "rail-lens-v1":
+        if replay.get("lens") == "bayonet-lens-v1":
+            if replay.get("hardware") != "bayonet-molded-v1" or args.view not in ("top", "side"):
+                raise ValueError("The Bayonet lens requires a molded top or side view")
+            if args.view == "top":
+                bench_surround()
+            # Project the fixed work point (0, 150, 117) mm on each optical axis.
+            dof = scene.camera.data.dof
+            dof.focus_distance = 0.5083 if args.view == "top" else 0.5618
+            dof.aperture_fstop = 7.1
+            dof.aperture_blades = 9
+            dof.use_dof = True
+        elif replay.get("lens") == "rail-lens-v1":
             if not window or args.view not in ("top", "side"):
                 raise ValueError("The fixed rail lens requires a top or side window view")
             # Keep focus fixed in world space, including during the earlier exposure.

@@ -105,7 +105,7 @@ In the [covered guide](bayonet_load.py), a gate rising from the base lets the pi
 
 For seeds from 128, add `--renderer cycles-machined` to send the policy two ray-traced views of a continuous metal guard. The four internal gate blocks remain active in MuJoCo. Blender omits them from the optical scene to prevent indirect lighting from revealing the configuration before motion. The [camera comparison](../../docs/research/campaign.md#enclosed-guide-cameras) covers reset and the first press.
 
-Use `--renderer cycles-molded` for the same views with a rounded resin grip, ribbed pad shading and brushed metal fingers. The grip keeps its 28 × 36 × 38 mm exterior dimensions. Its drawing has a 2.25 mm edge radius. The contact model still uses flat faces and square edges. Both renderers require local Blender.
+Use `--renderer cycles-molded` for the same views with a rounded resin grip, ribbed pad shading and brushed metal fingers. The grip keeps its 28 × 36 × 38 mm exterior dimensions. Its visible edges have a 2.25 mm radius. The contact model still uses flat faces and square edges. Add depth of field by choosing `--renderer cycles-lens` instead. For Bayonet this keeps the molded finish, matches the surroundings in both cameras and uses a fixed f/7.1 aperture. All Cycles modes require local Blender.
 
 | Before turning | Under compression |
 | --- | --- |

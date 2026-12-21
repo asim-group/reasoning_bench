@@ -89,8 +89,8 @@ def parser():
         ),
         help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
         "Reversing Rail supports cycles-lens at f/3.2 and cycles-machined with recessed bearings. "
-        "Bayonet seeds from 128 support cycles-machined with enclosed guides and "
-        "cycles-molded with a textured handle and gripper. "
+        "Bayonet seeds from 128 support cycles-machined with enclosed guides, "
+        "cycles-molded with a textured handle and gripper and cycles-lens at f/7.1. "
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
@@ -532,10 +532,9 @@ def dispatch(args):
     if (
         args.command == "run"
         and args.renderer in ("cycles-lens", "cycles-machined")
-        and args.task != "reversing-rail"
-        and not (args.task == "bayonet" and args.renderer == "cycles-machined")
+        and args.task not in ("reversing-rail", "bayonet")
     ):
-        raise ValueError("The fixed lens requires Reversing Rail")
+        raise ValueError("The fixed lens requires Reversing Rail or Bayonet")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")
     if args.command == "run" and args.start_at_gate and args.task != MARBLE:

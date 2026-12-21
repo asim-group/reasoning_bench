@@ -23,7 +23,7 @@ from .pads import PadFeedback, TransientPads
 
 BRIDGES = ("ballast-bridge", "load-share")
 MOMENT_TASKS = (*BRIDGES, "inertial-trim")
-CYCLES = ("cycles", "cycles-window", "cycles-lens", *GUIDE_VIEWS)
+CYCLES = ("cycles", "cycles-window", *GUIDE_VIEWS)
 
 
 def dump(file, data):
@@ -444,7 +444,7 @@ def run(
     if ledge and seed < 128:
         raise ValueError("Enclosed Bayonet guides require seeds from 128")
     if renderer in ("cycles-lens", "cycles-machined") and slug != "reversing-rail" and not ledge:
-        raise ValueError("The fixed lens requires Reversing Rail")
+        raise ValueError("The fixed lens requires Reversing Rail or Bayonet")
     if renderer not in (
         "mujoco",
         *CYCLES,

@@ -15,7 +15,11 @@ from PIL import Image
 
 from reasoning_bench.studio import geometry
 
-GUIDE_VIEWS = {"cycles-machined": "bayonet-machined-v1", "cycles-molded": "bayonet-molded-v1"}
+GUIDE_VIEWS = {
+    "cycles-machined": "bayonet-machined-v1",
+    "cycles-molded": "bayonet-molded-v1",
+    "cycles-lens": "bayonet-molded-v1",
+}
 
 
 def camera_data(t, *, forward=False):
@@ -161,6 +165,8 @@ def cycles(t, views, *, width=512, samples=8, window=False, lens=False, machined
             capture["hardware"] = "rail-machined-v1"
         if guide is not None:
             capture["hardware"] = GUIDE_VIEWS[guide]
+            if guide == "cycles-lens":
+                capture["lens"] = "bayonet-lens-v1"
         scene.write_text(json.dumps(capture, allow_nan=False))
         for name in views:
             target = folder / f"{name}.png"

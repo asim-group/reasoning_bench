@@ -24,6 +24,7 @@ class BayonetOpticsTests(unittest.TestCase):
         for mode, marker in (
             ("cycles-machined", "bayonet-machined-v1"),
             ("cycles-molded", "bayonet-molded-v1"),
+            ("cycles-lens", "bayonet-molded-v1"),
         ):
             with self.subTest(mode=mode):
                 self.check_view(mode, marker)
@@ -35,7 +36,10 @@ class BayonetOpticsTests(unittest.TestCase):
             scene = json.loads(Path(cmd[cmd.index("--") + 1]).read_text())
             self.assertEqual(scene["hardware"], marker)
             self.assertNotIn("lighting", scene)
-            self.assertNotIn("lens", scene)
+            if mode == "cycles-lens":
+                self.assertEqual(scene["lens"], "bayonet-lens-v1")
+            else:
+                self.assertNotIn("lens", scene)
             views.append(cmd[cmd.index("--view") + 1])
             Image.new("RGB", (512, 512)).save(cmd[cmd.index("--out") + 1])
             return CompletedProcess(cmd, 0)
