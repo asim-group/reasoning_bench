@@ -42,6 +42,7 @@ _FIELDS = {
         "occupied",
         "time_ms",
         "camera",
+        "renderer",
     ),
 }
 
@@ -240,6 +241,30 @@ def estimate_tray(measurements):
     }
 
 
+def servo_warning(measurements, action):
+    """Check one proposed repetition using only the rounded robot packet.
+
+    The Jacobian projects motor target changes. It cannot predict contact,
+    motor lag or overshoot. This monitor never proposes replacement actions.
+    """
+    if not measurements["grasped"]:
+        return None
+    robot = measurements["robot"]
+    jacobian = np.asarray(robot["pad_jacobian"])
+    dq = np.asarray(action[2:]).reshape(2, 5)
+    next_z = measurements["proprio"][2] * 1000 + np.einsum("ij,ij->i", jacobian[:, 2, :], dq).mean()
+    moment = np.linalg.norm(np.asarray(robot["handle_wrenches"])[:, 3:], axis=1).max()
+    # The norm of two quantized components can round one ulp below
+    # the threshold, e.g. 0.081 and 0.108 N m.
+    if next_z <= 72.0 and moment < np.nextafter(0.135, 0.0):
+        return None
+    return {
+        "reason": "height" if next_z > 72.0 else "moment",
+        "next_z_mm": round(float(next_z), 3),
+        "peak_nm": round(float(moment), 5),
+    }
+
+
 def describe(obs, *, tray_estimate=False):
     """Copy the measured state. Image and goal travel separately in the model request."""
     keys = ("task", "track", "step", "remaining", "proprio", *_FIELDS[_task(obs)])
@@ -335,6 +360,12 @@ def instructions(obs, *, tray_estimate=False):
                 "image_times_ms gives exposure times in simulated milliseconds. "
                 "The flat tray interior is 216 mm across. Each ball is 12 mm in diameter. "
             )
+            if obs.get("camera") == "perspective":
+                sensing = sensing.replace(
+                    "overhead images.",
+                    "fixed perspective images (32.5 degrees vertical field of view). "
+                    "The apparent scale changes while lifting.",
+                )
         elif obs.get("camera") in ("perspective", "inspection", "skylight"):
             sensing = (
                 "Images show the two arms and tray from a fixed perspective camera, 32.5 degrees "

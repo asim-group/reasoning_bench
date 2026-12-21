@@ -1,4 +1,4 @@
-"""One persistent Blender process per Runoff perspective camera.
+"""One persistent Blender process per Runoff or Four Marbles perspective camera.
 
 A single scene description contains static visual geometry and calibration.
 Each exposure transmits only a frozen pose, with no simulation advances.
@@ -52,6 +52,21 @@ def studio_path():
     return Path(sysconfig.get_path("data")) / "share/reasoning-bench/render_studio.py"
 
 
+def _uniform_spheres(model):
+    """Only unmarked spheres are optically invariant under rotation."""
+    if mj.mj_name2id(model, mj.mjtObj.mjOBJ_GEOM, "marble_0") < 0:
+        return []
+    ids = [model.geom(f"marble_{i}").id for i in range(4)]
+    finish = model.material("enamel")
+    if (
+        np.any(model.geom_type[ids] != mj.mjtGeom.mjGEOM_SPHERE)
+        or np.any(model.geom_matid[ids] != finish.id)
+        or np.any(finish.texid >= 0)
+    ):
+        raise ValueError("Four Marbles requires four uniform untextured spheres")
+    return ids
+
+
 def scene_data(trial):
     """Export all visible mesh instances and the fixed MuJoCo pinhole calibration."""
     m, d = trial.model, trial.data
@@ -59,7 +74,7 @@ def scene_data(trial):
     for i, item in enumerate(items):
         if item["name"].startswith(("deck_", "wall_", "slot_")):
             item["local"] = m.geom_pos[i].tolist()
-    return {
+    data = {
         "objects": items,
         "top": {
             "pos": d.camera("top").xpos.tolist(),
@@ -70,6 +85,9 @@ def scene_data(trial):
         "samples": SAMPLES,
         "seed": SEED,
     }
+    if _uniform_spheres(m):
+        data["four_marbles"] = True
+    return data
 
 
 def pose(trial):
@@ -79,6 +97,9 @@ def pose(trial):
     transforms[:, :3] = d.geom_xpos
     for quat, mat in zip(transforms[:, 3:], d.geom_xmat, strict=True):
         mj.mju_mat2Quat(quat, mat)
+    # Keep true centre motion. Rotating a tessellated approximation of a
+    # featureless sphere would add artificial silhouette and highlight cues.
+    transforms[_uniform_spheres(trial.model), 3:] = (1, 0, 0, 0)
     return {
         "transforms": transforms.tolist(),
         "tray_position": d.xpos[trial.board].tolist(),
@@ -91,14 +112,14 @@ class CyclesCamera:
 
     def __init__(self, trial):
         if (
-            not trial.runoff
+            not (trial.runoff or _uniform_spheres(trial.model))
             or getattr(trial, "camera", None) != "perspective"
             or trial.lighting is not None
             or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_BODY, "turnstile") >= 0
             or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_GEOM, "cover_0") >= 0
         ):
             raise ValueError(
-                "Cycles requires uncovered Runoff with the perspective servo camera and default lighting"
+                "Cycles requires uncovered Runoff or Four Marbles with the perspective servo camera and default lighting"
             )
         self.trial = trial
         self.process = self.directory = None
@@ -176,9 +197,9 @@ class CyclesCamera:
             deadline = time.monotonic() + 120
             while not self.output.is_file():
                 if self.process.poll() is not None:
-                    raise RuntimeError("Blender failed to render the Runoff camera")
+                    raise RuntimeError("Blender failed to render the Cycles camera")
                 if time.monotonic() >= deadline:
-                    raise RuntimeError("Cycles Runoff camera timed out")
+                    raise RuntimeError("Cycles camera timed out")
                 time.sleep(0.02)
             with Image.open(self.output) as im:
                 if im.size != (WIDTH, WIDTH):

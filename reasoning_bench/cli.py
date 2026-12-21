@@ -95,7 +95,7 @@ def parser():
     evaluate.add_argument(
         "--share-reset",
         action="store_true",
-        help="Reuse an identical Cycles reset within paired Runoff trials.",
+        help="Reuse an identical Cycles reset within paired Runoff or Four Marbles trials.",
     )
     evaluate.add_argument(
         "--support",
@@ -107,6 +107,11 @@ def parser():
         action="store_true",
         help="Treat adjoining slabs as one contact surface in SO-101 servo runs of Runoff, "
         "Turnstile, Escapement and Four Marbles, including the calibrated gate handoff.",
+    )
+    evaluate.add_argument(
+        "--servo-monitor",
+        action="store_true",
+        help="End repetitions early on projected height or wrist moment warnings for tray agents.",
     )
     evaluate.add_argument(
         "--tray-estimate",
@@ -121,7 +126,7 @@ def parser():
     evaluate.add_argument(
         "--camera",
         choices=("perspective", "inspection", "skylight", "diffuse"),
-        help="Oblique Marble Maze view, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
+        help="Perspective on either tray, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -327,7 +332,9 @@ def _compare(args, folder, options):
                 comparison["camera"] = args.camera
             if args.renderer == "cycles":
                 comparison["renderer"] = args.renderer
-            if args.share_reset:
+            if args.share_reset or (
+                args.task == FOUR_MARBLES and args.renderer == "cycles" and args.ball == "paired"
+            ):
                 comparison["share_reset"] = True
             if args.start_at_gate:
                 comparison["start_at_gate"] = True
@@ -337,6 +344,8 @@ def _compare(args, folder, options):
                 comparison["wrist_sensors"] = True
             if args.tray_estimate:
                 comparison["tray_estimate"] = True
+            if args.servo_monitor:
+                comparison["servo_monitor"] = True
             if args.union_deck:
                 comparison["union_deck"] = True
     if args.task == BALANCE:
@@ -373,6 +382,8 @@ def _compare(args, folder, options):
                 labels.append("wrist sensors")
             if comparison.get("tray_estimate"):
                 labels.append("tray estimate")
+            if comparison.get("servo_monitor"):
+                labels.append("servo monitor")
             if comparison.get("union_deck"):
                 labels.append("union deck")
         if "level" in comparison:
@@ -427,6 +438,12 @@ def _compare_models(models, folder, options):
 def dispatch(args):
     if (
         args.command == "run"
+        and args.servo_monitor
+        and not (args.task in TRAY_TASKS and args.wrist_sensors and (args.model or args.models))
+    ):
+        raise ValueError("--servo-monitor requires a tray servo agent with --wrist-sensors")
+    if (
+        args.command == "run"
         and args.tray_estimate
         and not (args.task in TRAY_TASKS and args.wrist_sensors and (args.model or args.models))
     ):
@@ -441,8 +458,10 @@ def dispatch(args):
         )
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")
-    if args.command == "run" and (args.start_at_gate or args.share_reset) and args.task != MARBLE:
-        raise ValueError("--start-at-gate and --share-reset require --task marble-maze")
+    if args.command == "run" and args.start_at_gate and args.task != MARBLE:
+        raise ValueError("--start-at-gate requires --task marble-maze")
+    if args.command == "run" and args.share_reset and args.task not in TRAY_TASKS:
+        raise ValueError("--share-reset requires --task marble-maze or four-marbles")
     if args.command == "run" and (
         args.support and args.task != MARBLE or args.wrist_sensors and args.task not in TRAY_TASKS
     ):
@@ -476,8 +495,8 @@ def dispatch(args):
         if args.track not in (None, "servo"):
             raise ValueError("--interface servo conflicts with the selected --track")
         args.track = "servo"
-    if args.command == "run" and args.renderer and args.task != MARBLE:
-        raise ValueError("--renderer is available on Lab tasks and Marble Maze only")
+    if args.command == "run" and args.renderer and args.task not in TRAY_TASKS:
+        raise ValueError("--renderer is available on Lab tasks and tray tasks only")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
         return lab_cli.inspect(args)
     if args.command == "report" and any(
@@ -614,6 +633,7 @@ def dispatch(args):
             print(
                 "\nUse --maze stagger with servo for shallow interior pockets and a continuous deck."
                 "\nUse --maze shallow for wide pockets with two different release thresholds."
+                "\nUse --camera perspective on servo for a fixed oblique view, optionally with --renderer cycles."
                 "\nUse --policy precision to control both arms from the public observations. Use --interface servo --camera-only for two SO-101 arms with direct joint commands and no ball measurements. "
                 "The run reports the final and best number of simultaneously seated marbles."
             )
@@ -657,6 +677,7 @@ def dispatch(args):
             "share_reset": args.share_reset,
             "wrist_sensors": args.wrist_sensors,
             "tray_estimate": args.tray_estimate,
+            "servo_monitor": args.servo_monitor,
             "union_deck": args.union_deck,
             "ball": args.ball,
             "occlusion": args.occlusion,

@@ -61,6 +61,8 @@ Only the camera shows the four balls and pockets. Each decision gets up to three
 
 These are raw policy observations. The [skylight option](optics.py) combines 16 light samples at one pose. A gripper can hide a brass fastener. Use [the three-corner controller](../../examples/four_rail.py) for this view. The camera remains orthographic and depth is difficult to judge from a single frame.
 
+For a model operating the motors directly, add `--servo-monitor --wrist-sensors` to let a [height or handle moment warning](../../docs/agents.md#what-the-agent-controls) interrupt a repeated command. This is a separate evaluation condition. All ten increments still come from the agent.
+
 - `--union-deck` removes collisions with internal edges between flat tiles while retaining the four pocket openings, sloped faces and ball contacts. The [shallow ramp check](../../docs/research/trials/four-rolling.json) found a spurious reversal without this option. Use the same setting throughout a comparison.
 - `--ball paired` gives A and B the same starting positions and pockets. Two solid spheres and two hollow spheres swap diagonals. All four have the same finish, 3 g mass and 6 mm radius. The initial images match exactly. Their rolling accelerations differ. [Measurements and limitations](../../docs/research/campaign.md#four-marbles-under-direct-joint-control) include the sensitivity to the physics timestep.
 
@@ -86,6 +88,26 @@ reasoning-bench run --task four-marbles --maze stagger --robot so101 --interface
 ```
 
 Use `--camera diffuse` for the pictured 16-sample view. It removes the visible spin of the polygon mesh on unmarked spheres and applies a fixed optical blur to the whole frame. The camera still resolves ball translation. The [controlled trials](../../docs/research/campaign.md#interior-pockets-and-mixed-depths) compare a short pulse, a longer release with visual feedback, and a second physics timestep. A real tray and matched camera recordings are still needed to measure transfer.
+
+### Perspective camera
+
+These are the 640 × 640 policy images after the same 41 motor commands. The oblique lens covers 32.5° vertically. The tray grows in the image during pickup. Cycles makes the sloping faces and ball shadows easier to see. Brightness also changes with position on the tray.
+
+| MuJoCo | Blender Cycles |
+| --- | --- |
+| ![Shallow tray and arms viewed by the MuJoCo camera](../../docs/research/trials/four-perspective-001/native-shallow-41.png) | ![The same raised tray with illuminated slopes and ball shadows](../../docs/research/trials/four-perspective-001/shallow-41.png) |
+
+```bash
+reasoning-bench run --task four-marbles --maze shallow --robot so101 --interface servo \
+  --camera-only --camera perspective --wrist-sensors --ball paired --seeds 0 1 2 \
+  --policy examples/four_perspective.py:Policy --out runs/four-perspective
+
+reasoning-bench run --task four-marbles --maze shallow --robot so101 --interface servo \
+  --camera-only --camera perspective --renderer cycles --wrist-sensors --ball paired --seeds 0 \
+  --policy examples/four_perspective.py:Policy --out runs/four-cycles
+```
+
+Cycles requires Blender on PATH. It renders every requested exposure before the policy acts. Each frame took about 6–10 seconds in the camera audit. Paired inertia trials automatically reuse an exact matching Cycles reset. This prevents a one-level change in a few RGB channels between independent renders from distinguishing twins. Later ball motion comes from MuJoCo. [The example controller](../../examples/four_perspective.py) uses the known camera calibration, visible rail fasteners and measured tilt to locate the tray.
 
 ## Robot and policy interface
 

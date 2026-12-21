@@ -20,12 +20,15 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
         step_limit=BUDGET,
         camera_only=True,
         camera=None,
+        renderer=None,
         wrist_sensors=False,
         union_deck=False,
         pattern=None,
     ):
-        if camera not in (None, "skylight", "diffuse"):
-            raise ValueError("Choose the default overhead camera, skylight or diffuse")
+        if camera not in (None, "skylight", "diffuse", "perspective"):
+            raise ValueError("Choose the default overhead camera, skylight, diffuse or perspective")
+        if renderer is not None and (renderer != "cycles" or camera != "perspective"):
+            raise ValueError("Four Marbles Cycles requires --camera perspective")
         if type(union_deck) is not bool:
             raise ValueError("Expected a boolean union_deck")
         # Use the four-ball scene, local positions and grade. ServoTrial supplies
@@ -36,11 +39,13 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
             on_frame=on_frame,
             step_limit=step_limit,
             camera_only=camera_only,
+            camera="perspective" if camera == "perspective" else None,
+            renderer=renderer,
             wrist_sensors=wrist_sensors,
         )
         self.staggered = layout.staggered
         self.shallow = layout.shallow_pair is not None
-        if camera:
+        if camera in ("skylight", "diffuse"):
             if camera == "diffuse":
                 from . import diffuse as lens
             else:
@@ -62,7 +67,7 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
             configure(self, pattern)
 
     def image(self):
-        if self.camera:
+        if self.camera in ("skylight", "diffuse"):
             return self._lens.image(self)
         return super().image()
 

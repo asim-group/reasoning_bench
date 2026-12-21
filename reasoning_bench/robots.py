@@ -29,6 +29,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "support",
     "wrist_sensors",
     "tray_estimate",
+    "servo_monitor",
     "union_deck",
     "ball",
 }
@@ -87,20 +88,28 @@ def access(
     if task == FOUR_MARBLES and track == "servo":
         if (
             camera_only is not True
-            or camera not in (None, "skylight", "diffuse")
-            or any(v is not None for v in (support, lighting, renderer))
-            or any(type(v) is not bool for v in (union_deck, wrist_sensors))
+            or camera not in (None, "skylight", "diffuse", "perspective")
+            or any(v is not None for v in (support, lighting))
+            or any(type(v) is not bool for v in (union_deck, wrist_sensors, share_reset))
             or start_at_gate
-            or share_reset
             or maze not in ("classic", "stagger", "shallow")
         ):
             raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
+        if renderer is not None and (renderer != "cycles" or camera != "perspective"):
+            raise ValueError("Four Marbles Cycles requires --camera perspective")
+        if share_reset and (renderer != "cycles" or ball != "paired"):
+            raise ValueError("--share-reset requires --renderer cycles --ball paired")
+        # Twins must begin with identical pixels. Independent Cycles renders
+        # can differ by one level even for the same visible pose and seed.
+        share_reset = renderer == "cycles" and ball == "paired"
         return {
             "occlusion": "none",
             "privileged": False,
             "camera_only": True,
             "rgb": True,
             **({"maze": maze} if maze != "classic" else {}),
+            **({"renderer": renderer} if renderer else {}),
+            **({"share_reset": True} if share_reset else {}),
             **({"camera": camera} if camera else {}),
             **({"ball": ball} if ball else {}),
             **({"wrist_sensors": True} if wrist_sensors else {}),
@@ -350,6 +359,7 @@ def episode_identity(manifest):
         "support",
         "wrist_sensors",
         "tray_estimate",
+        "servo_monitor",
         "union_deck",
         "ball",
     )
@@ -406,8 +416,12 @@ def validate_robot(manifest):
             required.update(("maze", "union_deck"))
         if manifest.get("ball") == "paired":
             required.add("ball")
-        if manifest.get("camera") in ("skylight", "diffuse"):
+        if manifest.get("camera") in ("skylight", "diffuse", "perspective"):
             required.add("camera")
+            if manifest.get("renderer") == "cycles":
+                required.add("renderer")
+                if manifest.get("share_reset") is True:
+                    required.add("share_reset")
         if manifest.get("wrist_sensors") is True:
             required.add("wrist_sensors")
             if manifest.get("tray_estimate") is True and not manifest.get("builtin"):
@@ -416,6 +430,14 @@ def validate_robot(manifest):
             required.add("union_deck")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
+    if (
+        manifest["task"] in TRAY_TASKS
+        and manifest.get("track") == "servo"
+        and manifest.get("wrist_sensors") is True
+        and not manifest.get("builtin")
+        and manifest.get("servo_monitor") is True
+    ):
+        required.add("servo_monitor")
     if fields != required or manifest["version"] == "0.1.0":
         raise ValueError("Missing or incompatible robot configuration")
     saved = {k: manifest[k] for k in ROBOT_FIELDS}

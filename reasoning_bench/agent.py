@@ -40,6 +40,7 @@ class Motion:
 
     actions: list
     feedback: Callable
+    monitor: bool = False
 
 
 def _json(obj):
@@ -70,6 +71,7 @@ class RobotAgent:
         progress,
         *,
         tray_estimate=False,
+        servo_monitor=False,
     ):
         from .providers import resolve
 
@@ -83,6 +85,7 @@ class RobotAgent:
         self.out, self.timeout, self.progress = out, timeout, progress
         self.max_calls, self.images, self.save_frames = max_calls, images, save_frames
         self.tray_estimate = tray_estimate
+        self.servo_monitor = servo_monitor
         config = {
             "interface": "robot-tools-v1",
             "model": model,
@@ -92,6 +95,7 @@ class RobotAgent:
             "timeout_s": timeout,
             "system": SYSTEM,
             **({"tray_estimate": True} if tray_estimate else {}),
+            **({"servo_monitor": True} if servo_monitor else {}),
         }
         if base_url:
             # The chosen host is useful for comparisons. Never save a private URL or key.
@@ -135,6 +139,15 @@ class RobotAgent:
         tools = tools_for(obs)
         frames = []
         request = instructions(obs, tray_estimate=self.tray_estimate)
+        if self.servo_monitor:
+            request += (
+                " A monitor checks only repetitions within a call. While grasped it cancels "
+                "the remaining ticks if the average pad Jacobian projects tray height over "
+                "72 mm on the next tick or a measured handle moment reaches 0.135 N m. "
+                "The previous result then includes servo_warning with reason, next_z_mm "
+                "and peak_nm. The first tick always executes. The monitor cannot prevent "
+                "overshoot or an overload within a tick. You choose all commands."
+            )
         if self.images == "always":
             frames.extend(self._views(obs))
         elif self.images == "on-demand":
@@ -221,7 +234,7 @@ class RobotAgent:
                 return "stop"
             if obs["task"] == BALANCE and "needle_deg" not in obs:
                 self.frames = frames
-            return Motion(actions, partial(self.feedback, event))
+            return Motion(actions, partial(self.feedback, event), self.servo_monitor)
         self.end_reason = "call_limit"
         return "stop"
 
@@ -229,6 +242,8 @@ class RobotAgent:
         from .robot_tools import describe
 
         result = describe(after, tray_estimate=self.tray_estimate)
+        if self.servo_monitor and "servo_warning" in after:
+            result["servo_warning"] = after["servo_warning"]
         self._record(
             **event,
             status="motion",

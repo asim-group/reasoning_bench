@@ -114,6 +114,10 @@ def audit(folder):
     check(meta["task"] in TRAY_TASKS and meta.get("camera_only"), "camera-only condition")
     config = json.loads((folder / "agent.json").read_bytes())
     check(
+        config.get("servo_monitor", False) is meta.get("servo_monitor", False),
+        "servo monitor setting",
+    )
+    check(
         config.get("tray_estimate", False) == meta.get("tray_estimate", False),
         "tray estimator setting",
     )
@@ -145,6 +149,7 @@ def audit(folder):
             support=meta.get("support"),
             wrist_sensors=meta.get("wrist_sensors", False),
             tray_estimate=config.get("tray_estimate", False),
+            servo_monitor=config.get("servo_monitor", False),
             union_deck=meta.get("union_deck", False),
             ball=meta.get("ball"),
             seeds=meta["seeds"],

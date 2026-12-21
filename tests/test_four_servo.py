@@ -19,7 +19,7 @@ from reasoning_bench.policies import PolicyError
 from reasoning_bench.protocol import FOUR_MARBLES, FOUR_SERVO, observation
 from reasoning_bench.replay import replay
 from reasoning_bench.report import read_run
-from reasoning_bench.robot_tools import estimate_tray
+from reasoning_bench.robot_tools import estimate_tray, servo_warning
 from reasoning_bench.robots import select_robot
 from tests.test_agent import call
 from tools.check_marble_agent import audit
@@ -149,7 +149,11 @@ class FourServoTests(unittest.TestCase):
     def test_invalid_sensor_and_mount_combinations(self):
         for args in (
             (),
-            ("--camera-only", "--camera", "perspective"),
+            ("--camera-only", "--camera", "inspection"),
+            ("--camera-only", "--camera", "diffuse", "--renderer", "cycles"),
+            ("--camera-only", "--camera", "perspective", "--share-reset"),
+            ("--camera-only", "--servo-monitor"),
+            ("--camera-only", "--camera", "perspective", "--renderer", "cycles", "--share-reset"),
             ("--camera-only", "--robot", "yam"),
             ("--camera-only", "--support", "contact"),
             ("--camera-only", "--start-at-gate"),
@@ -160,6 +164,79 @@ class FourServoTests(unittest.TestCase):
         del self.flags[i : i + 2]
         self.assertIn("only on the servo track", self.cli("--ball", "paired", status=2))
         self.decide.assert_not_called()
+
+    def test_perspective_and_cycles_request_contract(self):
+        self.decide.side_effect = [call("stop")] * 2
+        summary = self.cli(
+            "--maze",
+            "shallow",
+            "--camera-only",
+            "--camera",
+            "perspective",
+            "--renderer",
+            "cycles",
+            "--ball",
+            "paired",
+            "--save-frames",
+        )
+        self.assertTrue(summary["share_reset"])
+        self.assertEqual(summary["renderer"], "cycles")
+        msg = json.loads(self.decide.call_args_list[0].kwargs["prompt"])
+        self.assertIn("32.5 degrees", msg["interface"])
+        self.assertNotIn("overhead", msg["interface"])
+        self.assertEqual(msg["measurements"]["renderer"], "cycles")
+        self.assertEqual(msg["measurements"]["camera"], "perspective")
+        self.assertEqual(audit(self.root)["calls"], 2)
+        meta, _, _ = read_run(self.root)
+        self.assertNotIn("overhead", meta["instructions"])
+        for field in ("camera", "renderer", "share_reset"):
+            altered = dict(meta)
+            del altered[field]
+            (self.root / "run.json").write_text(json.dumps(altered))
+            with self.assertRaises(ValueError):
+                read_run(self.root)
+
+    def test_monitor_uses_only_public_jacobians_and_wrist_packets(self):
+        jacobian = np.zeros((2, 6, 5))
+        jacobian[:, 2, 0] = [100, 200]
+        loads = np.zeros((2, 6))
+        robot = {"pad_jacobian": jacobian, "handle_wrenches": loads}
+        m = {"grasped": True, "proprio": [0, 0, 0.069], "robot": robot}
+        action = [0.0] * 12
+        action[2] = action[7] = 0.020
+        self.assertIsNone(servo_warning(m, action))
+        action[2] = 0.021
+        self.assertEqual(
+            servo_warning(m, action), {"reason": "height", "next_z_mm": 72.05, "peak_nm": 0.0}
+        )
+        action[2] = 0.0
+        loads[1] = [3, 0, 0, 0.081, -0.108, 0]
+        self.assertEqual(servo_warning(m, action)["reason"], "moment")
+        self.assertIsNone(servo_warning({"grasped": False}, action))
+
+    def test_monitor_reexposes_the_last_three_ticks_without_editing_commands(self):
+        move = call(
+            "servo", left_grip=1, right_grip=1, left_mrad=[0] * 5, right_mrad=[0] * 5, ticks=8
+        )
+        self.decide.side_effect = [move, call("stop")] * 2
+        warning = {"reason": "moment", "next_z_mm": 0.0, "peak_nm": 0.14}
+        with patch(
+            "reasoning_bench.robot_tools.servo_warning",
+            side_effect=lambda packet, command: warning if packet["step"] == 3 else None,
+        ):
+            summary = self.cli(
+                "--camera-only", "--wrist-sensors", "--servo-monitor", "--save-frames"
+            )
+            self.assertTrue(summary["servo_monitor"])
+            msg = json.loads(self.decide.call_args_list[1].kwargs["prompt"])
+            self.assertEqual(msg["image_times_ms"], [50, 100, 150])
+            self.assertEqual(msg["previous"][0]["executed"], 3)
+            self.assertEqual(msg["previous"][0]["result"]["servo_warning"], warning)
+            self.assertEqual(audit(self.root)["calls"], 4)
+        self.assertEqual(len(replay(self.root)), 2)
+        _, rows, _ = read_run(self.root)
+        self.assertEqual([row["steps"] for row in rows], [3, 3])
+        self.assertEqual(rows[0]["actions"], [[1, 1, *([0] * 10)]] * 3)
 
     def test_interior_twin_goals_deck_and_replay(self):
         move = call(

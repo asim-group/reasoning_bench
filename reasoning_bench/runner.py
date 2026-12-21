@@ -142,8 +142,20 @@ def episode(
             if motion:
                 start = trial.data.time
             batch = motion.actions if motion else (action,)
+            warning = None
             for index_in_batch, command in enumerate(batch):
-                if task in TRAY_TASKS and camera_only and index_in_batch >= len(batch) - 2:
+                if motion and motion.monitor and index_in_batch:
+                    from .robot_tools import describe, servo_warning
+
+                    # Capture every repeat boundary so an early return has the
+                    # same two preceding images as a scheduled observation.
+                    current = observation(
+                        trial, track, prompt, len(actions), moved, rgb, task=task, camera_only=True
+                    )
+                    warning = servo_warning(describe(current), command)
+                    if warning:
+                        break
+                elif task in TRAY_TASKS and camera_only and index_in_batch >= len(batch) - 2:
                     # Preserve the last two 20 Hz samples even for a long model command.
                     trial.capture()
                 if viewer is not None:
@@ -168,6 +180,8 @@ def episode(
                     task=task,
                     camera_only=camera_only,
                 )
+                if warning:
+                    after["servo_warning"] = warning
                 motion.feedback(after, trial.data.time - start, len(actions) - obs["step"])
         row = finish(case, trial, track, actions, task=task)
         if viewer is not None:
@@ -223,6 +237,7 @@ def run(
     start_at_gate=False,
     share_reset=False,
     tray_estimate=False,
+    servo_monitor=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -240,6 +255,11 @@ def run(
     elif robot is None:
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
+    if type(servo_monitor) is not bool or (
+        servo_monitor
+        and not (task in TRAY_TASKS and policy == "agent" and track == "servo" and wrist_sensors)
+    ):
+        raise ValueError("--servo-monitor requires a tray servo agent with --wrist-sensors")
     if tray_estimate and not (
         task in TRAY_TASKS and policy == "agent" and track == "servo" and wrist_sensors
     ):
@@ -287,6 +307,7 @@ def run(
         protocol = gate_start.protocol(union_deck)
         for case in suite:
             gate_start.commands(case, union_deck=union_deck)
+    share_reset = settings.get("share_reset", False)
     exposures = nullcontext()
     reset_hashes = {} if share_reset or (task == FOUR_MARBLES and ball == "paired") else None
     if share_reset:
@@ -316,6 +337,7 @@ def run(
             timeout,
             progress,
             tray_estimate=tray_estimate,
+            servo_monitor=servo_monitor,
         )
     else:
         agent = None if builtin else load_policy(policy, timeout=timeout)
@@ -332,6 +354,7 @@ def run(
         "case_ids": [c.id for c in suite],
         "policy": _policy_label(policy, name or model),
         **({"tray_estimate": True} if tray_estimate else {}),
+        **({"servo_monitor": True} if servo_monitor else {}),
         "builtin": builtin,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),

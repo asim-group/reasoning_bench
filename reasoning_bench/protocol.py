@@ -184,6 +184,15 @@ def default_prompt(task, maze, *, start_at_gate=False):
 
 def policy_instructions(task, track, camera_only, camera=None, *, start_at_gate=False):
     """Keep the saved contract consistent with the channels sent to a policy."""
+    if task == FOUR_MARBLES and track == "servo" and camera == "perspective":
+        return (
+            TASKS[task]
+            .instructions[track]
+            .replace(
+                "overhead RGB view",
+                "fixed perspective RGB view (32.5 degree vertical field of view)",
+            )
+        )
     if task == MARBLE and camera in ("perspective", "inspection", "skylight") and track == "servo":
         servo = _SERVO_ACTIONS
         if start_at_gate:
@@ -247,7 +256,7 @@ def make_trial(
     if task == FOUR_MARBLES and track == "servo":
         from four_marbles.servo import FourServoTrial
 
-        if occlusion != "none" or any(v is not None for v in (support, renderer, lighting)):
+        if occlusion != "none" or any(v is not None for v in (support, lighting)):
             raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
         trial = FourServoTrial(
             layout,
@@ -255,6 +264,7 @@ def make_trial(
             on_frame=on_frame,
             camera_only=camera_only,
             camera=camera,
+            renderer=renderer,
             wrist_sensors=wrist_sensors,
             union_deck=union_deck,
             pattern=ball,

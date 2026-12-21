@@ -1062,6 +1062,22 @@ On seed 0 under skylight, [Astra](trials/four-stagger-astra-001/) issued 64 requ
 
 Under diffuse lighting, the [original controller](trials/four-stagger-diffuse-001/) exhausted 1,200 ticks on A with three seated and finished B in 192 ticks. The [release controller](trials/four-stagger-unwedge-001/) solved both, taking 242 ticks on A and 310 on B. This is one pair and the intervention can cost time even when it works.
 
+The [warning audit](trials/four-stagger-astra-001/tray-limits.json) checked the original Astra and scripted commands at 1, 0.5 and 0.25 ms. The public measurements flagged the two Astra stops 34–42 ms before termination. The two scripted runs triggered no warnings. In six separate simulations, holding targets for 250 ms from the warning avoided both limits at each resolution. This only tests those failure traces. At both finer resolutions the frozen scripted commands ended with three balls seated. A fresh closed-loop run can choose different commands.
+
+```bash
+python -m tools.check_tray_limits --steps-us 1000 500 250 --out runs/tray-limits.json
+```
+
+#### Perspective control on Four Marbles
+
+The [matched images](../../tasks/four_marbles/#perspective-camera) come directly from the policy camera. The [optics check](trials/four-perspective-001/verification.json) found a worst orange centroid error of 0.254 pixels across nine Cycles frames. All three fixtures returned identical cached twin resets. Continuous synthetic lighting, clean plastic, clipping on the arms and the absence of measured lens distortion limit the comparison to a real camera.
+
+In the [initial pilot](trials/four-perspective-001/pilots.json), a fixed release pulse ended with two balls seated after 500 ticks on Shallow 0A. The revised tracker estimates the insert radius from the first RGB image and switches to adaptive release for the wider mouths. It recovered 0A in 373 commands and solved [6/6 development episodes](trials/four-perspective-001/) with MuJoCo perspective RGB. All six replayed. The nine sampled Cycles frames test perception only.
+
+```bash
+python -m tools.check_four_cycles --maze all --frames runs/views --out runs/four-optics.json
+```
+
 ### Cycles policy camera
 
 The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.

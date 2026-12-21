@@ -1,9 +1,52 @@
-"""Blender-side process for the Runoff camera. Loaded with --factory-startup."""
+"""Blender-side process for the SO-101 cameras. Loaded with --factory-startup."""
 
 import importlib.util
 import json
 import sys
 from pathlib import Path
+
+
+def tray_studio(studio, scene):
+    """Photograph the exposed four-ball tray with light down the open handle gap."""
+    scene.camera.data.dof.use_dof = True
+    scene.camera.data.dof.focus_distance = 0.767
+    scene.camera.data.dof.aperture_fstop = 13
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -0.51
+    # The reflected window reveals the shallow facets through incidence
+    # alone. The light, colour and finish are the same for every pocket.
+    focus = (0, 0, 0.035)
+    studio.softbox("High window", (-0.025, 0.55, 0.76), (0.26, 0.52), 7.1, (1, 0.945, 0.89), focus)
+    studio.softbox(
+        "Ceiling bounce", (-0.345, -0.32, 0.49), (0.31, 0.36), 10.1, (0.87, 0.94, 1), focus
+    )
+    studio.softbox("Edge strip", (0.39, 0.03, 0.45), (0.52, 0.12), 1.1, (0.96, 0.97, 1), focus)
+    studio.FINISHES.update(
+        so101_polymer=((0.795, 0.401, 0.011), 0, 0.49, 0.025),
+        so101_servo=((0.021, 0.024, 0.029), 0.08, 0.43, 0.04),
+        enamel=((0.72, 0.064, 0.007), 0.0, 0.206, 0.43),
+        deck=((0.733, 0.717, 0.682), 0, 0.60, 0.012),
+        brass=((0.88, 0.503, 0.119), 0.70, 0.31, 0.02),
+        ink=((0.023, 0.043, 0.068), 0.42, 0.44, 0.017),
+        pocket=((0.005, 0.211, 0.205), 0.51, 0.282, 0.032),
+    )
+    for name, finish in (("ink", "bridge_alloy"), ("brass", "brass"), ("deck", "ivory")):
+        tree = studio.material(name).node_tree
+        studio.lab_surface(tree, tree.nodes["Principled BSDF"], finish, studio.FINISHES[name][2])
+
+    # Small variations in the ground ceramic deck are tied to the tray,
+    # independent of pocket or ball placement.
+    tree = studio.material("deck").node_tree
+    grain = tree.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 427
+    grain.inputs["Detail"].default_value = 2
+    tree.links.new(tree.nodes.new("ShaderNodeTexCoord").outputs["Object"], grain.inputs["Vector"])
+    tone = tree.nodes.new("ShaderNodeMixRGB")
+    tone.inputs[1].default_value = (0.636, 0.624, 0.595, 1)
+    tone.inputs[2].default_value = (0.820, 0.802, 0.756, 1)
+    tree.links.new(grain.outputs["Fac"], tone.inputs[0])
+    tree.links.new(tone.outputs[0], tree.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def workstation(studio, data):
@@ -23,11 +66,16 @@ def workstation(studio, data):
     for obj in list(bpy.data.objects):
         if obj.type == "LIGHT":
             bpy.data.objects.remove(obj, do_unlink=True)
-    focus = (0, 0, 0.05)
-    studio.softbox("Left window", (-0.57, -0.27, 0.79), (0.41, 0.57), 20, (1, 0.955, 0.92), focus)
-    studio.softbox("Cross fill", (0.57, 0.03, 0.69), (0.46, 0.69), 7, (0.78, 0.87, 1), focus)
-    studio.softbox("Edge", (0.44, 0.55, 0.49), (0.55, 0.14), 4.5, (0.85, 0.94, 1), focus)
-    studio.softbox("Low bounce", (-0.12, -0.56, 0.18), (0.37, 0.13), 1.0, (0.91, 0.97, 1), focus)
+    if not data.get("four_marbles"):
+        focus = (0, 0, 0.05)
+        studio.softbox(
+            "Left window", (-0.57, -0.27, 0.79), (0.41, 0.57), 20, (1, 0.955, 0.92), focus
+        )
+        studio.softbox("Cross fill", (0.57, 0.03, 0.69), (0.46, 0.69), 7, (0.78, 0.87, 1), focus)
+        studio.softbox("Edge", (0.44, 0.55, 0.49), (0.55, 0.14), 4.5, (0.85, 0.94, 1), focus)
+        studio.softbox(
+            "Low bounce", (-0.12, -0.56, 0.18), (0.37, 0.13), 1.0, (0.91, 0.97, 1), focus
+        )
     studio.FINISHES.update(
         so101_polymer=((0.85, 0.49, 0.010), 0, 0.46, 0.017),
         so101_servo=((0.018, 0.021, 0.027), 0.05, 0.44, 0.015),
@@ -38,6 +86,8 @@ def workstation(studio, data):
         warning=((0.66, 0.003, 0.024), 0, 0.57, 0),
         enamel=((0.814, 0.105, 0.004), 0.053, 0.18, 0.35),
     )
+    if data.get("four_marbles"):
+        tray_studio(studio, scene)
     wood = studio.material("trim_bench", lab=True)
     for node in wood.node_tree.nodes:
         if node.type == "TEX_NOISE":
@@ -142,6 +192,11 @@ def main():
             rails.append(item)
         elif item["name"].startswith("deck_"):
             deck.append(item)
+        elif data.get("four_marbles") and item["name"].startswith("socket_"):
+            # Keep all 16 actual inclined faces and their original transforms.
+            # The generic box chamfer would cut grooves along their intersections.
+            obj = studio.geometry(dict(item, material="pocket"))
+            obj.modifiers.clear()
         elif item["rgba"][3]:
             obj = studio.geometry(item)
             if item["material"] == "oak":
