@@ -116,6 +116,8 @@ With `--wrist-sensors`, `robot.midpoint_mm` is the gripping points' midpoint rel
 
 ## Four Marbles
 
+The [direct SO-101 interface](../tasks/four_marbles/#direct-joint-control) uses `--interface servo --camera-only`. The [RGB example](../examples/four_servo.py) estimates motion from the image stream and sends ten joint increments plus two grips. The following five-value interface applies to the default continuous track.
+
 Use `reasoning-bench run --task four-marbles --policy my_controller.py:Policy --rgb --live` with a Python policy. The direct simulator API expects one five-value command at 20 Hz. A custom policy controls pickup, tilt, braking and the final hold.
 
 | Key | Measurement |

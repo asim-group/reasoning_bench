@@ -67,6 +67,7 @@ reasoning-bench run --task four-marbles --model "$model" --live
 | [Marble Maze](../tasks/marble_maze/) | `pick_up`, then `tilt` with roll, pitch and duration | Grips and raises both handles over 26 ticks. Tilts from −8° to +8° per axis for 1–10 ticks of 50 ms each. Returns pose and wrist loads. By default it also supplies marble position and velocity. |
 | [Marble Maze servo](../tasks/marble_maze/#direct-joint-control) | `servo` with two grips, two five-element arrays and a duration | Each value in `left_mrad` and `right_mrad` adds −50 to +50 **milliradians per tick** to a motor target. Repeats for 1–10 ticks. Includes two forward Jacobians. Requires `--camera-only` and the standard SO-101 pair. |
 | [Four Marbles](../tasks/four_marbles/) | The same pickup and timed tilts | Both hands move one shared tray. Feedback includes all four positions and velocities, pocket positions and occupancy. |
+| [Four Marbles servo](../tasks/four_marbles/#direct-joint-control) | Two grips, ten joint increments in milliradians and a duration | The agent handles pickup and balancing. Overhead RGB and robot sensors are available. Ball state, pocket locations, occupancy and sphere construction are withheld. |
 | [Balance](../tasks/balance/) | `probe` or `place` with a zero-based cube index and distance in mm | Panda performs the grasp and transfer. A probe returns the needle response and puts the weight back. A placement commits the answer. Hidden masses and ballast remain private. |
 
 For example, `tilt(roll_deg=1.2, pitch_deg=-0.5, ticks=8)` commands an absolute target for 400 ms. The model must decide when to brake. It can neither set marble velocity nor read a route. The runner checks the tool, field types, limits, grip state and remaining steps locally, then stops the motion immediately if the simulation ends. `stop` ends an attempt. These are bounded skills on each task's default track. A score reflects the planner and local controller together.
@@ -88,7 +89,7 @@ The request contains the task goal, coordinate conventions, current measurements
 | `--camera-only` on Lab tasks | Withholds numerical object state, including in history and retry feedback. Keeps the goal, arm readings and control interface. |
 | `--renderer cycles` on Lab tasks | Renders RGB for the actor using Blender on PATH. The default is MuJoCo. |
 
-Occlusion only changes visibility. Choose [camera-only Marble Maze](../tasks/marble_maze/#tracking-without-ball-coordinates) to withhold ball motion as well. Four Marbles keeps its numerical readings. Compare runs with the same observation settings. The [Codex example](../examples/astra/) has a different action interface and can batch moves. To compare Astra against other models, run every participant through `--models`.
+Occlusion only changes visibility. Choose [camera-only Marble Maze](../tasks/marble_maze/#tracking-without-ball-coordinates) or [Four Marbles servo](../tasks/four_marbles/#direct-joint-control) to withhold ball motion as well. Compare runs with the same observation settings. The [Codex example](../examples/astra/) has a different action interface and can batch moves. To compare Astra against other models, run every participant through `--models`.
 
 ## Direct API keys and private endpoints
 

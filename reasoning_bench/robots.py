@@ -46,6 +46,7 @@ BASELINES = {
     (MARBLE, "servo"): (),
     (BALANCE, "discrete"): ("oracle", "predict"),
     (FOUR_MARBLES, "continuous"): ("precision",),
+    (FOUR_MARBLES, "servo"): (),
 }
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
@@ -79,8 +80,31 @@ def access(
         raise ValueError(f"For {task} ({track}) choose {', '.join(allowed)} or a custom policy")
     if occlusion not in TASK_OCCLUSIONS[task]:
         raise ValueError(f"For {task} choose --occlusion from {', '.join(TASK_OCCLUSIONS[task])}")
+    if task == FOUR_MARBLES and ball is not None and (track != "servo" or ball != "paired"):
+        raise ValueError("Four Marbles supports --ball paired only on the servo track")
+    if task == FOUR_MARBLES and track == "servo":
+        if (
+            camera_only is not True
+            or camera not in (None, "skylight")
+            or any(v is not None for v in (support, lighting, renderer))
+            or any(type(v) is not bool for v in (union_deck, wrist_sensors))
+            or start_at_gate
+            or share_reset
+            or maze != "classic"
+        ):
+            raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
+        return {
+            "occlusion": "none",
+            "privileged": False,
+            "camera_only": True,
+            "rgb": True,
+            **({"camera": camera} if camera else {}),
+            **({"ball": ball} if ball else {}),
+            **({"wrist_sensors": True} if wrist_sensors else {}),
+            **({"union_deck": True} if union_deck else {}),
+        }
     if type(camera_only) is not bool or (camera_only and task not in (BALANCE, MARBLE)):
-        raise ValueError("--camera-only requires Balance or Marble Maze")
+        raise ValueError("--camera-only requires Balance, Marble Maze or Four Marbles servo")
     if camera_only and task == MARBLE and builtin:
         raise ValueError("The Marble Maze oracle requires numeric ball motion. Omit --camera-only.")
     if camera_only and builtin == "predict":
@@ -373,6 +397,18 @@ def validate_robot(manifest):
                         required.add("tray_estimate")
                 if manifest.get("union_deck") is True:
                     required.add("union_deck")
+    if manifest["task"] == FOUR_MARBLES and manifest["track"] == "servo":
+        required.add("camera_only")
+        if manifest.get("ball") == "paired":
+            required.add("ball")
+        if manifest.get("camera") == "skylight":
+            required.add("camera")
+        if manifest.get("wrist_sensors") is True:
+            required.add("wrist_sensors")
+            if manifest.get("tray_estimate") is True and not manifest.get("builtin"):
+                required.add("tray_estimate")
+        if manifest.get("union_deck") is True:
+            required.add("union_deck")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":
@@ -381,7 +417,7 @@ def validate_robot(manifest):
     if saved["robot"] not in ROBOTS:
         raise ValueError("Unknown or retired robot. Replay this run with its original revision.")
     expected = robot_config(saved["robot"], saved["arm"], task=manifest["task"])
-    if manifest["task"] == MARBLE and manifest.get("track") == "servo":
+    if manifest["task"] in TRAY_TASKS and manifest.get("track") == "servo":
         from marble_maze.servo import validate_fixture
 
         validate_fixture(expected["arm"])

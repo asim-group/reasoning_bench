@@ -14,12 +14,26 @@ from .scene import xml
 class FourMarblesTrial(MarbleTrial):
     _scene = staticmethod(partial(scene, build_xml=xml))
 
-    def __init__(self, layout, *, arm=None, on_frame=None, step_limit=BUDGET, occlusion="none"):
+    def __init__(
+        self,
+        layout,
+        *,
+        arm=None,
+        on_frame=None,
+        step_limit=BUDGET,
+        occlusion="none",
+        camera_only=False,
+    ):
         self._pockets = np.asarray(layout.pockets)
         self._occupied = np.zeros(4, dtype=bool)
         self.best_seated = 0
         super().__init__(
-            layout, arm=arm, on_frame=on_frame, step_limit=step_limit, occlusion=occlusion
+            layout,
+            arm=arm,
+            on_frame=on_frame,
+            step_limit=step_limit,
+            occlusion=occlusion,
+            camera_only=camera_only,
         )
 
     def _local(self):

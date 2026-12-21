@@ -5,7 +5,7 @@ from math import cos, radians, sin
 import numpy as np
 from marble_maze.control import LIFT, handles
 
-from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS
+from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS, TRAY_TASKS
 
 _MOVES = {
     "both_left": "<",
@@ -33,13 +33,22 @@ _FIELDS = {
         "needle_deg",
     ),
     MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms", "camera", "renderer"),
-    FOUR_MARBLES: ("grasped", "grips", "wrist_load_n", "marbles", "pockets", "occupied"),
+    FOUR_MARBLES: (
+        "grasped",
+        "grips",
+        "wrist_load_n",
+        "marbles",
+        "pockets",
+        "occupied",
+        "time_ms",
+        "camera",
+    ),
 }
 
 
 def _task(obs):
     task = obs["task"]
-    if task == MARBLE and obs["track"] == "servo":
+    if task in TRAY_TASKS and obs["track"] == "servo":
         return task
     if task not in _FIELDS or obs["track"] != TASKS[task].default_track:
         raise ValueError("Robot tools require a supported task on its default track")
@@ -69,7 +78,7 @@ def _actions(task, obs):
     remaining = obs["remaining"]
     if remaining <= 0:
         return
-    if task == MARBLE and obs["track"] == "servo":
+    if task in TRAY_TASKS and obs["track"] == "servo":
         grip = {"type": "integer", "enum": [-1, 0, 1]}
         deltas = {
             "type": "array",
@@ -195,11 +204,11 @@ def _validate_tray_estimate(obs, enabled):
         return
     if (
         enabled is not True
-        or obs.get("task") != MARBLE
+        or obs.get("task") not in TRAY_TASKS
         or obs.get("track") != "servo"
         or not {"midpoint_mm", "handle_wrenches"} <= obs.get("robot", {}).keys()
     ):
-        raise ValueError("Tray estimate requires Marble Maze servo with wrist sensors")
+        raise ValueError("Tray estimate requires tray servo control with wrist sensors")
 
 
 def estimate_tray(measurements):
@@ -317,7 +326,13 @@ def instructions(obs, *, tray_estimate=False):
         else "red hole"
     )
     if obs["track"] == "servo":
-        if obs.get("camera") in ("perspective", "inspection", "skylight"):
+        if task == FOUR_MARBLES:
+            sensing = (
+                "Track all four orange marbles and corner recesses in the overhead images. "
+                "image_times_ms gives exposure times in simulated milliseconds. "
+                "The flat tray interior is 216 mm across. Each ball is 12 mm in diameter. "
+            )
+        elif obs.get("camera") in ("perspective", "inspection", "skylight"):
             sensing = (
                 "Images show the two arms and tray from a fixed perspective camera, 32.5 degrees "
                 "vertical field of view. Scale changes as you lift. Use image_times_ms to estimate "
@@ -361,6 +376,15 @@ def instructions(obs, *, tray_estimate=False):
                 "Velocity can change during a tick and holding targets does not stop motion "
                 "instantly. The estimate is null before grasping. "
             )
+    if task == FOUR_MARBLES and obs["track"] == "servo":
+        return (
+            common
+            + tray
+            + (
+                "All four marbles share the tilt. Hold one marble in each pocket within "
+                "4.5 mm of its center, below 15 mm/s, for 400 ms simultaneously."
+            )
+        )
     goal = (
         "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
         f"Avoid the {holes}. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."

@@ -16,7 +16,7 @@ from . import __version__
 from .protocol import (
     BALANCE,
     FOUR_MARBLES,
-    MARBLE,
+    FOUR_SERVO,
     TASK,
     TASKS,
     TRAY_TASKS,
@@ -171,7 +171,24 @@ def _valid_measurements(row, task, track):
                 )
             )
         )
-    if task == MARBLE and track == "servo":
+    if task == FOUR_MARBLES and not (
+        type(row["seated"]) is int
+        and type(row["best_seated"]) is int
+        and 0 <= row["seated"] <= row["best_seated"] <= 4
+        and type(row["dwell_ms"]) is int
+        and 0 <= row["dwell_ms"] <= four_marbles.DWELL_MS
+        and (row["dwell_ms"] == 0 or row["seated"] == 4)
+        and (
+            not row["success"]
+            or (
+                row["dwell_ms"] == four_marbles.DWELL_MS
+                and row["grasped"] is True
+                and row["lifted"] is True
+            )
+        )
+    ):
+        return False
+    if task in TRAY_TASKS and track == "servo":
         from marble_maze.servo import valid_action
 
         return (
@@ -196,23 +213,6 @@ def _valid_measurements(row, task, track):
             )
         )
     if track == "continuous":
-        if task == FOUR_MARBLES and not (
-            type(row["seated"]) is int
-            and type(row["best_seated"]) is int
-            and 0 <= row["seated"] <= row["best_seated"] <= 4
-            and type(row["dwell_ms"]) is int
-            and 0 <= row["dwell_ms"] <= four_marbles.DWELL_MS
-            and (row["dwell_ms"] == 0 or row["seated"] == 4)
-            and (
-                not row["success"]
-                or (
-                    row["dwell_ms"] == four_marbles.DWELL_MS
-                    and row["grasped"] is True
-                    and row["lifted"] is True
-                )
-            )
-        ):
-            return False
         width = 5 if task in TRAY_TASKS else 3
         return (
             type(row["contact_steps"]) is int
@@ -274,7 +274,7 @@ def read_run(folder):
         raise ValueError("Unsupported task for this run format")
     spec = TASKS[task]
     continuation = manifest.get("start_at_gate", False)
-    protocol = spec.protocol
+    protocol = FOUR_SERVO if task == FOUR_MARBLES and track == "servo" else spec.protocol
     if continuation:
         from marble_maze import gate_start
 
@@ -347,7 +347,7 @@ def read_run(folder):
     for case, row in zip(suite, rows, strict=True):
         if (
             row["id"] != case.id
-            or (task == MARBLE and row.get("construction") != case.paired_ball)
+            or (task in TRAY_TASKS and row.get("construction") != case.paired_ball)
             or row["family"] != case.family
             or canonical({k: row[k] for k in CONDITION_FIELDS.intersection(row)}) != identity
             or type(row["seed"]) is not int
@@ -383,7 +383,7 @@ def display(summary):
     condition = f"  /  maze {summary['maze']}" if "maze" in summary else ""
     if "ball" in summary:
         condition += f"  /  ball {summary['ball']}"
-    if "maze" in summary and summary.get("camera_only"):
+    if summary.get("task") in TRAY_TASKS and summary.get("camera_only"):
         condition += "  /  camera-only"
         if "lighting" in summary:
             condition += f"  /  lighting {summary['lighting']}"

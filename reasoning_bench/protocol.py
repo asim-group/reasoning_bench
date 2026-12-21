@@ -53,6 +53,7 @@ class Task:
 MARBLE = "marble-maze"
 BALANCE = "balance"
 FOUR_MARBLES = "four-marbles"
+FOUR_SERVO = "four-marbles-servo-v1"
 TRAY_TASKS = (MARBLE, FOUR_MARBLES)
 _TRAY_ACTIONS = (
     "Return [left_grip, right_grip, left_lift, right_lift, roll] in [-1, 1] at 20 Hz. "
@@ -126,9 +127,17 @@ TASKS = {
                 f"{four_marbles.SEAT_RADIUS * 1000:g} mm of their respective centres and below "
                 f"{four_marbles.SPEED_LIMIT * 1000:g} mm/s for {four_marbles.DWELL_MS} ms. "
                 "Return stop to finish."
-            )
+            ),
+            "servo": _SERVO_ACTIONS
+            + (
+                "Follow the four orange marbles and recessed seats in the overhead RGB view. "
+                "The tray interior is 216 mm across. rgb_history contains up to two "
+                "preceding frames, oldest first. frame_times_ms includes the current rgb. "
+                "Hold one marble in each seat within 4.5 mm of center and below 15 mm/s "
+                "simultaneously for 400 ms. Return stop to finish."
+            ),
         },
-        {"continuous": four_marbles.BUDGET},
+        {"continuous": four_marbles.BUDGET, "servo": four_marbles.BUDGET},
         "continuous",
         four_marbles.cases,
         four_marbles.SUITES,
@@ -194,6 +203,8 @@ def task_cases(task, split, seeds, *, maze="classic", level=None, ball=None):
         raise ValueError("--level requires --task balance")
     if task == MARBLE:
         return spec.cases(split, seeds, maze=maze, ball=ball)
+    if task == FOUR_MARBLES and ball == "paired" and maze == "classic":
+        return spec.cases(split, seeds, paired=True)
     if ball is not None:
         raise ValueError("--ball requires --task marble-maze --maze runoff")
     if maze != "classic":
@@ -221,6 +232,23 @@ def make_trial(
     support=None,
     ball=None,
 ):
+    if task == FOUR_MARBLES and track == "servo":
+        from four_marbles.servo import FourServoTrial
+
+        if occlusion != "none" or any(v is not None for v in (support, renderer, lighting)):
+            raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
+        trial = FourServoTrial(
+            layout,
+            arm=arm,
+            on_frame=on_frame,
+            camera_only=camera_only,
+            camera=camera,
+            wrist_sensors=wrist_sensors,
+            union_deck=union_deck,
+            pattern=ball,
+        )
+        trial.robot = robot
+        return trial
     if type(union_deck) is not bool or (
         union_deck and (task != MARBLE or track != "servo" or not getattr(layout, "runoff", ()))
     ):
@@ -294,7 +322,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
     }
     if trial.drive:
         obs["robot"] = {"name": trial.robot, **trial.drive.joint_state(trial.data)}
-        if task == MARBLE and track == "servo":
+        if task in TRAY_TASKS and track == "servo":
             obs["robot"]["target_rad"] = trial.data.ctrl.tolist()
     if task == BALANCE:
         obs.update(readings)
@@ -308,7 +336,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
                 obs["maze"] = "runoff"
             if not camera_only:
                 obs["marble"] = trial.marble()
-        else:
+        elif not camera_only:
             obs.update(marbles=trial.marbles(), pockets=trial.pockets(), occupied=trial.occupied())
         obs.update(
             grasped=trial.grasped,
@@ -317,7 +345,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         )
     if task == TASK and track == "discrete":
         obs.update(state=list(trial.state), moved=moved)
-    if task == MARBLE and camera_only:
+    if task in TRAY_TASKS and camera_only:
         from marble_maze.control import camera_readings
 
         obs.update(camera_readings(trial, obs))
@@ -371,6 +399,6 @@ def finish(case, trial, track, actions, *, task=TASK):
             first_left_optimal=None if first is None else first == optimal,
             efficiency=len(path) / len(actions) if row["success"] else 0.0,
         )
-    if task == MARBLE and case.paired_ball:
+    if task in TRAY_TASKS and case.paired_ball:
         row["construction"] = case.paired_ball
     return row

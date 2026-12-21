@@ -1,0 +1,160 @@
+"""Verify the image boundary, motor protocol and replay of the four-ball tray."""
+
+import io
+import json
+import tempfile
+import unittest
+from contextlib import closing, redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+from four_marbles.layout import pair
+from four_marbles.servo import FourServoTrial
+from marble_maze.bimanual import TwoArms
+
+from examples.servo_marble import pickup
+from reasoning_bench.cli import main
+from reasoning_bench.protocol import FOUR_MARBLES, FOUR_SERVO, observation
+from reasoning_bench.replay import replay
+from reasoning_bench.report import read_run
+from reasoning_bench.robot_tools import estimate_tray
+from reasoning_bench.robots import select_robot
+from tests.test_agent import call
+from tools.check_marble_agent import audit
+from tools.refine_servo import audit as refine
+
+
+class FourServoTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.arm = select_robot("so101", task=FOUR_MARBLES)[1]
+        self.decide = self.enterContext(
+            patch("reasoning_bench.providers.resolve")
+        ).return_value.decide
+        self.enterContext(
+            patch.object(FourServoTrial, "image", return_value=np.zeros((8, 8, 3), np.uint8))
+        )
+        self.flags = [
+            "run",
+            "--task",
+            FOUR_MARBLES,
+            "--model",
+            "codex/test",
+            "--interface",
+            "servo",
+            "--robot",
+            "so101",
+            "--out",
+            str(self.root),
+            "--json",
+        ]
+
+    def cli(self, *args, status=0):
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main([*self.flags, *args]), status, err.getvalue())
+        return err.getvalue() if status else json.loads(out.getvalue())
+
+    def test_policy_sees_only_recent_images_and_robot_state(self):
+        with (
+            patch.object(TwoArms, "command", side_effect=AssertionError("IK")),
+            patch.object(TwoArms, "loaded_command", side_effect=AssertionError("IK")),
+            closing(FourServoTrial(pair(1)[1], arm=self.arm, union_deck=True)) as t,
+        ):
+            t.robot = "urdf"
+            for step in range(32):
+                obs = observation(
+                    t, "servo", "goal", step, None, True, task=FOUR_MARBLES, camera_only=True
+                )
+                self.assertEqual(obs["remaining"], 1200 - step)
+                self.assertFalse(
+                    {"marbles", "occupied", "pockets", "marble", "seated", "id", "layout", "seed"}
+                    & obs.keys()
+                )
+                self.assertEqual(
+                    obs["frame_times_ms"], list(range(max(0, step - 2) * 50, step * 50 + 1, 50))
+                )
+                if step:
+                    self.assertFalse(obs["rgb_history"][-1].any())
+                obs["rgb"][:] = 1
+                t.step([1, 1, *(pickup(step) - obs["robot"]["target_rad"])])
+            self.assertTrue(t.lifted)
+            self.assertEqual(t.local.shape, (4, 3))
+            self.assertGreater(t.data.qpos[2], 0.06)
+            self.assertLess(t.max_moment, 0.01)
+            self.assertFalse(t.reason)
+            t.step([-1, 0, *([0] * 10)])
+            self.assertEqual(t.reason, "released")
+
+    def test_direct_agent_requests_and_replay(self):
+        move = call(
+            "servo", left_grip=1, right_grip=1, left_mrad=[0] * 5, right_mrad=[0] * 5, ticks=6
+        )
+        self.decide.side_effect = [move, call("stop")] * 2
+        stats = self.cli(
+            "--camera-only",
+            "--wrist-sensors",
+            "--tray-estimate",
+            "--union-deck",
+            "--ball",
+            "paired",
+            "--camera",
+            "skylight",
+            "--save-frames",
+        )
+        self.assertEqual(stats["protocol"], FOUR_SERVO)
+        self.assertEqual(stats["mean_seated"], 0)
+        self.assertTrue(stats["tray_estimate"])
+        requests = self.decide.call_args_list
+        self.assertEqual(requests[0].kwargs["prompt"], requests[2].kwargs["prompt"])
+        self.assertEqual([x["name"] for x in requests[0].kwargs["tools"]], ["servo", "stop"])
+        msg = json.loads(requests[1].kwargs["prompt"])
+        self.assertEqual(msg["image_times_ms"], [200, 250, 300])
+        self.assertEqual(len(requests[1].kwargs["images"]), 3)
+        self.assertIn("four orange marbles", msg["interface"])
+        self.assertNotIn("pick_up", msg["interface"])
+        self.assertNotIn("occupied", msg["interface"])
+        sensors = msg["measurements"]
+        self.assertEqual(sensors["tray_estimate"], estimate_tray(sensors))
+        self.assertLess(np.linalg.norm(sensors["tray_estimate"]["xy_mm"]), 1.0)
+        self.assertEqual(len(replay(self.root)), 2)
+        self.assertEqual(audit(self.root)["calls"], 4)
+        with self.assertRaisesRegex(ValueError, "multiple"):
+            refine(self.root, 51)
+        for held in (0, 100):
+            traces = refine(self.root, held)["trials"]
+            self.assertEqual(len(traces), 4)
+            for trace in traces:
+                for metrics in trace["step_us"].values():
+                    self.assertEqual(metrics["steps"], 6 + held // 50)
+                    self.assertEqual(metrics["seated"], 0)
+        _, rows, _ = read_run(self.root)
+        self.assertEqual({row["construction"] for row in rows}, {"diagonal", "opposite"})
+        self.assertNotEqual(rows[0]["scene_sha256"], rows[1]["scene_sha256"])
+        for change in (
+            {"construction": rows[1]["construction"]},
+            {"seated": 5},
+            {"best_seated": True},
+            {"actions": [[0] * 5] * 6},
+            {"union_deck": False},
+            {"dwell_ms": 2},
+        ):
+            forged = [dict(rows[0], **change), rows[1]]
+            (self.root / "episodes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in forged))
+            with self.assertRaises(ValueError):
+                read_run(self.root)
+
+    def test_invalid_sensor_and_mount_combinations(self):
+        for args in (
+            (),
+            ("--camera-only", "--camera", "perspective"),
+            ("--camera-only", "--robot", "yam"),
+            ("--camera-only", "--support", "contact"),
+            ("--camera-only", "--start-at-gate"),
+            ("--camera-only", "--ball", "shell"),
+        ):
+            self.cli(*args, status=2)
+        i = self.flags.index("--interface")
+        del self.flags[i : i + 2]
+        self.assertIn("only on the servo track", self.cli("--ball", "paired", status=2))
+        self.decide.assert_not_called()

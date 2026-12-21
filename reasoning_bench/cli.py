@@ -106,22 +106,22 @@ def parser():
         "--union-deck",
         action="store_true",
         help="Treat adjoining slabs as one contact surface in SO-101 servo runs of Runoff, "
-        "Turnstile or Escapement, including the calibrated gate handoff.",
+        "Turnstile, Escapement and Four Marbles, including the calibrated gate handoff.",
     )
     evaluate.add_argument(
         "--tray-estimate",
         action="store_true",
-        help="Estimate tray center and velocity for agents from public Marble Maze wrist and arm readings.",
+        help="Estimate tray center and velocity for agents from public wrist and arm readings.",
     )
     evaluate.add_argument(
         "--wrist-sensors",
         action="store_true",
-        help="Add encoder-derived handle midpoint and two six-axis handle readings on Marble Maze servo.",
+        help="Add encoder-derived handle midpoint and two six-axis handle readings on tray servo tasks.",
     )
     evaluate.add_argument(
         "--camera",
         choices=("perspective", "inspection", "skylight"),
-        help="Oblique servo camera, or 960 px inspection or skylight view of uncovered Escapement.",
+        help="Oblique Marble Maze view, inspection or skylight for Escapement, or skylight for Four Marbles.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -131,14 +131,14 @@ def parser():
     evaluate.add_argument(
         "--interface",
         choices=("hybrid", "joints", "servo"),
-        help="Choose a Lab control interface, or servo for direct SO-101 joints on Marble Maze.",
+        help="Choose a Lab control interface, or servo for direct SO-101 joints on either tray.",
     )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
     evaluate.add_argument(
         "--track",
         choices=tracks,
-        help="Simulator action format. Marble Maze also supports servo with --camera-only.",
+        help="Simulator action format. Both tray tasks support servo with --camera-only.",
     )
     evaluate.add_argument(
         "--maze",
@@ -149,7 +149,7 @@ def parser():
     evaluate.add_argument(
         "--ball",
         choices=("solid", "shell", "paired"),
-        help="Runoff ball. Use paired for two visually identical 3 g balls on one layout.",
+        help="Runoff ball construction, or paired for visually identical Four Marbles servo layouts with swapped inertia.",
     )
     evaluate.add_argument(
         "--level",
@@ -160,7 +160,7 @@ def parser():
     evaluate.add_argument(
         "--camera-only",
         action="store_true",
-        help="Read Marble Maze motion, the Balance needle or Lab object state from RGB. Keeps proprioception.",
+        help="Read marble motion, the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
         "--start-grasped",
@@ -314,6 +314,9 @@ def _compare(args, folder, options):
         comparison["maze"] = args.maze
         if args.maze == "runoff":
             comparison["ball"] = args.ball or "solid"
+    if args.task in TRAY_TASKS:
+        if args.task == FOUR_MARBLES and args.ball:
+            comparison["ball"] = args.ball
         if args.camera_only:
             comparison["camera_only"] = True
             if args.lighting:
@@ -345,8 +348,9 @@ def _compare(args, folder, options):
         print(text)
     else:
         labels = [comparison[k] for k in ("task", "track", "split", "policy")]
-        if "maze" in comparison:
-            labels.append(f"maze {comparison['maze']}")
+        if args.task in TRAY_TASKS:
+            if "maze" in comparison:
+                labels.append(f"maze {comparison['maze']}")
             if "ball" in comparison:
                 labels.append(f"ball {comparison['ball']}")
             if comparison.get("camera_only"):
@@ -422,9 +426,9 @@ def dispatch(args):
     if (
         args.command == "run"
         and args.tray_estimate
-        and not (args.task == MARBLE and args.wrist_sensors and (args.model or args.models))
+        and not (args.task in TRAY_TASKS and args.wrist_sensors and (args.model or args.models))
     ):
-        raise ValueError("--tray-estimate requires a Marble Maze agent with --wrist-sensors")
+        raise ValueError("--tray-estimate requires a tray servo agent with --wrist-sensors")
     if (
         args.command == "run"
         and (args.pad_monitor or args.renderer in KEEPER_CAMERAS)
@@ -433,16 +437,29 @@ def dispatch(args):
         raise ValueError(
             "Pad monitoring and workshop, stereo or benchpair cameras require covered Spring Latch"
         )
-    if args.command == "run" and args.union_deck and args.task != MARBLE:
-        raise ValueError("--union-deck requires --task marble-maze")
+    if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
+        raise ValueError("--union-deck requires --task marble-maze or four-marbles")
     if args.command == "run" and (args.start_at_gate or args.share_reset) and args.task != MARBLE:
         raise ValueError("--start-at-gate and --share-reset require --task marble-maze")
-    if args.command == "run" and (args.support or args.wrist_sensors) and args.task != MARBLE:
-        raise ValueError("--support and --wrist-sensors require --task marble-maze")
-    if args.command == "run" and args.camera and args.task != MARBLE:
-        raise ValueError("--camera requires --task marble-maze")
-    if args.command == "run" and args.ball and (args.task != MARBLE or args.maze != "runoff"):
-        raise ValueError("--ball requires --task marble-maze --maze runoff")
+    if args.command == "run" and (
+        args.support and args.task != MARBLE or args.wrist_sensors and args.task not in TRAY_TASKS
+    ):
+        raise ValueError(
+            "--support requires Marble Maze and --wrist-sensors requires a tray servo task"
+        )
+    if args.command == "run" and args.camera and args.task not in TRAY_TASKS:
+        raise ValueError("--camera requires --task marble-maze or four-marbles")
+    if (
+        args.command == "run"
+        and args.ball
+        and not (
+            (args.task == MARBLE and args.maze == "runoff")
+            or (args.task == FOUR_MARBLES and args.ball == "paired")
+        )
+    ):
+        raise ValueError(
+            "--ball requires --task marble-maze --maze runoff or paired on Four Marbles servo"
+        )
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
         raise ValueError("--lighting panel requires --task marble-maze --camera-only")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
@@ -452,8 +469,8 @@ def dispatch(args):
     if args.command in ("run", "describe") and args.task in lab_cli.TASKS:
         return lab_cli.describe(args.task) if args.command == "describe" else lab_cli.evaluate(args)
     if args.command == "run" and args.interface:
-        if args.task != MARBLE or args.interface != "servo":
-            raise ValueError("--interface is available on Lab tasks and Marble Maze (servo only)")
+        if args.task not in TRAY_TASKS or args.interface != "servo":
+            raise ValueError("--interface is available on Lab tasks and tray tasks (servo only)")
         if args.track not in (None, "servo"):
             raise ValueError("--interface servo conflicts with the selected --track")
         args.track = "servo"
@@ -593,7 +610,7 @@ def dispatch(args):
             )
         elif args.task == FOUR_MARBLES:
             print(
-                "\nUse --policy precision to control both arms from the public observations. "
+                "\nUse --policy precision to control both arms from the public observations. Use --interface servo --camera-only for two SO-101 arms with direct joint commands and no ball measurements. "
                 "The run reports the final and best number of simultaneously seated marbles."
             )
         print("\nScore = 100 × fraction of pairs with both variants solved.")

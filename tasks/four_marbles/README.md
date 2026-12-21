@@ -38,11 +38,37 @@ The [Astra interface](../../examples/astra/tilt.py) picks up the tray and automa
 
 **Bimanual coordination.** Raising both hands lifts the tray, while a height difference changes pitch. The arms must keep both handles engaged through braking and settling. [Cienfuegos et al.](https://pubmed.ncbi.nlm.nih.gov/39143119/) investigated human coordination in a two-handed maze. Four Marbles adds simultaneous control of four interacting objects.
 
+## Direct joint control
+
+In `four-marbles-servo-v1`, the policy closes the two couplings, raises the tray and steers ten SO-101 motors. The wrists start aligned with the handles. There is no automatic lift, IK action or suggested joint target. The optional tray estimate derives travel and speed from the same rounded robot readings available to the agent.
+
+```bash
+reasoning-bench run --task four-marbles --robot so101 --interface servo --camera-only \
+  --seeds 0 --union-deck --camera skylight --wrist-sensors --tray-estimate \
+  --model codex/gpt-6.3-astra --max-calls 128 --timeout 175 --live --out runs/four-agent
+
+reasoning-bench run --task four-marbles --robot so101 --interface servo --camera-only \
+  --seeds 0 1 2 --union-deck --ball paired --wrist-sensors \
+  --policy examples/four_servo.py:Policy --out runs/four-inertia
+reasoning-bench replay runs/four-inertia
+```
+
+Only the camera shows the four balls and pockets. Each decision gets up to three successive 640 × 640 images with timestamps, arm state, pad Jacobians, tray angles and grip readings. The evaluator keeps the seating flags private. Python policies return two grip values and five target increments per arm, each within ±0.05 rad per 50 ms. The model tool uses milliradians and repeats the increments each tick of a multi-tick call. The simulation pauses during inference.
+
+| Default overhead RGB | `--camera skylight` |
+| --- | --- |
+| ![Lifted tray with four marbles near the centre](../../docs/research/trials/four-optics/pickup-classic.png) | ![Same pose under a broad light showing both SO-101 grippers](../../docs/research/trials/four-optics/pickup-skylight.png) |
+
+These are raw policy observations. The [skylight option](optics.py) combines 16 light samples at one pose. A gripper can hide a brass fastener. Use [the three-corner controller](../../examples/four_rail.py) for this view. The camera remains orthographic and depth is difficult to judge from a single frame.
+
+- `--union-deck` removes collisions with internal edges between flat tiles while retaining the four pocket openings, sloped faces and ball contacts. The [shallow ramp check](../../docs/research/trials/four-rolling.json) found a spurious reversal without this option. Use the same setting throughout a comparison.
+- `--ball paired` gives A and B the same starting positions and pockets. Two solid spheres and two hollow spheres swap diagonals. All four have the same finish, 3 g mass and 6 mm radius. The initial images match exactly. Their rolling accelerations differ. [Measurements and limitations](../../docs/research/campaign.md#four-marbles-under-direct-joint-control) include the sensitivity to the physics timestep.
+
 ## Robot and policy interface
 
 The default pair uses two copies of the [SO-101 follower URDF](../../reasoning_bench/assets/so101/so101.urdf) and [original meshes](../../reasoning_bench/assets/so101/). Each arm has five powered joints and a passive pivot at the handle. Use `--robot yam`, `wx250s`, `panda`, `taku` or `carriage` to change the setup, or [load a custom pair](../../docs/robots.md#a-custom-arm).
 
-A [custom policy](../../docs/policies.md) receives language, proprioception and the following measurements. Adding `--rgb` keeps the numeric state available. The tray is fully visible.
+On the default continuous track, a [custom policy](../../docs/policies.md) receives language, proprioception and the following measurements. Adding `--rgb` keeps the numeric state available. The tray is fully visible.
 
 | Observation | Measurement |
 | --- | --- |

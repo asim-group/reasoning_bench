@@ -1,4 +1,4 @@
-"""Reconstruct every camera-only Marble Maze decision without calling a model."""
+"""Reconstruct every camera-only tray decision without calling a model."""
 
 import argparse
 import base64
@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from reasoning_bench.protocol import MARBLE
+from reasoning_bench.protocol import TRAY_TASKS
 from reasoning_bench.report import read_run
 from reasoning_bench.runner import run
 
@@ -35,6 +35,11 @@ def check_measurements(value):
                 {
                     "marble",
                     "marble_after",
+                    "marbles",
+                    "pockets",
+                    "occupied",
+                    "seated",
+                    "best_seated",
                     "cell",
                     "nearest_cell",
                     "ball",
@@ -100,7 +105,7 @@ class Recorded:
 def audit(folder):
     folder = Path(folder)
     meta, episodes, _ = read_run(folder)
-    check(meta["task"] == MARBLE and meta.get("camera_only"), "camera-only condition")
+    check(meta["task"] in TRAY_TASKS and meta.get("camera_only"), "camera-only condition")
     config = json.loads((folder / "agent.json").read_bytes())
     check(
         config.get("tray_estimate", False) == meta.get("tray_estimate", False),
@@ -119,11 +124,11 @@ def audit(folder):
             max_calls=config["max_calls_per_episode"],
             images=config["images"],
             timeout=config["timeout_s"],
-            task=MARBLE,
+            task=meta["task"],
             track=meta["track"],
             robot=meta["robot"],
             arm=meta.get("arm"),
-            maze=meta["maze"],
+            maze=meta.get("maze", "classic"),
             occlusion=meta["occlusion"],
             camera_only=True,
             lighting=meta.get("lighting"),

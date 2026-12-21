@@ -986,6 +986,8 @@ python -m tools.compare_skylight docs/research/trials/union-gate-astra-001 --out
 
 On seed 0, [Astra with skylight](trials/union-gate-skylight-astra-001/) overloaded the handles in both continuations. The [inspection camera with the tray estimate](trials/union-gate-estimate-astra-001/) yielded the first success in these two runs. A held the goal for 400 ms at tick 337. B cleared the gate but exceeded the 0.18 N m handle limit at tick 282. Both pairs scored zero. We verified the 27 and 66 transmitted exposures respectively. With the estimate, the model chose different actions on the very first decision, before it could observe the hidden stop. The successful trajectory [failed on B](trials/union-gate-estimate-astra-001/cross.json) even with the final targets held. This single solve leaves the effect of the estimate uncertain.
 
+The [integration sensitivity check](trials/union-gate-estimate-astra-001/phases.json) reproduced the A success with 1 or 0.5 ms integration on either side of the handoff. Reducing the step after handoff to 0.25 or 0.125 ms placed the ball over 10 mm from the target when the trace ended. B overloaded in all six configurations. This successful recording is sensitive to solver resolution.
+
 #### Can the camera resolve the narrow grooves?
 
 The 960 px inspection lens widens the projected 2.6 mm groove from about 3.4 to 5.6 pixels on [seed 0](trials/gate-inspect-001/inspection-0.json) and from 3.7 to 5.7 pixels on [seed 3](trials/gate-inspect-001/inspection-3.json). One groove on seed 3 loses contrast. The pairs match pixel for pixel at ticks 292 and 333 respectively. One tick later 6,234 and 6,668 pixels differ. These checks address visibility and hidden-state leakage. The shadows still show banding and we lack a matched physical camera recording.
@@ -996,9 +998,36 @@ python -m tools.check_inspection docs/research/trials/escape-001 --seed 0 --out 
 python -m tools.refine_servo docs/research/trials/gate-inspect-astra-001 --out runs/refined.json
 ```
 
+### Four Marbles under direct joint control
+
+The [new challenge](../../tasks/four_marbles/#direct-joint-control) leaves ten motor increments and two couplings under policy control. The agent sees up to three consecutive overhead frames and robot readings. The evaluator alone sees the ball coordinates, socket occupancy and construction. Both arms start aligned with the handles. The fixture still abstracts grasp engagement.
+
+**Why a marble appeared stuck.** In a [fixed-tray comparison](trials/four-rolling.json), free fall measured −9.81 m/s². On a slope of 0.001 rad, a sphere released 1.5 mm before a tile seam reversed and ended 0.754 mm short after one second. A single flat slab carried it 1.871 mm beyond that seam. The optional union deck selects one supporting flat face per ball and retains the actual edges at each opening. At 1, 0.5 and 0.25 ms this matched the flat reference on both tested slopes. No gravity or velocity override is used. Pocket friction and physical rolling resistance still need measurement.
+
+**What the camera sees.** The [two pickup images](../../tasks/four_marbles/#direct-joint-control) have the same camera projection and physical pose. With skylight, [contrast between opposing deck strips](trials/four-optics/verification.json) around the balls increased from 0.97–1.76 to 49.73–54.03 gray levels. The last two visibility poses use arranged starts. The [arm visibility check](trials/four-optics/visibility.json) found zero occlusions over 16,576 sampled rays in 56 poses. On [the first 12 actual Astra decisions](trials/four-optics/actual.json) we checked the 34 PNG exposures and found all 136 projected ball centres on orange pixels. An overhead view alone cannot establish submillimetre depth. The material response, simulated shadows and arm finish still need matched photographs.
+
+**Can the starting image give away the answer?** In [the inertia pairs](trials/four-inertia-001/paired.json), two 3 g hollow spheres with 1.2 mm walls swap places with two 3 g solid spheres. Their outer radius is 6 mm. Matching masses assumes a denser shell material and the same finish. The initial RGB bytes agreed across both patterns and the all-solid reference under each camera. After the same 41 motor commands the public sensor packets still agreed, but 2,019 pixels differed. The hollow spheres travelled about 1.6 mm less. The experiment establishes that motion can reveal the difference. A controller can respond to motion without classifying each ball.
+
+| Direct SO-101 control on seeds 0–2 | Fresh RGB, 1 ms | Frozen on original, 0.5 ms | Frozen on twin, 1 ms | Frozen on twin, 0.5 ms |
+| --- | ---: | ---: | ---: | ---: |
+| [Mirrored clusters](trials/four-servo-001/refine.json) | 6/6 | 3/6 | 0/6 | 0/6 |
+| [Swapped inertia](trials/four-inertia-001/refine.json) | 6/6 | 0/6 | 0/6 | 0/6 |
+
+These are [scripted camera feedback](../../examples/four_servo.py) trials with the union deck. Each frozen test ends with the original command. Two of six finer-step inertia replays finished with all four occupied but insufficient dwell. [Fresh feedback at 0.5 ms](trials/four-inertia-001/feedback.json) recovered **6/6** on the inertia pairs. Exchanging RGB streams from reset exchanged the first differing commands exactly on all three seeds at ticks 29, 30 and 29 respectively. The public robot readings still matched. This rejects reuse of those particular sequences. It does not rule out an open-loop strategy. The same controller also solved [two mirrored episodes under skylight](trials/four-skylight-001/) despite one obscured calibration screw.
+
+```bash
+python -m tools.check_four_rolling --out runs/rolling.json
+python -m tools.check_four_inertia --render --out runs/paired.json
+python -m tools.compare_four_optics --union-deck --frames runs/optics --out runs/optics.json
+python -m tools.refine_servo docs/research/trials/four-inertia-001 --out runs/refine.json
+python -m tools.check_four_feedback docs/research/trials/four-inertia-001 --out runs/feedback.json
+```
+
 ### Cycles policy camera
 
 The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.
+
+The [full path-traced Runoff pair](trials/cycles-servo-001/) used the scripted perspective controller with direct joint increments. It completed the solid and hollow trials in 327 and 321 actions. [Both frozen sequences](trials/cycles-servo-001/refine.json) succeeded at 1 and 0.5 ms, and both fell through an opening on the other construction at both steps. Replay here verifies the physics and recorded commands. It does not assert pixel determinism across Cycles renders.
 
 The [camera check](trials/cycles-perspective/verification.json) sampled eight poses during a recorded trajectory. The calibrated tracker averaged 0.595 mm position error, compared with 0.716 mm under panel lighting. Each CPU exposure took 8.6–13.1 s. The two covered positions changed 935 pixels by one intensity level, so covered modes remain disabled for Cycles. The materials, camera and lighting still need matched photographs. There is no physical calibration of wrist or tray dynamics.
 

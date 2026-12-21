@@ -20,9 +20,11 @@ from .policies import load_policy
 from .protocol import (
     BALANCE,
     FOUR_MARBLES,
+    FOUR_SERVO,
     MARBLE,
     TASK,
     TASKS,
+    TRAY_TASKS,
     action_budget,
     apply,
     default_prompt,
@@ -115,7 +117,7 @@ def episode(
         support=support,
         wrist_sensors=wrist_sensors,
         union_deck=union_deck,
-        ball=case.paired_ball if task == MARBLE and case.paired_ball else ball,
+        ball=case.paired_ball if task in TRAY_TASKS and case.paired_ball else ball,
     )
     actions, moved = [], None
     try:
@@ -141,7 +143,7 @@ def episode(
                 start = trial.data.time
             batch = motion.actions if motion else (action,)
             for index_in_batch, command in enumerate(batch):
-                if task == MARBLE and camera_only and index_in_batch >= len(batch) - 2:
+                if task in TRAY_TASKS and camera_only and index_in_batch >= len(batch) - 2:
                     # Preserve the last two 20 Hz samples even for a long model command.
                     trial.capture()
                 if viewer is not None:
@@ -239,17 +241,17 @@ def run(
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
     if tray_estimate and not (
-        task == MARBLE and policy == "agent" and track == "servo" and wrist_sensors
+        task in TRAY_TASKS and policy == "agent" and track == "servo" and wrist_sensors
     ):
-        raise ValueError("--tray-estimate requires a Marble Maze servo agent with --wrist-sensors")
-    if task == MARBLE and track == "servo":
+        raise ValueError("--tray-estimate requires a tray servo agent with --wrist-sensors")
+    if task in TRAY_TASKS and track == "servo":
         from marble_maze.servo import validate_fixture
 
         validate_fixture(config["arm"])
     if policy == "agent":
         if not model:
             raise ValueError("--policy agent requires --model PROVIDER/MODEL")
-        if track != spec.default_track and not (task == MARBLE and track == "servo"):
+        if track != spec.default_track and not (task in TRAY_TASKS and track == "servo"):
             raise ValueError("The agent uses each task's default track")
         if images == "never" and (rgb or camera_only or occlusion != "none"):
             raise ValueError("--images never conflicts with RGB, camera-only or occlusion")
@@ -278,7 +280,7 @@ def run(
     if task == BALANCE and level is None:
         level = 1
     suite = task_cases(task, split, seeds, maze=maze, level=level, ball=ball)
-    protocol = spec.protocol
+    protocol = FOUR_SERVO if task == FOUR_MARBLES and track == "servo" else spec.protocol
     if start_at_gate:
         from marble_maze import gate_start
 
@@ -286,7 +288,7 @@ def run(
         for case in suite:
             gate_start.commands(case, union_deck=union_deck)
     exposures = nullcontext()
-    reset_hashes = {} if share_reset else None
+    reset_hashes = {} if share_reset or (task == FOUR_MARBLES and ball == "paired") else None
     if share_reset:
         from marble_maze.cycles import _RESET_LIMIT, exposure_cache
 

@@ -28,6 +28,7 @@ class Case:
     variant: str
     layout: Layout
     family: str
+    paired_ball: str | None = None
 
     @property
     def id(self):
@@ -66,7 +67,7 @@ def pair(seed: int) -> tuple[Layout, Layout]:
     return Layout(tuple(marbles), pockets), Layout(mirror, pockets)
 
 
-def cases(split="smoke", seeds=None):
+def cases(split="smoke", seeds=None, *, paired=False):
     if seeds is None:
         if split not in SUITES:
             raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(SUITES)}")
@@ -80,6 +81,15 @@ def cases(split="smoke", seeds=None):
     episodes = []
     for seed in seeds:
         family = "compact" if seed % 2 == 0 else "spread"
+        if paired:
+            # Use identical starts and pockets. Swap only the two hollow spheres.
+            layout = pair(seed)[0]
+            patterns = ("diagonal", "opposite")
+            if Random(f"four-inertia:{seed}").getrandbits(1):
+                patterns = patterns[::-1]
+            for label, pattern in zip("AB", patterns, strict=True):
+                episodes.append(Case(seed, label, layout, family, pattern))
+            continue
         for variant, layout in zip("AB", pair(seed), strict=True):
             episodes.append(Case(seed, variant, layout, family))
     return sorted(episodes, key=lambda case: sha256(case.id.encode()).digest())

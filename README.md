@@ -26,7 +26,7 @@ The [16 experimental tasks](tasks/lab/) each have three levels and score individ
 
 Omit `--robot` to use the pictured [task defaults](tasks/). To compare arms on identical cases, pass `--robots wx250s so101 panda` on either maze or Four Marbles. You can also [load your own URDF](docs/robots.md#a-custom-arm).
 
-Linked Mazes mounts one arm. Marble Maze and Four Marbles mount two copies of the same arm. All three default setups use [manufacturer URDFs and meshes](examples/arms/). To command ten SO-101 joints without inverse kinematics, use [Marble Maze servo mode](tasks/marble_maze/#direct-joint-control) or [watch a verified replay](tasks/marble_maze/servo.mp4).
+Linked Mazes mounts one arm. Marble Maze and Four Marbles mount two copies of the same arm. All three default setups use [manufacturer URDFs and meshes](examples/arms/). Command ten SO-101 joints without inverse kinematics on [Marble Maze](tasks/marble_maze/#direct-joint-control) or [Four Marbles](tasks/four_marbles/#direct-joint-control). [Watch a verified replay](tasks/marble_maze/servo.mp4).
 
 | Arm and URDF | Linked Mazes | Marble Maze and Four Marbles |
 | --- | --- | --- |
