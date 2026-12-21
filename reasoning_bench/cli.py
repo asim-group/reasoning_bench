@@ -147,9 +147,18 @@ def parser():
     )
     evaluate.add_argument(
         "--maze",
-        choices=("classic", "precision", "runoff", "turnstile", "escapement", "stagger", "shallow"),
+        choices=(
+            "classic",
+            "precision",
+            "runoff",
+            "turnstile",
+            "escapement",
+            "stagger",
+            "shallow",
+            "deflect",
+        ),
         default="classic",
-        help="Marble Maze layouts, or stagger and shallow for interior pockets on Four Marbles servo.",
+        help="Marble Maze layouts, or stagger, shallow and deflect for interior pockets on Four Marbles servo.",
     )
     evaluate.add_argument(
         "--ball",
@@ -320,7 +329,7 @@ def _compare(args, folder, options):
         if args.maze == "runoff":
             comparison["ball"] = args.ball or "solid"
     if args.task in TRAY_TASKS:
-        if args.task == FOUR_MARBLES and args.maze in ("stagger", "shallow"):
+        if args.task == FOUR_MARBLES and args.maze in ("stagger", "shallow", "deflect"):
             comparison.update(maze=args.maze, union_deck=True)
         if args.task == FOUR_MARBLES and args.ball:
             comparison["ball"] = args.ball
@@ -633,6 +642,7 @@ def dispatch(args):
             print(
                 "\nUse --maze stagger with servo for shallow interior pockets and a continuous deck."
                 "\nUse --maze shallow for wide pockets with two different release thresholds."
+                "\nUse --maze deflect for two outward-facing channels around the deep pockets."
                 "\nUse --camera perspective on servo for a fixed oblique view, optionally with --renderer cycles."
                 "\nUse --policy precision to control both arms from the public observations. Use --interface servo --camera-only for two SO-101 arms with direct joint commands and no ball measurements. "
                 "The run reports the final and best number of simultaneously seated marbles."

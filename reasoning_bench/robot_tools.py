@@ -352,9 +352,11 @@ def instructions(obs, *, tray_estimate=False):
     )
     if obs["track"] == "servo":
         if task == FOUR_MARBLES:
-            recesses = {"stagger": "shallow interior", "shallow": "wide interior"}.get(
-                obs.get("maze"), "corner"
-            )
+            recesses = {
+                "stagger": "shallow interior",
+                "shallow": "wide interior",
+                "deflect": "wide interior",
+            }.get(obs.get("maze"), "corner")
             sensing = (
                 f"Track all four orange marbles and {recesses} recesses in the overhead images. "
                 "image_times_ms gives exposure times in simulated milliseconds. "

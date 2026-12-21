@@ -15,6 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
+from examples.four_deflect import Policy as DeflectPolicy
+from examples.four_perspective import Policy as PerspectivePolicy
 from examples.four_servo import Policy
 from examples.four_shallow import Policy as ShallowPolicy
 from examples.four_stagger import Policy as InteriorPolicy
@@ -29,6 +31,8 @@ POLICIES = {
     "four_stagger.py:Policy": InteriorPolicy,
     "four_stagger.py:Unwedge": Unwedge,
     "four_shallow.py:Policy": ShallowPolicy,
+    "four_deflect.py:Policy": DeflectPolicy,
+    "four_perspective.py:Policy": PerspectivePolicy,
 }
 
 
@@ -42,6 +46,7 @@ def stream(stack, meta, case, row, step_us):
                 arm=meta["arm"],
                 robot=meta["robot"],
                 camera_only=True,
+                camera=meta.get("camera"),
                 union_deck=meta.get("union_deck", False),
                 wrist_sensors=meta.get("wrist_sensors", False),
                 ball=case.paired_ball,
@@ -128,12 +133,14 @@ def audit(folder):
     meta, rows, cases = read_run(folder)
     if (
         meta["protocol"] != FOUR_SERVO
+        or meta.get("renderer")
         or meta.get("camera")
+        != ("perspective" if meta["policy"] == "four_perspective.py:Policy" else None)
         or meta.get("ball") != "paired"
         or meta["policy"] not in POLICIES
     ):
         raise ValueError(
-            "Choose a supported Four Marbles example with --ball paired and default RGB"
+            "Choose a supported Four Marbles example with --ball paired and its MuJoCo camera"
         )
     pairs = {}
     for c, r in zip(cases, rows, strict=True):

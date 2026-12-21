@@ -113,6 +113,10 @@ def xml(layout, occlusion="none"):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
     _frame(tray)
     _handles(tray)
+    if layout.guarded:
+        from .guards import install
+
+        install(tray, layout)
     for i, (x, y) in enumerate(layout.marbles):
         ball = ET.SubElement(world, "body", name=f"ball_{i}", pos=_vec((x, y, RADIUS)))
         ET.SubElement(ball, "freejoint", name=f"marble_{i}")

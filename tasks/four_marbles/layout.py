@@ -25,6 +25,7 @@ class Layout:
     depth: float = DEPTH
     staggered: bool = False
     shallow_pair: tuple[int, int] | None = None
+    guarded: bool = False
 
     def depths(self):
         if self.shallow_pair is None:
@@ -47,6 +48,8 @@ class Case:
         prefix = "fs" if self.layout.staggered else "fm"
         if self.layout.shallow_pair:
             prefix = "fh"
+        if self.layout.guarded:
+            prefix = "fd"
         return f"{prefix}-{self.seed:04d}-{self.variant}"
 
 
@@ -83,14 +86,16 @@ def pair(seed: int) -> tuple[Layout, Layout]:
 
 
 def cases(split="smoke", seeds=None, *, paired=False, maze="classic"):
-    if maze == "shallow":
+    if maze == "deflect":
+        from .stagger import deflect as layouts
+    elif maze == "shallow":
         from .stagger import shallow as layouts
     elif maze == "stagger":
         from .stagger import pair as layouts
     elif maze == "classic":
         layouts = pair
     else:
-        raise ValueError("Choose classic, stagger or shallow for Four Marbles")
+        raise ValueError("Choose classic, stagger, shallow or deflect for Four Marbles")
     if seeds is None:
         if split not in SUITES:
             raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(SUITES)}")

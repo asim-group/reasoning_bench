@@ -24,7 +24,12 @@ from reasoning_bench.robots import select_robot
 from tools.check_four_inertia import commands
 from tools.compare_four_optics import state
 
-BOARDS = {"stagger": stagger.pair, "classic": layout.pair, "shallow": stagger.shallow}
+BOARDS = {
+    "stagger": stagger.pair,
+    "classic": layout.pair,
+    "shallow": stagger.shallow,
+    "deflect": stagger.deflect,
+}
 
 
 def project(t, points):

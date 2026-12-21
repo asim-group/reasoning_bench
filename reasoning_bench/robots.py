@@ -73,7 +73,7 @@ def access(
 ):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
-    if maze in ("stagger", "shallow") and (task != FOUR_MARBLES or track != "servo"):
+    if maze in ("stagger", "shallow", "deflect") and (task != FOUR_MARBLES or track != "servo"):
         raise ValueError(f"--maze {maze} requires Four Marbles servo with --camera-only")
     if maze in ("turnstile", "escapement") and (task != MARBLE or track != "servo"):
         raise ValueError(f"--maze {maze} requires Marble Maze servo with --camera-only")
@@ -92,7 +92,7 @@ def access(
             or any(v is not None for v in (support, lighting))
             or any(type(v) is not bool for v in (union_deck, wrist_sensors, share_reset))
             or start_at_gate
-            or maze not in ("classic", "stagger", "shallow")
+            or maze not in ("classic", "stagger", "shallow", "deflect")
         ):
             raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
         if renderer is not None and (renderer != "cycles" or camera != "perspective"):
@@ -412,7 +412,7 @@ def validate_robot(manifest):
                     required.add("union_deck")
     if manifest["task"] == FOUR_MARBLES and manifest["track"] == "servo":
         required.add("camera_only")
-        if manifest.get("maze") in ("stagger", "shallow"):
+        if manifest.get("maze") in ("stagger", "shallow", "deflect"):
             required.update(("maze", "union_deck"))
         if manifest.get("ball") == "paired":
             required.add("ball")

@@ -264,6 +264,33 @@ class FourServoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_run(self.root)
 
+    def test_guarded_twin_commands_and_unmodified_physical_replay(self):
+        move = call(
+            "servo", left_grip=1, right_grip=1, left_mrad=[0] * 5, right_mrad=[0] * 5, ticks=3
+        )
+        self.decide.side_effect = [move, call("stop")] * 2
+        summary = self.cli(
+            "--maze", "deflect", "--camera-only", "--ball", "paired", "--save-frames"
+        )
+        self.assertEqual(summary["maze"], "deflect")
+        self.assertTrue(summary["union_deck"])
+        requests = self.decide.call_args_list
+        self.assertEqual(requests[0].kwargs["prompt"], requests[2].kwargs["prompt"])
+        msg = json.loads(requests[0].kwargs["prompt"])
+        self.assertIn("raised guards", msg["goal"])
+        self.assertIn("wide interior", msg["interface"])
+        for key in ("shallow_pair", "pockets", "marbles", "occupied", "construction"):
+            self.assertNotIn(key, msg["measurements"])
+        self.assertEqual(audit(self.root)["calls"], 4)
+        self.assertEqual(len(replay(self.root)), 2)
+        meta, rows, cases = read_run(self.root)
+        self.assertTrue(all(c.id.startswith("fd-") and c.layout.guarded for c in cases))
+        self.assertNotEqual(rows[0]["scene_sha256"], rows[1]["scene_sha256"])
+        meta["maze"] = "shallow"
+        (self.root / "run.json").write_text(json.dumps(meta))
+        with self.assertRaises(ValueError):
+            read_run(self.root)
+
     def test_wide_mixed_depths_do_not_leak_into_agent_requests(self):
         self.decide.side_effect = [call("stop")] * 2
         self.cli("--maze", "shallow", "--camera-only", "--ball", "paired", "--save-frames")

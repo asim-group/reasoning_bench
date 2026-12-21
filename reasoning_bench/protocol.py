@@ -146,6 +146,12 @@ TASKS = {
 
 
 def default_prompt(task, maze, *, start_at_gate=False):
+    if task == FOUR_MARBLES and maze == "deflect":
+        return (
+            "Grasp both handles, lift the tray and settle one orange marble in each teal pocket. "
+            "Two pockets have raised guards. The other two are shallow. "
+            "Keep all four still at the same time with the tray raised."
+        )
     if task == FOUR_MARBLES and maze == "shallow":
         return (
             "Grasp both handles, lift the tray and settle one orange marble in each teal pocket. "
@@ -358,6 +364,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
                 obs["maze"] = "runoff"
             if not camera_only:
                 obs["marble"] = trial.marble()
+        elif getattr(trial, "guarded", False):
+            obs["maze"] = "deflect"
         elif getattr(trial, "staggered", False):
             obs["maze"] = "shallow" if trial.shallow else "stagger"
         elif not camera_only:

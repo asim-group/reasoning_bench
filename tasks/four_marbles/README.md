@@ -89,6 +89,32 @@ reasoning-bench run --task four-marbles --maze stagger --robot so101 --interface
 
 Use `--camera diffuse` for the pictured 16-sample view. It removes the visible spin of the polygon mesh on unmarked spheres and applies a fixed optical blur to the whole frame. The camera still resolves ball translation. The [controlled trials](../../docs/research/campaign.md#interior-pockets-and-mixed-depths) compare a short pulse, a longer release with visual feedback, and a second physics timestep. A real tray and matched camera recordings are still needed to measure transfer.
 
+### Deflect
+
+![The two U-shaped guards open toward the rails, away from the starting cluster](../../docs/research/trials/four-deflect/deflect-0.png)
+
+The two deep pockets now have fixed U-shaped guards. A ball rolling from the centre meets a backplate. Steer around one side, slow down near the rail and reverse through the mouth. The same tilt can roll a ball out of either shallow pocket. Two balls can jam in one channel. All four must stay seated together for 400 ms.
+
+The image above is a [Cycles policy observation](../../docs/research/trials/four-deflect/optics.json) from seed 0. The following example uses the **overhead** camera. It estimates guard locations from dark pixels around the visible inserts. It switches to a detour after 16 slow observations and can push two trapped balls apart.
+
+```bash
+reasoning-bench run --task four-marbles --maze deflect --robot so101 --interface servo \
+  --camera-only --ball paired --wrist-sensors --seeds 0 1 2 \
+  --policy examples/four_deflect.py:Policy --out runs/deflect
+reasoning-bench replay runs/deflect
+```
+
+For a live agent trial using the signed-in Codex CLI, run
+
+```bash
+reasoning-bench run --task four-marbles --maze deflect --robot so101 --interface servo \
+  --camera-only --ball paired --wrist-sensors --seeds 0 --camera perspective \
+  --model codex/gpt-6.3-astra --max-calls 128 --timeout 420 --save-frames \
+  --out runs/deflect-astra --live
+```
+
+Add `--renderer cycles` for path-traced agent observations. The [fixture audit](../../docs/research/campaign.md#deflect) separates single-pocket reachability from the full four-ball task.
+
 ### Perspective camera
 
 These are the 640 × 640 policy images after the same 41 motor commands. The oblique lens covers 32.5° vertically. The tray grows in the image during pickup. Cycles makes the sloping faces and ball shadows easier to see. Brightness also changes with position on the tray.

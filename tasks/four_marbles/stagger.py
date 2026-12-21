@@ -54,3 +54,9 @@ def shallow(seed: int) -> tuple[Layout, Layout]:
         replace(a, depth=DEEP_DEPTH, shallow_pair=diagonals[k]),
         replace(b, depth=DEEP_DEPTH, shallow_pair=diagonals[1 - k]),
     )
+
+
+def deflect(seed: int) -> tuple[Layout, Layout]:
+    """Add two outward-facing channels without changing the Shallow start."""
+    a, b = shallow(seed)
+    return replace(a, guarded=True), replace(b, guarded=True)

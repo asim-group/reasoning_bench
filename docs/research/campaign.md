@@ -1078,6 +1078,21 @@ In the [initial pilot](trials/four-perspective-001/pilots.json), a fixed release
 python -m tools.check_four_cycles --maze all --frames runs/views --out runs/four-optics.json
 ```
 
+#### Deflect
+
+The previous controller solved every held-out Shallow pair. [Deflect](../../tasks/four_marbles/#deflect) keeps those starts and pockets and attaches a U-shaped guard to each deep insert. Each guard weighs 2.8 g and has 10 mm walls. The [geometry audit](trials/four-deflect/production.json) covered both layouts of 40 seeds. It found all 160 straight approaches blocked. An alternate route for a single ball had at least 3.60 mm of rail clearance and 5.75 mm of guard clearance after allowing for the ball radius and sampling error.
+
+**Can a ball enter without disturbing three seated balls?** For this diagnostic, three balls start above their seats and the fourth starts at the centre of seed 0A. A controller with simulator feedback steered directly or around the lip, then replayed its commands at half the timestep. Both approaches were tested on both inertia assignments. The direct attempts hit the backplate and timed out in all four cases. All four detours maintained the required dwell after 8.986–9.240 seconds, with at most 0.198 mm of movement in the other three balls. This isolates the final manoeuvre.
+
+In the [independent full-start pilots](trials/four-deflect/pilots.json), the original Shallow controller exhausted 1,200 ticks on both seed 0 twins. Leaving the guards visible with their masses intact and disabling only guard collisions restored both successes in 426 and 314 ticks. This diagnostic separates the effect of contact from the additional mass and the changed image.
+
+An immediate detour stalled after seating at most three balls on A and two on B within 600 ticks. [Waiting for a stall before routing around the lip](../../examples/four_deflect.py) and releasing double occupancy solved both in 442 and 315 commands. Swapping the two command streams between twins seated at most two balls on each. These pilots informed controller design. They rely on the known optical scale and nominal guard dimensions.
+
+```bash
+python -m tools.check_four_deflect --out runs/deflect-physics.json
+python -m tools.check_four_cycles --maze deflect --frames runs/deflect-views --out runs/deflect-optics.json
+```
+
 ### Cycles policy camera
 
 The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.

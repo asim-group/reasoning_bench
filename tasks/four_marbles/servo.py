@@ -44,6 +44,7 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
             wrist_sensors=wrist_sensors,
         )
         self.staggered = layout.staggered
+        self.guarded = layout.guarded
         self.shallow = layout.shallow_pair is not None
         if camera in ("skylight", "diffuse"):
             if camera == "diffuse":
