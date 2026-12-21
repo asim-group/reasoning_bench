@@ -26,7 +26,8 @@ def camera_data(t, *, forward=False):
     """Apply the optical pose resolution only to a copy of the simulation."""
     m = t.model
     sealed = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "sealed_insert") >= 0
-    twist = t.design.sensor_profile == "flywheel-twist-v1"
+    # A standalone frozen MuJoCo pose may only contain a model and data.
+    twist = getattr(getattr(t, "design", None), "sensor_profile", None) == "flywheel-twist-v1"
     rail = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TENDON, "spring_front") >= 0
     if not (sealed or rail or forward or twist):
         return t.data

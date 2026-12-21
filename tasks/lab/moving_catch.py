@@ -275,7 +275,11 @@ class Ride:
                 elapsed = trial.ticks - self.trigger
                 if elapsed in self.exposure_ticks:
                     frame = SimpleNamespace(
-                        model=m, data=copy(d), used=trial.used, ticks=trial.ticks
+                        model=m,
+                        design=trial.design,
+                        data=copy(d),
+                        used=trial.used,
+                        ticks=trial.ticks,
                     )
                     self.frames.append(frame)
         self.lifted |= bool(bottom > 15)
