@@ -1105,7 +1105,12 @@ The table compares the original 1 ms commands with 0.5 ms integration. A frozen 
 
 Across all six pairs the first command difference occurred at tick 29. Swapping the image histories exchanged those commands exactly while measured robot feedback was identical. These policies use the observed motion. The frozen Deflect results also show considerable sensitivity to numerical integration.
 
+The [independent impact study](trials/four-deflect/impacts.json) traced the first divergence larger than 0.1 mm to the 250 ms following guard contact on all six development trials. On seed 0A we copied the simulation at 3.550 s and changed the timestep for just 50 ms around one guard strike. With 1 ms integration the ball left that interval moving at +1.454 mm/s along X. With 0.125 ms integration it moved at −0.955 mm/s. We restored the original timestep and the next ball collision still arrived 4 ms earlier.
+
+On a stationary tray we varied the instant of impact across 19 launch phases. The range of rebound speeds shrank from 6.174 mm/s at a 1 ms step to 0.791 mm/s at 0.125 ms. Using the smaller step for just 16 ms near the impact gave a similar range of 0.791 mm/s. That result applies to one approach speed and geometry. The scored simulator still uses its original timestep.
+
 ```bash
+python -m tools.check_deflect_physics --out runs/deflect-impacts.json
 python -m tools.check_four_deflect --out runs/deflect-physics.json
 python -m tools.check_four_cycles --maze deflect --frames runs/deflect-views --out runs/deflect-optics.json
 ```
