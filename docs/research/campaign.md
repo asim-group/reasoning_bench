@@ -1215,6 +1215,8 @@ The [original controller](trials/rail-ballast-blind-001/) measured clearance cor
 
 **Is estimating swing necessary?** A reviewer found a gentler approach. Take up slack before each long movement and branch on the two finger impulses at decision eight. At the positive-drive calibration route the rounded readings were 1.29 and 1.26 N s for a short slot, 1.27 and 1.27 N s for a long slot. This [control](trials/rail-ballast-contact-001/) solved 4/4 without using camera readings. The archived policy name is `public.py:Policy`. [TakeUp](../../examples/rail_shuttle.py) reproduces its exact decisions from the public impulse readings on that route. This is a useful diagnostic of sensitivity to inertia, with an alternative solution that never estimates it.
 
+On [two live Astra attempts](trials/rail-ballast-astra-001/) both loads reached the amber station and then struck the red stop at 88.034 and 88.052 mm. All 64 input exposures matched the saved image hashes. A separate [frozen replay](trials/rail-ballast-rgb-001/transfer.json) retained all eight Swing deliveries after halving the integration step to 0.0625 ms. Swapping the side image at decision six between loads changed the selected timing and caused eight misses at 0.125 ms. This isolates what Swing uses. The impulse control shows that other strategies remain possible.
+
 ### Panda fingertip contact
 
 A visual review flagged solver contacts outside the rounded tip of the Panda finger. Projecting the original collision box onto the rubber mesh on a [0.025 mm grid](trials/rail-fitted-001/footprint.json) put 6.8% of its face outside the visible outline. The [fitted prism](../../tasks/lab/rail_pad.py) stays inside the sampled outline and retains 95.9% of the support within 0.2 mm of the nominal gripping plane. About 18% of the prism face still spans recesses deeper than 1 mm. Its flat contact surface is an approximation for this handle.
@@ -1226,6 +1228,13 @@ Carriage motion changed by at most 0.021 mm. Instantaneous hand loads differed b
 The [camera review](trials/rail-fitted-001/evidence.json) also compared materials at fixed poses. In the first side view sampled for this comparison, changing the visible fingertip from graphite to matte rubber reduced the 95th percentile of interior pad brightness from 63 to 42 on a 0–255 scale. Real pad deformation, force traces and appearance still require matched hardware measurements.
 
 On [two new direct-drive Astra episodes](trials/rail-fitted-window-astra-001/) with the fitted pads, window lighting and paired exposures, one attempt touched the fixture and the other timed out at 85.1 mm. On [the reversed Shuttle pair](trials/rail-shuttle-fitted-astra-001/) both attempts reached the index. They ended at 86.622 and 84.790 mm with the pendulum 3.82° and 4.74° from vertical. The limit was 1°. All four trajectories replayed and the 101 recorded input image hashes matched. These are new model decisions, so differences from earlier attempts cannot be attributed to pad geometry alone.
+
+**Why two seemingly stationary releases failed.** The jaw opened while sliding up the handle. On Shuttle 90 a single loaded tick supplied 2.411 mN s along the drive axis. At the final command boundary the 120 g slider still travelled at 7.91 mm/s. On fitted seed 66 it travelled at 7.49 mm/s. The [withdrawal audit](trials/rail-fitted-001/release.json) compares the original movement with `OpenFirst`, which holds all seven joint angles and opens the jaw to 48 mm for 110 ms before lifting. The extra command costs 160 ms with settling. Loaded recontacts fell from 37 to 4 and 31 to 3 respectively. Both loads passed with the staged release at 0.25 and 0.125 ms. Neighbouring controls retained one miss and one success. The original profiles change outcome at the finer step, so final speed remains a numerical sensitivity.
+
+```bash
+python -m tools.audit_rail_release docs/research/trials/rail-shuttle-transfer-001 \
+  docs/research/trials/rail-fitted-001 --out runs/release.json
+```
 
 ## Pendulum Dock
 
