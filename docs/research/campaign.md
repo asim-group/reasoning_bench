@@ -1172,7 +1172,18 @@ The [calibrated image policy](trials/bayonet-001/) solved all eight 45° runs. I
 
 ```bash
 python -m tools.audit_bayonet_detents docs/research/trials/bayonet-choice-001/detents.json
+python -m tools.audit_bayonet docs/research/trials/bayonet-choice-001 --out runs/bayonet-swap.json
 ```
+
+**Image exchange.** The visual policy solved [all 24 single-pocket variations](trials/bayonet-transfer-001/) on seeds 8–31. On seeds 32–43, [48 replays](trials/bayonet-choice-001/swap.json) reran commands reconstructed from the hash-checked initial RGB. At both 0.25 and 0.125 ms, 12/12 matched images succeeded and 12/12 exchanged images loaded the wrong pocket. The shortest successful hold lasted 461 ms. The same policy also solved [both ray-traced cases](trials/bayonet-cycles-choice-001/) on 32–33. It estimated −49.09° and −28.99° from the two reset images shown in the task guide.
+
+**Astra's release.** [Direct joint control](trials/bayonet-choice-astra-001/) failed on both competing seats despite reaching within 0.23° of each target. On opening the fingers with the tab still depressed, the rising metal hub hit a jaw. We verified all 24 exposures and repeated the failures at half the timestep. For a [diagnostic replay](trials/bayonet-choice-astra-001/release.json) we kept Astra's approach and final wrist target, allowed the hand to rise by reversing 65% of its own compression stroke, then opened and withdrew. At both steps the modified motions held for 608 and 572.75 ms. The original model score remains **0/2**. These two examples isolate a sequence error and provide no evidence that the agent failed to recognize the marked angle.
+
+```bash
+python -m tools.audit_bayonet_release docs/research/trials/bayonet-choice-astra-001 --out runs/bayonet-release.json
+```
+
+The [first Cycles pilot](trials/bayonet-cycles-astra-001/) also hit the fixture twice on 0–1. Both episodes replayed and the 26 exposure hashes matched. The pedestal renderer changed during the pilot, so these failures are excluded from comparisons between camera types.
 
 **Camera review.** The initial Cycles export drew overlapping faces on the steel pedestal. A continuous annulus now leaves the 11 mm radius bore open. The [inspection](trials/bayonet-optics-001/signal.json) found 1,299 near-black pixels among 3,174 samples in the exposed overhead arc before the change and zero afterward. In the [side view](trials/bayonet-optics-001/full-side.png) the count fell from 573 of 1,462 to zero. Geometry for collision detection is unchanged.
 
@@ -1681,6 +1692,8 @@ The [640-sample check](trials/brake-640.json) reproduced every earlier refinemen
 The [680-sample check](trials/brake-680.json) preserved all earlier refinements. It recorded 508 holds, 101 misses, 70 step-sensitive cases and one invalid run. All four newly flagged cases resolved at finer steps. The same nine remain unresolved.
 
 The [720-sample check](trials/brake-720.json) retained the earlier results and recorded 539 holds, 105 misses, 75 step-sensitive cases and one invalid run. Ten cases remain unresolved. Sample 699 alternated between hold and miss on all three halvings. Its last shift was 0.391 mm against a 0.125 mm margin.
+
+The [760-sample check](trials/brake-760.json) retained all earlier refinements and recorded 571 holds, 111 misses, 77 step-sensitive cases and one invalid run. Both newly flagged cases, 725 and 743, resolved at finer steps. Ten remain unresolved.
 
 ### Three-point support for Blind Brake
 

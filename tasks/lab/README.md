@@ -31,7 +31,7 @@ Grip the orange tab, push the plug down against a spring, turn it until both sil
 
 | Seed 32 · farther recess | Seed 33 · nearer recess |
 | --- | --- |
-| ![Teal near the far end of the track](../../docs/research/trials/bayonet-choice-001/bayonet-0032/observation-0-0.png) | ![Teal beside the entrance](../../docs/research/trials/bayonet-choice-001/bayonet-0033/observation-0-0.png) |
+| ![Teal near the far end of the track](../../docs/research/trials/bayonet-cycles-choice-001/bayonet-0032/observation-0-0.png) | ![Teal beside the entrance](../../docs/research/trials/bayonet-cycles-choice-001/bayonet-0033/observation-0-0.png) |
 
 The [Panda](../../reasoning_bench/assets/panda/panda.urdf) gets the task prompt, two RGB views, joint feedback, a local Jacobian and finger loads. It has 16 commands. Each specifies seven absolute joint angles in radians, jaw opening in mm and a duration of 100–5,000 ms. No IK targets or plug coordinates are supplied during the motion. The initial tab dimensions and location appear in the prompt.
 
