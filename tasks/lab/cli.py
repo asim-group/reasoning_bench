@@ -20,6 +20,7 @@ from .bayonet_load import condition as bayonet_condition
 from .cameras import GUIDE_VIEWS
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
 from .catalog import TASKS as CORE_TASKS
+from .core import RATED
 from .experiment import dump, run
 from .flywheel import CROSSED
 from .flywheel import condition as flywheel_condition
@@ -329,6 +330,7 @@ def _options(args):
         "robot": "panda",
         "level": args.level or 1,
         "interface": args.interface or "hybrid",
+        **({"joint_profile": RATED} if getattr(args, "rated_joints", False) else {}),
         **({"named_joints": True} if named_joints else {}),
         "renderer": args.renderer or "mujoco",
         **({"hand_load_profile": True} if two_stage else {}),
@@ -357,6 +359,10 @@ def _options(args):
 
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
+    if any("joint_profile" in row for row in rows) and any(
+        row.get("joint_profile") != RATED for row in rows
+    ):
+        raise ValueError("Unknown or mixed Panda joint profiles")
     if any(row.get("named_joints") != first.get("named_joints") for row in rows):
         raise ValueError("Score named joint and vector replies separately")
     if first["task"] == "bayonet":
@@ -455,6 +461,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["motion_pair"] = True
     if first.get("named_joints"):
         result["named_joints"] = True
+    if first.get("joint_profile"):
+        result["joint_profile"] = RATED
     if first.get("fitted_pads"):
         result["fitted_pads"] = True
     if first.get("camera_noise"):
@@ -568,6 +576,8 @@ def _show(result, as_json):
             access += "   /   side exposures 40 ms apart"
         if result.get("named_joints"):
             access += "   /   named joints"
+        if result.get("joint_profile"):
+            access += "   /   rated joints"
         if result.get("fitted_pads"):
             access += "   /   fitted Panda pads"
         if result.get("camera_noise"):
@@ -675,6 +685,7 @@ def evaluate(args):
                 model=manifest["policy"],
                 interface=manifest["interface"],
                 named_joints=manifest.get("named_joints", False),
+                joint_profile=manifest.get("joint_profile"),
                 calls=manifest["max_calls"],
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
@@ -727,6 +738,10 @@ def _logs(folder):
     rows = {}
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
+        if ("joint_profile" in manifest or "joint_profile" in row) and (
+            manifest.get("joint_profile") != RATED or row.get("joint_profile") != RATED
+        ):
+            raise ValueError(f"Joint profile mismatch for {case}")
         if (
             manifest["task"] in SERVO_TASKS
             and manifest["policy"] != "reference"
@@ -842,6 +857,7 @@ def _verify(case, row, video):
             pad_monitor=row.get("pad_monitor"),
             renderer=row.get("renderer", "mujoco"),
             fitted_pads=row.get("fitted_pads", False),
+            joint_profile=row.get("joint_profile"),
             interface=row["interface"],
             named_joints=is_named,
             replay_calls=row["calls"] if is_named else None,
@@ -866,6 +882,7 @@ def _verify(case, row, video):
         measured["reason"] = row["reason"]
     for field in (
         "scene",
+        *(("joint_profile",) if "joint_profile" in row else ()),
         *(("fitted_pads",) if "fitted_pads" in row else ()),
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),

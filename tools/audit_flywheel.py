@@ -114,6 +114,7 @@ def audit(row):
             row["seed"],
             row["level"],
             interface="servo",
+            joint_profile=row.get("joint_profile"),
             actions=actions,
             dt=row["step_ms"] / (1000 * factor),
             on_step=trace,

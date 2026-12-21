@@ -101,8 +101,6 @@ class Coast:
 
     def __call__(self, t):
         d = t.data
-        if t.design.rate_limited and t.peak_speed > 1:
-            t.error = t.error or "speed_limit"
         # A zero-load solver contact cannot steer the rotor. Count even tiny
         # loaded contacts to exclude correction by a long light brush.
         if t.force > 0:

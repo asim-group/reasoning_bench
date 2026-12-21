@@ -29,7 +29,7 @@ def spring_return(commands):
     ]
 
 
-def check(seed, commands, dt):
+def check(seed, commands, dt, *, joint_profile=None):
     contacts = []
 
     def trace(t):
@@ -46,7 +46,16 @@ def check(seed, commands, dt):
                     [m.body(m.geom_bodyid[a]).name, m.geom(b).name, round(float(force[0]), 5)]
                 )
 
-    result = run("bayonet", seed, 3, interface="servo", actions=commands, dt=dt, on_step=trace)
+    result = run(
+        "bayonet",
+        seed,
+        3,
+        interface="servo",
+        actions=commands,
+        dt=dt,
+        on_step=trace,
+        joint_profile=joint_profile,
+    )
     if result["physics"]["warnings"] or result["physics"]["external"]:
         raise ValueError("Invalid physics during release replay")
     return {
@@ -76,7 +85,11 @@ def main():
         original = [r["action"] for r in episode["trajectory"]]
         for label, commands in [("original", original), ("spring_return", spring_return(original))]:
             for dt in (0.002, 0.001):
-                row = {"seed": seed, "control": label, **check(seed, commands, dt)}
+                row = {
+                    "seed": seed,
+                    "control": label,
+                    **check(seed, commands, dt, joint_profile=episode.get("joint_profile")),
+                }
                 rows.append(row)
                 print(
                     seed,

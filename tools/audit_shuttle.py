@@ -54,7 +54,7 @@ def read_case(folder, row):
     return inputs
 
 
-def replay(seed, actions, dt, *, stop_mm=3, fitted_pads=False):
+def replay(seed, actions, dt, *, stop_mm=3, fitted_pads=False, joint_profile=None):
     with patch.object(rail_shuttle, "STOP_MM", stop_mm):
         row = run(
             "reversing-rail",
@@ -65,6 +65,7 @@ def replay(seed, actions, dt, *, stop_mm=3, fitted_pads=False):
             rgb=True,
             actions=actions,
             fitted_pads=fitted_pads,
+            joint_profile=joint_profile,
             dt=dt,
         )
     return {
@@ -86,7 +87,10 @@ def audit(folder):
     result = []
     for seed, row in rows.items():
         obs = observations[seed]
-        fitted = row.get("fitted_pads", False)
+        drive_options = {
+            "fitted_pads": row.get("fitted_pads", False),
+            "joint_profile": row.get("joint_profile"),
+        }
         actions = [t["action"] for t in row["trajectory"]]
         drive, index = legend(obs[0]["rgb_side"])
         spec = rail_shuttle.insert(seed)
@@ -104,7 +108,7 @@ def audit(folder):
             "final": row["final"]["measurements"],
             "commands_sha256": hashlib.sha256(json.dumps(actions).encode()).hexdigest(),
             "images_sha256": hashlib.sha256("".join(images).encode()).hexdigest(),
-            "frozen": replay(seed, actions, 0.001, fitted_pads=fitted),
+            "frozen": replay(seed, actions, 0.001, **drive_options),
         }
         if seed in rail_shuttle.BALLAST:
             entry["depth_mm"] = spec.depth
@@ -131,7 +135,7 @@ def audit(folder):
                     )
                 entry["changed_commands"] = exchanged != actions
                 if exchanged != actions:
-                    entry["exchanged"] = [replay(seed, exchanged, 0.002, fitted_pads=fitted)]
+                    entry["exchanged"] = [replay(seed, exchanged, 0.002, **drive_options)]
         if seed < 68 and (seed ^ 1) in rows:
             # Only the observed return image is exchanged. The incoming
             # motor history, reset RGB and all other images stay intact.
@@ -152,15 +156,14 @@ def audit(folder):
             if exchanged != [t["action"] for t in twin["trajectory"]]:
                 raise ValueError("Return photo did not exchange decisions")
             entry["exchanged"] = [
-                replay(seed, exchanged, dt, fitted_pads=fitted) for dt in (0.002, 0.001)
+                replay(seed, exchanged, dt, **drive_options) for dt in (0.002, 0.001)
             ]
         if seed in (64, 65):
             blind = BlindSweep()
             sweep = list(blind.commands)
             entry["blind_sweep"] = {
                 str(stop): [
-                    replay(seed, sweep, dt, stop_mm=stop, fitted_pads=fitted)
-                    for dt in (0.002, 0.001)
+                    replay(seed, sweep, dt, stop_mm=stop, **drive_options) for dt in (0.002, 0.001)
                 ]
                 for stop in (5, 3)
             }

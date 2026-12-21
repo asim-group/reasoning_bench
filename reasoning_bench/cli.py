@@ -165,6 +165,11 @@ def parser():
         action="store_true",
         help="Have a Panda servo model specify each joint, opening and duration by name.",
     )
+    evaluate.add_argument(
+        "--rated-joints",
+        action="store_true",
+        help="Stretch Panda Lab paths to the speed limits and check measured speeds at every physics step.",
+    )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
     evaluate.add_argument(
@@ -491,6 +496,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.rated_joints and args.task not in lab_cli.TASKS:
+        raise ValueError("--rated-joints requires a Panda Lab task")
     if args.command == "run" and args.named_joints and args.task not in lab_cli.TASKS:
         raise ValueError("--named-joints requires a Panda lab model on --interface servo")
     if (

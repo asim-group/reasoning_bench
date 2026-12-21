@@ -82,10 +82,17 @@ class WrenchTrace:
         }
 
 
-def measure(seed, actions, step_ms):
+def measure(seed, actions, step_ms, *, joint_profile=None):
     trace = WrenchTrace()
     result = run(
-        "bayonet", seed, 3, interface="servo", actions=actions, dt=step_ms * 8 / 1000, on_step=trace
+        "bayonet",
+        seed,
+        3,
+        interface="servo",
+        actions=actions,
+        dt=step_ms * 8 / 1000,
+        on_step=trace,
+        joint_profile=joint_profile,
     )
     if result["integration_ms"] != step_ms:
         raise ValueError("Unexpected Bayonet integration step")
@@ -102,19 +109,20 @@ def measure(seed, actions, step_ms):
     }
 
 
-def commands(archive, seed):
+def program(archive, seed):
     if archive.is_file():
         calibration = json.loads(archive.read_bytes())
         case = next(row for row in calibration["cases"] if row["seed"] == seed)
         return (
             calibration["prefix"]
             + calibration["guides"][case["mode"]]
-            + calibration["releases"][str(case["upward_n"])]
+            + calibration["releases"][str(case["upward_n"])],
+            calibration.get("joint_profile"),
         )
     ep = json.loads((archive / f"bayonet-{seed:04}" / "episode.json").read_bytes())
     if (ep["task"], ep["level"], ep["seed"], ep["interface"]) != ("bayonet", 3, seed, "servo"):
         raise ValueError(f"Unexpected episode for seed {seed}")
-    return [e["action"] for e in ep["trajectory"]]
+    return [e["action"] for e in ep["trajectory"]], ep.get("joint_profile")
 
 
 def compact(row):
@@ -141,7 +149,10 @@ def main():
     args = parser.parse_args()
     if args.out.exists():
         parser.error("Choose a new output file")
-    rows = [measure(s, commands(args.archive, s), args.step_ms) for s in args.seeds]
+    rows = []
+    for seed in args.seeds:
+        actions, profile = program(args.archive, seed)
+        rows.append(measure(seed, actions, args.step_ms, joint_profile=profile))
     if args.out.suffix == ".csv":
         with args.out.open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=compact(rows[0]), lineterminator="\n")

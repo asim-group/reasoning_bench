@@ -218,6 +218,7 @@ def replay(row, dt):
         rgb=True,
         model="audit",
         actions=[step["action"] for step in row["trajectory"]],
+        joint_profile=row.get("joint_profile"),
         on_step=trace,
     )
     if (

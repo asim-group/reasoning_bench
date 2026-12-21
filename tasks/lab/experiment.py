@@ -15,7 +15,7 @@ from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, puck
 from . import named_joints as named
 from .cameras import GUIDE_VIEWS, camera_data
 from .catalog import DOCK_TASKS, SERVO_TASKS, build
-from .core import Trial, frame_workbench
+from .core import RATED, Trial, frame_workbench
 from .dock_exposure import INTERVAL_MS, DockExposure
 from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
 from .optics import capture
@@ -422,6 +422,7 @@ def run(
     motion_pair=False,
     camera_noise=None,
     fitted_pads=False,
+    joint_profile=None,
     named_joints=False,
     replay_calls=None,
 ):
@@ -483,6 +484,17 @@ def run(
         raise ValueError("Camera-only evaluation requires RGB")
     design = build(slug, seed, level, blueprint)
     design.fitted_pads = fitted_pads
+    if joint_profile is not None:
+        if joint_profile != RATED:
+            raise ValueError("Unknown Panda joint profile")
+        # Untagged Flywheel records from seed 24 onward already use this
+        # drive. Never force them back to the original interpolation clock.
+        if not design.rate_limited:
+            design.rate_limited = True
+            design.prompt += (
+                " Fast paths are stretched in time. The episode ends if measured speed exceeds "
+                "2.175 rad/s for joints 1–4, 2.61 rad/s for 5–7 or 0.2 m/s per finger."
+            )
     if slug == "spring-latch":
         from .keeper import covered
 
@@ -670,6 +682,7 @@ def run(
             "scene": t.scene_hash,
             "model": model,
             "interface": interface,
+            **({"joint_profile": joint_profile} if joint_profile else {}),
             **({"named_joints": True} if named_joints else {}),
             "rgb": bool(rgb and model != "reference"),
             "renderer": renderer,
@@ -710,6 +723,7 @@ def run(
                 "level",
                 "scene",
                 "interface",
+                "joint_profile",
                 "named_joints",
                 "step_ms",
                 "integration_ms",

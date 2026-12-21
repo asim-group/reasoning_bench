@@ -2,6 +2,12 @@
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Panda joint speed checks
+
+The [rated joint option](../../tasks/lab/#panda-speed-limits) extends the Flywheel correction to other Panda Lab evaluations. An independent physics review compared the original and extended paths. The [32 archived core Lab runs](trials/bayonet-rated-001/core-steps.csv) had the same trajectories. The measured speed check also catches brief contact-driven motion when finger commands are stationary. A [six-episode replay check](trials/bayonet-rated-001/profile-check.json) includes a Keyhole Track overload and a development Twin Pin success that instead stopped at the speed limit. Each entry gives the outcome, peak speed ratio and elapsed simulation time in seconds.
+
+The [four new Bayonet trials](trials/bayonet-rated-001/) sent the same commands as [the earlier controller](trials/bayonet-load-rim-001/). All four succeeded. On seeds 81 and 85 the rated controller extended the path from 4.39 to 4.41 seconds and reduced the highest speed ratio from 0.9166 to 0.8937. The other two times were unchanged. The [load exchange](trials/bayonet-rated-001/load.json) and [reaction audit](trials/bayonet-rated-001/wrench.json) both used the recorded drive profile.
+
 ## Flywheel
 
 The [task guide](../../tasks/lab/#flywheel) describes the two cameras, contact rules and live commands. The Panda must release the wheel before it turns 50° and let it coast to a mark as far as 105° away. A single image shows the goal. The same image can precede very different outcomes from the same wrist motion.
@@ -23,7 +29,7 @@ For a viscously damped rotor starting and ending at rest, angular impulse equals
 | [Two-stage wrist motion, paired drag](trials/flywheel-paired-slip-001/) | 12–13 | 92.10 | 90.69 | Yes |
 | [Same two stages, speed limits enabled](trials/flywheel-rated-slip-001/) | 24–25 | 29.51 | 45.30 | No |
 
-The second successful motion reached **3.53 times** the speed rating of joint seven. The original controller computed how many 10 ms intervals were needed for the steepest segment, then applied that count to the whole path. The default Flywheel condition scales every segment and enforces measured speed at every physics step. It preserves the exact same bearing order as 12–23. The two earlier groups retain the old drive for reproducibility. Other Lab tasks using the old drive can also exceed their speed ratings. Treat their peak speed ratios as a limitation when comparing to hardware.
+The second successful motion reached **3.53 times** the speed rating of joint seven. The original controller computed how many 10 ms intervals were needed for the steepest segment, then applied that count to the whole path. The default Flywheel condition scales every segment and enforces measured speed at every physics step. It preserves the exact same bearing order as 12–23. The two earlier groups retain the old drive for reproducibility unless `--rated-joints` is requested.
 
 ### Direct motor results
 

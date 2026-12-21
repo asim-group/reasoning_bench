@@ -156,6 +156,7 @@ def rollout(seed, recording, dt, track):
         camera_only=True,
         model="replay",
         actions=actions,
+        joint_profile=recording.get("joint_profile"),
         dt=dt,
         on_frame=track.start,
         on_step=track.step,

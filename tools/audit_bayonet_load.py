@@ -71,7 +71,15 @@ def audit(folder):
         for source in (log, other):
             commands = controls(log, rgb, source)
             for dt in (0.002, 0.001):
-                result = run("bayonet", seed, 3, interface="servo", actions=commands, dt=dt)
+                result = run(
+                    "bayonet",
+                    seed,
+                    3,
+                    interface="servo",
+                    actions=commands,
+                    dt=dt,
+                    joint_profile=log.get("joint_profile"),
+                )
                 if result["physics"]["external"] or result["physics"]["warnings"]:
                     raise ValueError(f"Invalid physics for {seed}")
                 if dt == 0.002 and source is log and result["lock"] != log["lock"]:

@@ -38,6 +38,25 @@ reasoning-bench replay runs/named-spring
 
 The [decoder](named_joints.py) orders each object by joint name. A missing, extra or out-of-range value rejects the entire batch before movement. The episode saves the original reply, its position in the action history and the motor vectors that actually ran. Replay reconstructs the batches from those fields and compares the resulting trajectory and outcome. Report named and vector trials separately.
 
+## Panda speed limits
+
+Use `--rated-joints` for a new Panda Lab evaluation. It applies to all 16 core Lab tasks and the paired experiments. A path that would move too quickly is stretched in time while retaining the same target angles. At each physics step the evaluator also checks the actual velocity of every joint, including the fingers. Exceeding a limit ends the episode with `speed_limit`. The peak speed ratio in the episode is dimensionless. A value of 1 represents the limit.
+
+| Joints | Velocity limit |
+| --- | ---: |
+| 1–4 | 2.175 rad/s |
+| 5–7 | 2.61 rad/s |
+| Each finger | 0.2 m/s |
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --rated-joints --seeds 80 81 84 85 --policy examples/bayonet.py:RimLoad \
+  --out runs/rated-bayonet
+reasoning-bench replay runs/rated-bayonet
+```
+
+The manifest, episodes and summary store `panda-rated-v1` when requested. Replay restores that profile. Existing Flywheel seeds from 24 already have these limits built in. Other untagged records keep their original clock, which can exceed the nominal speeds. Score the two profiles separately. A short contact can also push a finger over its rating while the target is stationary. Check integration-step sensitivity before drawing conclusions about hardware.
+
 ## Flywheel
 
 Grip the orange tab between both fingertips and spin the disk. Let go while it is moving. The ivory pointer has to coast to the center of the teal index. The furthest the wrist can drive the disk is 50° from the start, while the target lies 75°, 90° or 105° away in either direction. A second touch after 20 ms of separation ends the attempt. The only way to cover the remaining angle is to leave the wheel with enough angular velocity.

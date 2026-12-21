@@ -41,7 +41,15 @@ def audit(root):
         for source in (seed, seed ^ 1):
             angle, commands = plans[source]
             for dt in (0.002, 0.001):
-                result = run("bayonet", seed, 3, interface="servo", actions=commands, dt=dt)
+                result = run(
+                    "bayonet",
+                    seed,
+                    3,
+                    interface="servo",
+                    actions=commands,
+                    dt=dt,
+                    joint_profile=manifest.get("joint_profile"),
+                )
                 physics = result["physics"]
                 if physics["external"] or physics["warnings"]:
                     raise ValueError(f"Invalid physics for {seed}")

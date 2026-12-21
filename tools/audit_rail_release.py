@@ -138,6 +138,7 @@ def replay(row, actions, *, half=False):
         dt=0.001 if half else 0.002,
         interface="servo",
         actions=actions,
+        joint_profile=row.get("joint_profile"),
         model=row["model"],
         rgb=True,
         camera_only=True,

@@ -9,6 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lab.catalog import TASKS
+from lab.cli import _summary
+from lab.core import RATED
 from lab.designer import example
 from lab.experiment import run
 
@@ -285,6 +287,50 @@ class LabCliTests(unittest.TestCase):
             description = self.cli("describe", slug)
             self.assertIn("Panda", description)
             self.assertIn("Level 3", description)
+
+    def test_rated_joints_round_trip_and_manifest(self):
+        result = json.loads(self.evaluate("--policy", "reference", "--rated-joints", "--level", 3))
+        self.assertEqual(result["joint_profile"], RATED)
+        self.assertIn("Verified 1", self.cli("replay", self.folder))
+        case = self.folder / "relay-impact-0000"
+        self.assertIn("Verified 1", self.cli("replay", case))
+        f = case / "episode.json"
+        row = json.loads(f.read_bytes())
+        self.assertEqual(row.pop("joint_profile"), RATED)
+        with self.assertRaisesRegex(ValueError, "mixed Panda"):
+            _summary([row, dict(row, joint_profile=RATED, seed=1)])
+        f.write_text(json.dumps(row))
+        self.cli("report", self.folder, expected=2)
+        self.cli("replay", case, expected=2)
+        self.cli(
+            "run", "--task", "marble-maze", "--rated-joints", "--policy", "reference", expected=2
+        )
+
+    def test_rated_interpolation_and_measured_contact_limit(self):
+        def replay(source, profile):
+            root = Path(__file__).resolve().parents[1] / "docs/research/trials"
+            row = json.loads((root / source / "episode.json").read_bytes())
+            return run(
+                row["task"],
+                row["seed"],
+                row["level"],
+                interface="servo",
+                joint_profile=profile,
+                actions=[s["action"] for s in row["trajectory"]],
+            )
+
+        rim = "bayonet-load-rim-001/bayonet-0081"
+        old = replay(rim, None)
+        rated = replay(rim, RATED)
+        self.assertEqual(old["reason"], "success")
+        self.assertEqual(rated["reason"], "success")
+        self.assertAlmostEqual(rated["physics"]["seconds"] - old["physics"]["seconds"], 0.02)
+        self.assertLess(rated["physics"]["peak_speed_ratio"], old["physics"]["peak_speed_ratio"])
+        contact = replay("key-feel-servo-002/keyhole-track-0160", RATED)
+        self.assertEqual(contact["reason"], "speed_limit")
+        self.assertGreater(contact["physics"]["peak_speed_ratio"], 1)
+        with self.assertRaisesRegex(ValueError, "Unknown Panda"):
+            replay(rim, "unknown")
 
     def test_report_and_replay_validate_physical_outcomes(self):
         result = json.loads(self.evaluate("--policy", "reference", "--seeds", 0, 1, "--level", 2))

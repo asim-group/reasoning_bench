@@ -121,6 +121,7 @@ def compare(seed, dt):
             model="audit",
             rgb=True,
             actions=actions,
+            joint_profile=row.get("joint_profile"),
             fitted_pads=fitted,
             dt=dt,
             on_step=probe,

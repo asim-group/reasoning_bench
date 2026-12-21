@@ -17,6 +17,7 @@ from reasoning_bench.workbench import add_decor, finish_wood, worktop
 PANDA = PRESETS["panda"]
 START = np.array([-100.0, 150.0, 200.0, 60.0])
 RATES = np.array([2.175] * 4 + [2.61] * 3 + [0.2] * 2)
+RATED = "panda-rated-v1"
 COLORS = {
     "slate": ".11 .16 .21",
     "steel": ".65 .7 .74",
@@ -306,6 +307,10 @@ class Trial:
             self.error = "invalid_physics"
         if not self.error and self.design.failure is not None:
             self.error = self.design.failure(d)
+        # A contact impulse can drive a stationary finger beyond its speed
+        # rating even when the target path itself stays within bounds.
+        if self.design.rate_limited and self.peak_speed > 1:
+            self.error = self.error or "speed_limit"
         if self.pad_monitor is not None:
             self.pad_monitor.peak = max(self.pad_monitor.peak, self.force)
         if self.on_step is not None:
