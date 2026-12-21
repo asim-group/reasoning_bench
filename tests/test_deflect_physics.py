@@ -1,9 +1,10 @@
 """Contact phase, state reuse and jam classification on development data only."""
 
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 
 import numpy as np
+from four_marbles.servo import FourServoTrial
 
 from reasoning_bench.report import read_run
 from tools.check_deflect_physics import (
@@ -16,6 +17,19 @@ from tools.check_deflect_physics import (
     rebound,
     stream,
 )
+
+
+def local_motion(meta, case, row):
+    """Run recorded controls on this platform's XML for the physics tests."""
+    with closing(
+        FourServoTrial(
+            case.layout,
+            arm=meta["arm"],
+            wrist_sensors=meta["wrist_sensors"],
+            pattern=case.paired_ball,
+        )
+    ) as trial:
+        return dict(row, scene_sha256=trial.scene_hash)
 
 
 class DeflectPhysicsTests(unittest.TestCase):
@@ -63,7 +77,10 @@ class DeflectPhysicsTests(unittest.TestCase):
     def test_trace_records_pre_step_position_and_legal_deck_contacts(self):
         meta, rows, cases = read_run(ARCHIVE)
         with ExitStack() as stack:
-            t = stream(stack, meta, cases[0], rows[0], 1000)
+            row = local_motion(meta, cases[0], rows[0])
+            with self.assertRaisesRegex(ValueError, "Different scene"):
+                stream(stack, meta, cases[0], dict(row, scene_sha256="changed"), 1000)
+            t = stream(stack, meta, cases[0], row, 1000)
             trace = Trace(t, 1)
             trace.integrate()
             np.testing.assert_allclose(
@@ -84,7 +101,7 @@ class DeflectPhysicsTests(unittest.TestCase):
     def test_refining_only_the_strike_changes_the_next_collision(self):
         meta, rows, cases = read_run(ARCHIVE)
         i = next(i for i, c in enumerate(cases) if c.id == "fd-0000-A")
-        rows = fork(meta, cases[i], rows[i])
+        rows = fork(meta, cases[i], local_motion(meta, cases[i], rows[i]))
         coarse, fine = rows[0], rows[3]
         self.assertEqual(coarse["until_ms"], fine["until_ms"])
         self.assertEqual(fine["part"], "guard_3_back")

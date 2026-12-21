@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 from tools.check_dock_sensing import Registered, load_probes, reconstruct
 
 TRIALS = Path(__file__).resolve().parents[1] / "docs/research/trials"
@@ -19,7 +21,13 @@ class SensingTests(unittest.TestCase):
                 with self.subTest(task=task, seed=seed):
                     self.assertTrue(all(v == round(v, 1) for v in pads))
                     actions = reconstruct(Registered(), row["prompt"], frame, pads)
-                    self.assertEqual(actions, [r["action"] for r in row["trajectory"]])
+                    # Platforms differ at the last bits of the optical fit.
+                    # Keep gripper settings and timing exact.
+                    recorded = np.array([r["action"] for r in row["trajectory"]])
+                    np.testing.assert_array_equal(np.array(actions)[:, 7:], recorded[:, 7:])
+                    np.testing.assert_allclose(
+                        np.array(actions)[:, :7], recorded[:, :7], atol=1e-12, rtol=0
+                    )
                     other = reconstruct(Registered(), row["prompt"], probes[seed ^ 1][1], pads)
                     self.assertEqual(actions[:3], other[:3])
                     self.assertNotEqual(actions[3], other[3])
