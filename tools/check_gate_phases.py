@@ -57,7 +57,7 @@ def schedule(feedback):
 
 
 def replay(meta, case, row, before, after, *, feedback):
-    from examples.turnstile_marble import Policy
+    from examples.turnstile_marble import EarlyRetreat, Policy
 
     with ExitStack() as stack:
         t, gate = start(stack, meta, case, row)
@@ -72,7 +72,10 @@ def replay(meta, case, row, before, after, *, feedback):
             "xy_mm": (1000 * t.local[:2]).round(6).tolist(),
             "velocity_mm_s": (1000 * t.velocity).round(6).tolist(),
         }
-        actor = Policy() if feedback else None
+        controller = (
+            EarlyRetreat if meta["policy"] == "turnstile_marble.py:EarlyRetreat" else Policy
+        )
+        actor = controller() if feedback else None
         frames = sha256()
 
         def action():
@@ -115,9 +118,14 @@ def replay(meta, case, row, before, after, *, feedback):
 def audit(folder, *, feedback=False):
     folder = Path(folder)
     meta, rows, cases = read_run(folder)
-    if meta["protocol"] != gate_start.PROTOCOL or not meta.get("start_at_gate"):
+    if meta["protocol"] != gate_start.protocol(meta.get("union_deck", False)) or not meta.get(
+        "start_at_gate"
+    ):
         raise ValueError("Expected a recorded Escapement continuation")
-    if feedback and meta["policy"] != "turnstile_marble.py:Policy":
+    if feedback and meta["policy"] not in (
+        "turnstile_marble.py:Policy",
+        "turnstile_marble.py:EarlyRetreat",
+    ):
         raise ValueError("Feedback requires the bundled turnstile visual controller")
     runs = []
     for case, row in zip(cases, rows, strict=True):

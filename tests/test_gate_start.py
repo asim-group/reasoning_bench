@@ -81,6 +81,39 @@ class GateStartTests(unittest.TestCase):
                 gate_start.approach(t, b)
             self.assertFalse(t.check_approach)
 
+    def test_corrected_prefixes_are_calibrated_with_their_own_contacts(self):
+        path = Path(gate_start.__file__).with_name("gate_start_union.json")
+        self.assertEqual(build(union_deck=True), path.read_bytes())
+        union = gate_start.counts(union_deck=True)
+        self.assertEqual(set(union), {0, 3, 364, *range(17, 23)})
+        for seed, count in gate_start.counts().items():
+            case = cases(seeds=(seed,), maze="escapement")[0]
+            self.assertEqual(union[seed], count)
+            self.assertNotEqual(
+                gate_start.commands(case), gate_start.commands(case, union_deck=True)
+            )
+            original = json.loads(path.with_name("gate_start.json").read_bytes())[str(seed)]
+            with self.assertRaisesRegex(ValueError, "scene"):
+                gate_start.commands(case, original["scenes"][case.id], union_deck=True)
+
+    def test_bad_union_handoffs_fail_before_policy_evaluation(self):
+        _, arm = select_robot("so101", task=MARBLE)
+        case = cases(seeds=(0,), maze="escapement")[0]
+        with closing(ServoTrial(case.layout, arm=arm, union_deck=True)) as trial:
+            trial.grasped = trial.lifted = True
+            trial.data.qpos[2] = 0.05
+            good = np.array([0.090, 0.054, 0.006])
+            trial.local = good
+            gate_start.check_handoff(trial)
+            for drift in ([0, 0.01, 0], [0, 0, -0.00014], [0, 0, 0.004]):
+                trial.local = good + drift
+                with self.assertRaisesRegex(ValueError, "handoff"):
+                    gate_start.check_handoff(trial)
+            trial.local = good
+            trial.velocity = np.array([0.015, 0.015])
+            with self.assertRaisesRegex(ValueError, "handoff"):
+                gate_start.check_handoff(trial)
+
     def test_forbidden_combinations(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = self.config(tmp, maze="escapement", start_at_gate=True)

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from marble_maze import gate_start
 from marble_maze.servo import ServoTrial
 
 from reasoning_bench.cli import main
@@ -121,7 +122,7 @@ class UnionDeckCliTests(unittest.TestCase):
             (
                 "marble-maze",
                 "escapement",
-                ["--track", "servo", "--camera", "perspective", "--start-at-gate"],
+                ["--track", "servo", "--camera", "perspective", "--start-at-gate", "--seeds", "1"],
             ),
         ):
             with self.subTest(task=task, maze=maze, flags=extra):
@@ -142,3 +143,39 @@ class UnionDeckCliTests(unittest.TestCase):
                 )
                 self.assertFalse(list(self.root.iterdir()))
         self.actor.assert_not_called()
+
+    def test_corrected_gate_prefix_is_mandatory_and_outside_policy_clock(self):
+        root = self.root / "approach"
+        result = self.evaluate(
+            root,
+            "escapement",
+            "--union-deck",
+            "--start-at-gate",
+            "--camera",
+            "perspective",
+            "--seeds",
+            "19",
+        )
+        self.assertEqual(result["protocol"], gate_start.UNION_PROTOCOL)
+        self.assertEqual(result["mean_policy_actions"], 0)
+        self.assertEqual(result["mean_actions"], 264)
+        first, second = [entry.kwargs for entry in self.actor.call_args_list]
+        self.assertEqual(first, second)
+        request = json.loads(first["prompt"])
+        self.assertEqual(request["image_times_ms"], [13100, 13150, 13200])
+        self.assertEqual(request["measurements"]["remaining"], 336)
+        self.assertEqual(len(replay(root)), 2)
+        meta, rows, cases = read_run(root)
+        self.assertEqual(rows[0]["actions"], rows[1]["actions"])
+        for case, row in zip(cases, rows, strict=True):
+            self.assertEqual(
+                row["actions"], gate_start.commands(case, row["scene_sha256"], union_deck=True)
+            )
+        (root / "run.json").write_text(json.dumps({**meta, "protocol": gate_start.PROTOCOL}))
+        with self.assertRaises(ValueError):
+            read_run(root)
+        (root / "run.json").write_text(json.dumps(meta))
+        rows[0]["actions"][0][-1] += 0.00001
+        (root / "episodes.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        with self.assertRaisesRegex(ValueError, "Changed gate approach"):
+            read_run(root)

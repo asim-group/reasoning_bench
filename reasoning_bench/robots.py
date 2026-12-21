@@ -139,15 +139,11 @@ def access(
     if type(union_deck) is not bool or (
         union_deck
         and (
-            task != MARBLE
-            or track != "servo"
-            or maze not in ("runoff", "turnstile", "escapement")
-            or start_at_gate
+            task != MARBLE or track != "servo" or maze not in ("runoff", "turnstile", "escapement")
         )
     ):
         raise ValueError(
-            "--union-deck requires a full Marble Maze servo run on Runoff, Turnstile or "
-            "Escapement without --start-at-gate"
+            "--union-deck requires a Marble Maze servo run on Runoff, Turnstile or Escapement"
         )
     if union_deck:
         settings["union_deck"] = True

@@ -763,6 +763,10 @@ python -m tools.check_double_keeper --out runs/double-controls.jsonl
 python -m tools.check_keeper_stereo --out runs/stereo.json
 ```
 
+With the [two simultaneous stereo views](trials/double-astra-002/) Astra solved 160, 162 and 163 in 12, 11 and 8 commands. On 161 it drove the cap backward and overloaded it on the ninth command. The overhead trial solved a different set of three. Both cameras produced a 3/4 score with no complete quartet. The stereo trial used 40 calls and the guard never interrupted a motion. We verified all 80 exposures and archived the common initial views and the last request per case.
+
+The [stereo replay](trials/double-astra-002/transfer.json) retained the same verdicts at 1 ms. On 161 the overload peak dropped from 124.83 to 120.29 N, close to the single-step limit, while the peak location shifted from −9.0 to −14.4 mm along Y. The successful 160 sequence also solved 161 at both steps. These trials cannot isolate the effect of adding a camera from model sampling.
+
 #### Two views of the same press
 
 We replayed the first two [Astra commands on 160](trials/keeper-camera/benchpair/replay.json) with fixed optical centers and aim. The original `stereo` images below are the ones sent to the agent. The `benchpair` images show how the same physical states look with fixed focus, a curved neutral backdrop and revised lighting and materials.
@@ -799,6 +803,12 @@ These are retrospective force counts across the full sequences. The 15 N cut ill
 python -m tools.check_double_keeper --groups 192 201 --out runs/precision-controls.jsonl
 reasoning-bench report docs/research/trials/precision-public-001
 ```
+
+#### How gently does Astra release the latch?
+
+With overhead RGB and the contact guard, [Astra on seeds 192–200](trials/precision-astra-001/) solved 8/9 by commanding the Panda joints directly. Four motions triggered the guard. On seed 195 the peak reached 79.92 N and ended the trial. Only seed 196 succeeded below 15 N. We checked the images for all 95 model calls and retained the shared initial frame and each last frame.
+
+The [162 replays](trials/precision-astra-001/transfer.json) reproduced the eight successes and one overload at both 2 and 1 ms. At each timestep only 9/72 fixed sequences succeeded when transferred to another fixture. Another 21 ended in overload and 42 ran out of commands. This measures how well those particular trajectories transfer. The controller had no opportunity to adjust to the new depths during replay.
 
 #### Can a blind controller also press gently?
 
@@ -903,6 +913,24 @@ The [early withdrawal trial](trials/union-early-001/) solved both sides of seed 
 We froze the new withdrawal rule and ran the complete two-arm task from the table. The scripted controller solved [all four cases on seeds 0 and 3](trials/union-early-002/) and [12/12 on seeds 17–22](trials/union-early-003/). In the second group the first distinct action within each pair came at tick 286–330. [Swapping the recorded joint sequences](trials/union-early-003/cross.json) and holding the final command to the 600-tick budget gave 0/12. The script generalizes across these sampled starting conditions. Replaying a successful sequence on the opposite gate still fails.
 
 On the original deck we also ran the [visual controller on fresh inspection frames](trials/gate-inspect-001/phases.json). It solved both sides of the seed 0 continuation for each combination of 1 and 0.5 ms before and after takeover, with a maximum final error below 0.381 mm. This is a separate controller demonstration. Each run starts from reset.
+
+#### Taking over on the continuous surface
+
+Correcting the internal seams changes which motions safely reach the gate. Reusing the original approach commands on the new deck dropped the marble through a hole at ticks 251 and 295 on seeds 0 and 3. Seed 364 arrived 115 mm from the intended handoff. The reverse exchange failed too. We extracted a new common prefix per pair from the complete EarlyRetreat episodes. The new protocol checks the scene and all approach commands against a separate digest.
+
+The [approach audit](trials/gate-approaches.json) starts at home and compares three consecutive camera times at 1 and 0.5 ms. All 36 corrected approaches retained grip and lift without touching the vane. The worst distance to the approach cell center was 2.190 mm, and maximum speed was 13.33 mm/s. At all three times the paired trials had identical simulated joint states, geometry, camera transforms and binned robot measurements. Across timestep changes the largest 3D shift on the three clocks was 0.029 mm on the new deck and 1.706 mm on the original. This measures the approach only.
+
+For the new handoffs, the marble must lie within 3 mm of the cell center and 0.1 mm of the supported height, with speed below 21 mm/s. We set these checks after inspecting the recorded approaches. They detect broken initialization. They do not award points or provide a control hint.
+
+The [first three pairs](trials/union-gate-001/) and [six additional pairs](trials/union-gate-002/) all passed with the same scripted RGB controller. Both groups averaged 126.67 active control ticks. During [camera exchange](trials/union-gate-001/swap.json) we reconstructed each fresh controller from the two prior exposures and the current frame at takeover. The first different commands came at ticks 295, 336 and 332 on seeds 0, 3 and 364 respectively. In all three pairs the binned robot readings still matched. Swapping the images reproduced the other side's command exactly. Exchanging the full motor sequences yielded 0/6 holds even after the last target was held to the budget. The [additional six pairs](trials/union-gate-002/cross.json) likewise produced 0/12 crossed holds.
+
+Using the inspection camera and wrist sensors on the same corrected deck, [Astra with the standard prompt](trials/union-gate-astra-001/) failed both sides of seed 0. The marble cleared the vane on B before a handle overload ended the trial at tick 291. On A it made contact and the arm hit its workspace limit at tick 271. We [verified all 21 image exposures](trials/union-gate-astra-001/audit.json) across seven calls. The scripted controller used the perspective camera, so these results also differ in viewpoint.
+
+```bash
+python -m tools.build_gate_start --union-deck --out runs/union-commands.json
+python -m tools.check_gate_approaches --workers 2 --out runs/approaches.json
+python -m tools.check_turnstile docs/research/trials/union-gate-001 --swap-images --out runs/swapped.json
+```
 
 #### Can the camera resolve the narrow grooves?
 

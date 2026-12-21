@@ -277,9 +277,9 @@ def run(
     if start_at_gate:
         from marble_maze import gate_start
 
-        protocol = gate_start.PROTOCOL
+        protocol = gate_start.protocol(union_deck)
         for case in suite:
-            gate_start.commands(case)
+            gate_start.commands(case, union_deck=union_deck)
     exposures = nullcontext()
     reset_hashes = {} if share_reset else None
     if share_reset:

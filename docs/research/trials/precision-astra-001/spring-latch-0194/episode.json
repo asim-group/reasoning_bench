@@ -1,0 +1,2160 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-80mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 20,
+  "feedback": null,
+  "task": "spring-latch",
+  "seed": 194,
+  "level": 1,
+  "scene": "674edefcc561f5be3f4a9a92ae92860c880d405cb0976e13320cf5e683499785",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "mujoco",
+  "pad_monitor": "guard",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 2.0,
+  "prompt": "Seat the spring latch under the second rear keeper. The rubber cap starts at (0, 0) mm and slides toward +Y. The steel ears are 10 mm thick and extend 10 mm forward and back. The two covered channels span Y = 19–21 mm and Y = 46–65 mm. Each opening is 14 mm high. Its center lies 12–24 mm below the ears' resting center, independently for each channel. Release at 40 ± 4 mm of travel and leave both ears against the second ceiling for 250 ms with the hand clear. You have 20 commands. Finish by withdrawing the tool tip to Z at least 80 mm. Fixture dimensions in mm. Cap top at rest Z 85, stroke 27, cover top Z 75, clear slot X from -21 to +21. tip_mm is the midpoint between pads. When upright the lowest rubber is 9.5 mm below the tip. pads reports both pads' combined outer bounds in world coordinates, measured tip displacement and the last command's peak normal load. In pad_history, opposition_y_n gives the left and right forces resisting +Y averaged over the last 100 ms. Zero can also mean no contact. The pad guard interrupts downward motion below Z 60 or a downward or outward approach below Z 78 with either pad outside X ±20.75. It holds the measured joint angles, cancels the rest of the batch and reports the interruption. The interrupted action consumes one command.",
+  "initial": {
+    "measurements": {},
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "pads": {
+      "min_xyz_mm": [
+        -145.18,
+        141.25,
+        190.5
+      ],
+      "max_xyz_mm": [
+        -54.82,
+        158.75,
+        209.0
+      ],
+      "tip_delta_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "peak_n": 0.0,
+      "interruption": null
+    },
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 20
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 21.5,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.17809,
+            0.29,
+            0,
+            -2.371,
+            0,
+            2.661,
+            0.60731,
+            0,
+            1800
+          ]
+        ]
+      },
+      "image_sha256": [
+        "652b3d000d9963645dd8f713ac6256c91e0cea463340aef2886514943b57550c"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 11.876,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.17809,
+            0.3698,
+            0,
+            -2.36915,
+            0,
+            2.73895,
+            0.60731,
+            0,
+            1200
+          ]
+        ]
+      },
+      "image_sha256": [
+        "507f6d10bb2497b35ee2fff0c821ef33accef7d71b6aa192f508bae5e3dc3c90"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 6.813,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.183,
+            0.3464,
+            0,
+            -2.41505,
+            0,
+            2.76145,
+            0.6024,
+            0,
+            900
+          ]
+        ]
+      },
+      "image_sha256": [
+        "de1d5dd5c40210fdaaaf8bf26ce869aca4e135892965b4af95eba58a1dbb3008"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 10.56,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.18415,
+            0.3501,
+            0,
+            -2.4236,
+            0,
+            2.7737,
+            0.60125,
+            0,
+            650
+          ]
+        ]
+      },
+      "image_sha256": [
+        "b33a5831d94dc2596213e2f6e1dd5e89cc15fd0d864ba437413e5d070911e554"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.316,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.18555,
+            0.353,
+            -1e-05,
+            -2.4338,
+            0,
+            2.7868,
+            0.59985,
+            0,
+            750
+          ]
+        ]
+      },
+      "image_sha256": [
+        "f4c85c06619e9118b06cafadb145417bd4812737a50c3fd36df4118691753e8e"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 14.424,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.18715,
+            0.3241,
+            0,
+            -2.4509,
+            0,
+            2.775,
+            0.59825,
+            0,
+            1100
+          ]
+        ]
+      },
+      "image_sha256": [
+        "4e09879eec828080958fe0260ec4660a3078a54fa42fd38d5c9c1c52f02e1dbe"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.511,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1918,
+            0.3055,
+            0,
+            -2.485,
+            0,
+            2.7905,
+            0.5936,
+            0,
+            1100
+          ]
+        ]
+      },
+      "image_sha256": [
+        "2b9b4db9c5934287e721ef8d65b5c25b1040ad511e20072b3154366abbd4f211"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 13.425,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1918,
+            0.2425,
+            0,
+            -2.495,
+            0,
+            2.7375,
+            0.5936,
+            0,
+            850
+          ],
+          [
+            -0.18095,
+            0.277,
+            0,
+            -2.405,
+            0,
+            2.682,
+            0.60445,
+            0,
+            950
+          ],
+          [
+            -0.18095,
+            0.347,
+            0,
+            -2.393,
+            0,
+            2.74,
+            0.60445,
+            0,
+            900
+          ]
+        ]
+      },
+      "image_sha256": [
+        "0f042ab48cc621119b80ab1d843a47092afa55e606961d2e70ba50177e4f3711"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.178,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1837,
+            0.3338,
+            0,
+            -2.417,
+            0,
+            2.7508,
+            0.6017,
+            0,
+            850
+          ]
+        ]
+      },
+      "image_sha256": [
+        "6b2aeb8a119946d813603132d959b7c51a5765f35e9ad1ca90a91deaf0d2f9b5"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 12.261,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.19025,
+            0.3014,
+            0,
+            -2.474,
+            0,
+            2.7754,
+            0.59515,
+            0,
+            1450
+          ]
+        ]
+      },
+      "image_sha256": [
+        "c5711d23edaea12615a8c5cb047bbac37acf1a22b652876e79194216072a92a1"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 8.409,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1929,
+            0.2891,
+            0,
+            -2.4958,
+            0,
+            2.7849,
+            0.5925,
+            0,
+            850
+          ]
+        ]
+      },
+      "image_sha256": [
+        "6a407db0ef60ea8262b6aaeb84d4b853d7592ae87d9b61c7734040dace268145"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 10.057,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.19385,
+            0.2954,
+            0,
+            -2.5018,
+            0,
+            2.7972,
+            0.59155,
+            0,
+            850
+          ]
+        ]
+      },
+      "image_sha256": [
+        "7cc8b6d43244efd656cb2a497ac9b91b56af9f53f7a06fe3cad0d16d374db0fa"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 9.622,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1945,
+            0.302,
+            0,
+            -2.5055,
+            0,
+            2.8075,
+            0.5909,
+            0,
+            950
+          ]
+        ]
+      },
+      "image_sha256": [
+        "2e5ecd4f07627661f82303e6c5baf7b79944f85e9dda5894b180793d8aa03046"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 7.367,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1954,
+            0.30755,
+            0,
+            -2.511,
+            0,
+            2.81855,
+            0.59,
+            0,
+            950
+          ]
+        ]
+      },
+      "image_sha256": [
+        "4e85e44d4ca6e836d9e297c94aee38ccbc00a9206fe2c6bfe85561dcc6afb299"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 9.165,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1966,
+            0.30265,
+            0,
+            -2.5201,
+            0,
+            2.82275,
+            0.5888,
+            0,
+            800
+          ]
+        ]
+      },
+      "image_sha256": [
+        "b595a6fce9466bde69e1385f724aba87513ae5dbffa7ebf7b423fc773fff55d8"
+      ]
+    },
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 9.288,
+      "response": {
+        "skills": [],
+        "joints": [
+          [
+            -0.1966,
+            0.23365,
+            0,
+            -2.5316,
+            0,
+            2.76525,
+            0.5888,
+            0,
+            1100
+          ],
+          [
+            -0.1966,
+            0.23365,
+            0,
+            -2.5316,
+            0,
+            2.76525,
+            0.5888,
+            0,
+            500
+          ]
+        ]
+      },
+      "image_sha256": [
+        "8319661a44f4298dbe0a6d4c9847fc9d5e66ceeaf7b64292b264f6e87b57849a"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.17809,
+        0.29,
+        0,
+        -2.371,
+        0,
+        2.661,
+        0.60731,
+        0,
+        1800
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          -0.01,
+          -0.06,
+          109.45
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -15.19,
+            -8.81,
+            99.95
+          ],
+          "max_xyz_mm": [
+            15.17,
+            8.69,
+            118.45
+          ],
+          "tip_delta_mm": [
+            99.99,
+            -150.06,
+            -90.55
+          ],
+          "peak_n": 0.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.17809,
+            0.29,
+            -0.0,
+            -2.371,
+            -0.0,
+            2.661,
+            0.60731
+          ],
+          "qvel": [
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 19
+      }
+    },
+    {
+      "action": [
+        -0.17809,
+        0.3698,
+        0,
+        -2.36915,
+        0,
+        2.73895,
+        0.60731,
+        0,
+        1200
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.25,
+          2.09,
+          76.87
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -15.04,
+            -6.67,
+            67.36
+          ],
+          "max_xyz_mm": [
+            15.34,
+            10.86,
+            85.89
+          ],
+          "tip_delta_mm": [
+            0.26,
+            2.15,
+            -32.58
+          ],
+          "peak_n": 6.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.178199,
+            0.369295,
+            -0.000128,
+            -2.368721,
+            -6e-06,
+            2.739236,
+            0.607303
+          ],
+          "qvel": [
+            1.4e-05,
+            1e-06,
+            1.7e-05,
+            -2e-06,
+            1e-06,
+            -2e-06,
+            1e-06
+          ]
+        },
+        "remaining": 18
+      }
+    },
+    {
+      "action": [
+        -0.183,
+        0.3464,
+        0,
+        -2.41505,
+        0,
+        2.76145,
+        0.6024,
+        0,
+        900
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.36,
+          14.72,
+          77.07
+        ],
+        "opening_mm": -0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -14.83,
+            5.92,
+            67.52
+          ],
+          "max_xyz_mm": [
+            15.53,
+            23.51,
+            86.12
+          ],
+          "tip_delta_mm": [
+            0.11,
+            12.62,
+            0.2
+          ],
+          "peak_n": 20.4,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.182855,
+            0.345208,
+            0.000177,
+            -2.413388,
+            2.7e-05,
+            2.762893,
+            0.602434
+          ],
+          "qvel": [
+            -4.5e-05,
+            0.000189,
+            -5.4e-05,
+            -0.000344,
+            -6e-06,
+            -0.000321,
+            -1e-05
+          ]
+        },
+        "remaining": 17
+      }
+    },
+    {
+      "action": [
+        -0.18415,
+        0.3501,
+        0,
+        -2.4236,
+        0,
+        2.7737,
+        0.60125,
+        0,
+        650
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.34,
+          17.18,
+          74.17
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -14.85,
+            8.37,
+            64.61
+          ],
+          "max_xyz_mm": [
+            15.53,
+            25.99,
+            83.24
+          ],
+          "tip_delta_mm": [
+            -0.02,
+            2.46,
+            -2.9
+          ],
+          "peak_n": 17.1,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.183924,
+            0.348499,
+            0.000281,
+            -2.421281,
+            6e-05,
+            2.775763,
+            0.601334
+          ],
+          "qvel": [
+            1.5e-05,
+            0.000917,
+            0.000102,
+            0.001359,
+            0.000218,
+            0.002598,
+            0.000517
+          ]
+        },
+        "remaining": 16
+      }
+    },
+    {
+      "action": [
+        -0.18555,
+        0.353,
+        -1e-05,
+        -2.4338,
+        0,
+        2.7868,
+        0.59985,
+        0,
+        750
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.3,
+          20.42,
+          71.1
+        ],
+        "opening_mm": 0.02,
+        "pads": {
+          "min_xyz_mm": [
+            -14.9,
+            11.6,
+            61.53
+          ],
+          "max_xyz_mm": [
+            15.51,
+            29.24,
+            80.18
+          ],
+          "tip_delta_mm": [
+            -0.04,
+            3.24,
+            -3.07
+          ],
+          "peak_n": 19.4,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.185279,
+            0.351136,
+            0.000328,
+            -2.431099,
+            6.5e-05,
+            2.789216,
+            0.599945
+          ],
+          "qvel": [
+            -0.000116,
+            0.000188,
+            -0.000148,
+            -0.000819,
+            -7.4e-05,
+            -0.000903,
+            -0.000153
+          ]
+        },
+        "remaining": 15
+      }
+    },
+    {
+      "action": [
+        -0.18715,
+        0.3241,
+        0,
+        -2.4509,
+        0,
+        2.775,
+        0.59825,
+        0,
+        1100
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.36,
+          26.33,
+          77.45
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -14.82,
+            17.56,
+            67.93
+          ],
+          "max_xyz_mm": [
+            15.55,
+            35.09,
+            86.47
+          ],
+          "tip_delta_mm": [
+            0.06,
+            5.91,
+            6.35
+          ],
+          "peak_n": 18.1,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.187103,
+            0.323571,
+            5.9e-05,
+            -2.450281,
+            1.4e-05,
+            2.775524,
+            0.598262
+          ],
+          "qvel": [
+            -3.6e-05,
+            0.000135,
+            -8e-06,
+            -8.8e-05,
+            6e-05,
+            0.000244,
+            8.5e-05
+          ]
+        },
+        "remaining": 14
+      }
+    },
+    {
+      "action": [
+        -0.1918,
+        0.3055,
+        0,
+        -2.485,
+        0,
+        2.7905,
+        0.5936,
+        0,
+        1100
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.17,
+          37.38,
+          76.95
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -15.01,
+            28.63,
+            67.45
+          ],
+          "max_xyz_mm": [
+            15.35,
+            46.13,
+            85.95
+          ],
+          "tip_delta_mm": [
+            -0.19,
+            11.06,
+            -0.5
+          ],
+          "peak_n": 18.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.1918,
+            0.3055,
+            0.0,
+            -2.485,
+            -0.0,
+            2.7905,
+            0.5936
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 13
+      }
+    },
+    {
+      "action": [
+        -0.1918,
+        0.2425,
+        0,
+        -2.495,
+        0,
+        2.7375,
+        0.5936,
+        0,
+        850
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.25,
+          37.83,
+          98.91
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -14.93,
+            29.08,
+            89.41
+          ],
+          "max_xyz_mm": [
+            15.43,
+            46.58,
+            107.91
+          ],
+          "tip_delta_mm": [
+            0.09,
+            0.44,
+            21.96
+          ],
+          "peak_n": 0.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.1918,
+            0.2425,
+            -0.0,
+            -2.495,
+            -0.0,
+            2.7375,
+            0.5936
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 12
+      }
+    },
+    {
+      "action": [
+        -0.18095,
+        0.277,
+        0,
+        -2.405,
+        0,
+        2.682,
+        0.60445,
+        0,
+        950
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.37,
+          10.08,
+          106.43
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -14.81,
+            1.33,
+            96.93
+          ],
+          "max_xyz_mm": [
+            15.55,
+            18.83,
+            115.43
+          ],
+          "tip_delta_mm": [
+            0.12,
+            -27.74,
+            7.53
+          ],
+          "peak_n": 0.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.18095,
+            0.277,
+            -0.0,
+            -2.405,
+            -0.0,
+            2.682,
+            0.60445
+          ],
+          "qvel": [
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            0.0
+          ]
+        },
+        "remaining": 11
+      }
+    },
+    {
+      "action": [
+        -0.18095,
+        0.347,
+        0,
+        -2.393,
+        0,
+        2.74,
+        0.60445,
+        0,
+        900
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.18,
+          8.76,
+          80.81
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -14.96,
+            -0.0,
+            71.3
+          ],
+          "max_xyz_mm": [
+            15.41,
+            17.52,
+            89.82
+          ],
+          "tip_delta_mm": [
+            -0.19,
+            -1.33,
+            -25.62
+          ],
+          "peak_n": 4.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.180905,
+            0.346623,
+            5.4e-05,
+            -2.392693,
+            3e-06,
+            2.740196,
+            0.604453
+          ],
+          "qvel": [
+            -6e-06,
+            -1e-06,
+            -7e-06,
+            2e-06,
+            -0.0,
+            2e-06,
+            -0.0
+          ]
+        },
+        "remaining": 10
+      }
+    },
+    {
+      "action": [
+        -0.1837,
+        0.3338,
+        0,
+        -2.417,
+        0,
+        2.7508,
+        0.6017,
+        0,
+        850
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.14,
+          15.94,
+          80.8
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -14.98,
+            7.18,
+            71.29
+          ],
+          "max_xyz_mm": [
+            15.39,
+            24.7,
+            89.81
+          ],
+          "tip_delta_mm": [
+            -0.04,
+            7.18,
+            -0.01
+          ],
+          "peak_n": 4.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.183634,
+            0.33343,
+            7.8e-05,
+            -2.416701,
+            3e-06,
+            2.750991,
+            0.601704
+          ],
+          "qvel": [
+            -9e-06,
+            -1e-06,
+            -1.1e-05,
+            2e-06,
+            -0.0,
+            2e-06,
+            -1e-06
+          ]
+        },
+        "remaining": 9
+      }
+    },
+    {
+      "action": [
+        -0.19025,
+        0.3014,
+        0,
+        -2.474,
+        0,
+        2.7754,
+        0.59515,
+        0,
+        1450
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.14,
+          33.17,
+          81.14
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -15.01,
+            24.41,
+            71.63
+          ],
+          "max_xyz_mm": [
+            15.37,
+            41.93,
+            90.14
+          ],
+          "tip_delta_mm": [
+            -0.0,
+            17.23,
+            0.34
+          ],
+          "peak_n": 4.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.190213,
+            0.30105,
+            4.3e-05,
+            -2.473711,
+            1e-06,
+            2.775592,
+            0.595153
+          ],
+          "qvel": [
+            -5e-06,
+            -0.0,
+            -6e-06,
+            1e-06,
+            -0.0,
+            1e-06,
+            -0.0
+          ]
+        },
+        "remaining": 8
+      }
+    },
+    {
+      "action": [
+        -0.1929,
+        0.2891,
+        0,
+        -2.4958,
+        0,
+        2.7849,
+        0.5925,
+        0,
+        850
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.11,
+          39.17,
+          81.69
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -15.08,
+            30.39,
+            72.16
+          ],
+          "max_xyz_mm": [
+            15.31,
+            47.95,
+            90.72
+          ],
+          "tip_delta_mm": [
+            -0.03,
+            6.0,
+            0.56
+          ],
+          "peak_n": 12.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.192791,
+            0.288346,
+            0.000128,
+            -2.494747,
+            1e-06,
+            2.785809,
+            0.592504
+          ],
+          "qvel": [
+            -2.5e-05,
+            8.1e-05,
+            -3e-05,
+            -0.00017,
+            -2e-06,
+            -0.000159,
+            -4e-06
+          ]
+        },
+        "remaining": 7
+      }
+    },
+    {
+      "action": [
+        -0.19385,
+        0.2954,
+        0,
+        -2.5018,
+        0,
+        2.7972,
+        0.59155,
+        0,
+        850
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.08,
+          40.75,
+          78.62
+        ],
+        "opening_mm": 0.02,
+        "pads": {
+          "min_xyz_mm": [
+            -15.11,
+            31.94,
+            69.06
+          ],
+          "max_xyz_mm": [
+            15.29,
+            49.55,
+            87.68
+          ],
+          "tip_delta_mm": [
+            -0.03,
+            1.57,
+            -3.07
+          ],
+          "peak_n": 13.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.193636,
+            0.294121,
+            0.000255,
+            -2.499869,
+            7e-06,
+            2.798913,
+            0.591572
+          ],
+          "qvel": [
+            -5.6e-05,
+            0.000208,
+            -6.8e-05,
+            -0.000386,
+            -1e-05,
+            -0.00036,
+            -2.2e-05
+          ]
+        },
+        "remaining": 6
+      }
+    },
+    {
+      "action": [
+        -0.1945,
+        0.302,
+        0,
+        -2.5055,
+        0,
+        2.8075,
+        0.5909,
+        0,
+        950
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.06,
+          42.24,
+          75.47
+        ],
+        "opening_mm": 0.02,
+        "pads": {
+          "min_xyz_mm": [
+            -15.13,
+            33.44,
+            65.91
+          ],
+          "max_xyz_mm": [
+            15.27,
+            51.04,
+            84.53
+          ],
+          "tip_delta_mm": [
+            -0.02,
+            1.5,
+            -3.15
+          ],
+          "peak_n": 15.6,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.194291,
+            0.300595,
+            0.000257,
+            -2.503421,
+            4.1e-05,
+            2.809338,
+            0.590971
+          ],
+          "qvel": [
+            -0.000108,
+            0.00023,
+            -0.000129,
+            -0.000672,
+            -2.5e-05,
+            -0.000671,
+            -6.2e-05
+          ]
+        },
+        "remaining": 5
+      }
+    },
+    {
+      "action": [
+        -0.1954,
+        0.30755,
+        0,
+        -2.511,
+        0,
+        2.81855,
+        0.59,
+        0,
+        950
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.09,
+          45.49,
+          71.6
+        ],
+        "opening_mm": 0.02,
+        "pads": {
+          "min_xyz_mm": [
+            -15.15,
+            36.71,
+            62.07
+          ],
+          "max_xyz_mm": [
+            15.24,
+            54.26,
+            80.63
+          ],
+          "tip_delta_mm": [
+            0.03,
+            3.24,
+            -3.87
+          ],
+          "peak_n": 17.7,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.195357,
+            0.306657,
+            5.2e-05,
+            -2.510128,
+            1.1e-05,
+            2.819249,
+            0.590004
+          ],
+          "qvel": [
+            -0.002906,
+            0.010747,
+            -0.003314,
+            -0.01664,
+            -9e-05,
+            -0.01278,
+            -0.000268
+          ]
+        },
+        "remaining": 4
+      }
+    },
+    {
+      "action": [
+        -0.1966,
+        0.30265,
+        0,
+        -2.5201,
+        0,
+        2.82275,
+        0.5888,
+        0,
+        800
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.08,
+          48.71,
+          71.31
+        ],
+        "opening_mm": 0.01,
+        "pads": {
+          "min_xyz_mm": [
+            -15.13,
+            39.94,
+            61.8
+          ],
+          "max_xyz_mm": [
+            15.24,
+            57.47,
+            80.33
+          ],
+          "tip_delta_mm": [
+            -0.01,
+            3.22,
+            -0.28
+          ],
+          "peak_n": 8.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.196629,
+            0.302051,
+            -3.2e-05,
+            -2.5196,
+            8e-06,
+            2.823117,
+            0.588799
+          ],
+          "qvel": [
+            5e-06,
+            -1.3e-05,
+            4e-06,
+            -2e-06,
+            -7e-06,
+            1.6e-05,
+            4e-06
+          ]
+        },
+        "remaining": 3
+      }
+    },
+    {
+      "action": [
+        -0.1966,
+        0.23365,
+        0,
+        -2.5316,
+        0,
+        2.76525,
+        0.5888,
+        0,
+        1100
+      ],
+      "after": {
+        "measurements": {},
+        "tip_mm": [
+          0.29,
+          49.57,
+          94.11
+        ],
+        "opening_mm": 0.0,
+        "pads": {
+          "min_xyz_mm": [
+            -14.89,
+            40.82,
+            84.61
+          ],
+          "max_xyz_mm": [
+            15.47,
+            58.32,
+            103.11
+          ],
+          "tip_delta_mm": [
+            0.2,
+            0.86,
+            22.79
+          ],
+          "peak_n": 8.0,
+          "interruption": null
+        },
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.1966,
+            0.23365,
+            -0.0,
+            -2.5316,
+            -0.0,
+            2.76525,
+            0.5888
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.0
+          ]
+        },
+        "remaining": 2
+      }
+    }
+  ],
+  "reason": "success",
+  "success": true,
+  "final": {
+    "measurements": {},
+    "tip_mm": [
+      0.29,
+      49.57,
+      94.11
+    ],
+    "opening_mm": 0.0,
+    "pads": {
+      "min_xyz_mm": [
+        -14.89,
+        40.82,
+        84.61
+      ],
+      "max_xyz_mm": [
+        15.47,
+        58.32,
+        103.11
+      ],
+      "tip_delta_mm": [
+        0.2,
+        0.86,
+        22.79
+      ],
+      "peak_n": 8.0,
+      "interruption": null
+    },
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.1966,
+        0.23365,
+        -0.0,
+        -2.5316,
+        -0.0,
+        2.76525,
+        0.5888
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 2
+  },
+  "physics": {
+    "seconds": 23.85,
+    "warnings": 0,
+    "peak_speed_ratio": 0.2408,
+    "penetration_mm": 0.2637,
+    "peak_hand_force_n": 20.443,
+    "contact_ms": 15758,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 0.0,
+    "external": false
+  },
+  "normal_impulse_ns": 132.061271,
+  "pad_history": [
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ],
+      "opposition_y_n": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.574,
+        3.419
+      ],
+      "downward_n": [
+        -2.574,
+        -3.419
+      ],
+      "normal_impulse_ns": [
+        1.98447,
+        2.59417
+      ],
+      "opposition_y_n": [
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.97,
+        7.131
+      ],
+      "downward_n": [
+        -2.982,
+        -7.131
+      ],
+      "normal_impulse_ns": [
+        3.3675,
+        6.57687
+      ],
+      "opposition_y_n": [
+        2.8,
+        5.6
+      ]
+    },
+    {
+      "normal_n": [
+        5.54,
+        7.321
+      ],
+      "downward_n": [
+        -5.576,
+        -7.361
+      ],
+      "normal_impulse_ns": [
+        4.81319,
+        7.2339
+      ],
+      "opposition_y_n": [
+        5.9,
+        6.5
+      ]
+    },
+    {
+      "normal_n": [
+        6.321,
+        8.51
+      ],
+      "downward_n": [
+        -6.369,
+        -8.563
+      ],
+      "normal_impulse_ns": [
+        6.57699,
+        9.065
+      ],
+      "opposition_y_n": [
+        6.8,
+        7.6
+      ]
+    },
+    {
+      "normal_n": [
+        2.066,
+        3.257
+      ],
+      "downward_n": [
+        -2.067,
+        -3.259
+      ],
+      "normal_impulse_ns": [
+        3.38494,
+        6.25184
+      ],
+      "opposition_y_n": [
+        1.0,
+        1.2
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        1.11353,
+        3.02262
+      ],
+      "opposition_y_n": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ],
+      "opposition_y_n": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ],
+      "opposition_y_n": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.105,
+        2.549
+      ],
+      "downward_n": [
+        -2.105,
+        -2.549
+      ],
+      "normal_impulse_ns": [
+        1.38132,
+        1.66542
+      ],
+      "opposition_y_n": [
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.121,
+        2.538
+      ],
+      "downward_n": [
+        -2.121,
+        -2.538
+      ],
+      "normal_impulse_ns": [
+        2.4132,
+        2.93785
+      ],
+      "opposition_y_n": [
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.042,
+        2.502
+      ],
+      "downward_n": [
+        -2.042,
+        -2.502
+      ],
+      "normal_impulse_ns": [
+        3.58727,
+        4.41318
+      ],
+      "opposition_y_n": [
+        0.0,
+        -0.0
+      ]
+    },
+    {
+      "normal_n": [
+        2.687,
+        4.22
+      ],
+      "downward_n": [
+        -2.687,
+        -4.22
+      ],
+      "normal_impulse_ns": [
+        2.44532,
+        4.03756
+      ],
+      "opposition_y_n": [
+        2.4,
+        2.7
+      ]
+    },
+    {
+      "normal_n": [
+        3.977,
+        6.67
+      ],
+      "downward_n": [
+        -3.977,
+        -6.67
+      ],
+      "normal_impulse_ns": [
+        3.8999,
+        7.36974
+      ],
+      "opposition_y_n": [
+        4.4,
+        6.1
+      ]
+    },
+    {
+      "normal_n": [
+        5.064,
+        6.758
+      ],
+      "downward_n": [
+        -5.093,
+        -6.789
+      ],
+      "normal_impulse_ns": [
+        5.69751,
+        9.16964
+      ],
+      "opposition_y_n": [
+        5.4,
+        5.7
+      ]
+    },
+    {
+      "normal_n": [
+        4.438,
+        6.028
+      ],
+      "downward_n": [
+        -4.457,
+        -6.046
+      ],
+      "normal_impulse_ns": [
+        7.17961,
+        9.56612
+      ],
+      "opposition_y_n": [
+        3.2,
+        2.8
+      ]
+    },
+    {
+      "normal_n": [
+        2.443,
+        5.437
+      ],
+      "downward_n": [
+        -2.443,
+        -5.437
+      ],
+      "normal_impulse_ns": [
+        2.7926,
+        5.87424
+      ],
+      "opposition_y_n": [
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.49918,
+        1.14659
+      ],
+      "opposition_y_n": [
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

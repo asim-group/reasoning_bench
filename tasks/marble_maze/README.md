@@ -136,7 +136,12 @@ Replace `:Policy` with `:TimedPolicy` and use a fresh output directory to try th
 
 ### Take control just before the gate
 
-`--start-at-gate` isolates the last manoeuvre on Escapement seeds 0, 3 and 364. MuJoCo first executes a recorded approach with both arms. The same commands run on both hidden stop directions. The robot takes over a moving tray with the last three camera exposures. The approach consumes 268, 308 or 304 of the original 600 ticks. The result uses a separate protocol, `escapement-continuation-v1`. Compare active control time with `mean_policy_actions`.
+`--start-at-gate` isolates the last manoeuvre on Escapement. MuJoCo executes a recorded approach from the table with both arms. The same commands run on both hidden stop directions. The robot takes over a moving tray with the last three camera exposures. The approach counts against the 600 ticks. Use `mean_policy_actions` to compare active control time.
+
+| Contact model | Seeds | Approach ticks in seed order | Protocol |
+| --- | --- | --- | --- |
+| Original tiles | 0, 3, 364 | 268, 308, 304 | `escapement-continuation-v1` |
+| `--union-deck` | 0, 3, 17, 18, 19, 20, 21, 22, 364 | 268, 308, 306, 302, 264, 264, 308, 267, 304 | `escapement-union-continuation-v1` |
 
 | Perspective at 640 × 640 | Inspection at 960 × 960 |
 | --- | --- |
@@ -146,7 +151,7 @@ The inspection camera changes the actual policy input. It uses a closer fixed vi
 
 ```bash
 reasoning-bench run --task marble-maze --robot so101 --interface servo \
-  --camera-only --camera inspection --maze escapement --start-at-gate \
+  --camera-only --camera inspection --maze escapement --start-at-gate --union-deck \
   --wrist-sensors --seeds 0 --model codex/gpt-6.3-astra \
   --max-calls 72 --timeout 175 --save-frames --out runs/gate-agent --live
 reasoning-bench replay runs/gate-agent
@@ -157,7 +162,7 @@ See the [takeover trials](../../docs/research/campaign.md#taking-over-before-con
 
 ### Rolling across tile boundaries
 
-Use `--union-deck` on a full SO-101 servo run of Runoff, Turnstile or Escapement. The deck consists of adjoining boxes so that holes are physically open. A ball rolling across the join between two flat pieces can catch on a buried edge. This option treats the top as one continuous surface. Gravity, controller cadence, inertia and friction stay unchanged.
+Use `--union-deck` on SO-101 servo runs of Runoff, Turnstile or Escapement. The deck consists of adjoining boxes so that holes are physically open. A ball rolling across the join between two flat pieces can catch on a buried edge. This option treats the top as one continuous surface. Gravity, controller cadence, inertia and friction stay unchanged.
 
 ```bash
 reasoning-bench run --task marble-maze --robot so101 --interface servo \
@@ -167,7 +172,18 @@ reasoning-bench replay runs/union
 python -m tools.check_deck_seams --out runs/rolling-check.json
 ```
 
-MuJoCo still computes the forces. When the sphere centre projects onto solid material, only that supporting box collides with it. Over a hole or groove, all the original edge contacts remain available. The [rolling tests](../../docs/research/campaign.md#why-can-a-marble-stop-on-a-slope) compare the result against a solid plate. The protocol records this option in the trial identity. Existing `--start-at-gate` approaches were calibrated with the original deck and cannot be combined with this setting.
+MuJoCo still computes the forces. When the sphere centre projects onto solid material, only that supporting box collides with it. Over a hole or groove, all the original edge contacts remain available. The [rolling tests](../../docs/research/campaign.md#why-can-a-marble-stop-on-a-slope) compare the result against a solid plate. The protocol records this option in the trial identity.
+
+With `--start-at-gate --union-deck`, the simulator selects a [separate set of approach commands](gate_start_union.json) calibrated on this contact model. It checks the grip, marble position, speed and support at all three exposure times. An early vane contact or invalid handoff rejects the setup. The policy receives no additional marble state. To reproduce the [image exchange experiment](../../docs/research/campaign.md#taking-over-on-the-continuous-surface), run the RGB controller on the same initial conditions.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera perspective --maze escapement --union-deck --start-at-gate \
+  --wrist-sensors --seeds 0 3 364 --policy examples/turnstile_marble.py:EarlyRetreat \
+  --out runs/union-gate
+reasoning-bench replay runs/union-gate
+python -m tools.check_turnstile runs/union-gate --swap-images --out runs/gate-swap.json
+```
 
 ## Visual covers
 

@@ -12,6 +12,7 @@ the recorded increments without changing the replayed state. No API is used.
 import argparse
 import hashlib
 import json
+from collections import deque
 from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
@@ -119,18 +120,23 @@ def motor_error(prediction, command):
 class Timeline:
     """Compare only observations produced by identical preceding motor commands."""
 
-    def __init__(self, actions, images, swap, policy=None):
+    def __init__(self, actions, images, swap, policy=None, takeover=0):
         self.delta = {"action": None, "robot": None, "pose": None, "rgb": None}
         self.data = {"first_difference_step": self.delta, "rendered_pairs": 0}
         self.images, self.swap = images, swap
         self.actions = actions
+        self.takeover = takeover
+        self.history = deque(maxlen=2)
+        if takeover:
+            self.data["takeover_step"] = takeover
         if swap:
-            from examples.turnstile_marble import Policy, TimedPolicy
+            from examples.turnstile_marble import EarlyRetreat, Policy, TimedPolicy
 
             # Two independent controllers per robot. The second sees the
             # opposite camera history but keeps its own proprioception.
             policies = {
                 "turnstile_marble.py:Policy": Policy,
+                "turnstile_marble.py:EarlyRetreat": EarlyRetreat,
                 "turnstile_marble.py:TimedPolicy": TimedPolicy,
             }
             if policy not in policies:
@@ -141,6 +147,8 @@ class Timeline:
 
     def observe(self, a, b):
         step = a.steps
+        if step < self.takeover - 2:
+            return
         packets = [packet(a), packet(b)]
         if packets[0] != packets[1] and self.delta["robot"] is None:
             self.delta["robot"] = step
@@ -150,7 +158,7 @@ class Timeline:
         commands = [trace[step] if step < len(trace) else None for trace in self.actions]
         if commands[0] != commands[1]:
             self.delta["action"] = step
-        if not self.images or (equal and step and not self.swap):
+        if not self.images or (equal and step and not self.swap and step > self.takeover):
             return
         frames = [a.image(), b.image()]
         self.data["rendered_pairs"] += 1
@@ -159,6 +167,16 @@ class Timeline:
             self.data["reset_rgb_sha256"] = [
                 hashlib.sha256(x.tobytes()).hexdigest() for x in frames
             ]
+        if self.takeover and step == self.takeover:
+            if len(self.history) != 2:
+                raise ValueError("Incomplete handoff exposure history")
+            self.data["handoff_rgb_sha256"] = [
+                [
+                    hashlib.sha256(frame[i].tobytes()).hexdigest()
+                    for frame in (*self.history, frames)
+                ]
+                for i in range(2)
+            ]
         if diff.any() and self.delta["rgb"] is None:
             self.delta["rgb"] = step
             self.data["first_rgb_change"] = {
@@ -166,17 +184,29 @@ class Timeline:
                 "over_two_levels": int(np.count_nonzero(diff > 2)),
                 "max_delta": int(diff.max()),
             }
-        if self.swap and all(command is not None for command in commands):
+        if self.swap and step >= self.takeover and all(command is not None for command in commands):
             self.compare_predictions(step, packets, frames, commands)
+        self.history.append(frames)
 
     def compare_predictions(self, step, packets, frames, commands):
         info = self.data["image_swap"]
         if info["first_changed_command"] is not None:
             return
+
         # The example receives just the fields it reads. Do not feed recorded
         # actions back as if they were fresh predictions after a divergence.
+        def packet_for(robot, camera):
+            obs = {**packets[robot], "rgb": frames[camera]}
+            if self.takeover:
+                obs.update(
+                    start_at_gate=True,
+                    step=step,
+                    rgb_history=[frame[camera] for frame in self.history],
+                )
+            return obs
+
         pairs = [
-            [actor.act({**packets[i], "rgb": frames[i ^ j]}) for j, actor in enumerate(actors)]
+            [actor.act(packet_for(i, i ^ j)) for j, actor in enumerate(actors)]
             for i, actors in enumerate(self.actors)
         ]
         errors = [motor_error(p[0], commands[i]) for i, p in enumerate(pairs)]
@@ -233,7 +263,14 @@ def compare(meta, entries, *, images, swap):
     if {a.gate, b.gate} != {-1, 1} or replace(a, gate=b.gate) != b:
         raise ValueError("Expected two physically matched layouts with opposite stops")
     commands = [row["actions"] for row in rows]
-    timeline = Timeline(commands, images, swap, meta.get("policy"))
+    takeover = 0
+    if meta.get("start_at_gate"):
+        from marble_maze.gate_start import counts
+
+        takeover = counts(union_deck=meta.get("union_deck", False))[cases[0].seed]
+        if commands[0][:takeover] != commands[1][:takeover]:
+            raise ValueError("Unequal gate approach commands")
+    timeline = Timeline(commands, images, swap, meta.get("policy"), takeover)
     results = []
     with ExitStack() as stack:
         pilots = [start(stack, meta, c, r) for c, r in entries]
@@ -276,9 +313,9 @@ def audit(folder, *, images=True, swap=False):
     return {
         "scope": "Offline replay. Crossed traces hold the final motor targets until termination or budget. A crossed failure only rejects that fixed sequence.",
         "frames": (
-            "All common-history camera pairs, including the first different command."
+            "All common policy frames through the first different command, including both prior exposures at takeover."
             if swap
-            else "Reset and frames whose visual poses differ."
+            else "Reset or takeover history, then frames whose visual poses differ."
             if images
             else "No RGB requested."
         ),

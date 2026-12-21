@@ -100,6 +100,37 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(outcome[-1]["first_clear_ms"])
         self.assertLess(outcome[-1]["max_forward_mm"], -6)
 
+    def test_handoff_exchanges_the_previous_two_images_with_the_current_view(self):
+        class Reader:
+            def act(self, obs):
+                if not obs["start_at_gate"] or obs["step"] != 3:
+                    raise AssertionError("Controller used during scripted approach")
+                return [int(f[0, 0, 0]) for f in (*obs["rgb_history"], obs["rgb"])]
+
+        class Trial:
+            def __init__(self, base):
+                self.base = base
+
+            def image(self):
+                return np.full((2, 2, 3), self.base + self.steps, dtype=np.uint8)
+
+        actions = [[None] * 3 + [[1, 2, 3]], [None] * 3 + [[5, 6, 7]]]
+        with patch("examples.turnstile_marble.EarlyRetreat", Reader):
+            timeline = Timeline(actions, True, True, "turnstile_marble.py:EarlyRetreat", takeover=3)
+        a, b = Trial(0), Trial(4)
+        with (
+            patch("tools.check_turnstile.packet", return_value={}),
+            patch("tools.check_turnstile.same_pose", return_value=False),
+        ):
+            for step in range(4):
+                a.steps = b.steps = step
+                timeline.observe(a, b)
+        swap = timeline.data["image_swap"]
+        self.assertEqual(swap["first_changed_command"], 3)
+        self.assertEqual(swap["own_max_error"], [0, 0])
+        self.assertEqual(swap["swapped_vs_opposite_max_error"], [0, 0])
+        self.assertEqual(timeline.data["rendered_pairs"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

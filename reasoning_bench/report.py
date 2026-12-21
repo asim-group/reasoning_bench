@@ -91,7 +91,7 @@ def summarize(manifest, rows):
     if manifest.get("start_at_gate"):
         from marble_maze.gate_start import counts
 
-        prefix = counts()
+        prefix = counts(union_deck=manifest.get("union_deck", False))
         result["mean_policy_actions"] = round(mean(r["steps"] - prefix[r["seed"]] for r in rows), 3)
     result["mean_sim_seconds"] = round(mean(r["time_s"] for r in rows), 4)
     result["peak_force_n"] = max(r["peak_force_n"] for r in rows)
@@ -278,7 +278,7 @@ def read_run(folder):
     if continuation:
         from marble_maze import gate_start
 
-        protocol = gate_start.PROTOCOL
+        protocol = gate_start.protocol(manifest.get("union_deck", False))
     if task == BALANCE and manifest["protocol"] == "balance-v3":
         raise ValueError("Balance v3 used a delayed loading brake. Replay with version 0.9.0.")
     if task == BALANCE and manifest["protocol"] == "balance-v4":
@@ -365,7 +365,9 @@ def read_run(folder):
         ):
             raise ValueError(f"Inconsistent episode {case.id}")
         if continuation:
-            prefix = gate_start.commands(case, row["scene_sha256"])
+            prefix = gate_start.commands(
+                case, row["scene_sha256"], union_deck=manifest.get("union_deck", False)
+            )
             if canonical(row["actions"][: len(prefix)]) != canonical(prefix):
                 raise ValueError(f"Changed gate approach for {case.id}")
         if task == BALANCE and row["success"]:

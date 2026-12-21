@@ -89,7 +89,8 @@ def parser():
     evaluate.add_argument(
         "--start-at-gate",
         action="store_true",
-        help="Escapement diagnostic. Replay a common approach before the first decision.",
+        help="Escapement diagnostic. Replay both arms up to a shared pre-contact handoff. "
+        "With --union-deck, use seeds 0, 3, 17–22 or 364.",
     )
     evaluate.add_argument(
         "--share-reset",
@@ -104,8 +105,8 @@ def parser():
     evaluate.add_argument(
         "--union-deck",
         action="store_true",
-        help="Treat adjoining deck slabs as one contact surface on full SO-101 servo runs "
-        "of Runoff, Turnstile and Escapement.",
+        help="Treat adjoining slabs as one contact surface in SO-101 servo runs of Runoff, "
+        "Turnstile or Escapement, including the calibrated gate handoff.",
     )
     evaluate.add_argument(
         "--wrist-sensors",
