@@ -77,7 +77,8 @@ def describe(task):
         "report measured poses and joint feedback. Use --images never to omit RGB. "
         "Use --renderer cycles for ray-traced policy RGB with local Blender."
         + (
-            " Covered Spring Latch also supports --renderer workshop and --pad-monitor report or guard."
+            " Covered Spring Latch also supports --renderer workshop or stereo and --pad-monitor report or guard."
+            " Use seeds 160–183 at level 1 for two concealed channels in series."
             if task == "spring-latch"
             else ""
         )
@@ -161,17 +162,21 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    two_stage = False
     if args.task == "spring-latch":
-        from .keeper import covered
+        from .keeper import stages
 
-        lids = [covered(seed, args.level or 1) for seed in seeds]
-        if (args.pad_monitor or args.renderer == "workshop") and not (
+        lids = [stages(seed, args.level or 1) for seed in seeds]
+        two_stage = lids[0] == 2
+        if (args.pad_monitor or args.renderer in ("workshop", "stereo")) and not (
             all(lids) and (custom or args.model)
         ):
             raise ValueError("Use a covered Spring Latch servo policy for the selected sensor")
         if any(lids):
             if not all(lids):
                 raise ValueError("Run covered and open Spring Latch cases separately")
+            if len(set(lids)) != 1:
+                raise ValueError("Run one-stage and two-stage Spring Latch cases separately")
             if custom or args.model:
                 if not args.camera_only or args.interface != "servo":
                     raise ValueError(
@@ -224,7 +229,7 @@ def _options(args):
             or args.images == "always"
             or args.save_frames
         ),
-        "max_calls": args.max_calls or (budget if custom else 3),
+        "max_calls": args.max_calls or (budget if custom or two_stage else 3),
     }
 
 
@@ -271,6 +276,23 @@ def _summary(rows):
             pairs_solved=solved,
             score=round(100 * solved / len(pairs), 4),
         )
+    if first["task"] == "spring-latch":
+        from .keeper import stages
+
+        stage_counts = {stages(row["seed"], row["level"]) for row in rows}
+        if len(stage_counts) != 1:
+            raise ValueError("Score different Spring Latch fixtures separately")
+        if stage_counts == {2}:
+            solved_seeds = {row["seed"] for row in rows if row["success"]}
+            groups = {row["seed"] // 4 for row in rows}
+            result.update(
+                stages=2,
+                quartets=len(groups),
+                missing=4 * len(groups) - len(rows),
+                quartets_solved=sum(
+                    all(4 * group + i in solved_seeds for i in range(4)) for group in groups
+                ),
+            )
     if first["task"] == "load-share":
         from .load_share import result as load_result
 
@@ -306,6 +328,10 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "quartets" in result:
+            print(
+                f"Two-stage latch   Complete quartets solved {result['quartets_solved']}/{result['quartets']}   Missing episodes {result['missing']}"
+            )
         if "pairs" in result:
             print(
                 f"Both twins solved {result['pairs_solved']}/{result['pairs']}   "
@@ -413,7 +439,7 @@ def _logs(folder):
         row = _read(folder / case / "episode.json")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
             raise ValueError(f"Pad monitor mismatch for {case}")
-        if manifest.get("renderer") == "workshop" or manifest.get("pad_monitor"):
+        if manifest.get("renderer") in ("workshop", "stereo") or manifest.get("pad_monitor"):
             from .keeper import covered
 
             if not (
@@ -477,6 +503,7 @@ def _verify(case, row, video):
             replay_completion=row.get("completion", "release"),
             start_grasped=bool(row.get("setup_steps")),
             pad_monitor=row.get("pad_monitor"),
+            renderer=row.get("renderer", "mujoco"),
             interface=row["interface"],
             actions=commands,
             rgb=row["rgb"],

@@ -1,7 +1,7 @@
 """Attribute peak hand loads and test command transfer between concealed latches.
 
-Replay maps the original motor commands across the three channel depths in each
-triplet. The comparison keeps the simulator's ordinary failure and hold rules.
+Replay maps each trajectory across the matching triplet or quartet of fixtures.
+The comparison keeps the simulator's ordinary failure and hold rules.
 """
 
 import argparse
@@ -13,7 +13,7 @@ import mujoco as mj
 import numpy as np
 from lab.cli import _logs
 from lab.experiment import run
-from lab.keeper import covered
+from lab.keeper import covered, stages
 
 
 class Loads:
@@ -61,6 +61,7 @@ def replay(row, seed, dt):
         seed,
         1,
         interface="servo",
+        renderer=row.get("renderer", "mujoco"),
         pad_monitor=row.get("pad_monitor"),
         model="replay",
         actions=actions,
@@ -106,23 +107,26 @@ def check_frames(folder, rows):
         raise ValueError("Frame verification needs a complete run directory")
     seen = set()
     steps = {}
+    exposures = 0
     for case, row in rows.items():
         step = 0
         steps[case] = []
         strokes = row["trajectory"]
         for call in row["calls"]:
             steps[case].append(step)
-            path = root / case / f"observation-{step}-0.png"
             hashes = call.get("image_sha256", [])
-            if len(hashes) != 1:
-                raise ValueError(f"Expected a single camera exposure for {case}")
-            # The compact archive stores only one copy of each unique PNG.
-            if path.exists():
-                if hashlib.sha256(path.read_bytes()).hexdigest() != hashes[0]:
-                    raise ValueError(f"Changed frame for {case} at step {step}")
-                seen.add(hashes[0])
-            elif hashes[0] not in seen:
-                raise ValueError(f"Missing frame for {case} at step {step}")
+            if len(hashes) != (2 if row.get("renderer") == "stereo" else 1):
+                raise ValueError(f"Wrong number of camera exposures for {case}")
+            exposures += len(hashes)
+            for index, expected in enumerate(hashes):
+                path = root / case / f"observation-{step}-{index}.png"
+                # The compact archive stores only one copy of each unique PNG.
+                if path.exists():
+                    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                        raise ValueError(f"Changed frame for {case} at step {step}")
+                    seen.add(expected)
+                elif expected not in seen:
+                    raise ValueError(f"Missing frame for {case} at step {step}")
             reply = call["response"]
             if not isinstance(reply, dict) or reply.get("skills") or "joints" not in reply:
                 raise ValueError("Expected a direct joint reply")
@@ -143,12 +147,14 @@ def check_frames(folder, rows):
         "scope": "Saved request PNG digests and executed joint vectors. No fresh rendering or model authentication.",
         "decision_steps": steps,
         "unique_frames": len(seen),
-        "exposures": sum(map(len, steps.values())),
+        "exposures": exposures,
     }
 
 
 def audit(folder, *, frames=False):
     rows = _logs(Path(folder))
+    if len({stages(row["seed"], row["level"]) for row in rows.values()}) != 1:
+        raise ValueError("Check one covered Spring Latch fixture family at a time")
     camera = check_frames(folder, rows) if frames else None
     traces = []
     for row in rows.values():
@@ -161,8 +167,11 @@ def audit(folder, *, frames=False):
         ):
             raise ValueError("Use direct servo logs of a covered latch")
         commands = [s["action"] for s in row["trajectory"]]
-        first = 144 if seed >= 144 else 128
-        group = seed - (seed - first) % 3
+        if stages(seed, row["level"]) == 2:
+            group, size = seed - seed % 4, 4
+        else:
+            first = 144 if seed >= 144 else 128
+            group, size = seed - (seed - first) % 3, 3
         traces.append(
             {
                 "source": seed,
@@ -171,12 +180,12 @@ def audit(folder, *, frames=False):
                 "replays": [
                     replay(row, target, dt)
                     for dt in (0.002, 0.001)
-                    for target in range(group, group + 3)
+                    for target in range(group, group + size)
                 ],
             }
         )
     return {
-        "scope": "Frozen servo trajectories. Identical commands are tested on each keeper within a triplet until termination or exhaustion. Peak loads sum all normal contacts on the hand. A new policy could adapt differently.",
+        "scope": f"Frozen servo trajectories. Identical commands are tested on each keeper within a {'quartet' if size == 4 else 'triplet'} until termination or exhaustion. Peak loads sum all normal contacts on the hand. A new policy could adapt differently.",
         "traces": traces,
         **({"camera": camera} if frames else {}),
     }

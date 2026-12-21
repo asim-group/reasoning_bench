@@ -731,6 +731,36 @@ python -m tools.check_keeper_trials docs/research/trials/keeper-astra-005 --fram
 
 We kept the guard, overhead view and model settings for a [shifted triplet](trials/keeper-astra-007/). Astra stopped on 147 and succeeded on 148 and 149. The guard never intervened. We verified all 27 exposures and retained the common reset and three final views. [Replaying the commands](trials/keeper-astra-007/transfer.json) at 2 ms and 1 ms preserved both successes. No sequence worked on either of the other channels in its triplet. This small transfer check leaves open whether Astra inferred the depths.
 
+### Two-stage Spring Latch
+
+The second channel starts only 5 mm after the first one clears the steel ears. The hand must keep pressing while it changes depth. Each 16 mm opening gives a 10 mm ear 3 mm of clearance on either side at the center. The first quartet uses 13 and 23 mm of compression, the second uses 12 and 24 mm in a different order. A fixed front bar and a separate cap with raised edges repeat those eight conditions.
+
+Both the [private witness](trials/double-reference-001/) and a [calibrated direct controller](trials/double-public-001/) solved all eight flat-cap trials. The latter uses fingertip resistance to decide whether to back off and press deeper at each channel. Its [frozen joint commands](trials/double-public-001/transfer.json) succeeded on 8/8 matching cases and 0/24 other cases within the same quartet at each timestep.
+
+An independent search then found a different fixed sequence for **every** cap geometry. The [528 control trials](trials/double-controls.jsonl) execute each full sequence before testing the 250 ms hold. This prevents a final regrip from being skipped on early success. Each entry below gives successes out of eight at 2 ms and 1 ms, respectively.
+
+| Input or strategy | Flat cap | Front bar | Raised edges |
+| --- | --- | --- | --- |
+| Resistance along Y | 8 / 8 | 8 / 8 | 8 / 8 |
+| Normal load only | 8 / 8 | 8 / 8 | 8 / 8 |
+| Repeat first decision | 4 / 4 | 4 / 4 | 4 / 4 |
+| Reverse both decisions | 0 / 0 | 0 / 0 | 0 / 0 |
+| Each of four fixed depth pairs | 2 / 2 | 2 / 2 | 2 / 2 |
+| Blind sweep | 8 / 8 | 0 / 0 | 0 / 3 |
+| Blind regrip | 8 / 8 | 8 / 8 | 3 / 3 |
+| Blind rim press | 4 / 4 | 0 / 0 | 8 / 8 |
+
+On the flat cap a blocked first push leaves the slider where a second, deeper sweep can catch it. The bar obstructs that sweep, but a second pickup works. On the raised cap the attacker presses the tops of the moving edges themselves. The rim path was adjusted after overshooting seed 177. These are fitted counterexamples. A high score alone cannot establish that the policy used feedback.
+
+The tactile controller needed 8–13 commands and reached a maximum 12.94 N at 2 ms. The three successful blind strategies used 17–20 commands and reached 29–30 N on their respective fixtures. The original sweep on the raised edges also shows a numerical problem. On 176, peak load falls from about 122 N to 100 N at the finer step, crossing the 120 N overload limit. Treat that outcome as timestep sensitive.
+
+The [two-camera audit](trials/keeper-camera/stereo.json) checks 96,000 rays over 36 reset scenes with the hidden geometry present. Each ray hit the fixture before the internal lip. Within a fixture type the exported geometry matched at reset and after approach. Replaying [three poses from trial 145](trials/keeper-camera/trial-145.json) left every oblique RGB channel unchanged while adding a front view. The recorded hashes use raw RGB bytes. The base behind the gripper can still obscure its outline, the simulated rubber stays rigid and no physical camera comparison is available.
+
+```bash
+python -m tools.check_double_keeper --out runs/double-controls.jsonl
+python -m tools.check_keeper_stereo --out runs/stereo.json
+```
+
 ### Passive gates
 
 On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.

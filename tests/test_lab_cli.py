@@ -16,6 +16,56 @@ from reasoning_bench.cli import main
 
 
 class LabCliTests(unittest.TestCase):
+    @patch("lab.agents.ask", return_value=({"skills": [], "joints": []}, "stub"))
+    @patch("lab.keeper_stereo.render", return_value=[b"oblique", b"elevation"])
+    def test_double_latch_budget_camera_order_and_replay(self, render, ask):
+        from tools.check_keeper_trials import _logs, check_frames
+
+        flags = [
+            "--model",
+            "codex/test",
+            "--camera-only",
+            "--interface",
+            "servo",
+            "--pad-monitor",
+            "guard",
+            "--renderer",
+            "stereo",
+            "--save-frames",
+            "--out",
+            self.folder,
+            "--json",
+        ]
+        run = ["run", "--task", "spring-latch", "--seeds"]
+        for seed in (0, 144):
+            self.cli(*run, seed, 160, *flags, expected=2)
+            self.assertFalse(self.folder.exists())
+        summary = json.loads(self.cli(*run, 160, 161, 162, 163, 168, *flags))
+        self.assertEqual(summary["quartets"], 2)
+        self.assertEqual(summary["quartets_solved"], 0)
+        self.assertEqual(summary["missing"], 3)
+        manifest = json.loads((self.folder / "run.json").read_text())
+        self.assertEqual(manifest["budget"], 20)
+        self.assertEqual(manifest["max_calls"], 20)
+        prompts = []
+        for request in ask.call_args_list:
+            _role, prompt, _, images = request.args[1:]
+            prompts.append(prompt)
+            packet = json.loads(prompt)
+            self.assertIn("two simultaneous images", prompt)
+            self.assertNotIn("waypoint_library", packet)
+            self.assertNotIn("measurements", packet["observation"])
+            self.assertEqual(images, [b"oblique", b"elevation"])
+        self.assertEqual(len(set(prompts[:4])), 1)
+        self.assertIn("fixed steel bar", prompts[4])
+        self.assertIn("Verified 5", self.cli("replay", self.folder))
+        self.assertEqual(render.call_count, 5)
+        logs = _logs(self.folder)
+        self.assertEqual(check_frames(self.folder, logs)["exposures"], 10)
+        (self.folder / "spring-latch-0160/observation-0-1.png").write_bytes(b"oblique")
+        with self.assertRaisesRegex(ValueError, "Changed frame"):
+            check_frames(self.folder, logs)
+
     @patch("lab.agents.ask")
     @patch("lab.keeper_camera.render", return_value=[b"camera"])
     def test_guard_interrupts_one_batch_then_returns_to_the_model(self, render, ask):

@@ -77,8 +77,8 @@ def parser():
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
         "--renderer",
-        choices=("mujoco", "cycles", "workshop"),
-        help="Policy camera renderer. Workshop is the oblique Cycles camera on covered Spring Latch.",
+        choices=("mujoco", "cycles", "workshop", "stereo"),
+        help="Policy camera renderer. Covered Spring Latch offers workshop or two-view stereo Cycles.",
     )
     evaluate.add_argument(
         "--pad-monitor",
@@ -399,10 +399,12 @@ def _compare_models(models, folder, options):
 def dispatch(args):
     if (
         args.command == "run"
-        and (args.pad_monitor or args.renderer == "workshop")
+        and (args.pad_monitor or args.renderer in ("workshop", "stereo"))
         and args.task != "spring-latch"
     ):
-        raise ValueError("--pad-monitor and --renderer workshop require covered Spring Latch")
+        raise ValueError(
+            "Pad monitoring and workshop or stereo cameras require covered Spring Latch"
+        )
     if args.command == "run" and args.union_deck and args.task != MARBLE:
         raise ValueError("--union-deck requires --task marble-maze")
     if args.command == "run" and (args.start_at_gate or args.share_reset) and args.task != MARBLE:

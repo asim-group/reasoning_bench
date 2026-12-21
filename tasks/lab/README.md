@@ -406,6 +406,32 @@ Changing the camera and selecting a motion limit are independent choices. Keep `
 
 Both settings expose only robot measurements and static dimensions. Channel depth and plunger position stay hidden. The guard checks sampled pad positions and can miss high forces inside the slot. Report these scores separately. See the [transfer tests](../../docs/research/campaign.md#does-astra-use-fingertip-feedback).
 
+### Two covered channels
+
+The Panda has 20 direct joint commands. Slide a spring-loaded cap through two independent openings. The steel ears clear the first opening at 31 mm of travel and enter the next one at 36 mm. Adjust the depth in that 5 mm gap. The cap must stay within 4 mm of the 40 mm target while both ears support spring load and the hand stays clear for 250 ms.
+
+| Level 1 seeds | Fixture | Variation |
+| --- | --- | --- |
+| 160–167 | Flat cap | Two hidden depths per channel, all four combinations and a shifted repeat |
+| 168–175 | Fixed front bar | Same combinations with less room to regrip |
+| 176–183 | Raised edges on the moving cap | Same combinations with a 28 mm clear span |
+
+Run complete groups of four. The CLI reports both the episode score and the number of fully solved groups. A subset leaves missing episodes in that count. The policy sees its joints, local Jacobian and sensor history. No IK action library, seed or channel heights are provided. The [examples](../../examples/double_keeper.py) include a calibrated force controller and blind regrips that exploit the mechanics. See the [failure analysis](../../docs/research/campaign.md#two-stage-spring-latch) before interpreting success as reasoning.
+
+```bash
+reasoning-bench run --task spring-latch --level 1 --seeds 160 161 162 163 \
+  --camera-only --interface servo --pad-monitor guard --renderer stereo \
+  --model codex/gpt-6.3-astra --save-frames --out runs/double-stereo --live
+reasoning-bench replay runs/double-stereo
+python -m tools.check_keeper_trials runs/double-stereo --frames --out runs/double-check.json
+```
+
+With local Blender, `--renderer stereo` sends two simultaneous Cycles images in this order. Custom policies receive `rgb` and `rgb_side`. In the [replayed approach](../../docs/research/trials/keeper-camera/trial-145.json) below, the lowest pad is still 14 mm above the rubber. The second image makes that gap visible. Use `--renderer mujoco` for one overhead image.
+
+| Oblique | Front elevation |
+| --- | --- |
+| ![Apparent contact in the oblique image](../../docs/research/trials/keeper-camera/trial-145-1-top.png) | ![Clearance visible under the fingers](../../docs/research/trials/keeper-camera/trial-145-1-side.png) |
+
 ## Tasks
 
 Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.
