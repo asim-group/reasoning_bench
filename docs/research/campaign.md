@@ -1758,6 +1758,8 @@ The [720-sample check](trials/brake-720.json) retained the earlier results and r
 
 The [760-sample check](trials/brake-760.json) retained all earlier refinements and recorded 571 holds, 111 misses, 77 step-sensitive cases and one invalid run. Both newly flagged cases, 725 and 743, resolved at finer steps. Ten remain unresolved.
 
+The [800-sample check](trials/brake-800.json) reproduced the earlier refinements and recorded 598 holds, 116 misses, 84 step-sensitive cases and two invalid runs. Thirteen remain unresolved. In samples 766, 793 and 798 the landing shift still exceeded the smaller scoring margin at the two finest steps. [Sample 785](trials/glides-785.json) failed the support check at 0.5 ms and held at the three finer steps. With the same commands and the three-point base it held at all four steps. The original rejection remains in the count.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
