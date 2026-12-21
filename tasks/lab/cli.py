@@ -89,9 +89,10 @@ def describe(task):
             "Seeds 12–23 pair changes in inertia and drag. The default 24–35 also enforce "
             "measured joint speed limits. "
             + scoring
-            + " Run conditions separately. On 36–83 the score requires all four independent "
+            + " Run conditions separately. On 36–131 the score requires all four independent "
             "inertia and drag combinations for each index. Start with 36 37 38 39. "
-            "Seeds 60–83 add an unknown torque sensor offset."
+            "Seeds 60–83 add a torque sensor offset. Seeds 84–107 and 108–131 repeat "
+            "36–59 with lower and higher finger friction."
         )
         return 0
     if task == "bayonet":

@@ -15,19 +15,37 @@ from lab.flywheel import BRAKES, INERTIAS, TwistPads, bearing, build, zero_offse
 from PIL import Image
 
 from examples.bayonet import sequence
-from examples.flywheel import Reverse, Twist, relative_turn, release
+from examples.flywheel import Grip, Reverse, Twist, relative_turn, release
 
 
 class IndependentBearings(unittest.TestCase):
+    def test_material_perturbation_preserves_inputs(self):
+        baseline = None
+        for seed, mu in ((36, 1.10), (84, 1.05), (108, 1.15)):
+            self.assertEqual(bearing(seed), bearing(36))
+            with closing(Trial(build(seed, 3))) as t:
+                for side in ("left", "right"):
+                    self.assertAlmostEqual(t.model.geom(f"pad_{side}").friction[0], mu)
+                state = (snapshot(t), t.design.prompt)
+                if baseline is None:
+                    baseline = state
+                self.assertEqual(state, baseline)
+
+    def test_normal_impulse_probe_has_no_torque_input(self):
+        history = [{}, {}, {}, {"downward_n": [0.5, 0.4]}, {}, {"normal_impulse_ns": [1.0, 0.97]}]
+        self.assertEqual(Grip().identify(history), (True, True))
+        history[-1]["normal_impulse_ns"] = [0.92, 0.9]
+        self.assertEqual(Grip().identify(history), (True, False))
+
     def test_four_crossed_variants_and_shared_offset(self):
-        for start in range(36, 84, 4):
+        for start in range(36, 132, 4):
             group = range(start, start + 4)
             self.assertEqual(len({bearing(s)[0] for s in group}), 1)
             self.assertEqual(
                 {bearing(s)[1:] for s in group}, {(i, b) for i in INERTIAS for b in BRAKES}
             )
             self.assertEqual(len({zero_offset(s) for s in group}), 1)
-            self.assertEqual(bool(zero_offset(start)), start >= 60)
+            self.assertEqual(bool(zero_offset(start)), 60 <= start < 84)
             self.assertLessEqual(abs(zero_offset(start)), 1)
             for s in group:
                 if start < 60:

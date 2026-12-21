@@ -212,6 +212,23 @@ class Reverse(Twist):
         return heavy, difference >= 4
 
 
+class Grip(Twist):
+    """Estimate drag from the ordinary normal impulse during a loose reversal."""
+
+    def probes(self):
+        return [
+            move(0, 7, 24, 100),
+            move(0, -38, 28.2, 850),
+            move(0, 40, 27.9, 1400),
+            move(0, 40, 24, 290),
+        ]
+
+    def identify(self, history):
+        heavy = sum(history[3]["downward_n"]) > self.threshold_n
+        impulse = sum(history[5]["normal_impulse_ns"])
+        return heavy, impulse > (1.88 if heavy else 1.445)
+
+
 class IndexOnly(Twist):
     """Read the teal mark and presume the first pointer orientation."""
 

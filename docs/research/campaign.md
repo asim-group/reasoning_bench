@@ -70,6 +70,13 @@ python -m tools.audit_flywheel docs/research/trials/flywheel-rated-001 --out run
 
 The [next Flywheel condition](../../tasks/lab/#reading-the-pointer-and-measuring-drag) removes two correlations. The same teal mark can require opposite turns because the ivory pointer starts on opposite sides. Each layout also contains all four combinations of inertia and drag. A layout earns credit only when the controller solves all four.
 
+| Required turn | Front left camera after grasp | Rear right camera at the same instant |
+| --- | --- | --- |
+| +90° | ![Pointer visible to the left of the hand](trials/flywheel-independent-cycles-001/flywheel-0036/observation-3-0.png) | ![Wrist covers the pointer](trials/flywheel-independent-cycles-001/flywheel-0036/observation-3-1.png) |
+| −90° | ![Wrist covers most of the pointer](trials/flywheel-independent-cycles-001/flywheel-0040/observation-3-0.png) | ![Ivory pointer visible below the fingers](trials/flywheel-independent-cycles-001/flywheel-0040/observation-3-1.png) |
+
+These are unmodified images sent to the [Cycles controller](trials/flywheel-independent-cycles-001/) after command three. Switching cameras reveals the line hidden by the wrist. The example controller reads the direction at reset, when visibility is better. Its eight motor sequences and resulting trajectories matched the corresponding MuJoCo camera trials exactly.
+
 | Test at level 3 | Episodes | Complete layouts |
 | --- | ---: | ---: |
 | [Read only the teal mark and assume the first starting direction](trials/flywheel-independent-index-001/), seeds 36–43 | 4/8 | 1/2 |

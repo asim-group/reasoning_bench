@@ -15,23 +15,22 @@ DRIVE_LIMIT = 50
 INERTIAS = (0.0016, 0.0032)
 BRAKES = (0.0028, 0.00165)
 TURNS = (90, -90, 75, -75, 105, -105)
-CROSSED = ("independent", "offset")
+MATERIALS = {"lower-friction": 1.05, "higher-friction": 1.15}
+CROSSED = ("independent", "offset", *MATERIALS)
 
 
 def condition(seed):
-    if type(seed) is not int or not 0 <= seed < 84:
-        raise ValueError("Flywheel uses seeds 0–83")
-    if seed >= 60:
-        return "offset"
+    if type(seed) is not int or not 0 <= seed < 132:
+        raise ValueError("Flywheel uses seeds 0–131")
     if seed >= 36:
-        return "independent"
+        return CROSSED[(seed - 36) // 24]
     return ("fixed-drag", "paired-drag", "rated")[seed // 12]
 
 
 def bearing(seed):
     """Keep the inertia fixed within each pair and reverse the drag independently."""
     if condition(seed) not in CROSSED:
-        raise ValueError("Independent bearings require seeds 36–83")
+        raise ValueError("Independent bearings require seeds 36–131")
     group, member = divmod((seed - 36) % 24, 4)
     order = Random(f"bearing:{group}")
     inertia = member // 2 ^ order.getrandbits(1)
@@ -280,6 +279,7 @@ def build(seed, level):
         settle_ms=50,
         coupled_jaws=True,
         rate_limited=rated,
+        pad_friction=MATERIALS.get(variant),
         sensor_profile=TWIST if independent else PROFILE,
         cameras={
             "top": {
