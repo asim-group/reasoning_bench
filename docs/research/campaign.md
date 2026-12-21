@@ -98,6 +98,10 @@ The [one-way probe](trials/flywheel-offset-single-001/) fell from 24/24 to **14/
 
 We also tested a controller that ignores the yaw sensor. It loosens the jaws for a reversal, measures the normal impulse, then closes the fingers before launch. Both [Grip](trials/flywheel-independent-grip-002/) and [Reverse](trials/flywheel-independent-reverse-002/) solved 4/4 on the nominal +90° setup. When sliding friction fell from 1.10 to 1.05, [Grip](trials/flywheel-lower-grip-002/) solved 3/4 and [Reverse](trials/flywheel-lower-reverse-002/) solved 4/4. The missed Grip release approached 66.32°. With friction increased to 1.15, [Grip](trials/flywheel-higher-grip-002/) solved 3/4 and [Reverse](trials/flywheel-higher-reverse-002/) solved 4/4. The failure switched to a different bearing, overshooting to 128.95°. The friction perturbations test the calibration of each probe under the same camera and target conditions.
 
+[Replaying the opposing sweeps](trials/flywheel-offset-reverse-001/bearing.json) at 0.25 and 0.125 ms retained all 24 successes. The largest change in projected rest was 0.811° or less.
+
+[Astra with the two Cycles cameras](trials/flywheel-offset-cycles-astra-001/) solved seed 60 in 11 joint commands. The next reply on seed 61 requested an invalid angle, and on 62 and 63 the wrist drove the disk beyond the 50° limit. We verified all 46 image hashes across 23 calls. Replaying [the successful commands on each bearing](trials/flywheel-offset-cycles-astra-001/exchange.json) gave projected rest angles of 88.15°, 116.44°, 68.29° and 82.63° for the same 90° target. Only seed 60 qualified at either time step. This single success provides no evidence of adaptation across the full layout.
+
 ## What changed in Blind Brake
 
 The [task guide](../../tasks/lab/#blind-brake) describes the two-lane collision experiment. An independent [review](blind-brake-review.md) reproduced a bypass by reversing the two impacts. Scoring now checks the collision order, requires the rear receiver to settle, rejects hand contact with either blue puck and scores paired outcomes. Two templates describe the same setup on both variants. The launch timing is up to the actor.
@@ -1953,6 +1957,8 @@ python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glid
 In the [six-step repeat of the other four cases](trials/glides-fine-320.json), the first four integrations exactly reproduced both base geometries and all command hashes. At the two finest steps both bases missed on 13 and 28 and held on 155. On 30 the original base missed twice. **With glides, 30 flipped from a hold to a miss** as the landing shifted by 1.462 mm against a 0.385 mm margin. Together with 242 this leaves two examples where the three-foot design still fails the six-step check. Further refinement can expose a new instability even when two earlier steps agree.
 
 The [840-sample check](trials/brake-840.json) retains all 800 earlier results. There are now 625 holds, 121 misses, 92 step-sensitive cases and two invalid runs. Fifteen cases remain unresolved at the finest steps in this check.
+
+The [880-sample check](trials/brake-880.json) retains the earlier refinements. It recorded 654 holds, 125 misses, 99 step-sensitive cases and two invalid runs. Sixteen remain unresolved.
 
 ### Earlier boundary cases
 
