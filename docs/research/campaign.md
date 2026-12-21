@@ -1235,7 +1235,7 @@ When [only the obstacle moved](trials/rail-hurdle-001/positions.json), the same 
 
 In the first [live Astra pair](trials/rail-hurdle-astra-001/) the first attempt exceeded the simulated hand load limit on its first movement. The other held the amber index for 417.5 ms, then hit the ridge. Its peak swing was already 27.3°. A large angle at the wrong time can still produce a collision. Both trials replayed and all 25 camera exposures matched. The first impact peaked near 599 N in simulation. No hardware evidence supports this peak force estimate.
 
-The [eight live position trials](trials/rail-hurdle-positions-001/) reproduced every shifted trajectory up to termination. Only seeds 136 and 139 passed. Across four obstacle locations the policy completed zero pairs. The replay check covered all 138 camera files.
+The [eight live position trials](trials/rail-hurdle-positions-001/) reproduced every shifted trajectory up to termination. Only seeds 136 and 139 passed. Across four obstacle locations the policy completed zero pairs. The replay check covered all 138 camera files. At [0.0625 ms](trials/rail-hurdle-positions-001/finer.json), all eight outcomes held. The smaller of the two successful gaps measured 0.347 mm. The separation sampled just after first contact varied more, so a negative gap here should only be used to identify an intersection.
 
 ### Panda fingertip contact
 
