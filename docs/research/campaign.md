@@ -1201,6 +1201,10 @@ In [development replays](trials/pendulum/motion.json), these commands solved 16/
 
 As a control, the [earlier visual policy](trials/pendulum-motion-cycles-001/) received paired Cycles exposures on 64–65 and ignored the historical image. It held 65 for 375.5 ms and missed 64. Both runs replayed and the hashes of all 37 transmitted frames matched the saved files.
 
+The [motion controller in the Cycles loop](trials/pendulum-velocity-cycles-001/) held both 64 and 65 for 375.5 ms. On the [full displaced-camera set in MuJoCo](trials/pendulum-velocity-001/) it solved 20/32 episodes and 7/16 complete pairs. The earlier visual controller reached 26/32 and 10/16 over those mechanisms using only the current frame at each decision. Measuring motion alone did not reliably improve transfer across camera placements. We verified all 614 images in the two motion-controller runs and replayed all 34 trajectories.
+
+With the same 40 ms interval on the fixed cameras, [Astra](trials/pendulum-astra-motion-001/) failed both episodes. On 32 it exceeded the hand load limit on the fifth command. The simulator reported a peak of 289.85 N at 0.5 ms and 268.03 N at 0.25 ms. On 33 it stopped with the cart 0.222 mm past the goal and 3.562° of swing. [The finer replay](trials/pendulum-astra-motion-001/fine.json) reproduced both failures. The difference in peak force warrants caution about exact impact loads.
+
 ### Can a controller tolerate remounting its cameras?
 
 We moved each camera mount independently in three dimensions on seeds 64–95. The [geometric check](trials/pendulum/mounts/summary.json) found a maximum horizontal side-view target shift of 3.503 pixels. The tip stripe stayed in frame in 400 sampled poses. Across 16 pairs, [MuJoCo reset RGB](trials/pendulum/mounts/mujoco.json) and the geometry supplied to Cycles matched between twins. We checked [rendered Cycles resets](trials/pendulum/mounts/cycles.json) on one pair, 64 and 65. The tight crop and unusually clean surfaces remain limitations.
@@ -1492,6 +1496,8 @@ The [520-sample check](trials/brake-520.json) recorded 391 holds, 73 misses, 55 
 The [560-sample check](trials/brake-560.json) recorded 426 holds, 76 misses, 57 step-sensitive cases and one invalid run. It reproduced every previous refinement. Samples 521 and 528 shifted by more than 2 mm on the first halving, then retained their holds at all four steps. Their two finest landings differed by 0.241 and 0.398 mm respectively. Eight earlier cases remain unresolved.
 
 The [600-sample check](trials/brake-600.json) reproduced the previous refinements and recorded 455 holds, 83 misses, 61 step-sensitive cases and one invalid run. Nine cases remain unresolved. Sample 598 held at all four resolutions, yet the last two landing positions differed by 0.998 mm against just 0.694 mm of clearance at the closer boundary.
+
+The [640-sample check](trials/brake-640.json) reproduced every earlier refinement. It recorded 481 holds, 92 misses, 66 step-sensitive cases and one invalid run. Nine cases remain unresolved. Sample 629 held, missed, then held twice on successive halvings. Its last shift was 0.562 mm against a 0.649 mm margin.
 
 ### Three-point support for Blind Brake
 
