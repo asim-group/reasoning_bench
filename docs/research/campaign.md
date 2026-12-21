@@ -16,6 +16,8 @@ Independently rendered Cycles resets differed in 25 channel values by one intens
 
 [Astra with the original wrist readings](trials/balance-view-astra-001/) chose cube 2 on both variants and placed it at 109 and 126 mm respectively. [Astra with the Cycles scale camera](trials/balance-scale-cycles-astra-001/) also chose cube 2 and committed at 118 and 122 mm. The analytical placements were 64 and 81 mm. Both experiments scored 0/2. Rendering and telemetry changed together. A [MuJoCo run without wrist readings](trials/balance-shortcut-001/interrupted.json) timed out after the fourth probe on variant A and remains unscored.
 
+The [MuJoCo retry](trials/balance-scale-astra-002/) completed both variants with the same scale-only observation contract. Astra chose cube 2 again and placed it at 107 and 126 mm. Both attempts failed. All [56 image references](trials/balance-scale-astra-002/camera.json) were checked against the saved frames. Across these three completed runs, all six choices of cube were correct and all six placements were too far from the pivot. These are repeated measurements on a single pair.
+
 ### Can near-equal loads be separated?
 
 On level 5, A and B exchange the two heaviest cubes. The next seed repeats both orders under opposite ballast. We ran four sets of four, with gaps of 3, 5, 7 and 10 g. Each controller picked the correct cube every time. The remaining errors were in choosing the lever arm. All committed actions were executed by the existing Panda pick-and-place controller with IK.
