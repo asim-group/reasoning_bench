@@ -44,12 +44,18 @@ def picture(trial, camera="top", width=512):
 
 def sense(trial):
     d = trial.data
+    joints = trial.arm.joint_state(d)
+    if trial.design.sensor_profile == "flywheel-twist-v1":
+        # Match the camera encoder resolution in current and past observations.
+        d = camera_data(trial)
+        for field in ("qpos", "qvel"):
+            joints[field] = [round(v, 4) or 0.0 for v in joints[field]]
     return {
         "measurements": trial.observe(),
         "tip_mm": (trial.arm.tip(d) * 1000).round(2).tolist(),
         "opening_mm": round(float(d.qpos[-2:].sum() * 1000), 2),
         **({"pads": trial.pad_monitor.readings(trial)} if trial.pad_monitor is not None else {}),
-        "joints": trial.arm.joint_state(d),
+        "joints": joints,
         "remaining": trial.budget - trial.used,
     }
 
@@ -112,17 +118,26 @@ def support_loads(trial):
 def servo_observation(t):
     """Report a local geometric Jacobian. Do not query IK, goals or candidate motions."""
     data, arm = t.data, t.arm
+    if t.design.sensor_profile == "flywheel-twist-v1":
+        data = camera_data(t)
     jac = np.zeros((6, t.model.nv))
     mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
     jac[:3] *= 1000
     history = t.pads.history.copy() if t.pads else []
-    coarse = t.design.sensor_profile in ("dock-contact-v1", "bayonet-load-v1", "flywheel-v1")
+    coarse = t.design.sensor_profile in (
+        "dock-contact-v1",
+        "bayonet-load-v1",
+        "flywheel-v1",
+        "flywheel-twist-v1",
+    )
     if coarse:
         # Keep the original trace for the evaluator. Both model and Python
         # actors receive only the instrument-resolution readings.
         history = [
             {
-                name: [round(v, 2 if name.endswith("_ns") else 1) or 0.0 for v in values]
+                name: values
+                if name == "yaw_impulse_mnms"
+                else [round(v, 2 if name.endswith("_ns") else 1) or 0.0 for v in values]
                 for name, values in row.items()
             }
             for row in history
@@ -561,6 +576,10 @@ def run(
 
             t.pads = t.pad_monitor = PadMonitor(t, pad_monitor)
             t.design.prompt += t.pad_monitor.description()
+        elif design.sensor_profile == "flywheel-twist-v1":
+            from .flywheel import TwistPads, zero_offset
+
+            t.pads = TwistPads(t, zero_offset(seed))
         elif design.sensor_profile == "key-transient-v1":
             t.pads = TransientPads(t.model, t.dt)
         elif (

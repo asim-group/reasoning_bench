@@ -26,11 +26,16 @@ def camera_data(t, *, forward=False):
     """Apply the optical pose resolution only to a copy of the simulation."""
     m = t.model
     sealed = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "sealed_insert") >= 0
+    twist = t.design.sensor_profile == "flywheel-twist-v1"
     rail = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TENDON, "spring_front") >= 0
-    if not (sealed or rail or forward):
+    if not (sealed or rail or forward or twist):
         return t.data
     d = mj.MjData(m)
     d.qpos[:] = t.data.qpos
+    if twist:
+        # Render the whole arm and rotor to 0.1 mrad, and the jaws to 0.1 mm.
+        # A microscopic squeeze displacement can otherwise change a few pixels.
+        d.qpos[:] = d.qpos.round(4) + 0.0
     if rail:
         # Match the instrument's 0.1 mm resolution and its sampling instant.
         # After mj_step, qpos is one integration step ahead of the displayed
@@ -157,7 +162,7 @@ def cycles(t, views, *, width=512, samples=8, window=False, lens=False, machined
         folder = Path(tmp)
         scene = folder / "scene.json"
         capture = snapshot(t)
-        if t.design.sensor_profile == "flywheel-v1":
+        if t.design.sensor_profile in ("flywheel-v1", "flywheel-twist-v1"):
             if "detail" in views or window or lens or machined or guide is not None:
                 raise ValueError("Flywheel uses the standard top and side views")
             capture["hardware"] = "flywheel-v1"

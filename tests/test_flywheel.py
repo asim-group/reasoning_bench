@@ -35,7 +35,7 @@ class FlywheelTests(unittest.TestCase):
         for seed in (0, 12, 24):
             self.assertEqual(reset(seed), reset(seed + 1))
         with self.assertRaises(ValueError):
-            condition(36)
+            condition(84)
         with self.assertRaisesRegex(ValueError, "servo"):
             run("flywheel", 0, 3, interface="joints")
         with self.assertRaisesRegex(ValueError, "obscured"):

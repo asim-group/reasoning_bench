@@ -49,8 +49,10 @@ The Panda has 12 direct motor commands. It receives two simultaneous 512 × 512 
 | 0–11 | Inertia doubles between the rotors. Viscous drag stays constant. |
 | 12–23 | The lighter rotor has more drag. Equal angular impulses now produce different final angles. |
 | **24–35, default** | The same bearings as 12–23, with time scaling across the full path and a measured speed limit at each integration step. |
+| 36–59 | Four hidden combinations of drag and inertia at each mark. The two cameras move to a new fixed mount and the pointer can start on either side of the disk. |
+| 60–83 | The same four bearings per layout with a constant error in the yaw sensor. The physics is unchanged. |
 
-Run each group separately. Both members of a pair must succeed. The [example policy](../../examples/flywheel.py) reads the index from the first RGB image and measures the load during a short wrist motion. It uses calibrated joint angles. Use `Gentle` for the rated condition. The earlier `Policy` and its fixed-timing control `Fixed` use a faster probe. Seeds 0–23 preserve the earlier controller for comparison and can exceed the nominal speed limits.
+Run each group separately. Both members of a pair must succeed on seeds 0–35. From seed 36, a layout earns credit only if **all four bearings** succeed. Each set begins at a multiple of four. The [example policy](../../examples/flywheel.py) reads the index from the first RGB image and measures the load during a short wrist motion. It uses calibrated joint angles. Use `Gentle` for the rated condition. The earlier `Policy` and its fixed-timing control `Fixed` use a faster probe. Seeds 0–23 preserve the earlier controller for comparison and can exceed the nominal speed limits.
 
 ```bash
 reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
@@ -63,6 +65,19 @@ reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
 ```
 
 Cycles uses local Blender. The side camera looks from +X, with +Y to the right. The disk has a brushed finish, a matte scale and a molded grip. The small bevels and surface grain are visual details. MuJoCo uses cylinders and a rectangular grip.
+
+### Reading the pointer and measuring drag
+
+On seeds 36–83 the same teal mark can require opposite turns. The controller must locate the ivory pointer too. The oblique cameras look toward the spindle from the front left and rear right. A short acceleration tests the inertia. A longer sweep makes the effect of drag visible in `pad_history`. The `yaw_impulse_mnms` field integrates the angular impulse delivered by both pads about their midpoint, along world Z, over the complete command. A reading of 1 represents 0.001 N·m·s. The sensor uses contact forces and moments. It has no access to the bearing parameters.
+
+On seeds 60–83 a simulated zero offset of up to ±1 mN·m accumulates throughout each command, including settling and free space. The `Reverse` controller subtracts the readings from two sweeps of equal duration in opposite directions. The original `Twist` controller takes one sweep. Both retain the same 12-command budget.
+
+```bash
+reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
+  --seeds 36 37 38 39 --policy examples/flywheel.py:Twist --out runs/independent
+reasoning-bench run --task flywheel --level 3 --interface servo --camera-only \
+  --seeds 60 61 62 63 --policy examples/flywheel.py:Reverse --out runs/offset
+```
 
 After the fingers open to at least 52 mm and the tool rises to 180 mm, the evaluator advances MuJoCo for up to 15 simulated seconds. The disk must remain below 2°/s and inside the target for 250 ms. Levels 1, 2 and 3 allow errors of 10°, 5° and 2.5°. The unwrapped angle and the predicted final angle must both qualify. For an ideal viscous bearing the remaining rotation is the current speed multiplied by inertia divided by drag. The prediction checks for overshoot and never sets the simulated pose. Real bearing friction and contact compliance still need measurement.
 

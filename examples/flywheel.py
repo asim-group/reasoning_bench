@@ -112,3 +112,112 @@ class Slip(Lift):
             move(-18, 75, 48, 100),
             move(-60, 75, 64, 600),
         ]
+
+
+def dial_marks(rgb, eye):
+    """Back-project teal paint and ivory pointer pixels onto their own planes."""
+    origin = np.asarray(eye, dtype=float)
+    back = origin - (0, 0, 75)
+    back /= np.linalg.norm(back)
+    right = np.cross((0, 0, 1), back)
+    right /= np.linalg.norm(right)
+    up = np.cross(back, right)
+    r, g, b = np.asarray(rgb, dtype=np.int16).transpose(2, 0, 1)
+
+    def annulus(mask, height, lo, hi):
+        row, col = np.nonzero(mask)
+        uv = np.column_stack((col + 0.5 - 256, 256 - row - 0.5))
+        ray = uv @ np.stack((right, up)) * (np.tan(np.deg2rad(15.5)) / 256) - back
+        xyz = origin + (height - origin[2]) * ray / ray[:, 2, None]
+        xy = xyz[:, 0] + 1j * xyz[:, 1]
+        return xy[(abs(xy) >= lo) & (abs(xy) <= hi)]
+
+    teal = (np.minimum(g - r, b - r) > 36) & (2 * g - r - b > 36)
+    target = annulus(teal, 92.3, 92, 108)
+    ivory = (r > 165) & (g > 155) & (b > 128) & (r >= b) & (r - b < 60)
+    line = annulus(ivory, 107.3, 52, 86)
+    # Reject the broad white wrist by comparing a narrow angular sector with
+    # its two flanks. Keep only the paint close to the winning direction.
+    hist = np.histogram(np.angle(line, deg=True), bins=360, range=(-180, 180))[0]
+    middle = sum(np.roll(hist, shift) for shift in range(-2, 3))
+    narrow = middle - np.maximum(np.roll(middle, -8), np.roll(middle, 8))
+    direction = np.deg2rad(narrow.argmax() - 179.5)
+    line = line[abs(np.angle(line * np.exp(-1j * direction), deg=True)) < 4]
+    return target, line, int(narrow.max())
+
+
+def relative_turn(rgb, rgb_side):
+    """Use the clearer view of each mark, which can differ while grasping."""
+    views = [dial_marks(rgb, (-90, -300, 540)), dial_marks(rgb_side, (390, 110, 490))]
+    target = max((v[0] for v in views), key=len)
+    _, line, strength = max(views, key=lambda v: v[2])
+    if len(target) < 30 or strength < 30:
+        raise ValueError("Flywheel markers are obscured")
+    return float(np.angle(target.mean() / line.mean(), deg=True))
+
+
+def release(target, heavy, high_drag):
+    timing = ((1430, 820), (2880, 1700))
+    sign = 1 if target > 0 else -1
+    lead = target - sign * 70
+    end = lead + sign * 55
+    return [
+        move(0, lead, 22, 700),
+        move(0, end, 48, timing[heavy][high_drag]),
+        move(-60, end, 64, 600),
+    ]
+
+
+class Twist(Gentle):
+    """Probe acceleration and sustained resistance with separate wrist motions."""
+
+    def direction(self, obs):
+        return round(relative_turn(obs["rgb"], obs["rgb_side"]) / 15) * 15
+
+    def probes(self):
+        return [move(0, self.probe_deg, 24, 100), move(0, -35, 24, 750)]
+
+    def identify(self, history):
+        heavy = sum(history[3]["downward_n"]) > self.threshold_n
+        high_drag = abs(history[4]["yaw_impulse_mnms"]) >= 2
+        return heavy, high_drag
+
+    def act(self, obs):
+        if self.commands is None:
+            self.target = self.direction(obs)
+            self.commands = [*sequence(0)[:3], *self.probes()]
+        if not self.commands and not self.probed:
+            self.probed = True
+            self.commands = release(self.target, *self.identify(obs["pad_history"]))
+        return self.commands.pop(0) if self.commands else "stop"
+
+
+class Correlated(Twist):
+    """Reuse the old inertia-to-drag relationship without reading twist."""
+
+    def identify(self, history):
+        heavy = sum(history[3]["downward_n"]) > self.threshold_n
+        return heavy, not heavy
+
+
+class Reverse(Twist):
+    """Subtract equal-duration opposite sweeps to reject a constant torque bias."""
+
+    def probes(self):
+        return [move(0, 7, 24, 100), move(0, -37, 24, 750), move(0, 7, 24, 750)]
+
+    def identify(self, history):
+        heavy = sum(history[3]["downward_n"]) > self.threshold_n
+        difference = history[5]["yaw_impulse_mnms"] - history[4]["yaw_impulse_mnms"]
+        return heavy, difference >= 4
+
+
+class IndexOnly(Twist):
+    """Read the teal mark and presume the first pointer orientation."""
+
+    def direction(self, obs):
+        target = dial_marks(obs["rgb"], (-90, -300, 540))[0]
+        if len(target) < 30:
+            raise ValueError("Flywheel index is obscured")
+        angle = np.angle(target.mean(), deg=True) + 148
+        return round(angle / 15) * 15

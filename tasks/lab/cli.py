@@ -21,6 +21,7 @@ from .cameras import GUIDE_VIEWS
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
+from .flywheel import CROSSED
 from .flywheel import condition as flywheel_condition
 from .keeper import KEEPER_CAMERAS
 
@@ -85,7 +86,11 @@ def describe(task):
             "The two images show the same scale from above and from the right. "
             "Seeds 0–11 cross six index angles with two hidden inertias. "
             "Seeds 12–23 pair changes in inertia and drag. The default 24–35 also enforce "
-            "measured joint speed limits. Run the three conditions separately. " + scoring
+            "measured joint speed limits. "
+            + scoring
+            + " Run conditions separately. On 36–83 the score requires all four independent "
+            "inertia and drag combinations for each index. Start with 36 37 38 39. "
+            "Seeds 60–83 add an unknown torque sensor offset."
         )
         return 0
     if task == "bayonet":
@@ -362,12 +367,13 @@ def _summary(rows, *, hand_load_profile=True):
         ):
             raise ValueError("Incompatible Bayonet load profile")
     if first["task"] == "flywheel":
-        from .flywheel import PROFILE
+        from .flywheel import PROFILE, TWIST
 
-        if any(row.get("sensor_profile") != PROFILE for row in rows):
-            raise ValueError("Incompatible Flywheel sensor profile")
         if len({flywheel_condition(row["seed"]) for row in rows}) != 1:
             raise ValueError("Score distinct Flywheel conditions separately")
+        profile = TWIST if flywheel_condition(first["seed"]) in CROSSED else PROFILE
+        if any(row.get("sensor_profile") != profile for row in rows):
+            raise ValueError("Incompatible Flywheel sensor profile")
     if first["task"] == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_PROFILE, CONTACT_START
@@ -464,6 +470,16 @@ def _summary(rows, *, hand_load_profile=True):
             pairs_solved=solved,
             score=round(100 * solved / len(pairs), 4),
         )
+        if first["task"] == "flywheel" and result["condition"] in CROSSED:
+            groups = {seed // 4 for seed in by_seed}
+            solved = sum(all(by_seed.get(4 * i + j) for j in range(4)) for i in groups)
+            result.update(
+                metric="all_four_bearings_percent",
+                bearing_groups=len(groups),
+                groups_solved=solved,
+                missing=4 * len(groups) - len(by_seed),
+                score=round(100 * solved / len(groups), 4),
+            )
         if result.get("transmission") == "ballast":
             groups = {seed // 4 for seed in by_seed}
             result.update(
@@ -567,6 +583,11 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "bearing_groups" in result:
+            print(
+                f"All four bearings   {result['groups_solved']}/{result['bearing_groups']}"
+                f"   Missing episodes {result['missing']}"
+            )
         if "ballast_groups" in result:
             print(
                 f"Both loads and clearances   {result['groups_solved']}/{result['ballast_groups']}"
