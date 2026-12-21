@@ -1,0 +1,239 @@
+{
+  "version": "0.11.0",
+  "protocol": "balance-v5",
+  "task": "balance",
+  "occlusion": "none",
+  "privileged": false,
+  "rgb": true,
+  "camera_only": true,
+  "camera": "scale",
+  "renderer": "cycles",
+  "level": 4,
+  "robot": "panda",
+  "arm": {
+    "base_link": "panda_link0",
+    "ee_link": "panda_hand",
+    "home": [
+      0.0,
+      0.5,
+      0.0,
+      -2.4,
+      0.0,
+      2.9,
+      0.7853981633974483
+    ],
+    "joints": [
+      {
+        "name": "panda_joint1",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.333
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "panda_joint2",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          -1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.7628,
+        "upper": 1.7628
+      },
+      {
+        "name": "panda_joint3",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          -0.316,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "panda_joint4",
+        "type": "revolute",
+        "xyz": [
+          0.0825,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -3.0718,
+        "upper": -0.0698
+      },
+      {
+        "name": "panda_joint5",
+        "type": "revolute",
+        "xyz": [
+          -0.0825,
+          0.384,
+          0.0
+        ],
+        "rpy": [
+          -1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "panda_joint6",
+        "type": "revolute",
+        "xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -0.0175,
+        "upper": 3.7525
+      },
+      {
+        "name": "panda_joint7",
+        "type": "revolute",
+        "xyz": [
+          0.088,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          1.5707963267948966,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.8973,
+        "upper": 2.8973
+      },
+      {
+        "name": "panda_joint8",
+        "type": "fixed",
+        "xyz": [
+          0.0,
+          0.0,
+          0.107
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": 0.0,
+        "upper": 0.0
+      },
+      {
+        "name": "panda_hand_joint",
+        "type": "fixed",
+        "xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rpy": [
+          0.0,
+          0.0,
+          -0.7853981633974483
+        ],
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lower": 0.0,
+        "upper": 0.0
+      }
+    ]
+  },
+  "robot_sha256": "a3f0082e135f06d74dacc6bb7700bf719d6eb0d6d780f0019d23ec78971143e0",
+  "track": "discrete",
+  "budget": 7,
+  "split": "custom",
+  "seeds": [
+    0
+  ],
+  "case_ids": [
+    "bal4-0000-B",
+    "bal4-0000-A"
+  ],
+  "policy": "codex/gpt-6.3-astra",
+  "builtin": null,
+  "prompt": "Find the heaviest of the three grey cubes. Place it on the right so the balance settles level after release, including any announced movement of the reference.",
+  "prompt_sha256": "80d8bb017d75cfb0df1e3645f513cef77bfc046e343fdc1ed848104bf2e2d5e5",
+  "canonical_prompt": true,
+  "instructions": "The 100 g reference is 240 mm left of the pivot during tests. Grey cubes 0, 1, 2 start left to right on the table. Send 'probe ID MM' for one temporary placement or 'place ID MM' to commit once. MM is the rightward distance from the pivot. The arm returns a tested cube to its original position before the next action. The beam pivots freely and starts on its left stop at -18 degrees. A light load may leave it there. Distances follow the tilted deck. Positive means right side down. Needle samples, if available, are in degrees at 40 ms intervals from first loaded contact. At commitment the left reference moves to final_reference_mm before release. Only the heaviest cube counts. Hold within 1.5 degrees at under 1 degree/s for 600 ms. Return stop to give up.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

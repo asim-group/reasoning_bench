@@ -2,6 +2,42 @@
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Balance through the policy camera
+
+The new [scale camera condition](../../tasks/balance/#reading-the-scale-from-images) removes the numeric needle trace and all arm telemetry. In the original condition, probing each cube at 110 mm and ranking by minimum gripper height identified the heaviest in [80/80 development and test episodes](trials/balance-shortcut-001/balance-shortcut.json), including after rounding heights to millimetres. Joint two velocity alone did just as well. The exposure clock starts at contact, so it samples a different point in the arm's withdrawal depending on the load. This identifies the cube without reading the dial. It leaves the placement problem unsolved.
+
+| Initial Cycles view sent to Astra | After the third probe |
+| --- | --- |
+| ![Three identical weights in front of the instrument](trials/balance-scale-cycles-astra-001/frames/97e7488cbcd7a72365d5a289925ee1744abd98ff678146c490430b9b838c80e7.png) | ![The heaviest cube on the far right, with the pointer at the opposite end of the scale](trials/balance-scale-cycles-astra-001/frames/d5e71be36165f3384b259cb52e9c0a504650cabc0cddbe2cd0b4f9ef04b142bc.png) |
+
+These are actual decision images from the orthographic camera on level 4, seed 0A. We checked the recorded hashes of the images and their ordering in the model requests. The [Cycles audit](trials/balance-scale-cycles-astra-001/camera.json) measured the red needle and teal marks independently on all 14 exposures across A and B. The worst angle errors were 0.067° and 0.042° respectively. The [original MuJoCo camera run](trials/balance-view-astra-001/camera.json) gave 0.302° and 0.066° on a different set of actions. These checks test readability against MuJoCo, with no external reference photographs.
+
+Independently rendered Cycles resets differed in 25 channel values by one intensity unit each. The new `--share-reset` option reuses a photograph only when all visual inputs match. A Blender test checked one cache miss and one hit, followed by separate renders after contact.
+
+[Astra with the original wrist readings](trials/balance-view-astra-001/) chose cube 2 on both variants and placed it at 109 and 126 mm respectively. [Astra with the Cycles scale camera](trials/balance-scale-cycles-astra-001/) also chose cube 2 and committed at 118 and 122 mm. The analytical placements were 64 and 81 mm. Both experiments scored 0/2. Rendering and telemetry changed together. A [MuJoCo run without wrist readings](trials/balance-shortcut-001/interrupted.json) timed out after the fourth probe on variant A and remains unscored.
+
+### Can near-equal loads be separated?
+
+On level 5, A and B exchange the two heaviest cubes. The next seed repeats both orders under opposite ballast. We ran four sets of four, with gaps of 3, 5, 7 and 10 g. Each controller picked the correct cube every time. The remaining errors were in choosing the lever arm. All committed actions were executed by the existing Panda pick-and-place controller with IK.
+
+| Level 5, seeds 0–7 | Episodes | Complete A/B pairs |
+| --- | ---: | ---: |
+| [Known physical parameters](trials/balance-close-oracle-001/) | 16/16 | 8/8 |
+| [25 Hz numeric needle](trials/balance-close-predict-001/) | 14/16 | 6/8 |
+| [Six probes with MuJoCo scale RGB](trials/balance-close-dynamic-001/) | 14/16 | 7/8 |
+
+The [Cycles repeat](trials/balance-close-cycles-dynamic-001/) of the first four visual episodes produced the same four commitments and successes. At 3 g separation, changing only the trim moved the estimated placement from 57 to 73 mm. The visual controller failed both variants of seed 5 at 74 mm, settling 6.92° away from level.
+
+On [60 separate level 4 test episodes](trials/balance-shortcut-001/balance-scale-vision.json), the four-probe linear estimator solved 30/60 and 7/30 pairs. The six-probe inverse dynamics estimator solved 47/60 and 20/30 pairs. Both the estimator and probe budget changed. Both saw only RGB and the announced reference distance.
+
+The [difficulty review](trials/balance-shortcut-001/balance-matched.json) also constructed two rigs outside the standard split. Six identical probe choices yielded the same six image-derived needle estimates. The full images differed. Both 66 mm placements failed. Repeating the probes and then placing at 68 and 63 mm respectively succeeded. This exposes a limitation of that particular estimator. The [diagnostic](../../tools/check_balance_twins.py) reproduces the physical trials.
+
+```bash
+python -m tools.check_balance_shortcut docs/research/trials/balance-shortcut-001/balance-shortcut.json
+python -m tools.check_balance_twins
+reasoning-bench replay docs/research/trials/balance-close-dynamic-001
+```
+
 ## Balance after the camera exposure
 
 At level 4, the first decision arrives 320 ms after a cube touches the mat. The most severe impact can happen **after** that image. On seed 0, the Panda placed cube 2 at 250 mm for one probe, then committed at 64 mm in A and 81 mm in B. Both balanced. In A the beam reached the right stop 14 ms after the simulation resumed. The old measurement reported 8.74 N on a single contact. The [full-episode measurement](trials/balance-load-001/production.json) captured a 71.57 N total load and a 14.10 N peak 20 ms mean. The three values in each row are in this order.
