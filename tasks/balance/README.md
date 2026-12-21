@@ -37,7 +37,7 @@ Balance v5 removes the loading brake and automatic levelling. Scores and traject
 
 The smoke split runs both variants. Each call to Astra chooses one action. It receives prior probe readings and the current frame by default. Camera-only mode sends the ordered probe images without numeric angles. Space pauses the viewer. Esc hides it and lets evaluation continue.
 
-## Four levels on one rig
+## Five levels on one rig
 
 | Level | Available experiments | Change to predict | What it tests |
 | --- | --- | --- | --- |
@@ -45,8 +45,35 @@ The smoke split runs both variants. Each call to Astra chooses one action. It re
 | **2 · Unknown mass** | 4 probes, 0.80 s each. Choose any integer from 50 to 250 mm. | Three unknown masses, from 55 to 398 g across episodes. The reference stays at 240 mm. | Estimate how heavy the winner is and choose a lever arm to the nearest millimetre. |
 | **3 · Moving reference** | 5 probes, 0.48 s each. Same distance range. | The pendulum mass and damping vary between pairs. Only after commitment does the reference move inward to the announced 180–218 mm position. | Predict the result of a configuration the agent cannot test directly. |
 | **4 · Hidden ballast** | 6 probes, 0.32 s each. Same distance range. | Level 3 plus a hidden 40 g weight offset 45–74 mm left or right. Paired episodes have **identical cube masses and order**. | Separate a constant bias from the cube's effect by changing where the same cube is tested. |
+| **5 · Close masses** | 6 probes, 0.32 s each. Same distance range. | The two heaviest weights differ by 3, 5, 7 or 10 g. A and B exchange them. The next seed reverses the internal ballast. | Distinguish small changes in acceleration and predict which distance will remain level. |
 
-The 100 g reference initially loads the left stop at −18°. Within each pair, the starting camera frames and public settings match. Levels 1–3 exchange the heaviest cube with a different one. Level 4 reverses the internal weight's offset. The [generator](layout.py) has 10 dev pairs and 30 test pairs per level. Level 1 repeats the six possible orders with small damping changes. To check for memorization, evaluate with fresh private seeds using `--seeds` and reset policy memory for every episode.
+For level 5, run an even seed and its successor together. For example, seeds 0 and 1 use the same three masses and reference motion. The two A episodes have the same order, as do the two B episodes. Only the internal trim changes between seeds. Each seed is scored as one A/B pair. A lighter cube that balances the beam still fails.
+
+The 100 g reference initially loads the left stop at −18°. Within each pair, the initial visible geometry and public settings match. Levels 1–3 exchange the heaviest cube with a different one. Level 4 reverses the internal weight's offset. The [generator](layout.py) has 10 dev pairs and 30 test pairs per level. Level 1 repeats the six possible orders with small damping changes. To check for memorization, evaluate with fresh private seeds using `--seeds` and reset policy memory for every episode.
+
+## Reading the scale from images
+
+The original `--camera-only` mode withholds the needle trace but keeps arm measurements. On level 4, probing all three cubes at 110 mm and picking the lowest reported wrist height identified the heaviest in [80 of 80 trials](../../docs/research/trials/balance-shortcut-001/balance-shortcut.json). The hand is still withdrawing at the exposure time. Add **`--camera scale`** to remove tool and joint readings from both current and past observations.
+
+| Renderer | Policy view at 640 × 640 |
+| --- | --- |
+| Default MuJoCo | Orthographic, 680 mm across. The arm is hidden. |
+| `--renderer cycles` | Same projection and visibility. Soft lighting, brushed weight shells, rubber mat, wood grain and the original scale markings. |
+| `--renderer cycles-lens` | Perspective with the actual moving arm, shadows and a fixed f/11 lens. The hand can obscure the dial and its position can provide a visual timing cue. |
+
+Both Cycles modes require Blender on PATH. The simulation pauses for each exposure. The live spectator window continues to use MuJoCo. Add `--share-reset` to reuse an identical initial exposure when the visible geometry, camera and pose match. Each subsequent image comes from that episode's current pose.
+
+```bash
+reasoning-bench run --task balance --level 5 --seeds 0 1 --camera-only --camera scale \
+  --policy examples/see_balance.py:Dynamic --out runs/close
+reasoning-bench run --task balance --level 5 --seeds 0 1 --camera-only --camera scale \
+  --renderer cycles-lens --share-reset --model codex/gpt-6.3-astra \
+  --max-calls 7 --timeout 175 --save-frames --live --out runs/close-agent
+reasoning-bench replay runs/close-agent
+python -m tools.check_balance_camera runs/close-agent
+```
+
+The [calibrated visual controller](../../examples/see_balance.py) reads the red stem and fits a damped pendulum model. Use `Dynamic` for the two orthographic cameras or `Perspective` for the lens. The model agent chooses probes and the final placement. The existing Panda controller executes each operation with IK. Report these results separately from direct joint control.
 
 ## Policy interface
 
@@ -55,10 +82,10 @@ The [policy API](../../docs/policies.md#balance) accepts one string per decision
 | Example action | Effect |
 | --- | --- |
 | `probe 1 80` | Temporarily test cube 1 at 80 mm. Observe it on the freely moving beam. The arm returns it before the next experiment. |
-| `place 2 81` | Commit to cube 2 at 81 mm on levels 2–4. The reference moves if scheduled. Release and score the placement. |
+| `place 2 81` | Commit to cube 2 at 81 mm on levels 2–5. The reference moves if scheduled. Release and score the placement. |
 | `stop` | End the attempt without a placement. |
 
-Every observation includes the prompt, instructions, step, remaining actions, gripper XYZ and jaw opening in metres, and arm joint state when available. The following fields describe the balance and the last experiment.
+Every observation includes the prompt, instructions, step and remaining actions. Unless `--camera scale` is set, observations include gripper XYZ, jaw opening in metres and arm joint state when available. The following fields describe the balance and the last experiment.
 
 | Field | Meaning |
 | --- | --- |
@@ -124,7 +151,7 @@ All weights have identical brushed metal housings, rounded edges and a recessed 
 
 ## Measured results
 
-The local [predictor](predict.py) uses the public 25 Hz needle readings. On level 1 it checks whether a cube lifts the left end at the inner mark. On higher levels it ranks deflection at 240 ms and fits a nonlinear pendulum model to the free part of the swing. It retests the likely winner at 150 mm on level 3 and at 140, 170 and 200 mm on level 4. The fit uses the published range of ballast offsets to constrain the estimate. The privileged `oracle` can read all physical parameters directly.
+The local [predictor](predict.py) uses the public 25 Hz needle readings. On level 1 it checks whether a cube lifts the left end at the inner mark. On higher levels it ranks deflection at 240 ms and fits a nonlinear pendulum model to the free part of the swing. It retests the likely winner at 150 mm on level 3 and at 140, 170 and 200 mm on levels 4 and 5. The fit uses the published range of ballast offsets to constrain the estimate. The privileged `oracle` can read all physical parameters directly.
 
 | Panda, test split | Pairs solved | Episodes solved | Mean probes | Mean absolute final tilt |
 | --- | ---: | ---: | ---: | ---: |

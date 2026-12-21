@@ -87,7 +87,8 @@ def parser():
             "cycles-molded",
             *KEEPER_CAMERAS,
         ),
-        help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
+        help="Policy camera renderer. Balance supports cycles and cycles-lens with --camera-only. "
+        "Pendulum Dock and Reversing Rail support cycles-window. "
         "Reversing Rail supports cycles-lens at f/3.2 and cycles-machined with recessed bearings. "
         "Bayonet seeds from 128 support cycles-machined with enclosed guides, "
         "cycles-molded with a textured handle and gripper and cycles-lens at f/7.1. "
@@ -112,7 +113,7 @@ def parser():
     evaluate.add_argument(
         "--share-reset",
         action="store_true",
-        help="Reuse an identical Cycles reset within paired Runoff or Four Marbles trials.",
+        help="Reuse an identical Cycles reset within paired Runoff, Four Marbles or Balance trials.",
     )
     evaluate.add_argument(
         "--support",
@@ -147,8 +148,8 @@ def parser():
     )
     evaluate.add_argument(
         "--camera",
-        choices=("perspective", "inspection", "skylight", "diffuse"),
-        help="Perspective on either tray, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
+        choices=("perspective", "inspection", "skylight", "diffuse", "scale"),
+        help="Scale removes arm telemetry on Balance. Perspective on either tray, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -200,8 +201,8 @@ def parser():
     evaluate.add_argument(
         "--level",
         type=int,
-        choices=(1, 2, 3, 4),
-        help="Balance levels 1–4 or Lab levels 1–3 (default 1).",
+        choices=(1, 2, 3, 4, 5),
+        help="Balance levels 1–5 or Lab levels 1–3 (default 1).",
     )
     evaluate.add_argument(
         "--camera-only",
@@ -409,6 +410,9 @@ def _compare(args, folder, options):
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
+        for key in ("camera", "renderer", "share_reset"):
+            if key in results[args.robots[0]]:
+                comparison[key] = results[args.robots[0]][key]
     comparison.update(seeds=args.seeds, robots=results)
     text = json.dumps(comparison, indent=2, allow_nan=False)
     with (folder / "comparison.json").open("x", encoding="utf-8") as file:
@@ -540,22 +544,23 @@ def dispatch(args):
         args.command == "run"
         and args.renderer in ("cycles-lens", "cycles-machined")
         and args.task not in ("reversing-rail", "bayonet")
+        and not (args.task == BALANCE and args.renderer == "cycles-lens")
     ):
-        raise ValueError("The fixed lens requires Reversing Rail or Bayonet")
+        raise ValueError("The fixed lens requires Reversing Rail, Bayonet or Balance")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")
     if args.command == "run" and args.start_at_gate and args.task != MARBLE:
         raise ValueError("--start-at-gate requires --task marble-maze")
-    if args.command == "run" and args.share_reset and args.task not in TRAY_TASKS:
-        raise ValueError("--share-reset requires --task marble-maze or four-marbles")
+    if args.command == "run" and args.share_reset and args.task not in (*TRAY_TASKS, BALANCE):
+        raise ValueError("--share-reset requires --task marble-maze, four-marbles or balance")
     if args.command == "run" and (
         args.support and args.task != MARBLE or args.wrist_sensors and args.task not in TRAY_TASKS
     ):
         raise ValueError(
             "--support requires Marble Maze and --wrist-sensors requires a tray servo task"
         )
-    if args.command == "run" and args.camera and args.task not in TRAY_TASKS:
-        raise ValueError("--camera requires --task marble-maze or four-marbles")
+    if args.command == "run" and args.camera and args.task not in (*TRAY_TASKS, BALANCE):
+        raise ValueError("--camera requires --task marble-maze, four-marbles or balance")
     if (
         args.command == "run"
         and args.ball
@@ -591,8 +596,8 @@ def dispatch(args):
         if args.track not in (None, "servo"):
             raise ValueError("--interface servo conflicts with the selected --track")
         args.track = "servo"
-    if args.command == "run" and args.renderer and args.task not in TRAY_TASKS:
-        raise ValueError("--renderer is available on Lab tasks and tray tasks only")
+    if args.command == "run" and args.renderer and args.task not in (*TRAY_TASKS, BALANCE):
+        raise ValueError("--renderer is available on Lab tasks, tray tasks and Balance")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
         return lab_cli.inspect(args)
     if args.command == "report" and any(
@@ -720,10 +725,13 @@ def dispatch(args):
             )
         elif args.task == BALANCE:
             print(
-                "\nUse --level 1 (default), 2, 3 or 4 for 3, 4, 5 or 6 probes and one placement. "
+                "\nUse --level 1 (default), 2, 3, 4 or 5 for 3, 4, 5, 6 or 6 probes and one placement. "
+                "Level 5 swaps the top two masses with a gap of only 3–10 g. "
                 "The predict baseline uses public needle readings. "
                 "The oracle can read the hidden rig and cube masses."
                 "\nUse --camera-only to enable RGB and withhold numeric needle readings."
+                "\nAdd --camera scale to hide arm telemetry. Use --renderer cycles for a "
+                "matched view or cycles-lens to include the hand in perspective."
             )
         elif args.task == FOUR_MARBLES:
             print(

@@ -218,7 +218,7 @@ def action_budget(task, track, level=None):
     """Reserve one final placement after the level-specific probe allowance."""
     if task == BALANCE:
         if type(level) is not int or level not in range(1, len(balance.PROBES) + 1):
-            raise ValueError("Choose a Balance level from 1 to 4")
+            raise ValueError("Choose a Balance level from 1 to 5")
         return balance.PROBES[level - 1] + 1
     return TASKS[task].budgets[track]
 
@@ -289,12 +289,18 @@ def make_trial(
         (support or wrist_sensors) and (task != MARBLE or track != "servo")
     ):
         raise ValueError("Wrist sensors and contact support require Marble Maze servo")
-    if (camera is not None or renderer is not None) and (task != MARBLE or track != "servo"):
+    if task == BALANCE and (camera is not None or renderer is not None) and not camera_only:
+        raise ValueError("Balance camera options require --camera-only")
+    if (
+        task != BALANCE
+        and (camera is not None or renderer is not None)
+        and (task != MARBLE or track != "servo")
+    ):
         raise ValueError("Perspective camera requires Marble Maze servo")
     if task == BALANCE:
         from balance.control import BalanceTrial
 
-        trial = BalanceTrial(layout, arm=arm, on_frame=on_frame)
+        trial = BalanceTrial(layout, arm=arm, on_frame=on_frame, camera=camera, renderer=renderer)
     elif task == FOUR_MARBLES:
         from four_marbles.control import FourMarblesTrial
 
@@ -360,6 +366,14 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
         obs.update(readings)
         if camera_only:
             obs.pop("needle_deg", None)
+            if trial.camera == "scale":
+                # First contact starts the exposure timer. The moving wrist
+                # otherwise reveals the weight through its withdrawal phase.
+                obs.pop("proprio")
+                obs.pop("robot", None)
+                obs["camera"] = trial.camera
+            if trial.renderer:
+                obs["renderer"] = trial.renderer
     if task in TRAY_TASKS:
         if task == MARBLE:
             if trial.turnstile:

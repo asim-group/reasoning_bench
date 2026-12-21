@@ -1,13 +1,13 @@
 """Paired mass distributions and the public agent contract for Balance."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from random import Random
 
 SUITES = {"smoke": (0,), "dev": tuple(range(10)), "test": tuple(range(100, 130))}
-PROBES = (3, 4, 5, 6)
-WINDOW_MS = (1200, 800, 480, 320)
+PROBES = (3, 4, 5, 6, 6)
+WINDOW_MS = (1200, 800, 480, 320, 320)
 BUDGET = max(PROBES) + 1
 MARKS = (80, 160, 240)
 HOLD_MS = 600
@@ -65,6 +65,11 @@ class Layout:
                     "mass, the beam has an internal 40 g weight up to 80 mm from the pivot "
                     "on either side. The reference moves only on commitment."
                 ),
+                (
+                    "Choose 50–250 integer mm. The two heaviest cubes differ by 3–10 g. "
+                    "The pivot damping and pendulum mass are unknown. An internal 40 g weight "
+                    "is 45–74 mm either side of the pivot. The reference moves only on commitment."
+                ),
             )[self.level - 1],
             "probe_window_ms": self.window_ms,
         }
@@ -92,8 +97,22 @@ def valid_action(action):
 
 def pair(seed, *, level=1):
     """Same initial view. Change the heaviest identity, or only the hidden trim."""
-    if type(level) is not int or level not in range(1, 5):
-        raise ValueError("Choose --level 1, 2, 3 or 4")
+    if type(level) is not int or level not in range(1, len(PROBES) + 1):
+        raise ValueError("Choose --level 1, 2, 3, 4 or 5")
+    if level == 5:
+        # Cross two independent interventions. A/B swap the top two masses.
+        # The next seed repeats both orders under opposite internal ballast.
+        rig, reverse = divmod(seed, 2)
+        base = pair(10_000_000 + rig, level=4)[0]
+        heavy = max(base.masses)
+        gap = (3, 5, 7, 10)[rig % 4]
+        masses = list(base.masses)
+        first, second = sorted(range(3), key=masses.__getitem__, reverse=True)[:2]
+        masses[second] = round(heavy - gap / 1000, 3)
+        trim = -base.trim_x if reverse else base.trim_x
+        a = replace(base, level=5, masses=tuple(masses), trim_x=trim)
+        masses[first], masses[second] = masses[second], masses[first]
+        return a, replace(a, masses=tuple(masses))
     rng = Random(f"balance:{level}:{seed}")
     masses = (
         [100, 200, 300]
@@ -138,6 +157,6 @@ def cases(split="smoke", seeds=None, *, level=1):
     result = []
     for seed in seeds:
         for variant, layout in zip("AB", pair(seed, level=level), strict=True):
-            family = ("discrete", "continuous", "transfer", "trim")[level - 1]
+            family = ("discrete", "continuous", "transfer", "trim", "close")[level - 1]
             result.append(Case(seed, variant, layout, family))
     return sorted(result, key=lambda case: sha256(case.id.encode()).digest())

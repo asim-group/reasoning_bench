@@ -1,4 +1,4 @@
-"""One persistent Blender process per Runoff or Four Marbles perspective camera.
+"""Persistent Blender cameras for both trays and the Balance fixture.
 
 A single scene description contains static visual geometry and calibration.
 Each exposure transmits only a frozen pose, with no simulation advances.
@@ -107,20 +107,10 @@ def pose(trial):
     }
 
 
-class CyclesCamera:
-    """Expose RGB only, and fail closed on unsupported cameras or render failure."""
+class BlenderCamera:
+    """Transport for a fixed scene and a stream of visual transforms."""
 
     def __init__(self, trial):
-        if (
-            not (trial.runoff or _uniform_spheres(trial.model))
-            or getattr(trial, "camera", None) != "perspective"
-            or trial.lighting is not None
-            or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_BODY, "turnstile") >= 0
-            or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_GEOM, "cover_0") >= 0
-        ):
-            raise ValueError(
-                "Cycles requires uncovered Runoff or Four Marbles with the perspective servo camera and default lighting"
-            )
         self.trial = trial
         self.process = self.directory = None
         self.closed = False
@@ -129,10 +119,10 @@ class CyclesCamera:
     def _start(self, packet):
         blender = shutil.which("blender")
         studio = studio_path()
-        worker = Path(__file__).with_name("cycles_worker.py")
+        worker = self.worker
         if not blender or not studio.is_file() or not worker.is_file():
             raise ValueError("Cycles needs Blender on PATH and the packaged studio renderer")
-        scene = json.dumps(scene_data(self.trial), allow_nan=False).encode()
+        scene = json.dumps(self.description(self.trial), allow_nan=False).encode()
         pending = None
         cache = _resets.get()
         if cache is not None and self.trial.data.time == 0:
@@ -156,7 +146,7 @@ class CyclesCamera:
                 return None
             stats["misses"] += 1
             pending = entries, key
-        self.directory = TemporaryDirectory(prefix="runoff-camera-")
+        self.directory = TemporaryDirectory(prefix="bench-camera-")
         path = Path(self.directory.name)
         (path / "scene.json").write_bytes(scene)
         self.output = path / "ready.png"
@@ -184,7 +174,9 @@ class CyclesCamera:
     def image(self):
         if self.closed:
             raise RuntimeError("The Cycles camera is closed")
-        packet = json.dumps(pose(self.trial), allow_nan=False, separators=(",", ":")).encode()
+        packet = json.dumps(
+            self.snapshot(self.trial), allow_nan=False, separators=(",", ":")
+        ).encode()
         if packet == self.last:
             return self.rgb.copy()
         try:
@@ -234,3 +226,28 @@ class CyclesCamera:
                 self.process.wait()
         if self.directory is not None:
             self.directory.cleanup()
+
+
+class CyclesCamera(BlenderCamera):
+    """Expose RGB only, and fail closed on unsupported cameras or render failure."""
+
+    worker = Path(__file__).with_name("cycles_worker.py")
+
+    def description(self, trial):
+        return scene_data(trial)
+
+    def snapshot(self, trial):
+        return pose(trial)
+
+    def __init__(self, trial):
+        if (
+            not (trial.runoff or _uniform_spheres(trial.model))
+            or getattr(trial, "camera", None) != "perspective"
+            or trial.lighting is not None
+            or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_BODY, "turnstile") >= 0
+            or mj.mj_name2id(trial.model, mj.mjtObj.mjOBJ_GEOM, "cover_0") >= 0
+        ):
+            raise ValueError(
+                "Cycles requires uncovered Runoff or Four Marbles with the perspective servo camera and default lighting"
+            )
+        super().__init__(trial)

@@ -1,34 +1,17 @@
 """Export a recorded benchmark episode to a mesh and motion file for Blender."""
 
 import argparse
-import base64
-import io
 import json
 from contextlib import closing
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
-from PIL import Image
 
 from reasoning_bench.protocol import apply, finish, make_trial
 from reasoning_bench.report import read_run
 from reasoning_bench.robots import canonical, episode_identity
-from reasoning_bench.studio import geometry
-
-
-def print_textures(model):
-    """Keep the original scale readings attached to their physical surfaces."""
-    images = {}
-    for name in ("ceramic", "case"):
-        idx = model.texture(name).id
-        h, w = int(model.tex_height[idx]), int(model.tex_width[idx])
-        start = model.tex_adr[idx]
-        pixels = model.tex_data[start : start + 3 * h * w].reshape(h, w, 3)
-        buf = io.BytesIO()
-        Image.fromarray(pixels).save(buf, format="PNG")
-        images[name] = base64.b64encode(buf.getvalue()).decode("ascii")
-    return images
+from reasoning_bench.studio import geometry, print_textures
 
 
 def export(folder, case_id, out):

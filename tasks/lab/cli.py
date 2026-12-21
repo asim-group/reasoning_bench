@@ -211,7 +211,7 @@ def _options(args):
             raise ValueError("Use --model PROVIDER/MODEL without a separate policy")
     elif not custom and args.policy != "reference":
         raise ValueError("Select --model PROVIDER/MODEL, --policy reference or a custom policy")
-    if args.level == 4:
+    if args.level is not None and args.level > 3:
         raise ValueError("Use --level 1, 2 or 3 for Lab tasks")
     if args.split != "smoke":
         raise ValueError("Use --seeds for custom Lab episodes. The default is seed 0")

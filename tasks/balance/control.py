@@ -45,7 +45,11 @@ def _build(layout, arm):
 
 
 class BalanceTrial:
-    def __init__(self, layout, *, arm=None, on_frame=None):
+    def __init__(self, layout, *, arm=None, on_frame=None, camera=None, renderer=None):
+        if camera not in (None, "scale") or renderer not in (None, "cycles", "cycles-lens"):
+            raise ValueError("Unsupported Balance camera")
+        self.camera, self.renderer = camera, renderer
+        self.cycles = None
         self.layout = layout
         self.model, self.scene_hash = _build(layout, arm)
         self.data = d = mj.MjData(self.model)
@@ -100,13 +104,26 @@ class BalanceTrial:
         return degrees(atan2(rot[0, 2], rot[2, 2]))
 
     def image(self):
+        if self.renderer:
+            if self.cycles is None:
+                from .optics import BalanceCamera
+
+                self.cycles = BalanceCamera(self)
+            return self.cycles.image()
         return self.cameras.observation(self.data)
 
     def video_frame(self):
-        return np.hstack((self.cameras.overview(self.data, self.drive), self.image()))
+        return np.hstack(
+            (
+                self.cameras.overview(self.data, self.drive),
+                self.cameras.observation(self.data),
+            )
+        )
 
     def close(self):
         self.withdrawal = None
+        if self.cycles is not None:
+            self.cycles.close()
         self.cameras.close()
 
     def proprio(self):

@@ -168,7 +168,17 @@ def lab_surface(tree, bsdf, name, roughness):
         tree.links.new(axes.outputs[0], noise.inputs["Vector"])
         return noise.outputs["Fac"]
 
-    if name in ("load_bench", "trim_bench"):
+    if name == "balance_walnut":
+        # The long axis of the workshop yoke mesh is local Z.
+        rings = grain(21, (13, 12, 1), 0.6)
+        tones = tree.nodes.new("ShaderNodeValToRGB")
+        shades = tones.color_ramp.elements
+        shades[0].position, shades[0].color = 0.26, (0.086, 0.026, 0.008, 1)
+        shades[1].position, shades[1].color = 0.72, (0.346, 0.112, 0.032, 1)
+        tree.links.new(rings, tones.inputs["Fac"])
+        tree.links.new(tones.outputs[0], bsdf.inputs["Base Color"])
+        texture, distance, variation = rings, 0.000027, 0.10
+    elif name in ("load_bench", "trim_bench"):
         # Edge-glued hardwood. Give each strip a different grain origin and
         # tone using its local Y coordinate, independent of the episode.
         axis = tree.nodes.new("ShaderNodeSeparateXYZ")

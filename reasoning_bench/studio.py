@@ -1,6 +1,24 @@
 """Geometry shared by offline rendering and the optional Cycles policy camera."""
 
+import base64
+import io
+
 import mujoco as mj
+from PIL import Image
+
+
+def print_textures(model):
+    """Keep the original scale readings attached to their physical surfaces."""
+    images = {}
+    for name in ("ceramic", "case"):
+        idx = model.texture(name).id
+        h, w = int(model.tex_height[idx]), int(model.tex_width[idx])
+        start = model.tex_adr[idx]
+        pixels = model.tex_data[start : start + 3 * h * w].reshape(h, w, 3)
+        buf = io.BytesIO()
+        Image.fromarray(pixels).save(buf, format="PNG")
+        images[name] = base64.b64encode(buf.getvalue()).decode("ascii")
+    return images
 
 
 def geometry(model):

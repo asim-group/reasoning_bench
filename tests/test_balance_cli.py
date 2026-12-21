@@ -197,7 +197,7 @@ class BalanceCliTests(unittest.TestCase):
     def test_incompatible_options_rejected_before_start(self):
         for task, options in (
             ("balance", {"level": True}),
-            ("balance", {"level": 5}),
+            ("balance", {"level": 6}),
             ("balance", {"maze": "precision"}),
             ("balance", {"occlusion": "partial"}),
             ("balance", {"track": "continuous"}),

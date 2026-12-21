@@ -142,7 +142,13 @@ def access(
         if lighting != "panel" or task != MARBLE or not camera_only:
             raise ValueError("--lighting panel requires --task marble-maze --camera-only")
         settings["lighting"] = lighting
-    if camera is not None:
+    if task == BALANCE and camera is not None:
+        if camera != "scale" or not camera_only or builtin:
+            raise ValueError(
+                "--camera scale requires Balance --camera-only and a model or custom policy"
+            )
+        settings["camera"] = camera
+    elif camera is not None:
         if (
             camera not in ("perspective", "inspection", "skylight")
             or task != MARBLE
@@ -163,7 +169,11 @@ def access(
         or ((support or wrist_sensors) and (task != MARBLE or track != "servo"))
     ):
         raise ValueError("--support contact and --wrist-sensors require Marble Maze servo")
-    if renderer is not None:
+    if task == BALANCE and renderer is not None:
+        if renderer not in ("cycles", "cycles-lens") or not camera_only or builtin:
+            raise ValueError("Balance Cycles requires --camera-only and a model or custom policy")
+        settings["renderer"] = renderer
+    elif renderer is not None:
         if (
             renderer != "cycles"
             or maze != "runoff"
@@ -197,7 +207,12 @@ def access(
         )
     if start_at_gate:
         settings["start_at_gate"] = True
-    if type(share_reset) is not bool or (
+    if task == BALANCE:
+        if type(share_reset) is not bool or (
+            share_reset and renderer not in ("cycles", "cycles-lens")
+        ):
+            raise ValueError("Balance --share-reset requires --renderer cycles or cycles-lens")
+    elif type(share_reset) is not bool or (
         share_reset and (renderer != "cycles" or ball != "paired")
     ):
         raise ValueError("--share-reset requires --renderer cycles --ball paired")
@@ -438,6 +453,12 @@ def validate_robot(manifest):
             required.add("union_deck")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
+        if manifest.get("camera") == "scale":
+            required.add("camera")
+        if manifest.get("renderer") in ("cycles", "cycles-lens"):
+            required.add("renderer")
+            if manifest.get("share_reset") is True:
+                required.add("share_reset")
     if (
         manifest["task"] in TRAY_TASKS
         and manifest.get("track") == "servo"

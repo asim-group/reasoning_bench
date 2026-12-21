@@ -91,7 +91,8 @@ class BalancePolicy:
 
     def act(self, obs):
         trace = obs["needle_deg"]
-        level = obs["level"]
+        # Close pairs retain the level 4 dynamics, observations and budget.
+        level = 4 if obs["level"] == 5 else obs["level"]
         if level == 1:
             # At 80 mm only the heaviest weight lifts the beam appreciably.
             if trace and trace[5] > -16:

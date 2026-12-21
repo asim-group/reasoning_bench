@@ -31,6 +31,8 @@ _FIELDS = {
         "probe_window_ms",
         "probes_left",
         "needle_deg",
+        "camera",
+        "renderer",
     ),
     MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms", "camera", "renderer"),
     FOUR_MARBLES: (
@@ -309,6 +311,10 @@ def instructions(obs, *, tray_estimate=False):
             "and gives moved=false. Proprio is [x_m, y_m, yaw_rad, vx_m/s, vy_m/s, yaw_rate_rad/s]."
         )
     if task == BALANCE:
+        sense = "Proprio is [x, y, z, jaw opening] in metres. "
+        if obs.get("camera") == "scale":
+            common = "Choose one operation at a time. Use stop only to give up. "
+            sense = "Only the camera shows the physical response. Arm telemetry is withheld. "
         readout = (
             "needle_deg samples the last probe every 40 ms from first loaded contact. "
             "Positive means right side down."
@@ -325,8 +331,9 @@ def instructions(obs, *, tray_estimate=False):
                 "It starts at the left stop (-18 degrees) and a light load may leave it there. "
                 "Distances follow the tilted deck. Place the heaviest weight and let the beam "
                 "settle within 1.5 degrees at under "
-                "1 degree/s for 600 ms. Proprio is [x, y, z, jaw opening] in metres. "
+                "1 degree/s for 600 ms. "
             )
+            + sense
             + readout
         )
     sensing = (

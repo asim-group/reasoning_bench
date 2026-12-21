@@ -135,7 +135,9 @@ The [precision policy](../tasks/four_marbles/predict.py) provides a complete fee
 
 ## Balance
 
-Use `--task balance --level 1` through `--level 4`. Cube indices follow the original table order from left to right. The reference initially holds the left end down at −18°. A probe temporarily places one cube. Distances are measured along the tilted beam. If the cube cannot lift the beam off the stop, the needle can remain near −18° throughout the probe. Only the latest probe appears in the next observation. Save previous actions and measurements in your policy, and clear them on reset. A placement is final.
+Use `--task balance --level 1` through `--level 5`. Cube indices follow the original table order from left to right. The reference initially holds the left end down at −18°. A probe temporarily places one cube. Distances are measured along the tilted beam. If the cube cannot lift the beam off the stop, the needle can remain near −18° throughout the probe. Only the latest probe appears in the next observation. Save previous actions and measurements in your policy, and clear them on reset. A placement is final.
+
+Use [`--camera-only --camera scale`](../tasks/balance/#reading-the-scale-from-images) to remove `proprio` and `robot` from the observation. The pose of the withdrawing wrist can otherwise reveal the heavier load. The optional Cycles cameras support this mode.
 
 `obs["needle_deg"]` starts empty and then contains one angle in degrees every 40 ms after [first loaded contact](../tasks/balance/#when-the-beam-starts-moving), positive for right side down. The early samples include the impact while the arm withdraws. `--rgb` adds a 640 × 640 oblique view at the decision point. `--camera-only` removes the numeric samples and supplies the same view. See the [complete field list and scoring](../tasks/balance/#policy-interface) and [example controller](../tasks/balance/predict.py).
 
