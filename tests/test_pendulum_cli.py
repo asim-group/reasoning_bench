@@ -8,11 +8,14 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
 from lab.experiment import run
 from lab.pendulum_dock import build, layout
+from PIL import Image
 
 from examples.pendulum_dock import stroke
 from reasoning_bench.cli import main
+from reasoning_bench.policies import _wire_obs
 from tools.plan_pendulum import plan
 
 
@@ -38,6 +41,103 @@ class PendulumCliTests(unittest.TestCase):
             self.cli(*flags, *extra, status=2)
             self.assertFalse(self.out.exists())
         self.assertIn("contact timer", self.cli("describe", "pendulum-dock"))
+        for task in ("pendulum-dock", "moving-catch", "four-marbles"):
+            self.cli(
+                "run",
+                "--task",
+                task,
+                "--motion-pair",
+                "--policy",
+                "reference",
+                "--out",
+                self.out,
+                status=2,
+            )
+            self.assertFalse(self.out.exists())
+
+    @patch("lab.experiment.picture", side_effect=lambda t, view: f"{view}-{t.ticks}".encode())
+    @patch("lab.agents.ask")
+    def test_motion_pair_uses_elapsed_physics_time_even_across_a_batch(self, ask, picture):
+        batch = [stroke(-100, 560, 60), stroke(-100, 260), stroke(-88, 180)]
+        ask.side_effect = [({"skills": [], "joints": joint}, "test") for joint in (batch, [])]
+        summary = json.loads(
+            self.cli(
+                "run",
+                "--task",
+                "pendulum-dock",
+                "--camera-only",
+                "--model",
+                "codex/test",
+                "--motion-pair",
+                "--level",
+                3,
+                "--seeds",
+                32,
+                "--out",
+                self.out,
+                "--json",
+            )
+        )
+        self.assertTrue(summary["motion_pair"])
+        self.assertEqual(len(ask.call_args_list[0].args[4]), 2)
+        _, role, prompt, _, images = ask.call_args_list[1].args
+        self.assertIn("40 ms earlier", role)
+        self.assertNotIn("swing_rad_s", prompt)
+        self.assertEqual(len(images), 3)
+        current = int(images[1].split(b"-")[1])
+        self.assertEqual(
+            images,
+            [
+                f"top-{current}".encode(),
+                f"side-{current}".encode(),
+                f"side-{current - 80}".encode(),
+            ],
+        )
+        self.assertIn("Verified 1", self.cli("replay", self.out))
+        path = self.out / "pendulum-dock-0032" / "episode.json"
+        row = json.loads(path.read_bytes())
+        self.assertEqual(row["calls"][1]["side_history_ms"], 40)
+        row["calls"][1]["image_sha256"].pop()
+        path.write_text(json.dumps(row))
+        self.cli("replay", self.out, status=2)
+
+    def test_motion_pair_reaches_python_and_external_policies_in_the_same_order(self):
+        requests = []
+
+        class Capture:
+            def act(self, obs):
+                requests.append(obs)
+                return stroke(-100, 560, 60) if len(requests) == 1 else "stop"
+
+        def image(trial, view):
+            output = io.BytesIO()
+            Image.new("RGB", (4, 4), (trial.ticks % 255, int(view == "side"), 0)).save(
+                output, "PNG"
+            )
+            return output.getvalue()
+
+        with patch("lab.experiment.picture", image):
+            run(
+                "pendulum-dock",
+                32,
+                3,
+                interface="servo",
+                camera_only=True,
+                motion_pair=True,
+                model="capture",
+                policy=Capture(),
+            )
+        first, second = requests
+        self.assertNotIn("rgb_side_earlier", first)
+        self.assertEqual(second["side_history_ms"], 40)
+        self.assertEqual(second["rgb"][0, 0, 1], 0)
+        self.assertEqual(second["rgb_side_earlier"][0, 0, 1], 1)
+        delta = int(second["rgb_side"][0, 0, 0]) - int(second["rgb_side_earlier"][0, 0, 0])
+        self.assertEqual(delta % 255, 80)
+        wire = _wire_obs(second)
+        self.assertIsInstance(wire["rgb_side_earlier"], str)
+        self.assertIsInstance(second["rgb_side_earlier"], np.ndarray)
+        self.assertNotEqual(wire["rgb_side_earlier"], wire["rgb_side"])
 
     @patch("lab.experiment.picture", side_effect=lambda t, view: view.encode())
     @patch("lab.agents.ask")

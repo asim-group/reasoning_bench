@@ -15,6 +15,7 @@ from . import agents, assembly, ballast_bridge, key_enclosure, pucks
 from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
+from .dock_exposure import INTERVAL_MS, DockExposure
 from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
 from .optics import capture
 from .pads import PadFeedback, TransientPads
@@ -282,10 +283,18 @@ def decide(
     previous_view_step=None,
     frozen_step=None,
     exposure_clock=None,
+    motion_pair=False,
 ):
     role, prompt, schema = decision_request(
         t, history, interface, feedback, camera_only=camera_only
     )
+    if motion_pair:
+        role += " Images 1 and 2 show the current oblique and side views."
+        role += (
+            f" Image 3 shows the same side camera {INTERVAL_MS} ms earlier."
+            if len(images) == 3
+            else " Subsequent observations include an earlier side image."
+        )
     if exposure_clock is not None:
         elapsed = exposure_clock["elapsed_ms"]
         times = exposure_clock["captured_ms"]
@@ -381,7 +390,10 @@ def run(
     replay_completion=None,
     continue_from=None,
     start_grasped=False,
+    motion_pair=False,
 ):
+    if motion_pair and (slug != "pendulum-dock" or model == "reference"):
+        raise ValueError("Paired side exposures require a Pendulum Dock policy")
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
     if (
@@ -510,10 +522,19 @@ def run(
         passage = None
         ride = None
         journey = None
+        exposures = None
         if slug == "pendulum-dock":
             from .pendulum_dock import Journey
 
-            t.on_step = journey = Journey(t, level, on_step)
+            if motion_pair and actions is None:
+                exposures = DockExposure(t)
+
+            def sample(trial):
+                exposures.sample(trial)
+                if on_step:
+                    on_step(trial)
+
+            t.on_step = journey = Journey(t, level, sample if exposures else on_step)
         if slug == "moving-catch":
             from .moving_catch import Ride
 
@@ -550,6 +571,7 @@ def run(
             "rgb": bool(rgb and model != "reference"),
             "renderer": renderer,
             **({"pad_monitor": pad_monitor} if pad_monitor else {}),
+            **({"motion_pair": True} if motion_pair else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,
             "integration_ms": t.dt * 1000,
@@ -682,6 +704,15 @@ def run(
                         images = cycles(source, views)
                     elif rgb:
                         images = [picture(source, view) for view in views]
+                    if exposures is not None and step:
+                        earlier = exposures.earlier(t, renderer)
+                        if earlier is None:
+                            raise ValueError("Missing the earlier side exposure")
+                        if renderer == "cycles":
+                            images.extend(cycles(earlier, ["side"]))
+                        else:
+                            images.append(picture(earlier, "side"))
+                        views.append("side_earlier")
                     previous_step = None
                     if images and design.remember_inspection and policy is None:
                         current = (source.used, images[1:])
@@ -725,6 +756,8 @@ def run(
                                 }
                         if interface == "servo":
                             observation.update(servo_observation(t))
+                        if motion_pair and len(images) == 3:
+                            observation["side_history_ms"] = INTERVAL_MS
                         if design.sensor_profile in ("key-encoders-v1", "key-transient-v1"):
                             observation = key_enclosure.readings(t, observation)
                         if slug in MOMENT_TASKS:
@@ -753,6 +786,7 @@ def run(
                         base_url,
                         camera_only=camera_only,
                         previous_view_step=previous_step,
+                        motion_pair=motion_pair,
                         frozen_step=frozen_step,
                         exposure_clock=exposure_clock,
                     )
@@ -769,6 +803,8 @@ def run(
                     pending, event = request()
                 if images:
                     event["image_sha256"] = [sha256(view).hexdigest() for view in images]
+                if motion_pair and step:
+                    event["side_history_ms"] = INTERVAL_MS
                 if previous_step is not None:
                     event["previous_view_step"] = previous_step
                 if frozen_step is not None:

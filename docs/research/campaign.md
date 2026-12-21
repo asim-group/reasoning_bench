@@ -1186,6 +1186,15 @@ python -m tools.check_dock_transfer docs/research/trials/pendulum-adaptive-001 -
 
 These are two of 28 verified RGB exposures sent to Astra through 14 model calls. On seed 32 the cart finished at 84.998 mm against an 85 mm goal. The bar was within 0.731° of vertical but moving at 3.790 rad/s, over 18 times the limit. On 33 it stopped at 85.008 mm with an angular speed of 0.156 rad/s and an angle of −2.028°. Both missed the continuous hold. [Replaying the motor commands at 0.25 ms](trials/pendulum-astra-cycles-001/fine.json) confirmed both misses. We cannot infer a renderer effect from two stochastic runs.
 
+The new [paired exposure option](../../tasks/lab/#measuring-swing-from-two-exposures) adds the previous 40 ms of side-view motion. For this illustration we reconstructed that earlier image **after** the original Astra run. The two current images reproduced the transmitted PNGs byte for byte. The [timing check](trials/pendulum/exposure/proof.json) verified the original commands, camera poses and physical outcomes.
+
+| Load | Reconstructed 40 ms earlier | Current image sent to Astra |
+| --- | --- | --- |
+| 32 | ![Early bar tilted to the left](trials/pendulum/exposure/32-earlier.png) | ![Bar crossing the target](trials/pendulum-astra-cycles-001/pendulum-dock-0032/observation-9-1.png) |
+| 33 | ![Bar near its turning point](trials/pendulum/exposure/33-earlier.png) | ![Bar after reversing](trials/pendulum-astra-cycles-001/pendulum-dock-0033/observation-4-1.png) |
+
+On seed 32 the angle changed from +7.745° to −0.731° in the 40 ms interval. On seed 33 the motion reversed between exposures. Two images convey average motion and can still give the wrong instantaneous direction near a reversal.
+
 ### Can a controller tolerate remounting its cameras?
 
 We moved each camera mount independently in three dimensions on seeds 64–95. The [geometric check](trials/pendulum/mounts/summary.json) found a maximum horizontal side-view target shift of 3.503 pixels. The tip stripe stayed in frame in 400 sampled poses. Across 16 pairs, [MuJoCo reset RGB](trials/pendulum/mounts/mujoco.json) and the geometry supplied to Cycles matched between twins. We checked [rendered Cycles resets](trials/pendulum/mounts/cycles.json) on one pair, 64 and 65. The tight crop and unusually clean surfaces remain limitations.

@@ -79,6 +79,7 @@ def describe(task):
             "The two RGB views show the grasp and the moving index. "
             "Use --seeds 32 33 for the contact timer and coarser finger sensors. "
             "Use --seeds 64 65 for the same pair with displaced cameras. "
+            "Add --motion-pair to observe 40 ms of side-view motion. "
             "Use --policy reference for a privileged calibration on the first pair. " + scoring
         )
         return 0
@@ -112,6 +113,11 @@ def _cases(task, seeds):
 
 def _options(args):
     grasped = getattr(args, "start_grasped", False)
+    motion_pair = getattr(args, "motion_pair", False)
+    if motion_pair and (
+        args.task != "pendulum-dock" or not (args.model or ":" in (args.policy or ""))
+    ):
+        raise ValueError("--motion-pair needs a Pendulum Dock model or custom policy")
     if grasped:
         args.interface = args.interface or "servo"
         if args.task != "moving-catch" or args.interface != "servo" or not args.camera_only:
@@ -250,6 +256,7 @@ def _options(args):
         "policy": label,
         "custom": custom,
         **({"start_grasped": True} if grasped else {}),
+        **({"motion_pair": True} if motion_pair else {}),
         "rgb": bool(
             (args.model and args.images != "never")
             or args.camera_only
@@ -270,6 +277,8 @@ def _summary(rows, *, hand_load_profile=True):
 
         if len({shifted(row["seed"]) for row in rows}) > 1:
             raise ValueError("Score fixed and displaced camera trials separately")
+        if any(row.get("motion_pair") != first.get("motion_pair") for row in rows):
+            raise ValueError("Score single and paired side exposures separately")
         if any(
             (row["seed"] >= CONTACT_START) != (first["seed"] >= CONTACT_START)
             or row.get("sensor_profile")
@@ -309,6 +318,8 @@ def _summary(rows, *, hand_load_profile=True):
     }
     if first["task"] == "pendulum-dock" and shifted(first["seed"]):
         result["camera_mount"] = "displaced"
+    if first.get("motion_pair"):
+        result["motion_pair"] = True
     if first["task"] in EXPERIMENTS:
         by_seed = {row["seed"]: row["success"] for row in rows}
         pairs = {seed // 2 for seed in by_seed}
@@ -397,6 +408,8 @@ def _show(result, as_json):
         access = "   /   privileged plan" if result["privileged"] else ""
         if result.get("pad_monitor"):
             access += f"   /   pad monitor {result['pad_monitor']} ({result['interruptions']} interruptions)"
+        if result.get("motion_pair"):
+            access += "   /   side exposures 40 ms apart"
         if "setup_steps" in result:
             access += f"   /   grasped start ({result['setup_steps']} setup commands)"
         print(
@@ -494,6 +507,7 @@ def evaluate(args):
                 pad_monitor=manifest.get("pad_monitor"),
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
+                motion_pair=manifest.get("motion_pair", False),
                 folder=target if args.save_frames else None,
                 base_url=args.base_url,
                 viewer=viewer,
@@ -547,6 +561,8 @@ def _logs(folder):
             )
         ):
             raise ValueError(f"Invalid Pendulum Dock access for {case}")
+        if row.get("motion_pair") != manifest.get("motion_pair"):
+            raise ValueError(f"Side exposure protocol mismatch for {case}")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
             raise ValueError(f"Pad monitor mismatch for {case}")
         if manifest.get("renderer") in KEEPER_CAMERAS or manifest.get("pad_monitor"):
@@ -598,6 +614,22 @@ def _zero_sign(value):
 
 
 def _verify(case, row, video):
+    if "motion_pair" in row:
+        from .dock_exposure import INTERVAL_MS
+
+        if (
+            row["motion_pair"] is not True
+            or row["task"] != "pendulum-dock"
+            or row["model"] == "reference"
+            or not row["camera_only"]
+            or not row["calls"]
+            or any(
+                len(call["image_sha256"]) != (3 if i else 2)
+                or call.get("side_history_ms") != (INTERVAL_MS if i else None)
+                for i, call in enumerate(row["calls"])
+            )
+        ):
+            raise ValueError(f"Invalid paired side exposures for {case}")
     commands = [record["action"] for record in row["trajectory"]]
     if row["interface"] != "hybrid" and any(not isinstance(cmd, list) for cmd in commands):
         raise ValueError(f"Non-joint command in {case}")
@@ -612,6 +644,7 @@ def _verify(case, row, video):
             replay_integration_ms=row.get("integration_ms", row["step_ms"]),
             replay_completion=row.get("completion", "release"),
             start_grasped=bool(row.get("setup_steps")),
+            motion_pair=row.get("motion_pair", False),
             pad_monitor=row.get("pad_monitor"),
             renderer=row.get("renderer", "mujoco"),
             interface=row["interface"],

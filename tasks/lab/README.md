@@ -64,6 +64,16 @@ reasoning-bench run --task pendulum-dock --interface servo --camera-only --level
 
 The [registered controllers](../../examples/pendulum_registered.py) use the printed ruler to correct camera alignment. Choose `Policy` for the calibrated timing rule or `Visual` for a second visual measurement when braking the short-period load. Both use a fixture-specific mapping from the target distance to seven absolute Panda joint commands.
 
+### Measuring swing from two exposures
+
+Add `--motion-pair` for a side exposure taken 40 ms before each post-motion decision. At reset the agent receives the oblique and side views. After one or several commands it receives those same two current views followed by the earlier side view. The simulator retains the past pose during the command. No extra time passes while producing this observation. Python policies receive `rgb_side_earlier` and `side_history_ms` after the first command. Keep the scores for this condition separate.
+
+```bash
+reasoning-bench run --task pendulum-dock --interface servo --level 3 --camera-only \
+  --motion-pair --seeds 32 33 --model codex/gpt-6.3-astra --max-calls 16 \
+  --save-frames --out runs/pendulum-motion --live
+```
+
 Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 
 ## Moving Catch

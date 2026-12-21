@@ -92,7 +92,7 @@ def _wire_obs(obs):
         return base64.b64encode(buf.getvalue()).decode("ascii")
 
     wire = dict(obs)
-    for name in ("rgb", "rgb_side", "rgb_detail"):
+    for name in ("rgb", "rgb_side", "rgb_detail", "rgb_side_earlier"):
         if name in obs:
             wire[name] = encode(obs[name])
     if "rgb_history" in obs:

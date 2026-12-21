@@ -177,6 +177,11 @@ def parser():
         help="Read marble motion, the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
+        "--motion-pair",
+        action="store_true",
+        help="Pendulum Dock. Include the side image from 40 ms before each post-motion decision.",
+    )
+    evaluate.add_argument(
         "--start-grasped",
         action="store_true",
         help="Moving Catch servo diagnostic. Replay a fixed grasp before the first decision.",
@@ -492,6 +497,8 @@ def dispatch(args):
         )
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
         raise ValueError("--lighting panel requires --task marble-maze --camera-only")
+    if args.command == "run" and args.motion_pair and args.task != "pendulum-dock":
+        raise ValueError("--motion-pair is available only on Pendulum Dock")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
         raise ValueError("--start-grasped is available only on Moving Catch")
     if args.command == "rsi":
