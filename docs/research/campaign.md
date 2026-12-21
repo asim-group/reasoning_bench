@@ -1013,13 +1013,16 @@ The [new challenge](../../tasks/four_marbles/#direct-joint-control) leaves ten m
 | [Mirrored clusters](trials/four-servo-001/refine.json) | 6/6 | 3/6 | 0/6 | 0/6 |
 | [Swapped inertia](trials/four-inertia-001/refine.json) | 6/6 | 0/6 | 0/6 | 0/6 |
 
-These are [scripted camera feedback](../../examples/four_servo.py) trials with the union deck. Each frozen test ends with the original command. Two of six finer-step inertia replays finished with all four occupied but insufficient dwell. [Fresh feedback at 0.5 ms](trials/four-inertia-001/feedback.json) recovered **6/6** on the inertia pairs. Exchanging RGB streams from reset exchanged the first differing commands exactly on all three seeds at ticks 29, 30 and 29 respectively. The public robot readings still matched. This rejects reuse of those particular sequences. It does not rule out an open-loop strategy. The same controller also solved [two mirrored episodes under skylight](trials/four-skylight-001/) despite one obscured calibration screw.
+These are [scripted camera feedback](../../examples/four_servo.py) trials with the union deck. Each frozen test ends with the original command. Two of six finer-step inertia replays finished with all four occupied but insufficient dwell. [Holding the final motor targets for another 800 ms](trials/four-inertia-001/hold.json) recovered only 0A, giving 1/6 on the original fixtures. No transfer succeeded at either timestep. On 0B the four seats were occupied for only 276 consecutive milliseconds at the end.
+
+[Fresh feedback at 0.5 ms](trials/four-inertia-001/feedback.json) recovered **6/6** on the inertia pairs. The first pixel differences appeared one tick after reset. Exchanging RGB streams from reset exchanged the first differing commands exactly on seeds 0, 1 and 2 at ticks 29, 30 and 29 respectively. The public robot readings still matched. This rejects reuse of those particular sequences. It does not rule out an open-loop strategy. The same controller also solved [two mirrored episodes under skylight](trials/four-skylight-001/) despite one obscured calibration screw.
 
 ```bash
 python -m tools.check_four_rolling --out runs/rolling.json
 python -m tools.check_four_inertia --render --out runs/paired.json
 python -m tools.compare_four_optics --union-deck --frames runs/optics --out runs/optics.json
 python -m tools.refine_servo docs/research/trials/four-inertia-001 --out runs/refine.json
+python -m tools.refine_servo docs/research/trials/four-inertia-001 --hold-ms 800 --out runs/hold.json
 python -m tools.check_four_feedback docs/research/trials/four-inertia-001 --out runs/feedback.json
 ```
 
