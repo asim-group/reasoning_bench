@@ -14,6 +14,10 @@ PROFILE = "bayonet-load-v1"
 TARGET = 1.86
 WINDOW = 0.15
 CARTRIDGE = 224
+GUIDE_LIMIT = 288
+AXIAL_LIMIT = 12.0
+YAW_LIMIT = 0.42
+GUIDE_WINDOW_MS = 20
 
 
 def condition(seed):
@@ -29,13 +33,20 @@ def condition(seed):
         return "interlock"
     if seed < 160:
         return "ledge"
-    return "grip" if seed < CARTRIDGE else "cartridge"
+    if seed < CARTRIDGE:
+        return "grip"
+    return "cartridge" if seed < GUIDE_LIMIT else "guide-limit"
+
+
+def _insert(seed):
+    # Repeat the same 64 physical cartridges under the handling specification.
+    return seed if seed < GUIDE_LIMIT else seed - (GUIDE_LIMIT - CARTRIDGE)
 
 
 def _layout(seed):
     if seed >= CARTRIDGE:
         # Groups of four vary only the inserts. Cross spring and pad in 16.
-        group, member = divmod(seed - CARTRIDGE, 16)
+        group, member = divmod(_insert(seed) - CARTRIDGE, 16)
         return 128 + group * 8 + member % 8
     # Each new pair repeats one ledge fixture with two contact materials.
     return seed if seed < 160 else 128 + (seed - 160) // 2
@@ -45,7 +56,7 @@ def pad_friction(seed):
     if seed < 160:
         return None
     if seed >= CARTRIDGE:
-        return (0.7, 1.1)[(seed - CARTRIDGE) // 8 % 2]
+        return (0.7, 1.1)[(_insert(seed) - CARTRIDGE) // 8 % 2]
     swap = Random(f"pad-order:{seed // 2}").getrandbits(1)
     return (0.7, 1.1)[(seed % 2) ^ swap]
 
@@ -53,6 +64,7 @@ def pad_friction(seed):
 def pattern(seed):
     """Cross two independent mechanical obstructions with both spring rates."""
     if seed >= CARTRIDGE:
+        seed = _insert(seed)
         first = (seed // 2 % 2) ^ Random(f"guide:{seed // 4}").getrandbits(1)
         second = (seed % 2) ^ Random(f"insert:{seed // 2}").getrandbits(1)
         return first + 2 * second
@@ -219,6 +231,13 @@ def build_load(seed, level):
         )
     if condition(seed) == "fragile":
         prompt += " Fragile seats. Keep the sum of vertical seat reactions below 6 N over every 5 ms window."
+    if seed >= GUIDE_LIMIT:
+        prompt += (
+            " Protect the guide. For the combined reaction of both pins on gates, ledges and "
+            f"the guide ceiling, keep every {GUIDE_WINDOW_MS} ms mean within "
+            f"±{AXIAL_LIMIT:g} N along Z and ±{YAW_LIMIT:g} N m about the spindle. "
+            "A hard push against a blocked path can exceed these limits."
+        )
     world = housing(side, shallow, deep, stepped=True, gallery=gates) + spindle(
         k, springref=2.259 / k
     )

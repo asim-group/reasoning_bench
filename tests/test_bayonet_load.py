@@ -68,7 +68,7 @@ class BayonetLoadTests(unittest.TestCase):
             self.assertTrue(np.all(t.model.geom_size[gate.id] > 0))
 
     def test_distinct_profiles_must_score_separately(self):
-        for seeds in ((32, 64), (64, 88), (88, 96), (96, 128), (128, 160), (160, 224)):
+        for seeds in ((32, 64), (64, 88), (88, 96), (96, 128), (128, 160), (160, 224), (224, 288)):
             with self.assertRaisesRegex(ValueError, "distinct Bayonet"):
                 _summary([{"task": "bayonet", "seed": s} for s in seeds])
 
@@ -100,7 +100,7 @@ class BayonetLoadTests(unittest.TestCase):
         self.assertEqual(*observations)
 
     def test_gate_transfer_preserves_spring_and_grip(self):
-        for seed in range(96, 288):
+        for seed in range(96, 352):
             batch = matched_seeds(seed)
             self.assertIn(seed, batch)
             self.assertEqual({pattern(s) for s in batch}, set(range(4)))

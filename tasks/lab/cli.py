@@ -85,7 +85,8 @@ def describe(task):
             "On 64–87 identify the hidden spring and achieve the specified seating force. "
             "Seeds 88–95 limit impact. From 96, two hidden obstructions change pin clearance. "
             "Seeds 128–159 add ledges and 160–223 pair fingertip materials. From 224 "
-            "the second obstruction also determines which seat is deeper. " + scoring
+            "the second obstruction also determines which seat is deeper. From 288 limit "
+            "sustained axial force and torque on the guide. " + scoring
         )
         return 0
     if task == "reversing-rail":

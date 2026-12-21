@@ -1298,6 +1298,25 @@ On 224 and 225 the [destination control](trials/bayonet-cartridge-001/destinatio
 
 Within [each pair](trials/bayonet-cartridge-001/pairs.json), the initial observations, RGB hashes, pad readings and actions matched until the probe on command seven or ten. After the probe, the sum of the two rounded normal forces was 15.9–16.1 N on the clear path and 17.6–17.7 N on the blocked path. The images can also change at this point. Clearance and Cartridge followed identical trajectories through both gates. Their final four commands differed only when the deeper seat moved under teal. Both controls that ignored the second gate for seat selection missed the target load on eight trials. This result rules out the tested one-press strategy on these pairs.
 
+With the molded camera, [Astra on 224 and 225](trials/bayonet-cartridge-molded-astra-001/) solved 224 in 20 commands and made forbidden fixture contact on 225 after 15 commands. It [solved 226 and 227](trials/bayonet-cartridge-molded-astra-002/) in 17 and 20 commands. That gives three of four episodes and one of two complete pairs. All four initial image pairs had identical hashes. On the earlier ledge fixtures the [fixed aperture controller](trials/bayonet-ledge-lens-001/) reproduced both successes and all motor trajectories.
+
+On 224 the summed normal reading rose from 15.9 to 34.6 N on command 13. After the new observation Astra reversed and lifted the plug before crossing the second gate. On 225 it passed low and reached the correct 88° port but contacted the fixture while opening. On 226 the wrist turned about 46° while the plug stalled near 35°. The controller could see the hand and read its joint angles, but plug yaw was available only to the evaluator. On 227 the final crossing, port selection and withdrawal came in one batch. The recordings show corrections after new observations without isolating the role of vision versus finger readings.
+
+### Guide loading during the turn
+
+The [independent contact audit](trials/bayonet-grip-clearance-001/loads.csv) reconstructs the world-frame wrench on both pins. It includes the lever arm from each contact to the spindle, the local contact moment and the orientation of the contact frame. The guide totals include the two gates, the thin ledges and the ceiling. Final seat loads are recorded separately. All columns except `seat_5ms_n` that report forces or torques use peak magnitudes of 20 ms means. The `guide_sum_n` column sums individual force magnitudes before averaging.
+
+On the earlier grip fixtures, limits of 12 N axial force and 0.42 N·m yaw torque retained all 16 Clearance trajectories and both machined-camera Astra trajectories. Every Sweep and retrospectively selected PressSweep trajectory exceeded at least one limit. Eight Sweep trajectories were reused in the selection, giving 42 unique trajectories in the 50 nominal rows. All eight selected replays at 0.125 ms retained their classification. We chose the limits after examining these controls. They define a simulated handling requirement. They cannot establish that an agent used feedback.
+
+```bash
+python -m tools.audit_bayonet_wrench docs/research/trials/bayonet-grip-clearance-001 \
+  --seeds 160 161 --out runs/clearance-loads.csv
+python -m tools.audit_bayonet_wrench docs/research/trials/bayonet-grip-sweep-001/press-selection.json \
+  --seeds 160 161 --step-ms 0.125 --out runs/press-loads.csv
+```
+
+In the new [guide-limited trials](trials/bayonet-guide-limit-press-001/) PressSweep exceeded the axial limit eight times and the torque limit eight times. The evaluator stopped each motion on the first violation. Peak loads in these truncated trials cannot be compared directly with those of the complete unconstrained trajectories. [Cartridge](trials/bayonet-guide-limit-001/) retained 16/16 episodes and all eight pairs. Each scene and trajectory matched its corresponding earlier run exactly. Only the instruction and load monitoring changed.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.

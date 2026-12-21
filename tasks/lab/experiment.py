@@ -587,7 +587,10 @@ def run(
             from .bayonet_load import condition
             from .bayonet_trace import Lock
 
-            t.on_step = lock = Lock(t, on_step, fragile=condition(seed) == "fragile")
+            variant = condition(seed)
+            t.on_step = lock = Lock(
+                t, on_step, fragile=variant == "fragile", guide_limit=variant == "guide-limit"
+            )
         if slug in DOCK_TASKS:
             if slug == "reversing-rail":
                 from .reversing_rail import Journey

@@ -69,7 +69,8 @@ Add `--renderer cycles` for ray-traced views with Blender. The [calibrated visua
 | 96–127 | Pass two covered gates before setting the seating load. Both gates independently block high or low pins. |
 | 128–159 | Small steel ledges ahead of the gates obstruct a direct change of height. The budget increases to 20 commands. |
 | 160–223 | Each consecutive pair repeats the same guide and spring with different fingertip sliding friction. |
-| From 224 | A removable insert sets the second gate height and extends the underside of one marked seat by 4 mm. |
+| 224–287 | A removable insert sets the second gate height and extends the underside of one marked seat by 4 mm. |
+| From 288 | Handle the same type of insert under limits on axial force and torque during the turn. |
 
 The pins need at least 10.5 mm of downward travel to clear the lip. The plug has 14 mm of stroke. Only the fingertips may touch the tab. A red stop strike or contact with the housing ends the trial. Each pin must bear more than 0.05 N on its target while the hand is clear, the opening is at least 45 mm and the tip is at least 180 mm high. Maintain the seat for 250 ms. Levels 1–3 specify nominal angular tolerances of 3°, 2.5° and 2°. The physical fit is tighter at every level. Report the seed family and fraction of complete pairs solved.
 
@@ -146,6 +147,20 @@ reasoning-bench replay runs/cartridge
 ```
 
 Compare `Cartridge` with `Clearance` to test use of the second probe in seat selection. They use the same gate maneuvers. `PressSweep` ignores all observations after the initial press. The [paired controls](../../docs/research/campaign.md#linking-a-hidden-gate-to-the-final-seat) describe the differences.
+
+### Guide force and torque
+
+Seeds 288–351 repeat the fixtures from 224–287 with an additional handling specification. At every simulation step the evaluator combines the pin reactions at the gates, ledges and ceiling. Over each rolling 20 ms window, the signed mean along the spindle must remain within **±12 N**. The signed mean torque about that axis must remain within **±0.42 N·m**. The latter corresponds to a total tangential load of 12 N at a 35 mm radius. An axial overload ends the attempt with `guide_axial`. A torque overload gives `guide_torque`. The two peak magnitudes appear under `lock.guide` after the trial.
+
+The limits come from a [simulated contact study](../../docs/research/campaign.md#guide-loading-during-the-turn). They do not predict damage to real hardware. The controller receives the same rounded pad readings and camera views as in the cartridge task. It cannot read the internal load gauge.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 288 289 --model codex/gpt-6.3-astra --named-joints --max-calls 20 \
+  --renderer cycles-lens --save-frames --live --out runs/guide-astra
+reasoning-bench replay runs/guide-astra
+python -m tools.audit_bayonet_wrench runs/guide-astra --seeds 288 289 --out runs/guide-loads.csv
+```
 
 ## Reversing Rail
 
