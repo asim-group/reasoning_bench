@@ -103,6 +103,8 @@ class Bearing:
 def audit(row):
     if row["task"] != "flywheel" or row["interface"] != "servo":
         raise ValueError("Expected a Flywheel servo episode")
+    if row["step_ms"] != 2:
+        raise ValueError("The half-step comparison needs a 2 ms controller recording")
     actions = [step["action"] for step in row["trajectory"]]
     results = []
     for factor in (1, 2):
@@ -136,6 +138,7 @@ def main():
         "scope": "Frozen motor commands at the recorded and half time step. No policy reruns.",
         "cases": [audit(json.loads(path.read_bytes())) for path in files],
     }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=1, allow_nan=False) + "\n")
 
 
