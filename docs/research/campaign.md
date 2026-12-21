@@ -1148,12 +1148,23 @@ These review frames come from the finer integration replay. The actual decision 
 | --- | --- | --- |
 | [Two motion profiles, MuJoCo, seeds 0–7](trials/pendulum-001/) | 3/8 | 1/4 |
 | [Adaptive timing and reversal distance, same seeds](trials/pendulum-adaptive-001/) | 8/8 | 4/4 |
+| [Adaptive timing, additional MuJoCo seeds 8–23](trials/pendulum-transfer-001/) | 16/16 | 8/8 |
 | [Deliberately inverted profile choice, seeds 0–1](trials/pendulum-inverted-001/) | 0/2 | 0/1 |
 | [Two profiles, full Cycles sensor loop, seeds 0–1](trials/pendulum-cycles-001/) | 2/2 | 1/1 |
+| [Adaptive timing, full Cycles sensor loop, seeds 0–1](trials/pendulum-adaptive-cycles-001/) | 1/2 | 0/1 |
 | [Two profiles, first-contact timer and coarse loads, seeds 32–33](trials/pendulum-contact-001/) | 2/2 | 1/1 |
 | [Adaptive timing, first-contact timer and coarse loads, same seeds](trials/pendulum-adaptive-contact-001/) | 1/2 | 0/1 |
+| [Astra, direct Panda joints, first-contact timer, MuJoCo, seeds 32–33](trials/pendulum-astra-001/) | 0/2 | 0/1 |
+
+**Astra reached the mark twice and failed both holds.** With no supplied joint targets, Astra issued six commands on seed 32 and nine on seed 33. It opened the fingers, withdrew and chose to stop in each trial. The cart finished just 0.026 and 1.460 mm from the target. The bar was still swinging at 9.96° and 20.88° from vertical, outside the ±1° tolerance. [Replaying those commands at 0.25 ms](trials/pendulum-astra-001/fine.json) reproduced both failures. The model received 30 verified camera images across 15 requests. This pair distinguishes accurate placement from swing suppression on these two trials.
 
 Both controllers use the same offline joint calibration. The adaptive fit depends on the marker’s apparent position and the difference between fingertip loads. Rounding two readings can change its choice of braking motion. The first eight seeds are development cases. A separate [privileged trajectory search](trials/pendulum/witness.json) established that all eight were solvable with the full evaluator at both 0.5 and 0.25 ms. All motor commands in these trials replayed. Each camera file was checked against its logged digest before archiving selected frames.
+
+Seeds 8–23 contain 15 distinct combinations of target position and core depth. The adaptive controller solved all 16 episodes under the original camera calibration. Its success was fragile. On the first eight episodes, [shifting the probe image](trials/pendulum/offsets.json) one pixel horizontally in either direction reduced success from **8/8 to 2/8**. We first reconstructed the original commands exactly from the recorded side frames and pad readings. Only the horizontal image registration changed in the two interventions. The cameras are fixed, and the marker crop stays well inside the image. With Cycles on seed 0, the cart stopped within 0.28 mm of the target but the bar was still 4.26° from vertical.
+
+```bash
+python -m tools.check_dock_transfer docs/research/trials/pendulum-adaptive-001 --out runs/offsets.json
+```
 
 ### A shortcut before the timer starts
 
