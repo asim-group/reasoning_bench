@@ -3,9 +3,11 @@
 import mujoco as mj
 import numpy as np
 
+from .bayonet_load import PROFILE, LoadGauge
+
 
 class Lock:
-    def __init__(self, t, observer):
+    def __init__(self, t, observer, *, fragile=False):
         m = t.model
         self.observer = observer
         self.handle = m.geom("handle").id
@@ -21,10 +23,13 @@ class Lock:
         self.loads = [0.0, 0.0]
         self.longest = self.hold = 0
         self.ms = t.dt * 1000
+        self.gauge = LoadGauge(m, fragile=fragile) if t.design.sensor_profile == PROFILE else None
 
     def __call__(self, t):
         d, m = t.data, t.model
         self.max_press = max(self.max_press, -float(d.qpos[0]) * 1000)
+        if self.gauge:
+            self.gauge.begin()
         self.loads = [0.0, 0.0]
         for j, (a, b) in enumerate(d.contact.geom):
             if m.geom_contype[b] == 16:
@@ -46,10 +51,17 @@ class Lock:
                 if self.wrench[0] > 0.05:
                     t.error = t.error or "wrong_pocket"
             i = self.lugs[a]
+            if self.gauge:
+                self.gauge.contact(t, j, a, b, i)
+                if b in self.gauge.faces:
+                    self.loads[i] += float(self.gauge.wrench[0])
+                continue
             if self.pockets.get(b) == i:
                 mj.mj_contactForce(m, d, j, self.wrench)
                 self.loads[i] += float(self.wrench[0])
         self.seated = self.pressed and min(self.loads) > 0.05 and t.arm.tip(d)[2] >= 0.180
+        if self.gauge:
+            self.seated = self.gauge.check(t) and self.seated
         if self.seated and t.success():
             self.hold += 1
             self.longest = max(self.longest, self.hold)
@@ -64,4 +76,5 @@ class Lock:
             "peak_travel_mm": round(self.max_press, 5),
             "pocket_normal_n": [round(f, 5) for f in self.loads],
             "longest_hold_ms": round(self.longest * self.ms, 4),
+            **({"load": self.gauge.result()} if self.gauge else {}),
         }

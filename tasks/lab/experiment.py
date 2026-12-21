@@ -114,7 +114,7 @@ def servo_observation(t):
     mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
     jac[:3] *= 1000
     history = t.pads.history.copy() if t.pads else []
-    coarse = t.design.sensor_profile == "dock-contact-v1"
+    coarse = t.design.sensor_profile in ("dock-contact-v1", "bayonet-load-v1")
     if coarse:
         # Keep the original trace for the evaluator. Both model and Python
         # actors receive only the instrument-resolution readings.
@@ -558,9 +558,10 @@ def run(
         exposures = None
         lock = None
         if slug == "bayonet":
+            from .bayonet_load import condition
             from .bayonet_trace import Lock
 
-            t.on_step = lock = Lock(t, on_step)
+            t.on_step = lock = Lock(t, on_step, fragile=condition(seed) == "fragile")
         if slug in DOCK_TASKS:
             if slug == "reversing-rail":
                 from .reversing_rail import Journey

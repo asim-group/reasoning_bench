@@ -21,7 +21,7 @@ def sector(name, degrees_, radius, depth, width, z, height, finish):
     )
 
 
-def housing(side, turn, other=None):
+def housing(side, turn, other=None, *, stepped=False, gallery=False):
     # The base is bolted down. The bore lies at r < 11 mm. The captive
     # spindle's stroke limits represent the stops inside this sleeve.
     parts = [box(0, 150, 4, 126, 126, 8, "slate")]
@@ -47,7 +47,7 @@ def housing(side, turn, other=None):
                 )
             )
         # Arc segments overlap slightly. All pieces are fixed to the housing.
-        for i in range((first - 17) // 4):
+        for i in range(0 if gallery else (first - 17) // 4):
             parts.append(
                 sector(f"bridge{j}_{i}", 180 * j + side * (11 + 4 * i), 36, 12, 3, 94, 10, "brass")
             )
@@ -58,6 +58,9 @@ def housing(side, turn, other=None):
         # Keep collision ordering, damping and friction identical across the pair.
         for angle in sorted({first, last}):
             name, finish = ("pocket", "teal") if angle == turn else ("decoy", "steel")
+            deep = stepped and angle == other
+            if deep:
+                name = "deep"
             for i in range(4):
                 parts.append(
                     sector(
@@ -66,8 +69,8 @@ def housing(side, turn, other=None):
                         36,
                         12,
                         3,
-                        97.5,
-                        5,
+                        95.5 if deep else 97.5,
+                        9 if deep else 5,
                         finish,
                     )
                 )
@@ -76,13 +79,13 @@ def housing(side, turn, other=None):
     return "".join(parts)
 
 
-def spindle(stiffness=180):
+def spindle(stiffness=180, *, springref=".014"):
     # 150 g total. The radial pin extends from the hub to the spherical
     # end of each exposed lug. These contact shapes are also visible.
     return f"""
     <body name="plug" pos="0 .15 .096">
       <joint name="press" type="slide" axis="0 0 1" limited="true" range="-.014 0"
-             stiffness="{stiffness}" springref=".014" damping="2.4" solreflimit=".003 1"/>
+             stiffness="{stiffness}" springref="{springref}" damping="2.4" solreflimit=".003 1"/>
       <joint name="turn" type="hinge" axis="0 0 1" damping=".0004" frictionloss=".0008"/>
       <geom name="hub" type="cylinder" size=".018 .028" mass=".048" material="steel" contype="2" conaffinity="3"/>
       <geom name="handle" type="box" pos="0 0 .047" size=".014 .018 .019" mass=".078" material="amber" contype="2" conaffinity="3"/>
@@ -114,6 +117,10 @@ def layout(seed, level):
 
 
 def build(seed, level):
+    if type(seed) is int and seed >= 64:
+        from .bayonet_load import build_load
+
+        return build_load(seed, level)
     side, turn, k = layout(seed, level)
     other = (turn + 20 if turn < 40 else turn - 20) if seed >= 32 else None
     tolerance = (3, 2.5, 2)[level - 1]

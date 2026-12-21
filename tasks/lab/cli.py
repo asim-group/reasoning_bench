@@ -16,6 +16,7 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
+from .bayonet_load import condition as bayonet_condition
 from .catalog import DOCK_TASKS, EXPERIMENTS, SERVO_TASKS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
@@ -79,8 +80,10 @@ def describe(task):
             "\nUse --interface servo --camera-only with a model or custom policy. "
             "The top and side views show the direction of the retaining pockets. "
             "Finger impulses are available after every movement. Seeds 0–31 have a single "
-            "pair of recesses. From 32 onward the correct detent changes between physically "
-            "matched scenes. " + scoring
+            "pair of recesses. Seeds 32–63 change the target on matching hardware. "
+            "On 64–87 identify the hidden spring and achieve the specified seating force. "
+            "Seeds 88–95 limit impact. From 96, two hidden obstructions change pin clearance. "
+            + scoring
         )
         return 0
     if task == "reversing-rail":
@@ -224,8 +227,8 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
-    if args.task == "bayonet" and min(seeds) < 32 <= max(seeds):
-        raise ValueError("Run single and competing Bayonet pockets separately")
+    if args.task == "bayonet" and len({bayonet_condition(seed) for seed in seeds}) > 1:
+        raise ValueError("Run distinct Bayonet conditions separately")
     if args.task == "reversing-rail":
         from .reversing_rail import condition
 
@@ -316,12 +319,19 @@ def _options(args):
             or args.save_frames
         ),
         "max_calls": args.max_calls
-        or (budget if custom or two_stage or args.task in DOCK_TASKS else 3),
+        or (budget if custom or two_stage or args.task in SERVO_TASKS else 3),
     }
 
 
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
+    if first["task"] == "bayonet":
+        if len({bayonet_condition(row["seed"]) for row in rows}) != 1:
+            raise ValueError("Score distinct Bayonet conditions separately")
+        if any(
+            (row.get("sensor_profile") == "bayonet-load-v1") != (row["seed"] >= 64) for row in rows
+        ):
+            raise ValueError("Incompatible Bayonet load profile")
     if first["task"] == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_PROFILE, CONTACT_START
@@ -385,6 +395,10 @@ def _summary(rows, *, hand_load_profile=True):
     }
     if first["task"] == "pendulum-dock" and shifted(first["seed"]):
         result["camera_mount"] = "displaced"
+    if first["task"] == "bayonet" and first["seed"] >= 64:
+        result["sensor_profile"] = first["sensor_profile"]
+        if first["seed"] >= 88:
+            result["condition"] = bayonet_condition(first["seed"])
     if first["task"] == "reversing-rail":
         if condition(first["seed"]) == "slotted":
             result["slot_mm"] = 8
@@ -774,7 +788,7 @@ def _verify(case, row, video):
         *(("journey",) if row["task"] in DOCK_TASKS else ()),
         *(
             ("sensor_profile",)
-            if row["task"] in DOCK_TASKS and "sensor_profile" in measured
+            if row["task"] in SERVO_TASKS and "sensor_profile" in measured
             else ()
         ),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),

@@ -1199,6 +1199,38 @@ The next Cycles change joins the visible outer guide sections into a machined ar
 | --- | --- |
 | ![Visible seams in side view](trials/bayonet-optics-002/before-32-0-side.png) | ![Continuous wall in side view](trials/bayonet-optics-002/final-32-0-side.png) |
 
+### Bayonet spring calibration
+
+The [next fixtures](../../tasks/lab/#spring-load-and-covered-gates) present the same view to two different springs. The starting preload is 2.259 N in both, or 0.7875 N after the plug's weight. A 238 N/m spring at 4.5 mm and a 126 N/m spring at 8.5 mm both predict 1.8585 N. The evaluator measures vertical contact forces on the actual seating faces. A pin wedged against an edge cannot substitute that reaction for vertical support.
+
+The [first eight trials](trials/bayonet-load-001/) covered both wrist directions, both seat orders and both springs. Within every pair, both image hashes, the logged arm state and the pad traces matched through the initial clamp. A downward stroke separated the rounded fingertip readings. The calibrated policy uses only the first oblique exposure and the sum of the two downward force readings after pressing. It chooses the shallow seat above 3 N of upward force. The same policy succeeded on [two Cycles cases](trials/bayonet-load-cycles-001/). Images also diverged after pressing, so this experiment does not establish that tactile input is indispensable.
+
+The [32-run exchange](trials/bayonet-load-001/touch.json) reconstructed the policy commands from the original reset PNG and exchanged only the two fourth-command fingertip readings. At both 0.25 and 0.125 ms the matched inputs solved eight of eight. Each of the eight exchanges missed the load target at both steps. Final supports were about 1.354 or 2.810 N after an exchange, compared with 1.858 N for the correct seat.
+
+```bash
+python -m tools.audit_bayonet_load docs/research/trials/bayonet-load-001 --out runs/touch.json
+```
+
+In the [first transfer](trials/bayonet-load-transfer-001/) the policy solved 12/16. At ±57° the tab obscured the inner edge. Both image estimates rounded to 56° in magnitude. Seed 82 ended with 0.31 N against an edge even though both pins appeared to support the requested weight. The [revised policy](trials/bayonet-load-rim-001/) estimates the angle using the outer 5 mm of the shelf, away from the tab. It solved 16/16 on the same fixtures after that change. These cases are now calibration data.
+
+[Astra](trials/bayonet-load-astra-001/) solved seed 64 with a 777 ms hold. On 65 it issued a vector containing 24 radians on joint seven and a 600.9 mm gripper opening. Validation rejected it before execution. Both traces replayed. That failure concerns command formatting and cannot establish a failure of physical inference.
+
+### Controlling the release
+
+In [64 development replays](trials/bayonet-load-001/release.json) the gripper could keep pulling upward after the pins seated. The highest 10 ms mean support was 20.42 N. Ending the upward stroke 0.1 mm lower for the shallow seat and 0.6 mm lower for the deep seat brought it to 3.37 N. All eight gentle motions succeeded at both steps. Opening abruptly from full compression solved four cases at 0.25 ms and five at 0.125 ms. Seed 64 crossed the angular tolerance on refinement.
+
+Seeds 88–95 use a 6 N limit over each 5 ms window. This is a sensitivity test calibrated on the earlier motions. No physical damage limit has been measured. The [original release](trials/bayonet-fragile-control-001/) overloaded five times and solved no complete pair. The [gentler release](trials/bayonet-fragile-001/) solved all eight, with a highest 5 ms mean of 4.774 N. In the [Astra pair](trials/bayonet-fragile-astra-001/) the first attempt met the load requirements but stopped at −49.431°, just outside the ±0.4° accuracy requirement. The other issued an invalid joint vector.
+
+### Covered interlocks
+
+The two [stationary gate inserts](../../tasks/lab/bayonet_load.py) independently restrict how high a pin can be at two locations along the turn. Each group of eight crosses all four gate patterns with both spring rates. In the [first group](trials/bayonet-interlock-001/) the calibrated actor solved 8/8. The [Astra pair](trials/bayonet-interlock-astra-001/) ended once with an invalid joint command and once at the red stop. A critic then found a fixed motion that let the mechanism guide the pins through every combination. Our [sweep control](../../tools/audit_bayonet_gate.py) gives the correct spring and signed final angle to the controller, then applies the same path through both gates.
+
+The [second fixture](trials/bayonet-ledge-001/) puts a steel ledge just ahead of each gate. In the eight runs on 128–135 both camera streams had identical hashes for the first four decisions. After compression the controller reads the spring response, then probes each gate with a short turn and backs out if the combined finger normal rises past 16.5 N. It solved all eight in 12–18 commands. This is a calibrated control. Other passive strategies may still work.
+
+| Covered shaft at reset | Panda probing the first obstruction |
+| --- | --- |
+| ![Covered spindle and both seat markings](trials/bayonet-ledge-001/bayonet-0128/observation-0-0.png) | ![Fingers holding the compressed tab](trials/bayonet-ledge-001/bayonet-0128/observation-5-0.png) |
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.

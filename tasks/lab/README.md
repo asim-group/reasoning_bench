@@ -50,11 +50,43 @@ Add `--renderer cycles` for ray-traced views with Blender. The [calibrated visua
 | --- | --- |
 | 0–7 | Opposite 45° turns, with four spring rates across pairs |
 | 8–31 | Opposite turns of 33°, 37°, 41°, 49°, 53° or 57°. A hard stop can guide the pins into place. |
-| 32 onward, default 32–33 | Two recesses per pin, separated by 20°. The same hardware demands different turns. Loading a silver recess ends the attempt. |
+| 32–63, default 32–33 | Two recesses per pin, separated by 20°. The same hardware demands different turns. Loading a silver recess ends the attempt. |
+| 64–87 | Choose between a shallow teal seat and a deeper silver seat using the measured response of a hidden spring. |
+| 88–95 | Keep every 5 ms mean seating load below 6 N, including the initial contact. |
+| 96–127 | Pass two covered gates before setting the seating load. Both gates independently block high or low pins. |
+| 128–159 | Small steel ledges ahead of the gates obstruct a direct change of height. The budget increases to 20 commands. |
 
 The pins need at least 10.5 mm of downward travel to clear the lip. The plug has 14 mm of stroke. Only the fingertips may touch the tab. A red stop strike or contact with the housing ends the trial. Each pin must bear more than 0.05 N on its target while the hand is clear, the opening is at least 45 mm and the tip is at least 180 mm high. Maintain the seat for 250 ms. Levels 1–3 specify nominal angular tolerances of 3°, 2.5° and 2°. The physical fit is tighter at every level. Report the seed family and fraction of complete pairs solved.
 
 [Mechanism](bayonet.py) · [Contact rules](bayonet_trace.py) · [Shortcut tests and physics checks](../../docs/research/campaign.md#bayonet)
+
+### Spring load and covered gates
+
+Starting at seed 64, **both seat colours are usable**. Pick the one that produces a combined vertical force of **1.86 ± 0.15 N** across the two pins. A 150 g plug pushes up with about 0.788 N after gravity at zero displacement. An additional millimetre of compression adds either 0.126 or 0.238 N. The corresponding seats hold the plug down by 8.5 or 4.5 mm. Decide before either pin loads a seat. The first contact above 0.05 N commits the choice. Changing it ends the attempt.
+
+| Oblique view before probing | Same coupling under compression |
+| --- | --- |
+| ![Teal and silver seats on the spring fixture](../../docs/research/trials/bayonet-load-cycles-001/bayonet-0064/observation-0-0.png) | ![Panda pressing the tab before choosing a seat](../../docs/research/trials/bayonet-load-cycles-001/bayonet-0064/observation-4-0.png) |
+
+These are Cycles observations delivered to the controller. The agent sees fingertip forces rounded to 0.1 N and impulses to 0.01 N s. It receives no spring identifier or seat force. The evaluator measures support along world Z, separately on each pin, and rejects more than 0.02 N of other supporting contact. After withdrawal the final angle must stay within 1°, 0.6° or 0.4° at levels 1–3. The 250 ms hold still applies.
+
+Run each family separately. Use complete groups of eight for the gate experiments to cover all four gate arrangements with both springs.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 64 65 --model codex/gpt-6.3-astra --save-frames --live --out runs/spring-astra
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 64 65 --policy examples/bayonet.py:Load --save-frames --out runs/spring
+python -m tools.audit_bayonet_load runs/spring --out runs/touch.json
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 88 89 --policy examples/bayonet.py:Gentle --live --out runs/fragile
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 128 129 130 131 132 133 134 135 --policy examples/bayonet.py:Ledge \
+  --save-frames --live --out runs/ledge
+reasoning-bench replay runs/ledge
+```
+
+In the [covered guide](bayonet_load.py), a gate rising from the base lets the pins pass high. A gate hanging from the roof forces a lower path. The first design uses gates at 11° and 31°. Use `examples/bayonet.py:Interlock` there. The second uses gates at 17° and 44° with 0.8 mm ledges 4.5° before them. The `Ledge` controller tests each obstruction with a small turn. If resistance rises, it reverses before changing height. These baselines are calibrated to the fixture and the two camera positions.
 
 ## Reversing Rail
 
