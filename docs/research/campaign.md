@@ -1170,7 +1170,15 @@ On clean MuJoCo images [Gentle](trials/rail-gentle-001/transfer.json) inferred t
 
 Using [dim camera noise](trials/rail-dim-001/transfer.json) with noise seed 157, the same controller read all 32 directions correctly. It identified the magnitudes in 18/32 cases and solved 17/32, including **14/24 transfer episodes and 6/12 transfer pairs**. Every wrong magnitude caused a missed delivery. The same outcomes reproduced at half the timestep. One simulated noise draw cannot establish performance under real lighting. To check a saved run with both views and `--save-frames`, use `python -m tools.check_reversing_rail runs/rail-glide --out runs/rail-audit.json`.
 
+### Slotted transmission
+
+The [next eight development runs](trials/rail-slot-001/) replace the coupling with a passive, two-sided tendon limit. Output travel minus signed input travel is free between −4 and +4 mm. The linkage error now measures excess beyond those limits. A 1.5 mm input probe leaves the output still on the initial pair. The new controller takes a 10 mm probe, estimates the gain from the blue carriage and adjusts the endpoint for the loaded side of the slot. On the forward approach it pauses for an additional 240 ms. It corrects the wrist during withdrawal to avoid sending the driver into the opposite face.
+
+All eight deliveries landed within 0.224 mm. **Four of eight passed** and both matched pairs with unit gain succeeded. The two other pairs missed the hold. Two failures also had input speeds above 5 mm/s. Both initial twins passed at 0.5 and 0.25 ms integration. Removing the forward pause failed at both rates. All eight nominal trials replayed and the 104 saved images matched their request digests. The slot is a model of backlash. No measured impact or clearance data are available for this fixture.
+
 ## Pendulum Dock
+
+The [window-lighting trial](trials/pendulum-window-001/) scored 1/2 with the registered visual controller, as did [the original lighting](trials/pendulum-motion-cycles-001/). The controller changed its timing on seed 64 and missed the hold again. Both new trajectories replayed and all 37 transmitted camera images matched their request records. [Compare the policy frames](../../tasks/lab/#window-lighting-for-both-rail-tasks) from the same probe.
 
 The [task](../../tasks/lab/#pendulum-dock) tests whether the robot can identify a hidden swing period and brake a moving load. The [mechanism](../../tasks/lab/pendulum_dock.py) models a 16 g shell around a fixed 74 g insert. In the first pair, the insert centres are 68 and 16 mm below the pivot. The visible geometry, load mass and target are identical. Contact forces drive the carriage and gravity acts on the displaced centre of mass.
 

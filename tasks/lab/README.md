@@ -52,6 +52,15 @@ reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-o
   --policy examples/reversing_rail.py:Gentle --seeds 0 1 2 3 4 5 6 7 --out runs/rail-glide
 ```
 
+**Slotted drive.** Seeds 32–63 repeat the targets, gearing and loads of 0–31 with an 8 mm slot. A drive pin starts at the centre. The rear handle can now move while the front carriage stands still. Reversing direction can take another 8 mm of travel at the output before the opposite face engages. Both sliders must stay below 5 mm/s through the final hold. Score this setting separately.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --policy examples/reversing_rail.py:Slotted --seeds 32 33 34 35 36 37 38 39 \
+  --save-frames --out runs/rail-slot
+reasoning-bench replay runs/rail-slot
+```
+
 [Mechanics and controls](../../docs/research/campaign.md#reversing-rail) · [Task source](reversing_rail.py) · [Image controllers](../../examples/reversing_rail.py)
 
 ### Window lighting for both rail tasks

@@ -133,3 +133,41 @@ class Gentle(Policy):
         self.commands.extend([stroke(x, 1480), [*angles, 48, 110]])
         self.index += 1
         return self.commands[4].copy()
+
+
+class Slotted(Gentle):
+    """Probe through the slot and time the approach for each drive direction.
+
+    Calibrated on the first slotted pair. A longer positive stroke after
+    the probe needs an extra stationary command before the glide.
+    """
+
+    def reset(self):
+        super().reset()
+        self.commands[3] = stroke(10, 180)
+
+    def act(self, obs):
+        if self.index == 3:
+            self.before = self._blue_center(obs.get("rgb_side"))
+        if self.index == 4:
+            target = re.search(r"to X=(-?\d+) mm", obs["prompt"])
+            if not target:
+                raise ValueError("Missing output target in millimetres")
+            displacement = self._blue_center(obs.get("rgb_side")) - self.before
+            mm = displacement * 2 * 797 * np.tan(np.deg2rad(31.5 / 2)) / 512
+            signed = (mm + np.sign(mm) * 4) / 10
+            ratio = min((-1.25, -1.0, -0.8, 0.8, 1.0, 1.25), key=lambda r: abs(r - signed))
+            x = int(target[1])
+            goal = (x + (4 if x > 0 else -4)) / ratio
+            if goal > 0:
+                self.commands.append(stroke(10, 190))
+            self.commands.append(stroke(goal, 1120 if goal < 0 else 840))
+            release = goal + (-2 if goal < 0 else 1.5)
+            low = stroke(release, 110, 48)
+            high = stroke(release, 110, 48, True)
+            angles = [0.55 * a + 0.45 * b for a, b in zip(low[:7], high[:7])]
+            self.commands.append([*angles, 48, 110])
+        if self.index == len(self.commands):
+            return "stop"
+        self.index += 1
+        return self.commands[self.index - 1].copy()

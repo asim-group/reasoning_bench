@@ -76,7 +76,7 @@ def describe(task):
         print(
             "\nUse --interface servo --camera-only for a model or custom policy. "
             "Probe the drive and watch the front carriage. Add --motion-pair for "
-            "two side exposures 40 ms apart. " + scoring
+            "two side exposures 40 ms apart. Seeds 32–63 introduce an 8 mm drive slot. " + scoring
         )
         return 0
     if task == "pendulum-dock":
@@ -209,6 +209,11 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "reversing-rail":
+        from .reversing_rail import SLOTTED
+
+        if len({s in SLOTTED for s in seeds}) > 1:
+            raise ValueError("Run direct and slotted transmissions separately")
     if args.task == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_START
@@ -322,7 +327,10 @@ def _summary(rows, *, hand_load_profile=True):
             raise ValueError("Score distinct camera noise settings separately")
     if first["task"] == "reversing-rail":
         from .pendulum_dock import CONTACT_PROFILE
+        from .reversing_rail import SLOTTED
 
+        if len({r["seed"] in SLOTTED for r in rows}) > 1:
+            raise ValueError("Score direct and slotted transmissions separately")
         if any(row.get("sensor_profile") != CONTACT_PROFILE for row in rows):
             raise ValueError("Incompatible Reversing Rail timer")
     if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
@@ -357,6 +365,8 @@ def _summary(rows, *, hand_load_profile=True):
     }
     if first["task"] == "pendulum-dock" and shifted(first["seed"]):
         result["camera_mount"] = "displaced"
+    if first["task"] == "reversing-rail" and first["seed"] in SLOTTED:
+        result["slot_mm"] = 8
     if first["task"] == "pendulum-dock" and dock_damper.condition(first["seed"]):
         result["damper"] = dock_damper.condition(first["seed"])
     if first.get("motion_pair"):

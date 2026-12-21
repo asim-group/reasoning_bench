@@ -9,12 +9,16 @@ from .assembly import box, mm
 from .core import Design
 
 DEADLINE = (4500, 3000, 2450)
+SLOTTED = range(32, 64)
+PLAY = 0.004
 
 
 def layout(seed):
     """Match the load, magnitude and target within each signed pair."""
     if type(seed) is not int or seed < 0:
         raise ValueError("Choose a nonnegative Reversing Rail seed")
+    if seed in SLOTTED:
+        seed -= SLOTTED.start
     rng = Random(f"reversing-rail-v1-{seed // 2}")
     target, ratio, depth = 85, 1.0, 66.45
     if seed >= 2:
@@ -46,6 +50,7 @@ def _frame(target):
 
 def build(seed, level):
     target, ratio, depth = layout(seed)
+    slotted = seed in SLOTTED
     if level not in (1, 2, 3):
         raise ValueError("Choose a Reversing Rail level from 1 to 3")
     z, inertia = dock.pendulum_inertia(depth)
@@ -94,6 +99,7 @@ def build(seed, level):
         return (
             abs(1000 * d.qpos[0] - target) <= tol
             and abs(d.qvel[0]) <= 0.005
+            and (not slotted or abs(d.qvel[2]) <= 0.005)
             and abs(d.qpos[1]) <= radians(limit)
             and abs(d.qvel[1]) <= radians(limit) * 12
             and d.qpos[-2:].sum() >= 0.045
@@ -125,6 +131,32 @@ def build(seed, level):
         (x, 150, 143, 24, brake),
         (x, 150, 203, 54, 240),
     ]
+    tendon = ""
+    if slotted:
+        # A drive pin in a centred slot. Relative travel is in metres at
+        # the output. Both sliders remain free to coast between the flanks.
+        coupling = ""
+        tendon = f"""<fixed name="drive_slot" limited="true" range="{-PLAY} {PLAY}"
+            solreflimit=".003 1" solimplimit=".995 .999 .0001">
+            <joint joint="travel" coef="1"/>
+            <joint joint="drive" coef="{-ratio}"/>
+        </fixed>"""
+        prompt += (
+            " The drive pin starts centred in an 8 mm slot on the output carriage."
+            " It travels 4 mm freely at the output before pushing the load."
+            " Reversing can require taking up all 8 mm. Both sliders must stay"
+            " below 5 mm/s during the final hold."
+        )
+        end = (target + (4 if target > 0 else -4)) / ratio
+        path = [*path[:3], (10, 150, 143, 24, 180)]
+        if end > 0:
+            path.append((10, 150, 143, 24, 190))
+        path.extend(
+            [
+                (end, 150, 143, 24, 1120 if end < 0 else 840),
+                (end + (-2 if end < 0 else 1.5), 150, 170, 48, 110),
+            ]
+        )
     return Design(
         prompt,
         world,
@@ -142,6 +174,7 @@ def build(seed, level):
         sensor_profile=dock.CONTACT_PROFILE,
         contact_deadline_ms=deadline,
         equalities=coupling,
+        tendons=tendon,
     )
 
 
@@ -150,11 +183,17 @@ class Journey(dock.Journey):
 
     def __init__(self, trial, level, observer):
         super().__init__(trial, level, observer)
-        self.ratio = trial.model.equality("transmission").data[1]
+        self.play = 0.0
+        if trial.design.tendons:
+            slot = trial.model.tendon("drive_slot")
+            self.play = float(trial.model.tendon_range[slot.id, 1])
+            self.ratio = -float(trial.model.wrap_prm[trial.model.tendon_adr[slot.id] + 1])
+        else:
+            self.ratio = trial.model.equality("transmission").data[1]
         self.deflection = 0.0
 
     def __call__(self, t):
-        delta = abs(t.data.qpos[0] - self.ratio * t.data.qpos[2])
+        delta = abs(t.data.qpos[0] - self.ratio * t.data.qpos[2]) - self.play
         self.deflection = max(self.deflection, delta)
         if delta > 0.001:
             t.error = t.error or "transmission_overload"
@@ -168,4 +207,7 @@ class Journey(dock.Journey):
         )
 
     def result(self, t):
-        return {**super().result(t), "peak_link_error_mm": round(1000 * self.deflection, 6)}
+        result = {**super().result(t), "peak_link_error_mm": round(1000 * self.deflection, 6)}
+        if self.play:
+            result["driver_mm_s"] = round(float(t.data.qvel[2]) * 1000, 5)
+        return result
