@@ -79,6 +79,7 @@ def describe(task):
         + (
             " Covered Spring Latch also supports --renderer workshop or stereo and --pad-monitor report or guard."
             " Use seeds 160–183 at level 1 for two concealed channels in series."
+            " Seeds 192–209 narrow the openings and add a third depth to each channel."
             if task == "spring-latch"
             else ""
         )
@@ -164,7 +165,7 @@ def _options(args):
     ids = _cases(args.task, seeds)
     two_stage = False
     if args.task == "spring-latch":
-        from .keeper import stages
+        from .keeper import cohort, stages
 
         lids = [stages(seed, args.level or 1) for seed in seeds]
         two_stage = lids[0] == 2
@@ -177,6 +178,8 @@ def _options(args):
                 raise ValueError("Run covered and open Spring Latch cases separately")
             if len(set(lids)) != 1:
                 raise ValueError("Run one-stage and two-stage Spring Latch cases separately")
+            if len({len(cohort(seed, args.level or 1)) for seed in seeds}) != 1:
+                raise ValueError("Run precision and standard openings separately")
             if custom or args.model:
                 if not args.camera_only or args.interface != "servo":
                     raise ValueError(
@@ -214,6 +217,7 @@ def _options(args):
         "level": args.level or 1,
         "interface": args.interface or "hybrid",
         "renderer": args.renderer or "mujoco",
+        **({"hand_load_profile": True} if two_stage else {}),
         **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
         "camera_only": args.camera_only,
         "seeds": seeds,
@@ -233,7 +237,7 @@ def _options(args):
     }
 
 
-def _summary(rows):
+def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
     if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
         raise ValueError("Score different pad monitor settings separately")
@@ -277,22 +281,33 @@ def _summary(rows):
             score=round(100 * solved / len(pairs), 4),
         )
     if first["task"] == "spring-latch":
-        from .keeper import stages
+        from .keeper import cohort, stages
 
         stage_counts = {stages(row["seed"], row["level"]) for row in rows}
         if len(stage_counts) != 1:
             raise ValueError("Score different Spring Latch fixtures separately")
         if stage_counts == {2}:
             solved_seeds = {row["seed"] for row in rows if row["success"]}
-            groups = {row["seed"] // 4 for row in rows}
+            groups = {cohort(row["seed"], row["level"]) for row in rows}
+            sizes = {len(group) for group in groups}
+            if len(sizes) != 1:
+                raise ValueError("Score precision and standard openings separately")
+            size = sizes.pop()
+            label = "quartets" if size == 4 else "matrices"
             result.update(
                 stages=2,
-                quartets=len(groups),
-                missing=4 * len(groups) - len(rows),
-                quartets_solved=sum(
-                    all(4 * group + i in solved_seeds for i in range(4)) for group in groups
-                ),
+                missing=size * len(groups) - len(rows),
             )
+            result[label] = len(groups)
+            result[label + "_solved"] = sum(solved_seeds.issuperset(group) for group in groups)
+        if stage_counts == {2} and hand_load_profile:
+            # Retain exact recorded breakpoints as well as a few readable
+            # counts. The diagnostic never interrupts or rescales an action.
+            peaks = sorted(row["physics"]["peak_hand_force_n"] for row in rows if row["success"])
+            result["success_peaks_n"] = peaks
+            result["successes_at_or_below_n"] = {
+                str(limit): sum(peak <= limit for peak in peaks) for limit in (10, 15, 20, 30, 50)
+            }
     if first["task"] == "load-share":
         from .load_share import result as load_result
 
@@ -331,6 +346,18 @@ def _show(result, as_json):
         if "quartets" in result:
             print(
                 f"Two-stage latch   Complete quartets solved {result['quartets_solved']}/{result['quartets']}   Missing episodes {result['missing']}"
+            )
+        if "matrices" in result:
+            print(
+                f"Precision latch   Complete 3 × 3 matrices solved {result['matrices_solved']}/{result['matrices']}   Missing episodes {result['missing']}"
+            )
+        if "successes_at_or_below_n" in result:
+            print(
+                "Solved by peak hand load   "
+                + "   ".join(
+                    f"≤{limit} N {count}/{result['episodes']}"
+                    for limit, count in result["successes_at_or_below_n"].items()
+                )
             )
         if "pairs" in result:
             print(
@@ -408,7 +435,7 @@ def evaluate(args):
                     f"{len(row['trajectory'])} actions   {row['physics']['seconds']}s",
                     file=sys.stderr,
                 )
-    summary = _summary(rows)
+    summary = _summary(rows, hand_load_profile=manifest.get("hand_load_profile", False))
     dump(folder / "summary.json", summary)
     return _show(summary, args.json)
 
@@ -545,7 +572,13 @@ def inspect(args):
         for row in rows
     ):
         raise ValueError("Invalid Lab outcome")
-    summary = _summary(rows)
+    # Older run manifests predate the optional load diagnostic. Reproduce
+    # their full original summary on replay. Report can compute both formats.
+    manifest_path = args.folder / "run.json"
+    profile = args.command == "report" or (
+        manifest_path.exists() and _read(manifest_path).get("hand_load_profile", False)
+    )
+    summary = _summary(rows, hand_load_profile=profile)
     if args.command == "report":
         return _show(summary, args.json)
     selected = args.case

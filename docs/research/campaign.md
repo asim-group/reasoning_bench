@@ -754,11 +754,33 @@ On the flat cap a blocked first push leaves the slider where a second, deeper sw
 
 The tactile controller needed 8–13 commands and reached a maximum 12.94 N at 2 ms. The three successful blind strategies used 17–20 commands and reached 29–30 N on their respective fixtures. The original sweep on the raised edges also shows a numerical problem. On 176, peak load falls from about 122 N to 100 N at the finer step, crossing the 120 N overload limit. Treat that outcome as timestep sensitive.
 
-The [two-camera audit](trials/keeper-camera/stereo.json) checks 96,000 rays over 36 reset scenes with the hidden geometry present. Each ray hit the fixture before the internal lip. Within a fixture type the exported geometry matched at reset and after approach. Replaying [three poses from trial 145](trials/keeper-camera/trial-145.json) left every oblique RGB channel unchanged while adding a front view. The recorded hashes use raw RGB bytes. The base behind the gripper can still obscure its outline, the simulated rubber stays rigid and no physical camera comparison is available.
+The [two-camera audit](trials/keeper-camera/stereo.json) checks 150,000 rays over 54 reset scenes including the precision fixtures below. Each ray hit the fixture before the internal lip. Within a fixture type the exported geometry matched at reset and after approach. Replaying [three poses from trial 145](trials/keeper-camera/trial-145.json) left every oblique RGB channel unchanged while adding a front view. The recorded hashes use raw RGB bytes. The base behind the gripper can still obscure its outline, the simulated rubber stays rigid and no physical camera comparison is available.
+
+[Astra with the overhead camera and pad guard](trials/double-astra-001/) solved 161, 162 and 163 in 17, 18 and 14 commands. On 160 it overloaded the cap at 29.5 mm of travel. Both guard interventions occurred on 161. All 58 exposures were checked locally, with the common reset and final views retained here. [Replays at both timesteps](trials/double-astra-001/transfer.json) retained the three successes and one overload. The 161 trajectory also solved 160 and the 162 trajectory also solved 163. On this sample Astra sometimes coped with both second depths using identical commands. At 2 ms none of the four achieved a successful release under 15 N. Two succeeded under 20 N.
 
 ```bash
 python -m tools.check_double_keeper --out runs/double-controls.jsonl
 python -m tools.check_keeper_stereo --out runs/stereo.json
+```
+
+### Precision latch
+
+The 14 mm openings leave 2 mm on either side of a centered ear. Each opening independently requires 12, 18 or 24 mm of compression. The [middle-depth probe](../../tests/test_precision_keeper.py) produces the same blocked readings on opposite sides of the target. An observation after a single push cannot always tell a controller which way to correct.
+
+The [direct controller](../../examples/precision_keeper.py) starts shallow and moves deeper after resistance. We froze it before moving the centers to 12.5, 18.5 and 23.5 mm and reordering the nine cases. This checks tolerance to small shifts. [All 18 CLI episodes](trials/precision-public-001/) passed replay. Both the load-based controller and a [fixed sweep](../../examples/precision_sweep.py) passed all 18 cases at both timesteps. The fixed path uses sliding to retry only the caps that stayed behind.
+
+| [Control trials](trials/precision-controls.jsonl) | Step | Solved | Solved at ≤15 N | Median peak | Maximum peak | Mean commands |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fingertip resistance | 2 ms | 18/18 | 18/18 | 12.68 N | 13.80 N | 14 |
+| Fixed sweep | 2 ms | 18/18 | 2/18 | 30.09 N | 30.09 N | 20 |
+| Fingertip resistance | 1 ms | 18/18 | 18/18 | 12.63 N | 13.10 N | 14 |
+| Fixed sweep | 1 ms | 18/18 | 2/18 | 28.16 N | 31.33 N | 20 |
+
+These are retrospective force counts across the full sequences. The 15 N cut illustrates the separation in these simulations. It has no hardware safety interpretation. At 30 N, the fixed sweep count changes from 6/18 to 12/18 with timestep. Total impulse and peak force also describe different properties. The ordinary CLI can end as soon as the seat holds, as in [three blind trials](trials/precision-blind-001/) that ended after 20, 18 and 18 actions. The control audit deliberately executes all 20 commands. Every blind action sequence has the same digest. Repeating the first depth solved 6/18 and always selecting the middle solved 2/18 at each step.
+
+```bash
+python -m tools.check_double_keeper --groups 192 201 --out runs/precision-controls.jsonl
+reasoning-bench report docs/research/trials/precision-public-001
 ```
 
 ### Passive gates

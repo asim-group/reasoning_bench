@@ -15,9 +15,9 @@ DAMPED_SOURCES = {seed + 16: seed for seed in _DEPTH_MM}
 
 def stages(seed, level):
     """Public fixture type, independent of the hidden channel depths."""
-    from . import double_keeper
+    from . import double_keeper, precision_keeper
 
-    if double_keeper.covered(seed, level):
+    if double_keeper.covered(seed, level) or precision_keeper.covered(seed, level):
         return 2
     if level == 1 and type(seed) is int and (seed in _DEPTH_MM or seed in DAMPED_SOURCES):
         return 1
@@ -26,6 +26,23 @@ def stages(seed, level):
 
 def covered(seed, level):
     return stages(seed, level) != 0
+
+
+def cohort(seed, level):
+    """Matched counterfactuals have the same visible geometry and channel clearances."""
+    from . import precision_keeper
+
+    count = stages(seed, level)
+    if not count:
+        raise ValueError("Expected a covered Spring Latch case")
+    if count == 1:
+        start, size = (144 if seed >= 144 else 128), 3
+    elif precision_keeper.covered(seed, level):
+        start, size = 192, 9
+    else:
+        start, size = 160, 4
+    base = seed - (seed - start) % size
+    return range(base, base + size)
 
 
 class PadMonitor(PadFeedback):
@@ -122,12 +139,14 @@ class PadMonitor(PadFeedback):
 def build(seed, level):
     count = stages(seed, level)
     if count == 2:
-        from . import double_keeper
+        from . import double_keeper, precision_keeper
 
+        if precision_keeper.covered(seed, level):
+            return precision_keeper.build(seed, level)
         return double_keeper.build(seed, level)
     if not count:
         raise ValueError(
-            "Covered Spring Latch requires level 1 and seeds 128–133, 144–149 or 160–183"
+            "Covered Spring Latch requires level 1 and seeds 128–133, 144–149, 160–183 or 192–209"
         )
     depth = _DEPTH_MM[DAMPED_SOURCES.get(seed, seed)]
     inner = ET.Element("body", name="internal_keepers")

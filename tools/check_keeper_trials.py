@@ -1,6 +1,6 @@
 """Attribute peak hand loads and test command transfer between concealed latches.
 
-Replay maps each trajectory across the matching triplet or quartet of fixtures.
+Replay maps each trajectory across the matching triplet, quartet or 3 × 3 matrix.
 The comparison keeps the simulator's ordinary failure and hold rules.
 """
 
@@ -13,7 +13,7 @@ import mujoco as mj
 import numpy as np
 from lab.cli import _logs
 from lab.experiment import run
-from lab.keeper import covered, stages
+from lab.keeper import cohort, covered
 
 
 class Loads:
@@ -128,9 +128,14 @@ def check_frames(folder, rows):
                 elif expected not in seen:
                     raise ValueError(f"Missing frame for {case} at step {step}")
             reply = call["response"]
-            if not isinstance(reply, dict) or reply.get("skills") or "joints" not in reply:
+            if row["model"].startswith("custom/"):
+                # The Python interface accepts one action at a time.
+                vectors = [] if reply == "stop" else [reply]
+            elif isinstance(reply, dict) and not reply.get("skills") and "joints" in reply:
+                vectors = reply["joints"]
+            else:
                 raise ValueError("Expected a direct joint reply")
-            for vector in reply["joints"]:
+            for vector in vectors:
                 if step >= len(strokes):
                     if row["reason"] in ("success", "overload", "invalid_physics"):
                         break
@@ -153,8 +158,10 @@ def check_frames(folder, rows):
 
 def audit(folder, *, frames=False):
     rows = _logs(Path(folder))
-    if len({stages(row["seed"], row["level"]) for row in rows.values()}) != 1:
+    sizes = {len(cohort(row["seed"], row["level"])) for row in rows.values()}
+    if len(sizes) != 1:
         raise ValueError("Check one covered Spring Latch fixture family at a time")
+    label = {3: "triplet", 4: "quartet", 9: "3 × 3 matrix"}[sizes.pop()]
     camera = check_frames(folder, rows) if frames else None
     traces = []
     for row in rows.values():
@@ -167,25 +174,17 @@ def audit(folder, *, frames=False):
         ):
             raise ValueError("Use direct servo logs of a covered latch")
         commands = [s["action"] for s in row["trajectory"]]
-        if stages(seed, row["level"]) == 2:
-            group, size = seed - seed % 4, 4
-        else:
-            first = 144 if seed >= 144 else 128
-            group, size = seed - (seed - first) % 3, 3
+        group = cohort(seed, row["level"])
         traces.append(
             {
                 "source": seed,
                 "actions_sha256": hashlib.sha256(json.dumps(commands).encode()).hexdigest(),
                 "observed": row["reason"],
-                "replays": [
-                    replay(row, target, dt)
-                    for dt in (0.002, 0.001)
-                    for target in range(group, group + size)
-                ],
+                "replays": [replay(row, target, dt) for dt in (0.002, 0.001) for target in group],
             }
         )
     return {
-        "scope": f"Frozen servo trajectories. Identical commands are tested on each keeper within a {'quartet' if size == 4 else 'triplet'} until termination or exhaustion. Peak loads sum all normal contacts on the hand. A new policy could adapt differently.",
+        "scope": f"Frozen servo trajectories. Identical commands are tested on each keeper within a {label} until termination or exhaustion. Peak loads sum all normal contacts on the hand. A new policy could adapt differently.",
         "traces": traces,
         **({"camera": camera} if frames else {}),
     }

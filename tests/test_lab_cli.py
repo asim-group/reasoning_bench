@@ -37,7 +37,7 @@ class LabCliTests(unittest.TestCase):
             "--json",
         ]
         run = ["run", "--task", "spring-latch", "--seeds"]
-        for seed in (0, 144):
+        for seed in (0, 144, 192):
             self.cli(*run, seed, 160, *flags, expected=2)
             self.assertFalse(self.folder.exists())
         summary = json.loads(self.cli(*run, 160, 161, 162, 163, 168, *flags))
@@ -65,6 +65,65 @@ class LabCliTests(unittest.TestCase):
         (self.folder / "spring-latch-0160/observation-0-1.png").write_bytes(b"oblique")
         with self.assertRaisesRegex(ValueError, "Changed frame"):
             check_frames(self.folder, logs)
+
+    def test_saved_custom_stereo_action_matches_both_frames(self):
+        import hashlib
+
+        from tools.check_keeper_trials import _logs, check_frames
+
+        root = Path("docs/research/trials/double-public-001")
+        key, row = next(iter(_logs(root).items()))
+        (self.root / "run.json").write_bytes((root / "run.json").read_bytes())
+        row["renderer"] = "stereo"
+        case = self.root / key
+        case.mkdir()
+        for i, call in enumerate(row["calls"]):
+            call["image_sha256"] = []
+            for view in range(2):
+                image = bytes([i, view])
+                (case / f"observation-{i}-{view}.png").write_bytes(image)
+                call["image_sha256"].append(hashlib.sha256(image).hexdigest())
+        audit = check_frames(self.root, {key: row})
+        self.assertEqual(audit["exposures"], 2 * len(row["trajectory"]))
+        row["calls"][0]["response"][2] += 0.1
+        with self.assertRaisesRegex(ValueError, "Changed command"):
+            check_frames(self.root, {key: row})
+
+    def test_precision_matrices_and_peak_load_counts(self):
+        from lab.cli import _logs, _summary
+        from lab.keeper import cohort
+
+        self.assertEqual(list(cohort(192, 1)), list(range(192, 201)))
+        self.assertEqual(cohort(200, 1), cohort(192, 1))
+        self.assertEqual(list(cohort(201, 1)), list(range(201, 210)))
+        self.assertEqual(cohort(209, 1), cohort(201, 1))
+        self.assertEqual(list(cohort(181, 1)), [180, 181, 182, 183])
+        self.assertEqual(list(cohort(148, 1)), [147, 148, 149])
+        with self.assertRaises(ValueError):
+            cohort(192, 2)
+        row = next(iter(_logs(Path("docs/research/trials/double-public-001")).values()))
+
+        def result(seed, force, success=True):
+            return dict(
+                row,
+                seed=seed,
+                success=success,
+                reason="success" if success else "stop",
+                physics=dict(row["physics"], peak_hand_force_n=force),
+            )
+
+        rows = [result(seed, 15) for seed in range(192, 201)]
+        rows += [result(201, 15.001), result(209, 1, False)]
+        summary = _summary(rows)
+        self.assertEqual(summary["matrices"], 2)
+        self.assertEqual(summary["matrices_solved"], 1)
+        self.assertEqual(summary["missing"], 7)
+        self.assertEqual(summary["success_peaks_n"], [15] * 9 + [15.001])
+        self.assertEqual(
+            summary["successes_at_or_below_n"], {"10": 0, "15": 9, "20": 10, "30": 10, "50": 10}
+        )
+        with self.assertRaisesRegex(ValueError, "precision"):
+            _summary(rows + [row])
 
     @patch("lab.agents.ask")
     @patch("lab.keeper_camera.render", return_value=[b"camera"])

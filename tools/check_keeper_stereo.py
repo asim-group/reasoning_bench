@@ -31,6 +31,7 @@ def fixture_groups():
         if not all(enabled):
             raise ValueError(f"Incomplete fixture family starting at {start}")
         yield label, seeds
+    yield "precision", tuple(range(192, 210))
 
 
 def sightlines(trial, cameras):

@@ -14,10 +14,11 @@ from hashlib import sha256
 from pathlib import Path
 
 from lab.core import Trial
-from lab.double_keeper import build, ceiling_loads
-from lab.keeper import PadMonitor
+from lab.double_keeper import ceiling_loads
+from lab.keeper import PadMonitor, build
 
 from examples import double_keeper as controls
+from examples import precision_keeper, precision_sweep
 
 INPUTS = {
     controls.Policy: "opposition_y_n",
@@ -32,12 +33,20 @@ INPUTS = {
     controls.BlindRegrip: None,
     controls.BlindRim: None,
 }
+PRECISION_INPUTS = {
+    precision_keeper.Policy: "opposition_y_n",
+    precision_keeper.NormalOnly: "normal_n",
+    precision_keeper.RepeatFirst: "opposition_y_n",
+    precision_keeper.Reversed: "opposition_y_n",
+    precision_keeper.FixedMiddle: None,
+    precision_sweep.BlindSweep: None,
+}
 
 
 def measure(case):
     seed, dt, cls = case
     actor = cls()
-    field = INPUTS[cls]
+    field = (PRECISION_INPUTS if seed >= 192 else INPUTS)[cls]
     commands, history, interruptions = [], [], []
     with closing(Trial(build(seed, 1), dt=dt)) as t:
         t.pads = t.pad_monitor = PadMonitor(t, "guard")
@@ -82,28 +91,33 @@ def measure(case):
 
 
 def check(groups, out):
-    cases = [
-        (seed, dt, cls)
-        for start in groups
-        for dt in (0.002, 0.001)
-        for cls in INPUTS
-        for seed in range(start, start + 8)
-    ]
+    cases = []
+    for start in groups:
+        width = 8 if start < 192 else 9
+        actors = PRECISION_INPUTS if width == 9 else INPUTS
+        cases.extend(
+            (seed, dt, cls)
+            for dt in (0.002, 0.001)
+            for cls in actors
+            for seed in range(start, start + width)
+        )
     out.parent.mkdir(parents=True, exist_ok=True)
     counts = Counter()
     with out.open("x") as stream, ProcessPoolExecutor(2) as pool:
         for row in pool.map(measure, cases):
             print(json.dumps(row, allow_nan=False), file=stream, flush=True)
-            key = row["seed"] // 8 * 8, row["dt_ms"], row["actor"]
+            width = 8 if row["seed"] < 192 else 9
+            start = row["seed"] - (row["seed"] - 192) % width
+            key = start, row["dt_ms"], row["actor"]
             counts[key] += row["reason"] == "success"
-            if row["seed"] % 8 == 7:
-                print(*key, f"{counts[key]}/8", flush=True)
+            if row["seed"] == start + width - 1:
+                print(*key, f"{counts[key]}/{width}", flush=True)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "--groups", type=int, nargs="+", choices=(160, 168, 176), default=[160, 168, 176]
+        "--groups", type=int, nargs="+", choices=(160, 168, 176, 192, 201), default=[160, 168, 176]
     )
     cli.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()

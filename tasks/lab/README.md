@@ -416,7 +416,7 @@ The Panda has 20 direct joint commands. Slide a spring-loaded cap through two in
 | 168–175 | Fixed front bar | Same combinations with less room to regrip |
 | 176–183 | Raised edges on the moving cap | Same combinations with a 28 mm clear span |
 
-Run complete groups of four. The CLI reports both the episode score and the number of fully solved groups. A subset leaves missing episodes in that count. The policy sees its joints, local Jacobian and sensor history. No IK action library, seed or channel heights are provided. The [examples](../../examples/double_keeper.py) include a calibrated force controller and blind regrips that exploit the mechanics. See the [failure analysis](../../docs/research/campaign.md#two-stage-spring-latch) before interpreting success as reasoning.
+Run complete groups of four on these fixtures. The CLI reports both the episode score and the number of fully solved groups. A subset leaves missing episodes in that count. The policy sees its joints, local Jacobian and sensor history. No IK action library, seed or channel heights are provided. The [examples](../../examples/double_keeper.py) include a calibrated force controller and blind regrips that exploit the mechanics. See the [failure analysis](../../docs/research/campaign.md#two-stage-spring-latch) before interpreting success as reasoning.
 
 ```bash
 reasoning-bench run --task spring-latch --level 1 --seeds 160 161 162 163 \
@@ -431,6 +431,20 @@ With local Blender, `--renderer stereo` sends two simultaneous Cycles images in 
 | Oblique | Front elevation |
 | --- | --- |
 | ![Apparent contact in the oblique image](../../docs/research/trials/keeper-camera/trial-145-1-top.png) | ![Clearance visible under the fingers](../../docs/research/trials/keeper-camera/trial-145-1-side.png) |
+
+### Precision latch
+
+Seeds 192–200 narrow the openings to 14 mm. Each channel has three possible depths. A blocked push at the middle height can feel the same whether the opening is higher or lower. The policy can learn more by probing again. Seeds 201–209 repeat the nine combinations in a different order with each depth shifted by 0.5 mm. Run the two matrices separately from the wider channels.
+
+```bash
+reasoning-bench run --task spring-latch --level 1 --seeds 192 193 194 195 196 197 198 199 200 \
+  --camera-only --interface servo --pad-monitor guard --renderer mujoco \
+  --model codex/gpt-6.3-astra --save-frames --out runs/precision --live
+reasoning-bench replay runs/precision
+reasoning-bench report runs/precision --json
+```
+
+For comparison, replace `--model codex/gpt-6.3-astra` with `--policy examples/precision_keeper.py:Policy` or `--policy examples/precision_sweep.py:BlindSweep` and choose a new output directory. Both controllers can solve every tested layout. Their [peak loads differ](../../docs/research/campaign.md#precision-latch). The report counts successful releases at or below several peak hand loads in newtons. The thresholds are retrospective diagnostics. They do not change the simulation or score. The JSON field `success_peaks_n` lists the recorded peaks in ascending order.
 
 ## Tasks
 
