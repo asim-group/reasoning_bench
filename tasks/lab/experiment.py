@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
+from . import named_joints as named
 from .cameras import camera_data
 from .catalog import DOCK_TASKS, SERVO_TASKS, build
 from .core import Trial, frame_workbench
@@ -177,7 +178,7 @@ def _public_state(state, camera_only):
     return {k: v for k, v in state.items() if not (camera_only and k == "measurements")}
 
 
-def decision_request(t, history, interface, feedback, *, camera_only=False):
+def decision_request(t, history, interface, feedback, *, camera_only=False, named_joints=False):
     """Build the public text and action schema separately from camera evidence."""
     names = sorted(t.design.skills) if interface == "hybrid" else []
     schema = agents.record(
@@ -234,6 +235,14 @@ normal_n and downward_n are the final 100 ms means in newtons. A positive downwa
 means a load pulls down on the pad. normal_impulse_ns integrates the normal force over the
 entire command including settling. Return empty arrays to stop."""
         )
+    if named_joints:
+        if interface != "servo":
+            raise ValueError("Named joints require the servo interface")
+        role = named.ROLE
+        schema = named.schema(t)
+        spec["mode"] = "Direct joint servo. Use all nine named fields on every command."
+        for item in spec["history"]:
+            item["action"] = named.encode(t, item["action"])
     if interface == "joints" and t.design.template_hint:
         role += " " + t.design.template_hint
     if interface == "joints" and t.pads is not None:
@@ -284,9 +293,10 @@ def decide(
     frozen_step=None,
     exposure_clock=None,
     motion_pair=False,
+    named_joints=False,
 ):
     role, prompt, schema = decision_request(
-        t, history, interface, feedback, camera_only=camera_only
+        t, history, interface, feedback, camera_only=camera_only, named_joints=named_joints
     )
     if motion_pair:
         role += " Images 1 and 2 show the current oblique and side views."
@@ -325,6 +335,9 @@ def decide(
     start = monotonic()
     answer, actual = agents.ask(model, role, prompt, schema, images, base_url=base_url)
     event = {"model": actual, "seconds": round(monotonic() - start, 3), "response": answer}
+    if named_joints:
+        event["action_index"] = t.used
+        answer = named.vectors(t, answer)
     return validate_reply(t, interface, answer), event
 
 
@@ -342,7 +355,7 @@ def validate_reply(t, interface, answer):
         if (
             not isinstance(target, list)
             or len(target) != 9
-            or not all(type(v) in (float, int) and np.isfinite(v) for v in target)
+            or not all(type(v) is int or (type(v) is float and np.isfinite(v)) for v in target)
             or not 0 <= target[-2] <= 79
             or not 100 <= target[-1] <= 5000
             or np.any(target[:7] < t.arm.ik.low)
@@ -393,7 +406,17 @@ def run(
     motion_pair=False,
     camera_noise=None,
     fitted_pads=False,
+    named_joints=False,
+    replay_calls=None,
 ):
+    if type(named_joints) is not bool or (
+        named_joints and (interface != "servo" or policy is not None or model == "reference")
+    ):
+        raise ValueError("Named joints require a servo model")
+    if replay_calls is not None and (
+        not named_joints or actions is None or not isinstance(replay_calls, list)
+    ):
+        raise ValueError("Expected recorded model calls with named joint commands")
     if type(fitted_pads) is not bool or (fitted_pads and slug != "reversing-rail"):
         raise ValueError("Fitted Panda pads require Reversing Rail")
     if camera_noise is not None:
@@ -610,6 +633,7 @@ def run(
             "scene": t.scene_hash,
             "model": model,
             "interface": interface,
+            **({"named_joints": True} if named_joints else {}),
             "rgb": bool(rgb and model != "reference"),
             "renderer": renderer,
             **({"pad_monitor": pad_monitor} if pad_monitor else {}),
@@ -637,6 +661,10 @@ def run(
             record["setup_steps"] = len(pickup)
             if actions is None:
                 pending = pickup.copy()
+        if replay_calls is not None:
+            # Reconstruct each decision from its raw named fields. The trajectory
+            # supplied to replay is used only for the independent comparison.
+            pending = pickup.copy() if start_grasped else []
         if continue_from is not None:
             previous = continue_from
             fields = (
@@ -645,6 +673,7 @@ def run(
                 "level",
                 "scene",
                 "interface",
+                "named_joints",
                 "step_ms",
                 "integration_ms",
                 "model",
@@ -668,7 +697,13 @@ def run(
             ):
                 raise ValueError("Incompatible continuation or no extra calls")
             pending = [row["action"] for row in previous["trajectory"]]
-            if pending != [v for call in previous["calls"] for v in call["response"]["joints"]]:
+            decisions = [
+                named.vectors(t, c["response"]) if named_joints else c["response"]
+                for c in previous["calls"]
+            ]
+            if None in decisions or pending != [
+                v for decision in decisions for v in decision["joints"]
+            ]:
                 raise ValueError("Continued commands differ from original decisions")
             record["calls"] = list(previous["calls"])
             record["continued_after_calls"] = len(record["calls"])
@@ -692,6 +727,25 @@ def run(
         last_exposure = None
         captured_ms = []
         for step in range(t.budget):
+            if not pending and replay_calls is not None:
+                index = len(record["calls"])
+                if index >= calls:
+                    reason = "call_limit"
+                    break
+                if index >= len(replay_calls) or not isinstance(replay_calls[index], dict):
+                    raise ValueError("Missing named joint decision")
+                event = replay_calls[index]
+                if (
+                    type(event.get("action_index")) is not int
+                    or event["action_index"] != t.used
+                    or "response" not in event
+                ):
+                    raise ValueError("Missing or misplaced named joint decision")
+                record["calls"].append(event)
+                pending = validate_reply(t, interface, named.vectors(t, event["response"]))
+                if not pending:
+                    reason = "invalid_action" if pending is None else "stop"
+                    break
             if not pending:
                 if continue_from is not None:
                     if (
@@ -867,6 +921,7 @@ def run(
                         camera_only=camera_only,
                         previous_view_step=previous_step,
                         motion_pair=motion_pair,
+                        named_joints=named_joints,
                         frozen_step=frozen_step,
                         exposure_clock=exposure_clock,
                     )
@@ -907,9 +962,13 @@ def run(
             if viewer:
                 viewer.action(step + 1, action)
             t.act(action)
-            if t.pad_monitor is not None and t.pad_monitor.interruption and actions is None:
-                # Discard unexecuted commands from a model batch. During
-                # replay, actions already contains executed commands only.
+            if (
+                t.pad_monitor is not None
+                and t.pad_monitor.interruption
+                and (actions is None or replay_calls is not None)
+            ):
+                # Discard the rest of the model batch, including during
+                # replay from the original named fields.
                 pending.clear()
             if start_grasped and t.used == len(pickup):
                 check_grasp(t)
@@ -941,6 +1000,8 @@ def run(
             if committed:
                 reason = "missed_delivery" if journey.route_clear else "missed_index"
                 break
+        if replay_calls is not None and len(record["calls"]) != len(replay_calls):
+            raise ValueError("Extra named joint decisions after termination")
         record.update(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
         )

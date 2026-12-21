@@ -141,6 +141,11 @@ def _cases(task, seeds):
 
 def _options(args):
     grasped = getattr(args, "start_grasped", False)
+    named_joints = getattr(args, "named_joints", False)
+    if named_joints:
+        if not args.model or args.interface not in (None, "servo"):
+            raise ValueError("--named-joints requires --model and --interface servo")
+        args.interface = "servo"
     camera_noise = None
     if getattr(args, "camera_noise", None):
         from . import dock_sensor
@@ -298,6 +303,7 @@ def _options(args):
         "robot": "panda",
         "level": args.level or 1,
         "interface": args.interface or "hybrid",
+        **({"named_joints": True} if named_joints else {}),
         "renderer": args.renderer or "mujoco",
         **({"hand_load_profile": True} if two_stage else {}),
         **({"pad_monitor": args.pad_monitor} if args.pad_monitor else {}),
@@ -325,6 +331,8 @@ def _options(args):
 
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
+    if any(row.get("named_joints") != first.get("named_joints") for row in rows):
+        raise ValueError("Score named joint and vector replies separately")
     if first["task"] == "bayonet":
         if len({bayonet_condition(row["seed"]) for row in rows}) != 1:
             raise ValueError("Score distinct Bayonet conditions separately")
@@ -408,6 +416,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["damper"] = dock_damper.condition(first["seed"])
     if first.get("motion_pair"):
         result["motion_pair"] = True
+    if first.get("named_joints"):
+        result["named_joints"] = True
     if first.get("fitted_pads"):
         result["fitted_pads"] = True
     if first.get("camera_noise"):
@@ -509,6 +519,8 @@ def _show(result, as_json):
             access += f"   /   pad monitor {result['pad_monitor']} ({result['interruptions']} interruptions)"
         if result.get("motion_pair"):
             access += "   /   side exposures 40 ms apart"
+        if result.get("named_joints"):
+            access += "   /   named joints"
         if result.get("fitted_pads"):
             access += "   /   fitted Panda pads"
         if result.get("camera_noise"):
@@ -610,6 +622,7 @@ def evaluate(args):
                 manifest["level"],
                 model=manifest["policy"],
                 interface=manifest["interface"],
+                named_joints=manifest.get("named_joints", False),
                 calls=manifest["max_calls"],
                 rgb=manifest["rgb"],
                 renderer=manifest["renderer"],
@@ -676,6 +689,16 @@ def _logs(folder):
             raise ValueError(f"Fingertip profile mismatch for {case}")
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
+        if row.get("named_joints") is not manifest.get("named_joints") or (
+            "named_joints" in manifest
+            and (
+                manifest["named_joints"] is not True
+                or manifest["interface"] != "servo"
+                or manifest["custom"]
+                or manifest["max_calls"] != row["max_calls"]
+            )
+        ):
+            raise ValueError(f"Named joint protocol mismatch for {case}")
         if row.get("camera_noise") != manifest.get("camera_noise"):
             raise ValueError(f"Camera noise mismatch for {case}")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
@@ -729,6 +752,9 @@ def _zero_sign(value):
 
 
 def _verify(case, row, video):
+    is_named = row.get("named_joints", False)
+    if "named_joints" in row and (is_named is not True or not row["calls"]):
+        raise ValueError(f"Invalid named joint record for {case}")
     if "motion_pair" in row:
         from .dock_exposure import INTERVAL_MS
 
@@ -765,6 +791,9 @@ def _verify(case, row, video):
             renderer=row.get("renderer", "mujoco"),
             fitted_pads=row.get("fitted_pads", False),
             interface=row["interface"],
+            named_joints=is_named,
+            replay_calls=row["calls"] if is_named else None,
+            calls=row.get("max_calls", 3),
             actions=commands,
             rgb=row["rgb"],
             on_frame=frame,
@@ -772,10 +801,15 @@ def _verify(case, row, video):
         )
     # A model can stop, submit an invalid reply or exhaust the request budget.
     # None of these decisions adds a physical command to the replay.
-    if measured["reason"] == "plan_ended" and row["reason"] in (
-        "stop",
-        "call_limit",
-        "invalid_action",
+    if (
+        not is_named
+        and measured["reason"] == "plan_ended"
+        and row["reason"]
+        in (
+            "stop",
+            "call_limit",
+            "invalid_action",
+        )
     ):
         measured["reason"] = row["reason"]
     for field in (

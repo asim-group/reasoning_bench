@@ -25,6 +25,19 @@ reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
 
+### Direct commands by joint name
+
+For a Panda servo model, `--named-joints` requests each target under its URDF joint name. Every command must include `panda_joint1` through `panda_joint7` in radians, `opening_mm` and `duration_ms`. The default remains a nine-number vector. The two formats provide the same sensor data, limits and local Jacobian. Neither provides IK targets.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --named-joints \
+  --camera-only --seeds 64 65 --model codex/gpt-6.3-astra --max-calls 16 \
+  --save-frames --live --out runs/named-spring
+reasoning-bench replay runs/named-spring
+```
+
+The [decoder](named_joints.py) orders each object by joint name. A missing, extra or out-of-range value rejects the entire batch before movement. The episode saves the original reply, its position in the action history and the motor vectors that actually ran. Replay reconstructs the batches from those fields and compares the resulting trajectory and outcome. Report named and vector trials separately.
+
 ## Bayonet
 
 Grip the orange tab, push the plug down against a spring, turn it until both silver pins sit under the **teal** recesses, then let the spring lift them into place. Open the jaws and withdraw. The two sockets below are mechanically identical. The correct turn changes with the teal marking.

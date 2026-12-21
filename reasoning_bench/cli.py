@@ -157,6 +157,11 @@ def parser():
         choices=("hybrid", "joints", "servo"),
         help="Choose a Lab control interface, or servo for direct SO-101 joints on either tray.",
     )
+    evaluate.add_argument(
+        "--named-joints",
+        action="store_true",
+        help="Have a Panda servo model specify each joint, opening and duration by name.",
+    )
     tracks = tuple(dict.fromkeys(t for spec in TASKS.values() for t in spec.budgets))
     splits = tuple(dict.fromkeys(s for spec in TASKS.values() for s in spec.suites))
     evaluate.add_argument(
@@ -483,6 +488,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and args.named_joints and args.task not in lab_cli.TASKS:
+        raise ValueError("--named-joints requires a Panda lab model on --interface servo")
     if (
         args.command == "run"
         and args.servo_monitor
