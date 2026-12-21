@@ -1132,6 +1132,42 @@ reasoning-bench replay docs/research/trials/perspective-001
 
 In the [panel-lit Astra run](trials/joint-astra-002/) on the same pair as the overhead trial, both attempts reached lift height. The solid marble fell through at 3.622 s. On the hollow trial, the coupling moment reached 0.189 N·m at 0.845 s, exceeding the 0.18 N·m budget even though the peak handle force was only 1.16 N. [The replay audit](trials/joint-astra-002/audit.json) reproduced all 18 decisions and 50 exposures. The model chose different motions on each run. These outcomes do not establish a camera effect.
 
+## Pendulum Dock
+
+The [task](../../tasks/lab/#pendulum-dock) tests whether the robot can identify a hidden swing period and brake a moving load. The [mechanism](../../tasks/lab/pendulum_dock.py) models a 16 g shell around a fixed 74 g insert. In the first pair, the insert centres are 68 and 16 mm below the pivot. The visible geometry, load mass and target are identical. Contact forces drive the carriage and gravity acts on the displaced centre of mass.
+
+| During transport | After release |
+| --- | --- |
+| ![Panda gripping the carriage as the hanging bar swings to the right](trials/pendulum/cycles-0-peak-top.png) | ![Open hand withdrawn above the stationary carriage](trials/pendulum/cycles-0-release-side.png) |
+
+These review frames come from the finer integration replay. The actual decision images [after the probe on seed 0](trials/pendulum-cycles-001/pendulum-dock-0000/observation-3-1.png) and [seed 1](trials/pendulum-cycles-001/pendulum-dock-0001/observation-3-1.png) show different responses to the same 12 mm stroke. In the first case, the fixed controller travels past the mark and reverses. In the second it brakes short and advances.
+
+### Can a direct joint policy adapt?
+
+| Level 3 condition | Episodes | Pairs |
+| --- | --- | --- |
+| [Two motion profiles, MuJoCo, seeds 0–7](trials/pendulum-001/) | 3/8 | 1/4 |
+| [Adaptive timing and reversal distance, same seeds](trials/pendulum-adaptive-001/) | 8/8 | 4/4 |
+| [Deliberately inverted profile choice, seeds 0–1](trials/pendulum-inverted-001/) | 0/2 | 0/1 |
+| [Two profiles, full Cycles sensor loop, seeds 0–1](trials/pendulum-cycles-001/) | 2/2 | 1/1 |
+| [Two profiles, first-contact timer and coarse loads, seeds 32–33](trials/pendulum-contact-001/) | 2/2 | 1/1 |
+| [Adaptive timing, first-contact timer and coarse loads, same seeds](trials/pendulum-adaptive-contact-001/) | 1/2 | 0/1 |
+
+Both controllers use the same offline joint calibration. The adaptive fit depends on the marker’s apparent position and the difference between fingertip loads. Rounding two readings can change its choice of braking motion. The first eight seeds are development cases. A separate [privileged trajectory search](trials/pendulum/witness.json) established that all eight were solvable with the full evaluator at both 0.5 and 0.25 ms. All motor commands in these trials replayed. Each camera file was checked against its logged digest before archiving selected frames.
+
+### A shortcut before the timer starts
+
+The [independent physics review](trials/pendulum/physics.json) found that submillimetre movements could excite the bar without leaving the initial 0.5 mm window. The same probe put the two red tips about 5.88 mm apart. A privileged controller could wait 15 seconds for motion to decay and still finish. Both inertia assignments passed at both timesteps. Starting the clock at the first contact above 0.1 N stopped all four delayed attempts. The original six-command reference still completed in 1.906 and 1.816 seconds at the nominal step.
+
+This task allows sensing through contact. The initial squeeze itself can change pad readings, arm feedback and a few pixels. A deliberate 12 mm motion gives a stronger visual signal, but a successful run alone cannot establish that the agent used it. At a 2° release the native rail produced periods of about 524 and 376 ms, close to the small-angle calculation for the model. The same [audit](trials/pendulum/physics.json) checks inertia, recoil, clearance, end stops, hold and an additional second after release.
+
+The [camera audit](trials/pendulum/metrics.json) and [sightline check](trials/pendulum/sweep.json) found an unobstructed view along both tested trajectories. One degree of swing displaces the marker centre by about 1.44 pixels in the front view. Rail drag, bearing loss, grip compliance and camera response still need measurements on a real fixture.
+
+```bash
+python -m tools.check_pendulum --out runs/pendulum-physics.json
+python -m tools.plan_pendulum --seeds 0 1 2 3 4 5 6 7 --out runs/pendulum-witness.json
+```
+
 ## Moving Catch
 
 [The Panda lifts the stop that restrains a carriage](../../tasks/lab/#moving-catch). The same stop becomes the cargo. A spring pulls the empty 400 g carriage along one axis. A separate 80 g slider with viscous damping makes contact after 6 mm of travel. From seed 48 a second 80 g slider engages at X = −10 mm. Its drag is hidden. There is no timer switching velocities and no attachment between the fingers and the 216 g stop.

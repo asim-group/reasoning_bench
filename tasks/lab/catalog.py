@@ -5,6 +5,10 @@ from . import assembly, mechanisms, pucks
 MODULES = (assembly, mechanisms, pucks)
 TASKS = {slug: spec for module in MODULES for slug, spec in module.TASKS.items()}
 EXPERIMENTS = {
+    "pendulum-dock": (
+        "Pendulum Dock",
+        "Damp a hidden-inertia load before releasing a rail carriage",
+    ),
     "moving-catch": ("Moving Catch", "Release and intercept a passively driven carriage"),
     "keyhole-track": ("Keyhole Track", "Thread a captive flange through an undercut slot"),
     "blind-brake": ("Blind Brake", "Identify hidden dynamics before a precision strike"),
@@ -30,6 +34,10 @@ def build(slug, seed, level, blueprint=None):
         return designer.build(blueprint)
     if blueprint is not None:
         raise ValueError("Blueprints are only accepted for generated designs")
+    if slug == "pendulum-dock":
+        from . import pendulum_dock
+
+        return pendulum_dock.build(slug, seed, level)
     if slug == "moving-catch":
         from . import moving_catch
 

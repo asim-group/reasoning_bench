@@ -112,12 +112,24 @@ def servo_observation(t):
     jac = np.zeros((6, t.model.nv))
     mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
     jac[:3] *= 1000
+    history = t.pads.history.copy() if t.pads else []
+    coarse = t.design.sensor_profile == "dock-contact-v1"
+    if coarse:
+        # Keep the original trace for the evaluator. Both model and Python
+        # actors receive only the instrument-resolution readings.
+        history = [
+            {
+                name: [round(v, 2 if name.endswith("_ns") else 1) or 0.0 for v in values]
+                for name, values in row.items()
+            }
+            for row in history
+        ]
     return {
         "jacobian_mm_rad_per_rad": jac[:, arm.velocities].round(5).tolist(),
         "tool_rotation_world": data.xmat[arm.hand].reshape(3, 3).round(6).tolist(),
         "joint_limits_rad": np.stack((arm.ik.low, arm.ik.high), axis=-1).round(6).tolist(),
-        "finger_contact_n": round(float(t.force), 3),
-        "pad_history": t.pads.history.copy() if t.pads else [],
+        "finger_contact_n": round(float(t.force), 1 if coarse else 3),
+        "pad_history": history,
     }
 
 
@@ -372,6 +384,12 @@ def run(
 ):
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
+    if (
+        slug == "pendulum-dock"
+        and model != "reference"
+        and (interface != "servo" or not rgb or (actions is None and not camera_only))
+    ):
+        raise ValueError("Pendulum Dock agents require --interface servo --camera-only")
     if renderer not in ("mujoco", "cycles", *KEEPER_CAMERAS):
         raise ValueError("Unknown camera renderer")
     if pad_monitor is not None or renderer in KEEPER_CAMERAS:
@@ -419,7 +437,7 @@ def run(
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
         slug in assembly.TASKS
-        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch")
+        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch", "pendulum-dock")
         or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
@@ -427,7 +445,8 @@ def run(
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
         if (
-            slug in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch")
+            slug
+            in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch", "pendulum-dock")
             and replay_completion != completion
         ):
             raise ValueError("This task requires withdrawal after release")
@@ -477,7 +496,7 @@ def run(
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
-            t.budget *= max(map(len, design.skills.values()))
+            t.budget *= max(map(len, design.skills.values()), default=1)
             if model == "reference" and actions is None:
                 library = joint_library(t, privileged=True)
                 actions = [v for key in design.reference for v in library[key]]
@@ -490,6 +509,11 @@ def run(
         rail = None
         passage = None
         ride = None
+        journey = None
+        if slug == "pendulum-dock":
+            from .pendulum_dock import Journey
+
+            t.on_step = journey = Journey(t, level, on_step)
         if slug == "moving-catch":
             from .moving_catch import Ride
 
@@ -586,6 +610,8 @@ def run(
         reason = "budget"
 
         def complete():
+            if journey is not None and not journey.grasp:
+                return False
             if ride is not None and ride.landing is None:
                 return False
             if passage is not None and len(passage.crossings) != 2:
@@ -754,6 +780,14 @@ def run(
                     reason = "invalid_action" if pending is None else "stop"
                     break
             action = pending.pop(0)
+            if (
+                journey is not None
+                and validate_reply(t, interface, {"skills": [], "joints": [action]}) is None
+            ):
+                if actions is not None:
+                    raise ValueError("Invalid Pendulum Dock joint recording")
+                reason = "invalid_action"
+                break
             if viewer:
                 viewer.action(step + 1, action)
             t.act(action)
@@ -797,6 +831,8 @@ def run(
             record["passage"] = passage.result()
         if ride is not None:
             record["ride"] = ride.result()
+        if journey is not None:
+            record["journey"] = journey.result(t)
         if np.any(t.model.jnt_type == mj.mjtJoint.mjJNT_FREE):
             record["support_loads"] = support_loads(t)
         if viewer:

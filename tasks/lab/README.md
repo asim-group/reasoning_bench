@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and seven paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The seven experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and eight paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The eight experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -24,6 +24,39 @@ reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
+
+## Pendulum Dock
+
+Move the orange handle to the teal mark and withdraw the Panda without leaving the brass bar swinging. Both rigs have the same appearance and the same total mass. A dense insert concealed in the bar changes its natural period. A hard stop can leave the cart in exactly the right place while the bar swings past the mark.
+
+| Same 12 mm probe on seed 0 | Same probe on seed 1 |
+| --- | --- |
+| ![Bar nearly vertical after the test motion](../../docs/research/trials/pendulum-cycles-001/pendulum-dock-0000/observation-3-1.png) | ![Red tip displaced to the right after the same motion](../../docs/research/trials/pendulum-cycles-001/pendulum-dock-0001/observation-3-1.png) |
+
+These are actual Cycles policy observations. The agent sees the frontal scale, an oblique view of the grasp, joint feedback, a local Jacobian and finger loads. It receives no object coordinates or IK waypoints. It sends seven absolute joint angles in radians, jaw opening in mm and a duration of 100–5,000 ms. Each of the 16 allowed commands includes 50 ms of settling after the movement. Planning pauses physics.
+
+The [Panda URDF](../../reasoning_bench/assets/panda/panda.urdf) drives both fingers through contact with the handle. The 260 g cart slides on a passive rail. The 90 g suspended bar rotates freely at its bearing. Touching the fixture outside the handle or striking a post ends the trial. After a command, keep the jaws at least 45 mm apart and the tip at least 165 mm above the table. The cart must stay below 5 mm/s and meet the following limits continuously for 250 ms, including the time spent checking the hold in the deadline.
+
+| Level | Position tolerance | Angular tolerance | Angular speed limit | Timer from 0.5 mm travel | Timer from first contact above 0.1 N |
+| --- | --- | --- | --- | --- | --- |
+| 1 | ±6 mm | ±3° | 0.628 rad/s | 4.50 s | 4.65 s |
+| 2 | ±4 mm | ±1.8° | 0.377 rad/s | 2.45 s | 2.60 s |
+| 3 | ±2.5 mm | ±1° | 0.209 rad/s | 1.80 s | 1.95 s |
+
+Seeds 0–31 start the timer at 0.5 mm of displacement from the start. Seeds 32 and above use the contact timer, with forces rounded to 0.1 N and impulses to 0.01 N s. Seeds 32–63 repeat the earlier layouts. The extra 150 ms allow for closing the fingers. Run the conditions separately. An episode pair scores only when both trials succeed.
+
+```bash
+reasoning-bench run --task pendulum-dock --interface servo --camera-only --level 3 \
+  --seeds 32 33 --model codex/gpt-6.3-astra --max-calls 16 --save-frames \
+  --out runs/pendulum-astra --live
+
+reasoning-bench run --task pendulum-dock --interface servo --camera-only --level 3 \
+  --seeds 0 1 2 3 4 5 6 7 --policy examples/pendulum_adaptive.py:Policy \
+  --out runs/pendulum
+reasoning-bench replay runs/pendulum
+```
+
+Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 
 ## Moving Catch
 

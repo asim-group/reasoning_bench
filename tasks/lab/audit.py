@@ -232,7 +232,7 @@ def sheet(design, actions, file, *, interface="hybrid", inspection=False):
             frames.append((f"{label}    {t.data.time:.2f} s", Image.open(io.BytesIO(view))))
 
         if interface != "hybrid":
-            t.budget *= max(map(len, design.skills.values()))
+            t.budget *= max(map(len, design.skills.values()), default=1)
         add("Initial", "top")
         history = []
         step = t._step

@@ -1,0 +1,788 @@
+{
+  "mujoco": "3.14.0",
+  "level": 3,
+  "scope": "Passive calibration uses a 2 degree initial tilt, no robot contact. Parked fixes the rail. Gliding removes rail damping and dry friction. Native retains both. Error fractions use the small-angle damped period and initial mechanical energy.",
+  "replay": "One source trajectory per seed. Replay unchanged on both payloads with the production grader. Only successes get an extra unscored second of coast. Delayed withdrawal holds the penultimate target for up to 5 s instead of withdrawing.",
+  "passive": [
+    {
+      "seed": 0,
+      "target_x_mm": 85,
+      "clearance": {
+        "poses": 4087,
+        "contact_poses": 0,
+        "post_penetration_at_x_plus_minus_168_05_mm": [
+          0.05,
+          0.05
+        ]
+      },
+      "core_depth_mm": 68,
+      "com_mm": 63.37777778,
+      "expected_pivot_kg_m2": 0.00038842597101449274,
+      "idle": [
+        {
+          "integration_ms": 0.5,
+          "elapsed_ms": 5200.0,
+          "reason": "",
+          "contacts": 0,
+          "timer_started": false,
+          "travel_mm": 0.0,
+          "swing_deg": 0.0,
+          "pivot": {
+            "mass_kg": 0.09,
+            "length_m": 0.06337777777777778,
+            "pivot_kg_m2": 0.0003884259710144445,
+            "gravity_nm": 0.055956240000000004,
+            "coupling_kg_m": -0.005704,
+            "damping_nms": 9e-05,
+            "linear_period_s": 0.5235160109681823
+          }
+        },
+        {
+          "integration_ms": 0.25,
+          "elapsed_ms": 5200.0,
+          "reason": "",
+          "contacts": 0,
+          "timer_started": false,
+          "travel_mm": 0.0,
+          "swing_deg": 0.0,
+          "pivot": {
+            "mass_kg": 0.09,
+            "length_m": 0.06337777777777778,
+            "pivot_kg_m2": 0.0003884259710144445,
+            "gravity_nm": 0.055956240000000004,
+            "coupling_kg_m": -0.005704,
+            "damping_nms": 9e-05,
+            "linear_period_s": 0.5235160109681823
+          }
+        }
+      ],
+      "ring": [
+        {
+          "integration_ms": 0.5,
+          "period_ms": 523.562807,
+          "initial_uj": 34.08703,
+          "remaining_uj": 21.634027,
+          "lost_uj": 12.450327,
+          "max_energy_defect_fraction": 0.00300351,
+          "max_travel_mm": 0.0,
+          "condition": "parked",
+          "period_error_fraction": 8.939e-05,
+          "linear_period_ms": 523.516011
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 523.555814,
+          "initial_uj": 34.08703,
+          "remaining_uj": 21.63256,
+          "lost_uj": 12.453249,
+          "max_energy_defect_fraction": 0.00150402,
+          "max_travel_mm": 0.0,
+          "condition": "parked",
+          "period_error_fraction": 7.603e-05,
+          "linear_period_ms": 523.516011
+        },
+        {
+          "integration_ms": 0.5,
+          "period_ms": 456.679353,
+          "initial_uj": 34.08703,
+          "remaining_uj": 20.236999,
+          "lost_uj": 13.847012,
+          "max_energy_defect_fraction": 0.00344507,
+          "max_travel_mm": 1.118092,
+          "condition": "gliding",
+          "period_error_fraction": 0.00017186,
+          "linear_period_ms": 456.600882,
+          "peak_net_momentum_kg_m_s": 1.45e-08
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 456.671338,
+          "initial_uj": 34.08703,
+          "remaining_uj": 20.240631,
+          "lost_uj": 13.844559,
+          "max_energy_defect_fraction": 0.0017255,
+          "max_travel_mm": 1.118092,
+          "condition": "gliding",
+          "period_error_fraction": 0.00015431,
+          "linear_period_ms": 456.600882,
+          "peak_net_momentum_kg_m_s": 7.3e-09
+        },
+        {
+          "integration_ms": 0.5,
+          "period_ms": 523.562898,
+          "initial_uj": 34.08703,
+          "remaining_uj": 21.61988,
+          "lost_uj": 12.464476,
+          "max_energy_defect_fraction": 0.00300349,
+          "max_travel_mm": 6.5e-05,
+          "condition": "native"
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 523.555895,
+          "initial_uj": 34.08703,
+          "remaining_uj": 21.618247,
+          "lost_uj": 12.467563,
+          "max_energy_defect_fraction": 0.00150401,
+          "max_travel_mm": 6.6e-05,
+          "condition": "native"
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "target_x_mm": 85,
+      "clearance": {
+        "poses": 4087,
+        "contact_poses": 0,
+        "post_penetration_at_x_plus_minus_168_05_mm": [
+          0.05,
+          0.05
+        ]
+      },
+      "core_depth_mm": 16,
+      "com_mm": 20.62222222,
+      "expected_pivot_kg_m2": 6.519397101449274e-05,
+      "idle": [
+        {
+          "integration_ms": 0.5,
+          "elapsed_ms": 5200.0,
+          "reason": "",
+          "contacts": 0,
+          "timer_started": false,
+          "travel_mm": 0.0,
+          "swing_deg": 0.0,
+          "pivot": {
+            "mass_kg": 0.09,
+            "length_m": 0.020622222222222222,
+            "pivot_kg_m2": 6.519397101444444e-05,
+            "gravity_nm": 0.018207360000000002,
+            "coupling_kg_m": -0.001856,
+            "damping_nms": 9e-05,
+            "linear_period_s": 0.37629708895123853
+          }
+        },
+        {
+          "integration_ms": 0.25,
+          "elapsed_ms": 5200.0,
+          "reason": "",
+          "contacts": 0,
+          "timer_started": false,
+          "travel_mm": 0.0,
+          "swing_deg": 0.0,
+          "pivot": {
+            "mass_kg": 0.09,
+            "length_m": 0.020622222222222222,
+            "pivot_kg_m2": 6.519397101444444e-05,
+            "gravity_nm": 0.018207360000000002,
+            "coupling_kg_m": -0.001856,
+            "damping_nms": 9e-05,
+            "linear_period_s": 0.37629708895123853
+          }
+        }
+      ],
+      "ring": [
+        {
+          "integration_ms": 0.5,
+          "period_ms": 376.373522,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.587643,
+          "lost_uj": 9.502661,
+          "max_energy_defect_fraction": 0.00422741,
+          "max_travel_mm": 0.0,
+          "condition": "parked",
+          "period_error_fraction": 0.00020312,
+          "linear_period_ms": 376.297089
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 376.341947,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.587415,
+          "lost_uj": 9.503452,
+          "max_energy_defect_fraction": 0.00211809,
+          "max_travel_mm": 0.0,
+          "condition": "parked",
+          "period_error_fraction": 0.00011921,
+          "linear_period_ms": 376.297089
+        },
+        {
+          "integration_ms": 0.5,
+          "period_ms": 346.872172,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.344755,
+          "lost_uj": 9.745551,
+          "max_energy_defect_fraction": 0.00459235,
+          "max_travel_mm": 0.345811,
+          "condition": "gliding",
+          "period_error_fraction": 0.00025374,
+          "linear_period_ms": 346.784178,
+          "peak_net_momentum_kg_m_s": 7e-09
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 346.837904,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.34445,
+          "lost_uj": 9.746419,
+          "max_energy_defect_fraction": 0.00230138,
+          "max_travel_mm": 0.345809,
+          "condition": "gliding",
+          "period_error_fraction": 0.00015493,
+          "linear_period_ms": 346.784178,
+          "peak_net_momentum_kg_m_s": 3.5e-09
+        },
+        {
+          "integration_ms": 0.5,
+          "period_ms": 376.373894,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.586925,
+          "lost_uj": 9.50338,
+          "max_energy_defect_fraction": 0.00422739,
+          "max_travel_mm": 2.2e-05,
+          "condition": "native"
+        },
+        {
+          "integration_ms": 0.25,
+          "period_ms": 376.34234,
+          "initial_uj": 11.091432,
+          "remaining_uj": 1.58664,
+          "lost_uj": 9.504228,
+          "max_energy_defect_fraction": 0.00211808,
+          "max_travel_mm": 2.4e-05,
+          "condition": "native"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "seed": 0,
+      "source": 0,
+      "integration_ms": 0.5,
+      "executed": 6,
+      "error_mm": -0.276751,
+      "commands_sha256": "b5dcbdeb09a2dfbdb250002be489edeb749896ee3624947d9b13956354c14b99",
+      "outcome": "success",
+      "journey": {
+        "elapsed_ms": 1774.0,
+        "peak_swing_deg": 36.89891,
+        "longest_hold_ms": 375.5,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 36.8989,
+      "final_angle_deg": -0.35505,
+      "final_rate_deg_s": -1.89967,
+      "final_travel_mm": 184.723249,
+      "final_speed_mm_s": 0.000141,
+      "final_tip_mm": 203.0,
+      "no_hand_force_ms": 476.0,
+      "pendulum_contact_ms": 0.0,
+      "last_250ms": {
+        "duration_ms": 250,
+        "peak_error_mm": 0.27676,
+        "peak_speed_mm_s": 0.00016,
+        "peak_angle_deg": 0.40009,
+        "peak_rate_rad_s": 0.082553,
+        "min_aperture_mm": 53.98125,
+        "peak_hand_force_n": 0.0
+      },
+      "coast_peak_deg": 0.38812,
+      "coast_max_drift_mm": 1.8e-05,
+      "physics": {
+        "seconds": 2.93,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7364,
+        "penetration_mm": 0.1381,
+        "peak_hand_force_n": 26.082,
+        "contact_ms": 1393,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 0.03316,
+        "external": false
+      }
+    },
+    {
+      "seed": 0,
+      "source": 1,
+      "integration_ms": 0.5,
+      "executed": 6,
+      "error_mm": 2.594537,
+      "commands_sha256": "134b7d8b5d24aae8164d0677f5acf4f3339d2821935771d35ab3acdf553de9a6",
+      "outcome": "plan_ended",
+      "journey": {
+        "elapsed_ms": 1434.0,
+        "peak_swing_deg": 43.65794,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 43.6579,
+      "final_angle_deg": -18.71111,
+      "final_rate_deg_s": 434.76995,
+      "final_travel_mm": 187.594537,
+      "final_speed_mm_s": 26.421396,
+      "final_tip_mm": 203.349,
+      "no_hand_force_ms": 220.5,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.59,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7363,
+        "penetration_mm": 0.1381,
+        "peak_hand_force_n": 25.468,
+        "contact_ms": 1315,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 7.58817,
+        "external": false
+      }
+    },
+    {
+      "seed": 0,
+      "source": 0,
+      "integration_ms": 0.25,
+      "executed": 6,
+      "error_mm": -0.276388,
+      "commands_sha256": "b5dcbdeb09a2dfbdb250002be489edeb749896ee3624947d9b13956354c14b99",
+      "outcome": "success",
+      "journey": {
+        "elapsed_ms": 1774.0,
+        "peak_swing_deg": 36.8877,
+        "longest_hold_ms": 375.25,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 36.8877,
+      "final_angle_deg": -0.36627,
+      "final_rate_deg_s": -1.7492,
+      "final_travel_mm": 184.723612,
+      "final_speed_mm_s": 0.000147,
+      "final_tip_mm": 203.0,
+      "no_hand_force_ms": 473.0,
+      "pendulum_contact_ms": 0.0,
+      "last_250ms": {
+        "duration_ms": 250,
+        "peak_error_mm": 0.2764,
+        "peak_speed_mm_s": 0.00016,
+        "peak_angle_deg": 0.40601,
+        "peak_rate_rad_s": 0.083776,
+        "min_aperture_mm": 53.97988,
+        "peak_hand_force_n": 0.0
+      },
+      "coast_peak_deg": 0.39386,
+      "coast_max_drift_mm": 1.8e-05,
+      "physics": {
+        "seconds": 2.93,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7364,
+        "penetration_mm": 0.1201,
+        "peak_hand_force_n": 24.262,
+        "contact_ms": 1396,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 0.03053,
+        "external": false
+      }
+    },
+    {
+      "seed": 0,
+      "source": 1,
+      "integration_ms": 0.25,
+      "executed": 6,
+      "error_mm": 2.655681,
+      "commands_sha256": "134b7d8b5d24aae8164d0677f5acf4f3339d2821935771d35ab3acdf553de9a6",
+      "outcome": "plan_ended",
+      "journey": {
+        "elapsed_ms": 1434.0,
+        "peak_swing_deg": 43.65031,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 43.6503,
+      "final_angle_deg": -18.73736,
+      "final_rate_deg_s": 434.49761,
+      "final_travel_mm": 187.655681,
+      "final_speed_mm_s": 26.291984,
+      "final_tip_mm": 203.345,
+      "no_hand_force_ms": 224.5,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.59,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7362,
+        "penetration_mm": 0.1201,
+        "peak_hand_force_n": 26.221,
+        "contact_ms": 1318,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 7.58341,
+        "external": false
+      }
+    },
+    {
+      "seed": 1,
+      "source": 0,
+      "integration_ms": 0.5,
+      "executed": 6,
+      "error_mm": -0.393282,
+      "commands_sha256": "b5dcbdeb09a2dfbdb250002be489edeb749896ee3624947d9b13956354c14b99",
+      "outcome": "plan_ended",
+      "journey": {
+        "elapsed_ms": 1524.0,
+        "peak_swing_deg": 40.35019,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 40.3502,
+      "final_angle_deg": -29.06882,
+      "final_rate_deg_s": 310.53786,
+      "final_travel_mm": 184.606718,
+      "final_speed_mm_s": 0.005016,
+      "final_tip_mm": 203.348,
+      "no_hand_force_ms": 226.0,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.68,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7364,
+        "penetration_mm": 0.138,
+        "peak_hand_force_n": 24.144,
+        "contact_ms": 1394,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 5.41991,
+        "external": false
+      }
+    },
+    {
+      "seed": 1,
+      "source": 1,
+      "integration_ms": 0.5,
+      "executed": 6,
+      "error_mm": -0.220248,
+      "commands_sha256": "134b7d8b5d24aae8164d0677f5acf4f3339d2821935771d35ab3acdf553de9a6",
+      "outcome": "success",
+      "journey": {
+        "elapsed_ms": 1684.0,
+        "peak_swing_deg": 35.41351,
+        "longest_hold_ms": 375.5,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 35.4135,
+      "final_angle_deg": -0.13882,
+      "final_rate_deg_s": 0.53949,
+      "final_travel_mm": 184.779752,
+      "final_speed_mm_s": 2.7e-05,
+      "final_tip_mm": 203.0,
+      "no_hand_force_ms": 476.5,
+      "pendulum_contact_ms": 0.0,
+      "last_250ms": {
+        "duration_ms": 250,
+        "peak_error_mm": 0.22025,
+        "peak_speed_mm_s": 3e-05,
+        "peak_angle_deg": 0.1625,
+        "peak_rate_rad_s": 0.044484,
+        "min_aperture_mm": 53.98125,
+        "peak_hand_force_n": 0.0
+      },
+      "coast_peak_deg": 0.13854,
+      "coast_max_drift_mm": 2e-06,
+      "physics": {
+        "seconds": 2.84,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7362,
+        "penetration_mm": 0.138,
+        "peak_hand_force_n": 23.055,
+        "contact_ms": 1318,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 0.00942,
+        "external": false
+      }
+    },
+    {
+      "seed": 1,
+      "source": 0,
+      "integration_ms": 0.25,
+      "executed": 6,
+      "error_mm": -0.597652,
+      "commands_sha256": "b5dcbdeb09a2dfbdb250002be489edeb749896ee3624947d9b13956354c14b99",
+      "outcome": "plan_ended",
+      "journey": {
+        "elapsed_ms": 1524.0,
+        "peak_swing_deg": 40.29814,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 40.2981,
+      "final_angle_deg": -28.79497,
+      "final_rate_deg_s": 310.5473,
+      "final_travel_mm": 184.402348,
+      "final_speed_mm_s": 0.005338,
+      "final_tip_mm": 203.344,
+      "no_hand_force_ms": 223.25,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.68,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7364,
+        "penetration_mm": 0.12,
+        "peak_hand_force_n": 25.55,
+        "contact_ms": 1396,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 5.42007,
+        "external": false
+      }
+    },
+    {
+      "seed": 1,
+      "source": 1,
+      "integration_ms": 0.25,
+      "executed": 6,
+      "error_mm": -0.229083,
+      "commands_sha256": "134b7d8b5d24aae8164d0677f5acf4f3339d2821935771d35ab3acdf553de9a6",
+      "outcome": "success",
+      "journey": {
+        "elapsed_ms": 1684.0,
+        "peak_swing_deg": 35.4112,
+        "longest_hold_ms": 375.25,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 35.4112,
+      "final_angle_deg": -0.16541,
+      "final_rate_deg_s": 0.75093,
+      "final_travel_mm": 184.770917,
+      "final_speed_mm_s": 3.5e-05,
+      "final_tip_mm": 203.0,
+      "no_hand_force_ms": 472.0,
+      "pendulum_contact_ms": 0.0,
+      "last_250ms": {
+        "duration_ms": 250,
+        "peak_error_mm": 0.22909,
+        "peak_speed_mm_s": 4e-05,
+        "peak_angle_deg": 0.19538,
+        "peak_rate_rad_s": 0.05349,
+        "min_aperture_mm": 53.97988,
+        "peak_hand_force_n": 0.0
+      },
+      "coast_peak_deg": 0.16521,
+      "coast_max_drift_mm": 2e-06,
+      "physics": {
+        "seconds": 2.84,
+        "warnings": 0,
+        "peak_speed_ratio": 0.7362,
+        "penetration_mm": 0.12,
+        "peak_hand_force_n": 27.366,
+        "contact_ms": 1314,
+        "final_hand_force_n": 0.0,
+        "terminal_speed": 0.01311,
+        "external": false
+      }
+    }
+  ],
+  "delayed_withdrawal": [
+    {
+      "seed": 0,
+      "source": 0,
+      "integration_ms": 0.5,
+      "executed": 6,
+      "error_mm": -0.03997,
+      "commands_sha256": "753bba68debc620563ed3a5a843a35149f65039cf57011dcadbf68fc48ee470b",
+      "outcome": "transport_deadline",
+      "journey": {
+        "elapsed_ms": 1800.5,
+        "peak_swing_deg": 36.89891,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 36.8989,
+      "final_angle_deg": -0.22284,
+      "final_rate_deg_s": 0.12279,
+      "final_travel_mm": 184.96003,
+      "final_speed_mm_s": 0.00997,
+      "final_tip_mm": 143.794,
+      "no_hand_force_ms": 0.0,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.957,
+        "warnings": 0,
+        "peak_speed_ratio": 0.6287,
+        "penetration_mm": 0.1381,
+        "peak_hand_force_n": 22.651,
+        "contact_ms": 1911,
+        "final_hand_force_n": 15.9653,
+        "terminal_speed": 0.00214,
+        "external": false
+      }
+    },
+    {
+      "seed": 0,
+      "source": 0,
+      "integration_ms": 0.25,
+      "executed": 6,
+      "error_mm": -0.040144,
+      "commands_sha256": "753bba68debc620563ed3a5a843a35149f65039cf57011dcadbf68fc48ee470b",
+      "outcome": "transport_deadline",
+      "journey": {
+        "elapsed_ms": 1800.25,
+        "peak_swing_deg": 36.8877,
+        "longest_hold_ms": 0.0,
+        "handle_contact": true
+      },
+      "peak_angle_deg": 36.8877,
+      "final_angle_deg": -0.23039,
+      "final_rate_deg_s": 0.29727,
+      "final_travel_mm": 184.959856,
+      "final_speed_mm_s": 0.009953,
+      "final_tip_mm": 143.803,
+      "no_hand_force_ms": 0.0,
+      "pendulum_contact_ms": 0.0,
+      "physics": {
+        "seconds": 2.956,
+        "warnings": 0,
+        "peak_speed_ratio": 0.6285,
+        "penetration_mm": 0.1201,
+        "peak_hand_force_n": 22.61,
+        "contact_ms": 1913,
+        "final_hand_force_n": 15.9653,
+        "terminal_speed": 0.00519,
+        "external": false
+      }
+    }
+  ],
+  "resonant": {
+    "scope": "Subthreshold resonance. Same 8 commands to measure the signal, then 3 x 5 s re-centering holds and a privileged four-command finish. No RGB inference. Both clocks receive the same input for each ballast.",
+    "common_prefix_sha256": "acbb2504a65b8fefc7c7d9b283c10caafcf44cb5621f5098e55c062ca8665321",
+    "runs": [
+      {
+        "seed": 0,
+        "integration_ms": 0.5,
+        "commands_sha256": "f8845b13e3c9a7f71e29e1ccae31db0a8f073ed8e8fe8716ae36376fd4fee597",
+        "executed": 15,
+        "peak_probe_travel_mm": 0.3897,
+        "after_eight": {
+          "x_mm": -99.61306,
+          "angle_deg": -1.22019,
+          "stripe_x_mm": -97.95207,
+          "clock_started": false
+        },
+        "elapsed_ms": 1774.0,
+        "outcome": "success",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 0,
+        "integration_ms": 0.25,
+        "commands_sha256": "f8845b13e3c9a7f71e29e1ccae31db0a8f073ed8e8fe8716ae36376fd4fee597",
+        "executed": 15,
+        "peak_probe_travel_mm": 0.38987,
+        "after_eight": {
+          "x_mm": -99.61292,
+          "angle_deg": -1.22085,
+          "stripe_x_mm": -97.95104,
+          "clock_started": false
+        },
+        "elapsed_ms": 1774.0,
+        "outcome": "success",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 32,
+        "integration_ms": 0.5,
+        "commands_sha256": "f8845b13e3c9a7f71e29e1ccae31db0a8f073ed8e8fe8716ae36376fd4fee597",
+        "executed": 9,
+        "peak_probe_travel_mm": 0.3897,
+        "after_eight": {
+          "x_mm": -99.61306,
+          "angle_deg": -1.22019,
+          "stripe_x_mm": -97.95207,
+          "clock_started": true
+        },
+        "elapsed_ms": 1950.5,
+        "outcome": "transport_deadline",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 32,
+        "integration_ms": 0.25,
+        "commands_sha256": "f8845b13e3c9a7f71e29e1ccae31db0a8f073ed8e8fe8716ae36376fd4fee597",
+        "executed": 9,
+        "peak_probe_travel_mm": 0.38987,
+        "after_eight": {
+          "x_mm": -99.61292,
+          "angle_deg": -1.22085,
+          "stripe_x_mm": -97.95104,
+          "clock_started": true
+        },
+        "elapsed_ms": 1950.25,
+        "outcome": "transport_deadline",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 1,
+        "integration_ms": 0.5,
+        "commands_sha256": "915416cbe9ec390b7e5d849e65172b69f85c1dc1a85f3ed3a7c7da717604d64f",
+        "executed": 15,
+        "peak_probe_travel_mm": 0.38989,
+        "after_eight": {
+          "x_mm": -99.61355,
+          "angle_deg": 3.09916,
+          "stripe_x_mm": -103.83055,
+          "clock_started": false
+        },
+        "elapsed_ms": 1684.0,
+        "outcome": "success",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 1,
+        "integration_ms": 0.25,
+        "commands_sha256": "915416cbe9ec390b7e5d849e65172b69f85c1dc1a85f3ed3a7c7da717604d64f",
+        "executed": 15,
+        "peak_probe_travel_mm": 0.39006,
+        "after_eight": {
+          "x_mm": -99.61341,
+          "angle_deg": 3.10062,
+          "stripe_x_mm": -103.8324,
+          "clock_started": false
+        },
+        "elapsed_ms": 1684.0,
+        "outcome": "success",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 33,
+        "integration_ms": 0.5,
+        "commands_sha256": "915416cbe9ec390b7e5d849e65172b69f85c1dc1a85f3ed3a7c7da717604d64f",
+        "executed": 9,
+        "peak_probe_travel_mm": 0.38989,
+        "after_eight": {
+          "x_mm": -99.61355,
+          "angle_deg": 3.09916,
+          "stripe_x_mm": -103.83055,
+          "clock_started": true
+        },
+        "elapsed_ms": 1950.5,
+        "outcome": "transport_deadline",
+        "warnings": 0,
+        "external": false
+      },
+      {
+        "seed": 33,
+        "integration_ms": 0.25,
+        "commands_sha256": "915416cbe9ec390b7e5d849e65172b69f85c1dc1a85f3ed3a7c7da717604d64f",
+        "executed": 9,
+        "peak_probe_travel_mm": 0.39006,
+        "after_eight": {
+          "x_mm": -99.61341,
+          "angle_deg": 3.10062,
+          "stripe_x_mm": -103.8324,
+          "clock_started": true
+        },
+        "elapsed_ms": 1950.25,
+        "outcome": "transport_deadline",
+        "warnings": 0,
+        "external": false
+      }
+    ]
+  }
+}

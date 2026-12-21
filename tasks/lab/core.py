@@ -63,6 +63,8 @@ class Design:
     coupled_jaws: bool = False
     # Evaluate task-specific terminal events on every integration step.
     failure: Callable[[mj.MjData], str] | None = None
+    # Shorter feedback intervals for tasks with freely swinging loads.
+    settle_ms: int = 300
 
 
 def _couple_jaws(root):
@@ -372,7 +374,7 @@ class Trial:
             self._stroke(waypoint, joint=joint)
             if self.error:
                 break
-        self._settle(0.3)
+        self._settle(self.design.settle_ms / 1000)
         if self.pads is not None:
             self.pads.finish_command()
         return self.observe()

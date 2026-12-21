@@ -55,7 +55,7 @@ def describe(task):
     for level in range(1, 4):
         design = build(task, first, level)
         budget = (
-            f"{design.budget * max(map(len, design.skills.values()))} joint commands"
+            f"{design.budget * max(map(len, design.skills.values()), default=1)} joint commands"
             if task in EXPERIMENTS
             else f"{design.budget} strokes in hybrid mode"
         )
@@ -72,6 +72,15 @@ def describe(task):
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
+    if task == "pendulum-dock":
+        print(
+            "\nUse --interface servo --camera-only for a model or custom policy. "
+            "Each command specifies seven joint targets, jaw aperture and duration. "
+            "The two RGB views show the grasp and the moving index. "
+            "Use --seeds 32 33 for the contact timer and coarser finger sensors. "
+            "Use --policy reference for a privileged calibration on the first pair. " + scoring
+        )
+        return 0
     print(
         "\nUse --model codex/gpt-6.3-astra or --model PROVIDER/MODEL for an agent. "
         f"{intro}--interface joints accepts "
@@ -108,6 +117,10 @@ def _options(args):
             raise ValueError(
                 "--start-grasped needs Moving Catch, --interface servo and --camera-only"
             )
+    if args.task == "pendulum-dock" and (args.model or ":" in (args.policy or "")):
+        args.interface = args.interface or "servo"
+        if args.interface != "servo" or not args.camera_only:
+            raise ValueError("Pendulum Dock agents require --interface servo --camera-only")
     if args.task in EXPERIMENTS:
         if args.interface == "hybrid":
             raise ValueError("This experiment requires numeric joint commands")
@@ -165,6 +178,11 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "pendulum-dock":
+        from .pendulum_dock import CONTACT_START
+
+        if min(seeds) < CONTACT_START <= max(seeds):
+            raise ValueError("Run contact-timed and displacement-timed trials separately")
     two_stage = False
     if args.task == "spring-latch":
         from .keeper import cohort, stages
@@ -206,7 +224,7 @@ def _options(args):
     if args.interface == "servo" and not (custom or args.model):
         raise ValueError("Servo mode requires a model or custom policy.")
     if args.interface in ("joints", "servo"):
-        budget *= max(map(len, sample.skills.values()))
+        budget *= max(map(len, sample.skills.values()), default=1)
     label = args.model or "reference"
     if custom:
         label = "custom/" + _policy_label(args.policy, args.name)
@@ -235,12 +253,23 @@ def _options(args):
             or args.images == "always"
             or args.save_frames
         ),
-        "max_calls": args.max_calls or (budget if custom or two_stage else 3),
+        "max_calls": args.max_calls
+        or (budget if custom or two_stage or args.task == "pendulum-dock" else 3),
     }
 
 
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
+    if first["task"] == "pendulum-dock":
+        from .pendulum_dock import CONTACT_PROFILE, CONTACT_START
+
+        if any(
+            (row["seed"] >= CONTACT_START) != (first["seed"] >= CONTACT_START)
+            or row.get("sensor_profile")
+            != (CONTACT_PROFILE if row["seed"] >= CONTACT_START else None)
+            for row in rows
+        ):
+            raise ValueError("Mixed or incompatible Pendulum Dock timers")
     if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
         raise ValueError("Score different pad monitor settings separately")
     if any(row.get("setup_steps", 0) != first.get("setup_steps", 0) for row in rows):
@@ -499,6 +528,16 @@ def _logs(folder):
     rows = {}
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
+        if (
+            manifest["task"] == "pendulum-dock"
+            and manifest["policy"] != "reference"
+            and (
+                manifest["interface"] != "servo"
+                or manifest["camera_only"] is not True
+                or manifest["rgb"] is not True
+            )
+        ):
+            raise ValueError(f"Invalid Pendulum Dock access for {case}")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
             raise ValueError(f"Pad monitor mismatch for {case}")
         if manifest.get("renderer") in KEEPER_CAMERAS or manifest.get("pad_monitor"):
@@ -585,6 +624,12 @@ def _verify(case, row, video):
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
+        *(("journey",) if row["task"] == "pendulum-dock" else ()),
+        *(
+            ("sensor_profile",)
+            if row["task"] == "pendulum-dock" and "sensor_profile" in measured
+            else ()
+        ),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),
         *(k for k in ("support_loads", "normal_impulse_ns", "pad_history") if k in row),
         "prompt",
