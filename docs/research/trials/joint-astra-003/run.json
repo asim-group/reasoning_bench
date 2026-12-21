@@ -1,0 +1,158 @@
+{
+  "version": "0.11.0",
+  "protocol": "marble-maze-v3",
+  "task": "marble-maze",
+  "occlusion": "none",
+  "privileged": false,
+  "rgb": true,
+  "camera_only": true,
+  "lighting": "panel",
+  "wrist_sensors": true,
+  "maze": "runoff",
+  "ball": "paired",
+  "robot": "urdf",
+  "arm": {
+    "base_link": "base_link",
+    "ee_link": "gripper_link",
+    "home": [
+      0.0,
+      0.65,
+      0.15,
+      0.77080284,
+      1.61946949
+    ],
+    "joints": [
+      {
+        "name": "shoulder_pan",
+        "type": "revolute",
+        "xyz": [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        "rpy": [
+          3.14159,
+          4.18253e-17,
+          -3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.91986,
+        "upper": 1.91986
+      },
+      {
+        "name": "shoulder_lift",
+        "type": "revolute",
+        "xyz": [
+          -0.0303992,
+          -0.0182778,
+          -0.0542
+        ],
+        "rpy": [
+          -1.5708,
+          -1.5708,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.74533,
+        "upper": 1.74533
+      },
+      {
+        "name": "elbow_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.11257,
+          -0.028,
+          1.73763e-16
+        ],
+        "rpy": [
+          -3.63608e-16,
+          8.74301e-16,
+          1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.69,
+        "upper": 1.69
+      },
+      {
+        "name": "wrist_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.1349,
+          0.0052,
+          3.62355e-17
+        ],
+        "rpy": [
+          4.02456e-15,
+          8.67362e-16,
+          -1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.65806,
+        "upper": 1.65806
+      },
+      {
+        "name": "wrist_roll",
+        "type": "revolute",
+        "xyz": [
+          5.55112e-17,
+          -0.0611,
+          0.0181
+        ],
+        "rpy": [
+          1.5708,
+          0.0486795,
+          3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.74385,
+        "upper": 2.84121
+      }
+    ],
+    "native": "so101",
+    "asset_sha256": "3c487a93a51b321a9412fae379e1fef3d528e5e916a8878d36adee1b9b1dc42a",
+    "pairing": "identical",
+    "passive_pitch": true
+  },
+  "robot_sha256": "8dc767f8db2be0454d228f68dc68b6034f5bb01b4b2d7e28ab34b7cb5ec2f792",
+  "track": "servo",
+  "budget": 600,
+  "split": "custom",
+  "seeds": [
+    0
+  ],
+  "case_ids": [
+    "mi-0000-A",
+    "mi-0000-B"
+  ],
+  "policy": "codex/gpt-6.3-astra",
+  "builtin": null,
+  "prompt": "Grasp both side handles, lift the tray and tilt it to roll the orange marble through the maze to the green target. Avoid the red-bordered openings and hold the marble still with both hands raised.",
+  "prompt_sha256": "c66d0745b461b42eda17b3d68821a97947ddf5b7f217e6b2a9ebd97c41b6c9a6",
+  "canonical_prompt": true,
+  "instructions": "The two SO-101 arms start at home, aligned with the handles with the couplings disengaged. Return [left_grip, right_grip, *left_deltas, *right_deltas] every 50 ms. Positive grip latches, zero holds, negative releases. Both must latch before moving. Give five joint target increments per arm in robot.joint_names order, each within \u00b10.05 rad added to robot.target_rad. The motors interpolate linearly over 50 ms. Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] in metres, radians and seconds. Positive pitch rolls right, positive roll rolls down. Raise the tray 40\u201372 mm. Keep it clear of the stand. Each pad_jacobian maps five encoder increments to [x,y,z,rx,ry,rz] in mm and radians. Estimate marble motion from overhead images. rgb_history contains up to two preceding frames, oldest first. frame_times_ms covers those frames followed by rgb. Each cell spans 36 mm. Dark plates can hide the ball. Hold within 8 mm of [0.09, 0.09] below 15 mm/s for 0.4 s. Return stop to finish.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}

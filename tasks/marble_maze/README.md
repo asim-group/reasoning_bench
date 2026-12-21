@@ -110,6 +110,30 @@ Both marbles weigh 3 g. For the hollow one the material lies in a uniform 1.2 mm
 
 The [development study](../../docs/research/trials/runoff-twins-001/) gives an example. The local visual controller solved all 20 uncovered episodes. Swapping the two command histories on the same board produced 15 falls and five misses. This demonstrates sensitivity to timing for this controller. It does not rule out more conservative fixed schedules.
 
+## Passive gates
+
+The final corridor ends at a purple vane. A spring returns it toward the centre. The two trials in a pair have identical visible geometry and opposite mechanical stops. A 12 mm marble cannot pass through either 8.5 mm gap without moving the vane. The policy controls the two SO-101 arms directly. It gets no gate angle, stop direction or marble position.
+
+| Same view, left passage | Same view, right passage |
+| --- | --- |
+| ![Marble turns the gate on its left](../../docs/research/trials/escape-001/me-0000-A-turn.png) | ![Marble turns the gate on its right](../../docs/research/trials/escape-001/me-0000-B-turn.png) |
+
+With `--maze turnstile`, a controller that tries both sides on a timer can recover from a wrong guess. With `--maze escapement`, two 2.6 mm wide slots catch a slow or blocked marble. There is a 12 mm wide strip of solid deck between them. The [example controller](../../examples/turnstile_marble.py) nudges the vane near the centre, retreats, then chooses a lane using the remembered motion. The grooves are part of the [contact geometry](turnstile.py). No code arrests the marble or penalizes a wrong guess.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera perspective --maze escapement --wrist-sensors --seeds 0 \
+  --model codex/gpt-6.3-astra --max-calls 72 --timeout 175 --save-frames \
+  --out runs/escape-agent --live
+
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera perspective --maze escapement --seeds 0 3 \
+  --policy examples/turnstile_marble.py:Policy --out runs/escape-vision
+python -m tools.check_turnstile runs/escape-vision --out runs/escape-replay.json
+```
+
+Replace `:Policy` with `:TimedPolicy` and use a fresh output directory to try the fixed retry schedule. Both use the camera to track the marble. [See the experiments](../../docs/research/campaign.md#passive-gates) for the controls, failed attempts and scope of the comparison.
+
 ## Visual covers
 
 Choose how much of the tray to hide with `--occlusion`. Omit the flag or pass `--occlusion none` for the full view. The images and counts below use classic layouts.
@@ -188,6 +212,22 @@ Both use [ten incremental joint targets](../../docs/policies.md#direct-so-101-jo
 The fingers are fixed at handle width. A grip command activates a compliant coupling. This setup tests coordinated motion under load and does not model finger closure or frictional slip. The stand uses a restraint during pickup and a clearance check after release. [The default track](#two-arm-control) has a different start and different controls.
 
 Use `--support contact` to rest the tray directly on the two rails. The tray can lift or slip under load. Add `--wrist-sensors` independently to read the pad midpoint and both six-axis loads during control. These flags create separate evaluation conditions. The [fixture audit](../../docs/research/campaign.md#contact-stand) includes support compliance and pickup tests.
+
+### Cycles policy camera
+
+Use Blender on your PATH for path-traced 640 × 640 RGB during decisions. This option supports uncovered Runoff with the perspective servo camera and default lighting. The CPU worker keeps geometry in memory and updates poses from MuJoCo. Each exposure costs seconds of wall time. The simulation clock pauses during rendering.
+
+| After lift | Moving through the maze |
+| --- | --- |
+| ![Cycles camera after lift](../../docs/research/trials/cycles-perspective/live-lift.png) | ![Cycles camera at step 224](../../docs/research/trials/cycles-perspective/live-move224.png) |
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera perspective --renderer cycles --maze runoff --ball paired \
+  --seeds 0 --policy examples/perspective_marble.py:Policy --out runs/cycles-vision
+```
+
+Small intensity differences can occur between renders of the same pose. For agent trials, include `--save-frames` to preserve exactly what the model saw. The [camera audit](../../docs/research/campaign.md#cycles-policy-camera) reports the discrepancies and remaining optical limitations.
 
 ### Perspective camera
 

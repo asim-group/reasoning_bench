@@ -1,7 +1,7 @@
 """Paired rolling mazes with a shared dead-end pit and one distant gate swap."""
 
 from collections import defaultdict, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from hashlib import sha256
 from itertools import pairwise
@@ -23,6 +23,8 @@ class Layout:
     slots: frozenset[Edge] = frozenset()
     # Directed pairs from a turn towards the cell directly past it.
     runoff: tuple[Edge, ...] = ()
+    gate: int | None = None
+    grooves: bool = False
 
 
 def xy(cell: Cell) -> tuple[float, float]:
@@ -98,12 +100,20 @@ def pair(seed: int, *, maze: str = "classic") -> tuple[Layout, Layout]:
         from .precision import precision_pair
 
         return precision_pair(seed)
-    if maze == "runoff":
+    if maze in ("runoff", "turnstile", "escapement"):
         from .runoff import runoff_pair
 
-        return runoff_pair(seed)
+        boards = runoff_pair(seed)
+        if maze in ("turnstile", "escapement"):
+            rng = Random(f"pivot:{seed}")
+            board = replace(rng.choice(boards), grooves=maze == "escapement")
+            a, b = rng.sample((-1, 1), 2)
+            return replace(board, gate=a), replace(board, gate=b)
+        return boards
     if maze != "classic":
-        raise ValueError(f"Unknown maze {maze!r}. Choose classic, precision or runoff")
+        raise ValueError(
+            f"Unknown maze {maze!r}. Choose classic, precision, runoff, turnstile or escapement"
+        )
     rng = Random(seed)
     north, east = rng.choice(_routes()[rng.choice((12, 14, 16))])
     edges = {_edge(a, b) for path in (north, east) for a, b in pairwise(path)}
@@ -179,7 +189,13 @@ class Case:
 
     @property
     def id(self) -> str:
-        prefix = {"classic": "mm", "precision": "mp", "runoff": "mr"}[self.maze]
+        prefix = {
+            "classic": "mm",
+            "precision": "mp",
+            "runoff": "mr",
+            "turnstile": "mt",
+            "escapement": "me",
+        }[self.maze]
         if self.paired_ball:
             prefix = "mi"
         return f"{prefix}-{self.seed:04d}-{self.variant}"
@@ -196,7 +212,7 @@ def cases(
     suites = SUITES
     if ball is not None and (maze != "runoff" or ball not in ("solid", "shell", "paired")):
         raise ValueError("Choose solid, shell or paired balls with --maze runoff")
-    if maze in ("precision", "runoff"):
+    if maze in ("precision", "runoff", "turnstile", "escapement"):
         from .precision import PRECISION_SUITES
 
         suites = PRECISION_SUITES

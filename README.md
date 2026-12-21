@@ -18,7 +18,7 @@ Seven [paired experiments](docs/research/campaign.md) test when a model uses phy
 
 All policies receive a language prompt and proprioception. API agents also receive RGB by default. For other policies, add `--rgb` for camera images. The [task guides](tasks/) explain each test, its limits and the supporting research.
 
-Tasks 01–04 each have **20 dev and 60 test episodes** per layout mode or difficulty level. A pair scores only when the policy solves both variants. In [Marble Maze Runoff](tasks/marble_maze/#runoff), drops punish overshooting a turn. Inertia pairs keep the route and reset image identical while changing how the marble rolls.
+Tasks 01–04 each have **20 dev and 60 test episodes** per layout mode or difficulty level. A pair scores only when the policy solves both variants. In [Marble Maze Runoff](tasks/marble_maze/#runoff), drops punish overshooting a turn. Inertia pairs change how the marble rolls. [Escapement](tasks/marble_maze/#passive-gates) hides which way a spring-loaded gate will open. The robot can test it with the marble before committing to a side.
 
 The [16 experimental tasks](tasks/lab/) each have three levels and score individual seeds. The [design loop](tasks/lab/#design-loop) generates load-bearing structures, tests policies and sends the simulated motion to a separate visual reviewer. [Watch Astra assemble five beams](tasks/lab/beam-50.mp4) or [inspect the level-3 joint trials](docs/baselines/lab/seed-2/).
 

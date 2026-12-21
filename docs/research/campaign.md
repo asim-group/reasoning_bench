@@ -661,6 +661,42 @@ python -m tools.check_marble_support --out runs/support.json --raw runs/support.
 reasoning-bench replay docs/research/trials/contact-runoff-001
 ```
 
+The [development controller](trials/contact-runoff-001/) solved 20/20 episodes with the optional stand and wrist sensors. All 20 replayed. That controller ignores wrist loads. Its score checks that the fixture remains usable.
+
+On the original stand, [Astra with the new wrist readings](trials/joint-astra-003/) solved **1/2 episodes and 0/1 pairs**. The solid marble trial exceeded 0.18 N·m after 41 commands. On the hollow marble, the agent reached the target in 170 commands and held for 400 ms. [All 45 decisions and 131 exposures](trials/joint-astra-003/audit.json) replayed. The [same commands at half the timestep](trials/joint-astra-003/refined.json) missed by 84.47 mm on the hollow marble. Both swapped sequences fell through at both resolutions. The nominal success is sensitive to simulation timing. Replaying a fixed trajectory gives no measure of how the agent would adapt to fresh observations at 0.5 ms.
+
+### Passive gates
+
+On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.
+
+This exposed a shortcut. A timed controller could try one side, then retry on the other side without reading the vane. Escapement adds physical grooves under both approach lanes. We kept both controllers fixed for the comparison.
+
+| Escapement | Visual probe | Timed retry |
+| --- | --- | --- |
+| Seeds 0 and 3 | [4/4](trials/escape-001/cross.json) | [2/4](trials/escape-timed-001/cross.json) |
+| Further check on seed 364 | [2/2](trials/escape-002/) | [1/2](trials/escape-timed-002/) |
+| Complete pairs | 3/3 | 0/3 |
+
+All three timed failures ended about 26 mm from the target at tick 600. None of the four exchanged probe sequences on 0 and 3 cleared the gate. This establishes a cost for this specific retry strategy. Other fixed sequences could still work.
+
+[Astra on Escapement](trials/escape-astra-001/) used the perspective camera and wrist readings. One trial overloaded a handle after 19 ticks, the other dropped the marble after 35. The [contact audit](trials/escape-astra-001/cross.json) found neither attempt reached the gate. Both failures [repeated at half the timestep](trials/escape-astra-001/refined.json). This pair measures an earlier control failure and leaves gate inference by Astra untested.
+
+```bash
+python -m tools.check_turnstile docs/research/trials/vane-001 --swap-images --out runs/vane.json
+python -m tools.refine_servo docs/research/trials/joint-astra-003 --out runs/refined.json
+```
+
+### Cycles policy camera
+
+The [camera check](trials/cycles-perspective/verification.json) sampled eight poses during a recorded trajectory. The calibrated tracker averaged 0.595 mm position error, compared with 0.716 mm under panel lighting. Each CPU exposure took 8.6–13.1 s. The two covered positions changed 935 pixels by one intensity level, so covered modes remain disabled for Cycles. The materials, camera and lighting still need matched photographs. There is no physical calibration of wrist or tray dynamics.
+
+The [Astra camera diagnostic](trials/cycles-joint-001/) limited each episode to two model calls to check the image path. Both ended at the call limit. The directory preserves all six distinct transmitted PNGs. The action replays passed, but strict RGB replay failed at the first reset. [Identical scene and pose inputs](trials/cycles-joint-001/variance.json) gave 13 one-level channel differences between the two recorded resets. Three fresh renders matched B. The difference did not change the scripted tracker's route. Its effect on the model is unknown. The [archive audit](trials/cycles-joint-001/comparison.json) reconstructed all four model requests from the archived PNGs. Fresh renders differed at 13 and 16 pixels on two exposures by at most one intensity level. The other four exposures reproduced exactly.
+
+```bash
+reasoning-bench replay docs/research/trials/cycles-joint-001
+python -m tools.compare_cycles_agent docs/research/trials/cycles-joint-001 --out runs/compare.json
+```
+
 ### Perspective camera
 
 The [fixed perspective camera](../../tasks/marble_maze/#perspective-camera) shows both grippers and the depth of the openings. The projected size of the board changes with elevation. The [new camera controller](../../examples/perspective_marble.py) refits the four brass corners and accounts for the height difference between the screws and the marble. The first [six development episodes](trials/perspective-001/) on 0, 364 and 833 passed and replayed without rail contacts. These episodes used direct lighting. The illustrated panel lighting uses the same camera pose.
@@ -919,6 +955,8 @@ The [320-sample audit](trials/brake-320.json) spans 80 perturbations per family.
 
 The [360-sample extension](trials/brake-360.json) reproduces the 320-sample prefix. It recorded 262 stable successes, 55 misses, 42 step-sensitive cases and one invalid run. Samples 348 and 351 changed from misses to holds on the first halving. Sample 349 missed at all four steps. Its first landing shifted by 2.245 mm. All three new flags passed the final stability check. Six earlier cases remain unresolved.
 
+The [400-sample extension](trials/brake-400.json) preserved the preceding results. It has 294 stable successes, 60 misses, 45 step-sensitive cases and one invalid run. Seven remain unresolved. The new flag at sample 397 switched from a hold at 0.125 ms to a miss at 0.0625 ms, just 0.012 mm outside the 6 mm radius. Its final motion between resolutions exceeded that margin.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -932,7 +970,7 @@ With the same commands and perturbations, the [glides on 242 and 262](trials/gli
 Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
 
 ```bash
-python -m tools.refine_brake --pairs 360 --out runs/brake-360.json
+python -m tools.refine_brake --pairs 400 --out runs/brake-400.json
 python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
 python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
 python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glides-fine-320.json

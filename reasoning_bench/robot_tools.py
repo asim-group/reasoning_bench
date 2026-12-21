@@ -31,7 +31,7 @@ _FIELDS = {
         "probes_left",
         "needle_deg",
     ),
-    MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms", "camera"),
+    MARBLE: ("grasped", "grips", "wrist_load_n", "marble", "time_ms", "camera", "renderer"),
     FOUR_MARBLES: ("grasped", "grips", "wrist_load_n", "marbles", "pockets", "occupied"),
 }
 
@@ -265,7 +265,11 @@ def instructions(obs):
         "Proprio gives left, right and tray heights in metres, roll and pitch in radians, "
         "then their rates in rad/s. Wrist loads use newtons. "
     )
-    holes = "red-bordered openings" if obs.get("maze") == "runoff" else "red hole"
+    holes = (
+        "red-bordered openings"
+        if obs.get("maze") in ("runoff", "turnstile", "escapement")
+        else "red hole"
+    )
     if obs["track"] == "servo":
         if obs.get("camera") == "perspective":
             sensing = (

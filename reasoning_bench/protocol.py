@@ -137,6 +137,14 @@ TASKS = {
 
 
 def default_prompt(task, maze):
+    if task == MARBLE and maze in ("turnstile", "escapement"):
+        return (
+            "Grasp both handles, raise the tray and roll the orange marble through the "
+            "purple spring-loaded gate to the green target. The gate opens in one "
+            "unknown direction. Avoid red-bordered openings and hold the marble still "
+            "on the target with the tray raised."
+            + (" There are shallow traps in front of the gate." if maze == "escapement" else "")
+        )
     if task == MARBLE and maze == "runoff":
         return (
             "Grasp both side handles, lift the tray and tilt it to roll the orange marble "
@@ -194,6 +202,7 @@ def make_trial(
     camera_only=False,
     lighting=None,
     camera=None,
+    renderer=None,
     wrist_sensors=False,
     support=None,
     ball=None,
@@ -202,7 +211,7 @@ def make_trial(
         (support or wrist_sensors) and (task != MARBLE or track != "servo")
     ):
         raise ValueError("Wrist sensors and contact support require Marble Maze servo")
-    if camera is not None and (task != MARBLE or track != "servo"):
+    if (camera is not None or renderer is not None) and (task != MARBLE or track != "servo"):
         raise ValueError("Perspective camera requires Marble Maze servo")
     if task == BALANCE:
         from balance.control import BalanceTrial
@@ -228,7 +237,11 @@ def make_trial(
             occlusion=occlusion,
             camera_only=camera_only,
             lighting=lighting,
-            **({"camera": camera, "wrist_sensors": wrist_sensors} if track == "servo" else {}),
+            **(
+                {"camera": camera, "wrist_sensors": wrist_sensors, "renderer": renderer}
+                if track == "servo"
+                else {}
+            ),
             ball=ball if ball is not None else "solid",
         )
     else:
@@ -262,7 +275,9 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
             obs.pop("needle_deg", None)
     if task in TRAY_TASKS:
         if task == MARBLE:
-            if trial.runoff:
+            if trial.turnstile:
+                obs["maze"] = "escapement" if trial.grooves else "turnstile"
+            elif trial.runoff:
                 obs["maze"] = "runoff"
             if not camera_only:
                 obs["marble"] = trial.marble()
@@ -283,6 +298,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
             obs["robot"].update(trial.pad_readings(obs["robot"]["qpos"]))
             if trial.camera:
                 obs["camera"] = trial.camera
+            if trial.renderer:
+                obs["renderer"] = trial.renderer
     elif rgb or camera_only:
         obs["rgb"] = trial.image()
     return obs

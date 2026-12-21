@@ -70,6 +70,7 @@ def replay(folder, case_id=None, video=None):
                 camera_only=identity.get("camera_only", False),
                 lighting=identity.get("lighting"),
                 camera=identity.get("camera"),
+                renderer=identity.get("renderer"),
                 support=identity.get("support"),
                 wrist_sensors=identity.get("wrist_sensors", False),
                 ball=case.paired_ball if identity.get("ball") == "paired" else identity.get("ball"),

@@ -23,6 +23,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "camera_only",
     "lighting",
     "camera",
+    "renderer",
     "support",
     "wrist_sensors",
     "ball",
@@ -55,11 +56,15 @@ def access(
     camera_only=False,
     lighting=None,
     camera=None,
+    renderer=None,
     support=None,
     wrist_sensors=False,
+    maze="classic",
 ):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
+    if maze in ("turnstile", "escapement") and (task != MARBLE or track != "servo"):
+        raise ValueError(f"--maze {maze} requires Marble Maze servo with --camera-only")
     if track == "servo" and (builtin is not None or not camera_only):
         raise ValueError("Marble servo requires --camera-only and a model or custom policy")
     if builtin is not None and builtin not in allowed:
@@ -98,6 +103,19 @@ def access(
         or ((support or wrist_sensors) and (task != MARBLE or track != "servo"))
     ):
         raise ValueError("--support contact and --wrist-sensors require Marble Maze servo")
+    if renderer is not None:
+        if (
+            renderer != "cycles"
+            or maze != "runoff"
+            or camera != "perspective"
+            or lighting is not None
+            or occlusion != "none"
+        ):
+            raise ValueError(
+                "--renderer cycles requires uncovered --maze runoff --camera perspective "
+                "with default lighting and Marble Maze servo"
+            )
+        settings["renderer"] = renderer
     if support:
         settings["support"] = support
     if wrist_sensors:
@@ -255,6 +273,7 @@ def episode_identity(manifest):
         "camera_only",
         "lighting",
         "camera",
+        "renderer",
         "support",
         "wrist_sensors",
         "ball",
@@ -287,6 +306,8 @@ def validate_robot(manifest):
                 required.add("lighting")
             if manifest.get("track") == "servo" and manifest.get("camera") == "perspective":
                 required.add("camera")
+                if manifest.get("renderer") == "cycles":
+                    required.add("renderer")
             if manifest.get("track") == "servo":
                 if manifest.get("support") == "contact":
                     required.add("support")

@@ -405,6 +405,11 @@ def xml(layout, occlusion="none", *, ball="solid"):
     _frame(tray)
     _handles(tray)
     _covers(tray, occlusion)
+    if layout.gate is not None:
+        from .layout import solve
+        from .turnstile import add_gate
+
+        add_gate(root, layout.gate, approach=solve(layout)[-2], grooves=layout.grooves)
     sphere = ET.SubElement(world, "body", name="ball", pos=_vec((*xy(START), RADIUS)))
     ET.SubElement(sphere, "freejoint", name="marble")
     if ball == "shell":

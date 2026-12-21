@@ -89,6 +89,7 @@ def episode(
     camera_only=False,
     lighting=None,
     camera=None,
+    renderer=None,
     support=None,
     wrist_sensors=False,
     ball=None,
@@ -106,6 +107,7 @@ def episode(
         camera_only=camera_only,
         lighting=lighting,
         camera=camera,
+        renderer=renderer,
         support=support,
         wrist_sensors=wrist_sensors,
         ball=case.paired_ball if task == MARBLE and case.paired_ball else ball,
@@ -183,6 +185,7 @@ def run(
     camera_only=False,
     lighting=None,
     camera=None,
+    renderer=None,
     support=None,
     wrist_sensors=False,
     ball=None,
@@ -242,8 +245,10 @@ def run(
         camera_only=camera_only,
         lighting=lighting,
         camera=camera,
+        renderer=renderer,
         support=support,
         wrist_sensors=wrist_sensors,
+        maze=maze,
     )
     if task == BALANCE and level is None:
         level = 1
@@ -326,6 +331,7 @@ def run(
                     camera_only=camera_only,
                     lighting=lighting,
                     camera=camera,
+                    renderer=renderer,
                     support=support,
                     wrist_sensors=wrist_sensors,
                     ball=ball,

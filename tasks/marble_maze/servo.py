@@ -43,13 +43,25 @@ class ServoTrial(MarbleTrial):
     """Use only the requested motor setpoints, including at the first grasp."""
 
     def __init__(
-        self, layout, *, arm, camera_only=True, camera=None, wrist_sensors=False, **kwargs
+        self,
+        layout,
+        *,
+        arm,
+        camera_only=True,
+        camera=None,
+        renderer=None,
+        wrist_sensors=False,
+        **kwargs,
     ):
         validate_fixture(arm)
         if camera not in (None, "perspective"):
             raise ValueError("Unknown servo camera")
         if not camera_only:
             raise ValueError("Marble servo requires --camera-only")
+        if renderer not in (None, "cycles"):
+            raise ValueError("Unknown servo renderer")
+        self.renderer = renderer
+        self.cycles = None
         self.camera = camera
         if type(wrist_sensors) is not bool:
             raise ValueError("wrist_sensors must be a boolean")
@@ -64,6 +76,10 @@ class ServoTrial(MarbleTrial):
             if mode == "hard":
                 mj.mj_fwdPosition(m, self.data)
             mj.mj_camlight(m, self.data)
+        if renderer == "cycles":
+            from .cycles import CyclesCamera
+
+            self.cycles = CyclesCamera(self)
         self.bounds = m.jnt_range[m.actuator_trnid[:, 0]].T
         self.handles = [m.geom(side + "_handle").id for side in SIDES]
         self.hinges = [m.joint(side + "_passive_pitch").qposadr[0] for side in SIDES]
@@ -75,7 +91,16 @@ class ServoTrial(MarbleTrial):
         if mj.mj_isSparse(m):
             raise ValueError("This servo fixture requires a dense constraint Jacobian")
 
+    def close(self):
+        try:
+            if self.cycles is not None:
+                self.cycles.close()
+        finally:
+            super().close()
+
     def image(self):
+        if self.cycles is not None:
+            return self.cycles.image()
         if self.camera is None:
             return super().image()
         from .optics import matte_arms, panel

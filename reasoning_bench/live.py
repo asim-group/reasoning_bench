@@ -57,7 +57,7 @@ class LiveViewer:
             self.title = manifest["title"]
         else:
             self.title = TASKS[self.task].title
-        if manifest.get("maze") in ("precision", "runoff"):
+        if manifest.get("maze") in ("precision", "runoff", "turnstile", "escapement"):
             self.title += f" ({manifest['maze']})"
         if manifest.get("track") == "servo":
             self.title += " (joint servo)"

@@ -40,6 +40,10 @@ def check_measurements(value):
                     "ball",
                     "paired_ball",
                     "construction",
+                    "gate",
+                    "gate_direction",
+                    "gate_angle",
+                    "vane_angle",
                 }
             ),
             "object telemetry",
@@ -120,6 +124,7 @@ def audit(folder):
             camera_only=True,
             lighting=meta.get("lighting"),
             camera=meta.get("camera"),
+            renderer=meta.get("renderer"),
             support=meta.get("support"),
             wrist_sensors=meta.get("wrist_sensors", False),
             ball=meta.get("ball"),

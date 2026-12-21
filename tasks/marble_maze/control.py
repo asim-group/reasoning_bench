@@ -48,6 +48,8 @@ class MarbleTrial:
         # Only unscored demonstrations opt out of the action budget.
         self.step_limit = step_limit
         self.runoff = bool(getattr(layout, "runoff", ()))
+        self.grooves = getattr(layout, "grooves", False)
+        self.turnstile = getattr(layout, "gate", None) is not None
         if ball == "shell" and self.runoff:
             source, self.model = self._scene(
                 layout, arm, occlusion=occlusion, build_xml=partial(xml, ball=ball)

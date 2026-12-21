@@ -76,7 +76,7 @@ def parser():
     evaluate = commands.add_parser("run", help="Evaluate a policy on the selected task and seeds")
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
-        "--renderer", choices=("mujoco", "cycles"), help="Lab policy camera renderer"
+        "--renderer", choices=("mujoco", "cycles"), help="Lab or Marble Maze policy camera renderer"
     )
     evaluate.add_argument(
         "--support",
@@ -112,7 +112,7 @@ def parser():
     )
     evaluate.add_argument(
         "--maze",
-        choices=("classic", "precision", "runoff"),
+        choices=("classic", "precision", "runoff", "turnstile", "escapement"),
         default="classic",
         help="Marble Maze layouts. Runoff places through-holes beyond the precision turns.",
     )
@@ -279,6 +279,8 @@ def _compare(args, folder, options):
                 comparison["lighting"] = args.lighting
             if args.camera:
                 comparison["camera"] = args.camera
+            if args.renderer == "cycles":
+                comparison["renderer"] = args.renderer
             if args.support:
                 comparison["support"] = args.support
             if args.wrist_sensors:
@@ -304,6 +306,8 @@ def _compare(args, folder, options):
                 labels.append(f"lighting {comparison['lighting']}")
             if "camera" in comparison:
                 labels.append(comparison["camera"])
+            if "renderer" in comparison:
+                labels.append(comparison["renderer"])
             if "support" in comparison:
                 labels.append("contact stand")
             if comparison.get("wrist_sensors"):
@@ -378,8 +382,8 @@ def dispatch(args):
         if args.track not in (None, "servo"):
             raise ValueError("--interface servo conflicts with the selected --track")
         args.track = "servo"
-    if args.command == "run" and args.renderer:
-        raise ValueError("--renderer is available on Lab tasks only")
+    if args.command == "run" and args.renderer and args.task != MARBLE:
+        raise ValueError("--renderer is available on Lab tasks and Marble Maze only")
     if args.command in ("replay", "report", "transcript") and lab_cli.is_lab(args.folder):
         return lab_cli.inspect(args)
     if args.command == "models":
@@ -492,6 +496,8 @@ def dispatch(args):
                 "\nUse --maze classic (default) or --maze precision for more side turns "
                 "where the marble can overshoot the opening."
                 "\nUse --maze runoff for through-holes after the turns. Try --ball shell to vary rolling inertia."
+                "\nUse --maze turnstile with servo for identical boards with opposite hidden gate stops."
+                "\nUse --maze escapement for two extra grooves on the approach to the gate."
                 "\nUse --ball paired to keep the route fixed and change only rolling inertia."
                 "\nUse --occlusion none (default), simple (2 cells), partial (4 cells), "
                 "medium (9 cells) or hard (hidden gates). Covers obscure RGB only. "
@@ -545,6 +551,7 @@ def dispatch(args):
             "camera_only": args.camera_only,
             "lighting": args.lighting,
             "camera": args.camera,
+            "renderer": args.renderer if args.renderer != "mujoco" else None,
             "support": args.support,
             "wrist_sensors": args.wrist_sensors,
             "ball": args.ball,
