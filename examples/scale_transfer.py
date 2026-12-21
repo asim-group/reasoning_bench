@@ -67,6 +67,9 @@ def joint_step(obs, xyz, angle, gap, ms):
 class Policy:
     """Read the fixed reference and infer the moving load from the lifted cube."""
 
+    lateral = 0
+    normal_gap = 1.0
+
     def __init__(self):
         self.reset()
 
@@ -103,18 +106,18 @@ class Policy:
         self.target = 100 * self.mark / mass - self.offset_mm(obs)
         rot = pitch(SLOPE)
         normal = rot[:, 2]
-        dock = np.array([0, 100, 180]) + rot @ [self.target, 0, 33.5]
+        dock = np.array([0, 100, 180]) + rot @ [self.target, -self.lateral, 33.5]
         self.plan += [
             ([120, -115, 170], 0, 44, 1080),
             ([120, -105, 257], 0, 44, 1080),
             ([120, -65, 326], 0, 44, 1000),
             ([dock[0], 14, 333], SLOPE * 0.57, 44, 1150),
-            ([dock[0] - 20, 93, 328], SLOPE, 44, 1220),
+            ([dock[0] - 20, 93 - self.lateral, 328], SLOPE, 44, 1220),
             (dock + 42 * normal, SLOPE, 44, 1050),
             (dock + 14 * normal, SLOPE, 44, 760),
-            (dock + 2 * normal, SLOPE, 44, 580),
-            (dock + normal, SLOPE, 44, 320),
-            (dock + normal, SLOPE, 79, 240),
+            (dock + (1 + self.normal_gap) * normal, SLOPE, 44, 580),
+            (dock + self.normal_gap * normal, SLOPE, 44, 320),
+            (dock + self.normal_gap * normal, SLOPE, 79, 240),
             (dock + 42 * normal, SLOPE, 79, 650),
             (dock + 120 * normal, SLOPE, 79, 750),
         ]
@@ -166,3 +169,62 @@ class EarlyTraction(Policy):
     def offset_mm(self, obs):
         left, right = obs["pad_history"][-2]["downward_n"]
         return 7 if right > left else -7
+
+
+class Gimbal(Policy):
+    """Turn joint 7 while airborne, then restore the original grasp attitude."""
+
+    yaw = np.pi / 6
+    probe_ms = 900
+    # Extra margin for the low corner as the gripped cube rolls between the pads.
+    normal_gap = 1.65
+
+    def reset(self):
+        super().reset()
+        self.probe = 0
+        self.horizontal = 0
+        self.lateral = 0
+        self.torque = []
+
+    def offset_mm(self, obs):
+        return self.horizontal
+
+    def project(self, first, turned, weight):
+        # The world-Y torque senses x = x0 cos(yaw) - y0 sin(yaw).
+        # The known offset is 7 mm along one of the two axes. Compare the
+        # initial X projection to the midpoint between zero and 7 mm.
+        if abs(first) > 0.0035 * weight:
+            return (7 if first > 0 else -7), 0
+        return 0, (-7 if turned > 0 else 7)
+
+    def act(self, obs):
+        if self.step == 7 and self.probe < 2:
+            q = obs["joints"]["qpos"].copy()
+            reading = obs["pad_history"][-1]
+            self.torque.append(reading["moment_y_nm"])
+            if self.probe == 0:
+                if self.estimate_mass(reading) is None:
+                    return "stop"
+                # The last joint points down, so subtract to produce a positive world yaw.
+                self.zero = q[6]
+                q[6] -= self.yaw
+            else:
+                self.horizontal, self.lateral = self.project(*self.torque, self.load)
+                q[6] = self.zero
+            self.probe += 1
+            return [*q, 44, self.probe_ms]
+        return super().act(obs)
+
+
+class NoProbe(Gimbal):
+    """Same duration and grip as the yaw probe, positive Y guess at zero moment."""
+
+    yaw = 0
+
+
+class ReverseY(Gimbal):
+    """Keep the active probe but invert the inferred transverse sign."""
+
+    def project(self, first, turned, weight):
+        x, y = super().project(first, turned, weight)
+        return x, -y

@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and twelve paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The twelve experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and twelve paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. Experiments score complete groups of matched episodes.
 
 ## Run one task
 
@@ -74,6 +74,7 @@ The agent controls seven absolute joint angles, aperture and duration. It receiv
 | 0–15 | Two masses, centered contents | Both placements in each adjacent pair |
 | 16–47 | Both masses crossed with a center of mass 7 mm left or right | All four placements per group starting at a multiple of four |
 | 48–79 | Same loads as 16–47, plus pitch moment readings at 0.001 N m resolution | All four placements per group |
+| 80–143 | Gimbal. Two masses crossed with a 7 mm offset in one of four directions, ±X or ±Y | All eight placements per reference mark |
 
 Run each condition separately. Partial groups earn zero. The first command runs a vision and touch controller. The second runs the signed-in Astra client live. Add `--renderer cycles` with Blender on PATH for the f/11 workshop cameras.
 
@@ -89,6 +90,24 @@ reasoning-bench replay runs/scale-offset-astra
 Try `EarlyTraction` on seeds 16–47 and `Moment` on 48–79. The former compares the two finger loads during a low lift. The latter uses the sign of the measured pitch moment. The same total weight can require placements 14 mm apart when kept in the starting orientation. Turning the cube can change that relationship. A [quarter turn](../../docs/research/trials/scale-transfer-audit-001/scale-quarter-turn.json) solved both signs at one reference setting.
 
 **Physical scoring** runs every millisecond. Carry the cube above 100 mm with at least 0.5 N per pad for 50 ms. Keep the arm clear of the bench and instrument. Release over the right mat with a positive lowest-corner gap of at most 6 mm. Loading the beam before release, touching the cube again, rail support or a 20 ms mean normal force of 5 N or more ends the attempt. Withdraw to 340 mm with an opening of at least 60 mm. Within six seconds of landing, hold the angle inside tolerance and speed below 1°/s for 600 consecutive milliseconds. The simulator continues passive settling after withdrawal.
+
+### Gimbal
+
+The deck also rolls about its long axis. Placing the cube at the correct distance can still leave the deck tilted sideways. Hold roll within 0.75° and roll speed below 1°/s throughout the same 600 ms as pitch. A third camera looks along the beam. The teal stripe moves with the deck.
+
+| Wrist turned during weighing, −0.34° roll | Same load without the turn, +5.00° roll |
+| --- | --- |
+| ![End view with the weight offset compensated](../../docs/research/trials/gimbal-probe-001/scale-transfer-0081/observation-20-2.png) | ![End view with the beam at its roll stop](../../docs/research/trials/gimbal-still-001/scale-transfer-0081/observation-20-2.png) |
+
+These are policy inputs after 20 commands on seed 81, while the scale is still settling. The example uses the wrist moment before and after a 30° turn to estimate the hidden offset. Substitute `NoProbe` to hold the wrist still or `ReverseY` to reverse the lateral correction. For a live agent use `--named-joints --model codex/gpt-6.3-astra --max-calls 16 --live` in place of the policy flag and its value.
+
+```bash
+reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-only \
+  --policy examples/scale_transfer.py:Gimbal --seeds 80 81 82 83 84 85 86 87 \
+  --save-frames --out runs/gimbal
+reasoning-bench replay runs/gimbal
+python -m tools.check_gimbal_optics --stage saved --saved-run runs/gimbal --out runs/end-view
+```
 
 [Measurements, failures and limitations](../../docs/research/campaign.md#scale-transfer) · [Grading code](scale_transfer.py)
 
@@ -953,32 +972,32 @@ Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The 
 
 | Recorded pose | Task | Reasoning and success condition |
 | --- | --- | --- |
-| [![Span Bridge](gallery/span-bridge.png)](gallery/span-bridge.png) | **05 · Span Bridge**<br>`span-bridge`<br>[Replay data](../../docs/baselines/lab/development/span-bridge/episode.json) | **Load paths and matching support heights**<br>Choose two equally tall piers. Both must carry the brass deck after release. |
-| [![Friction Lift](gallery/friction-lift.png)](gallery/friction-lift.png) | **06 · Friction Lift**<br>`friction-lift`<br>[Replay data](../../docs/baselines/lab/development/friction-lift/episode.json) | **Active mass identification under bounded grip**<br>Use a weak grasp to locate the light case. Deliver it and leave the others at home. |
-| [![Cantilever](gallery/cantilever.png)](gallery/cantilever.png) | **07 · Cantilever**<br>`cantilever`<br>[Replay data](../../docs/baselines/lab/development/cantilever/episode.json) | **Stack stability and nested centres of mass**<br>Project the top bar beyond the pedestal while every layer still supports the load above it. |
-| [![Twin Pin](gallery/twin-pin.png)](gallery/twin-pin.png) | **08 · Twin Pin**<br>`twin-pin`<br>[Replay data](../../docs/baselines/lab/development/twin-pin/episode.json) | **Relative spacing and insertion clearance**<br>Match the spacing of two teeth to the socket, then insert the plug to full depth. |
-| [![Pallet Cycle](gallery/pallet-cycle.png)](gallery/pallet-cycle.png) | **09 · Pallet Cycle**<br>`pallet-cycle`<br>[Replay data](../../docs/baselines/lab/development/pallet-cycle/episode.json) | **Permutation planning with one empty bay**<br>Reorder the front row using one empty rear bay. An occupied bay can jam the grasp. |
+| [![Span Bridge](gallery/span-bridge.png)](gallery/span-bridge.png) | <a name="span-bridge"></a>**05 · Span Bridge**<br>`span-bridge`<br>[Replay data](../../docs/baselines/lab/development/span-bridge/episode.json) | **Load paths and matching support heights**<br>Choose two equally tall piers. Both must carry the brass deck after release. |
+| [![Friction Lift](gallery/friction-lift.png)](gallery/friction-lift.png) | <a name="friction-lift"></a>**06 · Friction Lift**<br>`friction-lift`<br>[Replay data](../../docs/baselines/lab/development/friction-lift/episode.json) | **Active mass identification under bounded grip**<br>Use a weak grasp to locate the light case. Deliver it and leave the others at home. |
+| [![Cantilever](gallery/cantilever.png)](gallery/cantilever.png) | <a name="cantilever"></a>**07 · Cantilever**<br>`cantilever`<br>[Replay data](../../docs/baselines/lab/development/cantilever/episode.json) | **Stack stability and nested centres of mass**<br>Project the top bar beyond the pedestal while every layer still supports the load above it. |
+| [![Twin Pin](gallery/twin-pin.png)](gallery/twin-pin.png) | <a name="twin-pin"></a>**08 · Twin Pin**<br>`twin-pin`<br>[Replay data](../../docs/baselines/lab/development/twin-pin/episode.json) | **Relative spacing and insertion clearance**<br>Match the spacing of two teeth to the socket, then insert the plug to full depth. |
+| [![Pallet Cycle](gallery/pallet-cycle.png)](gallery/pallet-cycle.png) | <a name="pallet-cycle"></a>**09 · Pallet Cycle**<br>`pallet-cycle`<br>[Replay data](../../docs/baselines/lab/development/pallet-cycle/episode.json) | **Permutation planning with one empty bay**<br>Reorder the front row using one empty rear bay. An occupied bay can jam the grasp. |
 
 ### Mechanisms
 
 | Recorded pose | Task | Reasoning and success condition |
 | --- | --- | --- |
-| [![Crossbolt](gallery/crossbolt.png)](gallery/crossbolt.png) | **10 · Crossbolt**<br>`crossbolt`<br>[Replay data](../../docs/baselines/lab/development/crossbolt/episode.json) | **Mechanical interlocks and reversible sequences**<br>Withdraw the bolts, clear a sliding carriage and restore the mechanism. |
-| [![Abacus](gallery/abacus.png)](gallery/abacus.png) | **11 · Abacus**<br>`abacus`<br>[Replay data](../../docs/baselines/lab/development/abacus/episode.json) | **Unilateral contact, grouping and spatial arithmetic**<br>Align selected counters with brass dots while preserving the other counters. |
-| [![Index Wheel](gallery/index-wheel.png)](gallery/index-wheel.png) | **12 · Index Wheel**<br>`index-wheel`<br>[Replay data](../../docs/baselines/lab/development/index-wheel/episode.json) | **Rotary indexing and tangential contact**<br>Turn an offset crank through a sequence of arcs until the pointer reaches the target. |
-| [![Rocker Bank](gallery/rocker-bank.png)](gallery/rocker-bank.png) | **13 · Rocker Bank**<br>`rocker-bank`<br>[Replay data](../../docs/baselines/lab/development/rocker-bank/episode.json) | **Lever inversion and relative orientation**<br>Press the correct end of each lever so the specified side finishes higher. |
-| [![Spring Latch](gallery/spring-latch.png)](gallery/spring-latch.png) | **14 · Spring Latch**<br>`spring-latch`<br>[Replay data](../../docs/baselines/lab/development/spring-latch/episode.json) | **Compression, shear and mechanical capture**<br>Compress each plunger and slide the steel ear under its keeper before release. |
+| [![Crossbolt](gallery/crossbolt.png)](gallery/crossbolt.png) | <a name="crossbolt"></a>**10 · Crossbolt**<br>`crossbolt`<br>[Replay data](../../docs/baselines/lab/development/crossbolt/episode.json) | **Mechanical interlocks and reversible sequences**<br>Clear the carriage path. Restore the bolts on levels 2 and 3. |
+| [![Abacus](gallery/abacus.png)](gallery/abacus.png) | <a name="abacus"></a>**11 · Abacus**<br>`abacus`<br>[Replay data](../../docs/baselines/lab/development/abacus/episode.json) | **Unilateral contact, grouping and spatial arithmetic**<br>Align selected counters with brass dots while preserving the other counters. |
+| [![Index Wheel](gallery/index-wheel.png)](gallery/index-wheel.png) | <a name="index-wheel"></a>**12 · Index Wheel**<br>`index-wheel`<br>[Replay data](../../docs/baselines/lab/development/index-wheel/episode.json) | **Rotary indexing and tangential contact**<br>Turn an offset crank through a sequence of arcs until the pointer reaches the target. |
+| [![Rocker Bank](gallery/rocker-bank.png)](gallery/rocker-bank.png) | <a name="rocker-bank"></a>**13 · Rocker Bank**<br>`rocker-bank`<br>[Replay data](../../docs/baselines/lab/development/rocker-bank/episode.json) | **Lever inversion and relative orientation**<br>Press the correct end of each lever so the specified side finishes higher. |
+| [![Spring Latch](gallery/spring-latch.png)](gallery/spring-latch.png) | <a name="spring-latch"></a>**14 · Spring Latch**<br>`spring-latch`<br>[Replay data](../../docs/baselines/lab/development/spring-latch/episode.json) | **Compression, shear and mechanical capture**<br>Compress each plunger and slide the steel ear under its keeper before release. |
 
 ### Sliding and impacts
 
 | Recorded pose | Task | Reasoning and success condition |
 | --- | --- | --- |
-| [![Shuffleboard](gallery/shuffleboard.png)](gallery/shuffleboard.png) | **15 · Shuffleboard**<br>`shuffleboard`<br>[Replay data](../../docs/baselines/lab/development/shuffleboard/episode.json) | **Infer sliding friction and time a release**<br>Calibrate a push on a spare slider and brake by choosing the duration before release. |
-| [![Impact Relay](gallery/relay-impact.png)](gallery/relay-impact.png) | **16 · Impact Relay**<br>`relay-impact`<br>[Replay data](../../docs/baselines/lab/development/relay-impact/episode.json) | **Transfer momentum under a protective cover**<br>Strike the first puck to move the second under a cover without crossing the foul line. |
-| [![Offset Gates](gallery/elbow-route.png)](gallery/elbow-route.png) | **17 · Offset Gates**<br>`elbow-route`<br>[Replay data](../../docs/baselines/lab/development/elbow-route/episode.json) | **Route a slider through staggered openings**<br>Thread a tile through offset openings using separate contact strokes. |
-| [![Sliding Rack](gallery/rack-sort.png)](gallery/rack-sort.png) | **18 · Sliding Rack**<br>`rack-sort`<br>[Replay data](../../docs/baselines/lab/development/rack-sort/episode.json) | **Plan a spatial permutation using one vacant station**<br>Permute five tiles by pushing into the vacancy. A push can change access to other tiles. |
-| [![Slot Turn](gallery/slot-turn.png)](gallery/slot-turn.png) | **19 · Slot Turn**<br>`slot-turn`<br>[Replay data](../../docs/baselines/lab/development/slot-turn/episode.json) | **Use a fence to rotate and feed a skewed billet**<br>Turn a skewed billet against a fence before feeding it into a narrow slot. |
-| [![Domino Fork](gallery/domino-fork.png)](gallery/domino-fork.png) | **20 · Domino Fork**<br>`domino-fork`<br>[Replay data](../../docs/baselines/lab/development/domino-fork/episode.json) | **Predict separate cascades and preserve fragile branches**<br>Tip only the chosen branches. Preserve the neighboring dominoes. |
+| [![Shuffleboard](gallery/shuffleboard.png)](gallery/shuffleboard.png) | <a name="shuffleboard"></a>**15 · Shuffleboard**<br>`shuffleboard`<br>[Replay data](../../docs/baselines/lab/development/shuffleboard/episode.json) | **Infer sliding friction and time a release**<br>Time a push to stop at the target. On levels 2 and 3, probe friction with a spare slider. |
+| [![Impact Relay](gallery/relay-impact.png)](gallery/relay-impact.png) | <a name="relay-impact"></a>**16 · Impact Relay**<br>`relay-impact`<br>[Replay data](../../docs/baselines/lab/development/relay-impact/episode.json) | **Transfer momentum under a protective cover**<br>Strike the first puck to move the second under a cover without crossing the foul line. |
+| [![Offset Gates](gallery/elbow-route.png)](gallery/elbow-route.png) | <a name="elbow-route"></a>**17 · Offset Gates**<br>`elbow-route`<br>[Replay data](../../docs/baselines/lab/development/elbow-route/episode.json) | **Route a slider through staggered openings**<br>Thread a tile through offset openings using separate contact strokes. |
+| [![Sliding Rack](gallery/rack-sort.png)](gallery/rack-sort.png) | <a name="rack-sort"></a>**18 · Sliding Rack**<br>`rack-sort`<br>[Replay data](../../docs/baselines/lab/development/rack-sort/episode.json) | **Plan a spatial permutation using one vacant station**<br>Permute five tiles by pushing into the vacancy. A push can change access to other tiles. |
+| [![Slot Turn](gallery/slot-turn.png)](gallery/slot-turn.png) | <a name="slot-turn"></a>**19 · Slot Turn**<br>`slot-turn`<br>[Replay data](../../docs/baselines/lab/development/slot-turn/episode.json) | **Use a fence to rotate and feed a skewed billet**<br>Turn a skewed billet against a fence before feeding it into a narrow slot. |
+| [![Domino Fork](gallery/domino-fork.png)](gallery/domino-fork.png) | <a name="domino-fork"></a>**20 · Domino Fork**<br>`domino-fork`<br>[Replay data](../../docs/baselines/lab/development/domino-fork/episode.json) | **Predict separate cascades and preserve fragile branches**<br>Tip only the chosen branches. Preserve the neighboring dominoes. |
 
 ## Robot interface
 

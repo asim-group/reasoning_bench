@@ -88,7 +88,9 @@ def describe(task):
             "Level 3 withholds the reference mark from the text. "
             + scoring
             + " On seeds 16–47 solve both masses and both load offsets per mark for credit. "
-            "Seeds 48–79 repeat the same cases with a pitch moment sensor. Run each set separately."
+            "Seeds 48–79 repeat the same cases with a pitch moment sensor. "
+            "On 80–143 the beam also rolls. Solve both masses at four internal offsets per mark. "
+            "Start with seeds 80 through 87. Run each set separately."
         )
         return 0
     if task == "flywheel":
@@ -497,7 +499,11 @@ def _summary(rows, *, hand_load_profile=True):
         result["fitted_pads"] = True
     if first.get("camera_noise"):
         result["camera_noise"] = first["camera_noise"]
-    if first["task"] in EXPERIMENTS:
+    if first["task"] == "scale-transfer" and result.get("condition") == "gimbal":
+        from .gimbal import score
+
+        result.update(score(rows))
+    elif first["task"] in EXPERIMENTS:
         by_seed = {row["seed"]: row["success"] for row in rows}
         pairs = {seed // 2 for seed in by_seed}
         solved = sum(bool(by_seed.get(2 * i) and by_seed.get(2 * i + 1)) for i in pairs)
@@ -633,6 +639,11 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "gimbal_groups" in result:
+            print(
+                f"Both masses and all four offsets   {result['groups_solved']}/{result['gimbal_groups']}"
+                f"   Missing episodes {result['missing']}"
+            )
         if "load_groups" in result:
             print(
                 f"Both masses and offsets   {result['groups_solved']}/{result['load_groups']}"
@@ -865,6 +876,17 @@ def _zero_sign(value):
 
 def _verify(case, row, video):
     is_named = row.get("named_joints", False)
+    if (
+        row["task"] == "scale-transfer"
+        and row["seed"] >= 80
+        and row["model"] != "reference"
+        and (
+            not row.get("camera_only")
+            or not row["calls"]
+            or any(len(call["image_sha256"]) != 3 for call in row["calls"])
+        )
+    ):
+        raise ValueError(f"Expected three Gimbal views for {case}")
     if "named_joints" in row and (is_named is not True or not row["calls"]):
         raise ValueError(f"Invalid named joint record for {case}")
     if "motion_pair" in row:

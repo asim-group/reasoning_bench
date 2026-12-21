@@ -19,6 +19,10 @@ On the first centered pair, [Astra](trials/scale-transfer-astra-001/) sent 13 an
 | [Ignore the offset](trials/scale-transfer-centered-001/), 240 mm | 0/4 | 0/1 quartet |
 | [Compare pad forces during lift](trials/scale-transfer-offset-001/), 240 and 156 mm | 8/8 | 2/2 quartets |
 | [Measure pitch moment](trials/scale-transfer-moment-001/), 240 mm | 4/4 | 1/1 quartet |
+| [Astra with pad forces](trials/scale-transfer-offset-astra-002/), seeds 16–19 on retry | 2/4 | 0/1 quartet |
+| [Astra with pad forces and pitch moment](trials/scale-transfer-moment-astra-001/), seeds 48–51 | 1/4 | 0/1 quartet |
+
+Both failed placements in the retry loaded the beam before the fingers released. With the moment sensor the three failures were early loading, an arm collision and an overload. The eight episodes replayed and all 96 request images matched their hashes. A single run on each quartet cannot establish whether the additional sensor helped.
 
 **Why vary the contents?** A 200 g cube needs a centered placement at 120 mm against a 100 g reference at 240 mm. Moving its center of mass by 7 mm changes the geometric placement to 113 or 127 mm in the initial orientation. A [separate dynamics check](trials/scale-transfer-audit-001/scale-transfer-com.json) found that a difference of just 0.1 N early in the lift could distinguish two cases with identical rounded readings at the later hold. That cue worked on 35 of 36 perturbed grips. Pitch sign worked on all 36. Neither result proves that tactile sensing is necessary. Servo deflection can also reveal a load.
 
@@ -32,6 +36,24 @@ On the first centered pair, [Astra](trials/scale-transfer-astra-001/) sent 13 an
 reasoning-bench replay docs/research/trials/scale-transfer-astra-001
 python -m tools.check_scale_optics docs/research/trials/scale-transfer-rgb-001
 ```
+
+### Two-axis balance
+
+The [Gimbal condition](../../tasks/lab/#gimbal) tests a weakness in the pitch-only version. A quarter turn can move the imbalance onto the other axis. Here the deck rolls too. The 200 g load permits about 1.4 mm of sideways error near equilibrium. A controller must hold pitch within 1.5° and roll within 0.75° together for 600 ms at level 3.
+
+| Controller on seeds 80–87 | Solved | Complete groups |
+| --- | ---: | ---: |
+| [Turn the wrist 30° and back](trials/gimbal-probe-001/) | 8/8 | 1/1 |
+| [Keep it still for the same time](trials/gimbal-still-001/) | 6/8 | 0/1 |
+| [Reverse the lateral correction](trials/gimbal-audit-001/gimbal-results.json) | 4/8 | 0/1 |
+
+The [independent controller sweep](trials/gimbal-audit-001/gimbal-results.json) solved 64/64 placements in 21 commands each. It used the top image to identify the reference mark and the hand moment to identify the offset. [All eight checked command sequences](trials/gimbal-audit-001/cli-audit.json) matched the full CLI. Across 16 lateral pairs the rounded numeric inputs were identical through the seventh command. Turning the wrist produced opposite signs.
+
+**A camera shortcut remains.** The cube rolls slightly in the grasp. A threshold on row 369 of the top camera, calibrated on the first group, allowed a controller to skip the wrist turn and solve seeds 136–143. Moving the sample one row in either direction cut lateral sign accuracy from 32/32 to 16/32. This result depends on the camera and grip. It rules out claiming that this task requires a particular probing motion.
+
+**Mechanical review.** An early shaft penetrated the mat by 2.58 mm. The [revised cradle](trials/gimbal-audit-001/mechanics.json) cleared the rear rail by at least 0.539 mm across 3,256 nominal poses. At the two extreme reference marks, all 16 known-load placements passed at both 1 and 0.5 ms. All 16 deliberately incorrect lateral placements failed. The bearing bores remain idealized. Compliant stops allowed transient roll up to 5.073°.
+
+**Image review.** A [calibrated reader](../../tools/check_gimbal_optics.py) recovered pitch and roll from the end stripe in [178 MuJoCo and Cycles captures](trials/gimbal-audit-001/optical-audit.json). Maximum errors were 0.011° and 0.108° respectively. It also read 168 saved end views per controller with and [without the wrist turn](trials/gimbal-audit-001/optical-still.json). A single frame cannot verify speed, contact or dwell time. These checks cover simulation only.
 
 ## Balance through the policy camera
 
@@ -2044,6 +2066,8 @@ The [840-sample check](trials/brake-840.json) retains all 800 earlier results. T
 The [880-sample check](trials/brake-880.json) retains the earlier refinements. It recorded 654 holds, 125 misses, 99 step-sensitive cases and two invalid runs. Sixteen remain unresolved.
 
 The [920-sample check](trials/brake-920.json) added 31 holds, four misses, four step-sensitive cases and one invalid run. Seventeen cases remain unresolved overall.
+
+The [960-sample check](trials/brake-960.json) added 30 holds, six misses and four step-sensitive cases. Sample 933 remains unresolved after refinement, bringing the total to 18.
 
 ### Earlier boundary cases
 

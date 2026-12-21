@@ -10,6 +10,7 @@ import numpy as np
 from balance import scene
 from balance.layout import Layout
 
+from . import gimbal
 from .core import Design
 
 PROFILE = "scale-transfer-v1"
@@ -27,14 +28,18 @@ MASSES = (120, 200)
 
 
 def condition(seed):
-    if type(seed) is not int or not 0 <= seed < 80:
-        raise ValueError("Scale Transfer uses seeds 0–79")
+    if type(seed) is not int or not 0 <= seed < 144:
+        raise ValueError("Scale Transfer uses seeds 0–143")
+    if seed >= 80:
+        return "gimbal"
     if seed < 16:
         return "centered"
     return "offset" if seed < 48 else "offset-moment"
 
 
 def load_case(seed):
+    if condition(seed) == "gimbal":
+        return gimbal.load(seed, MARKS)
     if condition(seed) == "centered":
         return *fixture(seed), 0
     # Repeat the same four physical cases with and without the torque sensor.
@@ -61,16 +66,20 @@ def instrument(mark, mass, offset=0):
     cube.set("pos", ".12 -.115 .025")
     if offset:
         # Two solid halves with different densities have equal second moments
-        # about the geometric origin. Translate Y and Z axes through the COM.
-        x = offset / 1000
+        # about the geometric origin. Translate the axes through the COM.
+        dx, dy = offset if isinstance(offset, tuple) else (offset, 0)
+        x, y = dx / 1000, dy / 1000
         kg = mass / 1000
         axial = kg * 0.05**2 / 6
-        cross = axial - kg * x * x
+        cross = axial - kg * (x * x + y * y)
         cube.find("geom[@name='cube0']").set("mass", "0")
         cube.insert(
             0,
             ET.Element(
-                "inertial", pos=f"{x} 0 0", mass=str(kg), diaginertia=f"{axial} {cross} {cross}"
+                "inertial",
+                pos=f"{x} 0 0" if x else f"0 {y} 0",
+                mass=str(kg),
+                diaginertia=f"{axial} {cross} {cross}" if x else f"{cross} {axial} {cross}",
             ),
         )
     ref = world.find(".//body[@name='reference']")
@@ -93,6 +102,8 @@ def instrument(mark, mass, offset=0):
             if part.get("mesh") or min(map(float, part.get("size").split())) >= 0.0005:
                 part.set("conaffinity", "18")
     ET.SubElement(world, "camera", name="side", **CAMERAS["side"])
+    if isinstance(offset, tuple):
+        gimbal.fit(world, beam)
     return ET.tostring(root, encoding="unicode")
 
 
@@ -100,6 +111,7 @@ def build(seed, level):
     if level not in (1, 2, 3):
         raise ValueError("Choose Scale Transfer level 1, 2 or 3")
     mark, mass, offset = load_case(seed)
+    two_axis = condition(seed) == "gimbal"
     tolerance = (6, 3, 1.5)[level - 1]
     description = (
         f"The reference is {mark} mm left of the pivot."
@@ -128,7 +140,16 @@ def build(seed, level):
         "Joint speed limits apply. Each command includes a 150 ms settling pause."
     )
 
-    if offset:
+    if two_axis:
+        prompt += (
+            " The beam also rolls about its long axis, up to 5 degrees either way. "
+            "Hold roll within 0.75 degrees and roll speed below 1 degree/s throughout the same 600 ms. "
+            "The third camera looks along -X. Its turquoise stripe shows roll. "
+            "The loose cube has two halves of different density. Its center of mass starts "
+            "7 mm along one of +X, -X, +Y or -Y from the center and rotates with the cube. "
+            "The hand senses the world Y moment about the fingertip midpoint."
+        )
+    elif offset:
         prompt += (
             " The loose cube has two solid halves of different density. Its center of mass "
             "is 7 mm to the left or right of the geometric center in its starting orientation. "
@@ -140,10 +161,15 @@ def build(seed, level):
     def observe(data):
         return {
             "angle_deg": round(degrees(data.joint("pivot").qpos[0]), 6),
+            **({"roll_deg": round(degrees(data.joint("roll").qpos[0]), 6)} if two_axis else {}),
             "cube_mm": (1000 * data.body("cube0").xpos).round(5).tolist(),
         }
 
     def level_and_still(data):
+        if two_axis:
+            roll = data.joint("roll")
+            if abs(degrees(roll.qpos[0])) > 0.75 or abs(degrees(roll.qvel[0])) >= 1:
+                return False
         joint = data.joint("pivot")
         return abs(degrees(joint.qpos[0])) <= tolerance and abs(degrees(joint.qvel[0])) < 1
 
@@ -160,7 +186,7 @@ def build(seed, level):
         sensor_profile=PROFILE,
         coupled_jaws=True,
         rate_limited=True,
-        cameras=CAMERAS,
+        cameras={**CAMERAS, "end": gimbal.END} if two_axis else CAMERAS,
         fixture_xml=instrument(mark, mass, offset),
         start_pose=(120, -115, 200, 70),
     )
@@ -174,6 +200,10 @@ class Transfer:
         self.cube, self.mat, self.table = (t.model.geom(s).id for s in ("cube0", "mat", "table"))
         self.block = t.data.body("cube0")
         self.beam = t.data.body("beam")
+        self.roll = t.data.joint("roll") if "end" in t.design.cameras else None
+        self.peak_roll = 0.0
+        self.peak_dwell_roll = 0.0
+        self.release_xy = None
         self.arm = t.model.geom_contype == 16
         self.wrench = np.zeros(6)
         self.window = deque([0.0] * round(0.02 / t.dt))
@@ -197,6 +227,8 @@ class Transfer:
             self.callback(t)
         if t.error:
             return
+        if self.roll is not None:
+            self.peak_roll = max(self.peak_roll, abs(degrees(self.roll.qpos[0])))
         pads = {}
         load = 0.0
         for i, c in enumerate(t.data.contact):
@@ -235,6 +267,7 @@ class Transfer:
         if self.lifted and not pads and self.release is None:
             self.release = t.ticks
             pos, self.gap = self.relative()
+            self.release_xy = (pos[:2] * 1000).round(4).tolist()
             if not (0 < pos[0] <= 0.300 and abs(pos[1]) <= 0.035 and 0 < self.gap <= 0.006):
                 t.error = "release_gap"
                 return
@@ -250,6 +283,10 @@ class Transfer:
             return
         steady = load > 0.1 and self.clear(t) and t.success() and self.relative()[0][0] > 0
         self.dwell = self.dwell + 1 if steady else 0
+        if self.roll is not None:
+            self.peak_dwell_roll = (
+                max(self.peak_dwell_roll, abs(degrees(self.roll.qpos[0]))) if steady else 0.0
+            )
         if t.ticks - self.landed >= round(6 / self.dt) and not self.balanced:
             t.error = "unbalanced"
 
@@ -267,7 +304,16 @@ class Transfer:
                 t._step()
 
     def result(self):
+        transverse = {}
+        if self.roll is not None:
+            transverse.update(
+                release_xy_mm=self.release_xy,
+                transverse_mm=round(float(self.relative()[0][1]) * 1000, 4),
+                peak_roll_deg=round(self.peak_roll, 5),
+                dwell_peak_roll_deg=round(self.peak_dwell_roll, 5),
+            )
         return {
+            **transverse,
             "lifted": self.lifted,
             "release_gap_mm": None if self.gap is None else round(self.gap * 1000, 4),
             "flight_ms": None

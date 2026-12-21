@@ -46,9 +46,21 @@ def main():
         warning=((0.85, 0.022, 0.004), 0.06, 0.33, 0.12),
     )
     studio.printed_scales(data["prints"])
+    if data.get("end_view"):
+        studio.bench_surround()
+        studio.softbox(
+            "End reflector",
+            (0.74, 0.36, 0.44),
+            (0.11, 0.38),
+            3.5,
+            (1, 0.95, 0.88),
+            (0.27, 0.10, 0.18),
+        )
     prototypes = {}
     objects = []
     for item in data["objects"]:
+        if item["name"].startswith("end_screw_"):
+            item["socket"] = True
         if item["name"] == "mat":
             item["material"] = "rubber"
         elif item["material"] == "oak":

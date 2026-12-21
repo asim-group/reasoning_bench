@@ -183,7 +183,7 @@ def frame_workbench(renderer, data, camera):
         camera == "detail"
         and mj.mj_name2id(data.model, mj.mjtObj.mjOBJ_MATERIAL, "socket_pin") >= 0
     )
-    if isinstance(camera, str) and camera != "side" and not front:
+    if isinstance(camera, str) and camera not in ("side", "end") and not front:
         return
     view = renderer.scene
 

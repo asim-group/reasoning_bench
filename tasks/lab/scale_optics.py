@@ -7,7 +7,7 @@ from PIL import Image
 
 from .cameras import camera_data
 
-FOCUS = {"top": 0.99, "side": 0.656}
+FOCUS = {"top": 0.99, "side": 0.656, "end": 0.49}
 
 
 class ScaleLens(BalanceCamera):
@@ -19,6 +19,8 @@ class ScaleLens(BalanceCamera):
     def description(self, t):
         camera = t.data.camera(self.view)
         settings = super().description(t)
+        if self.view == "end":
+            settings["end_view"] = True
         settings.update(
             top={
                 "pos": camera.xpos.tolist(),
@@ -35,8 +37,8 @@ class ScaleLens(BalanceCamera):
 
 
 def render(t, views, width, samples):
-    if not views or any(v not in FOCUS for v in views):
-        raise ValueError("Scale Transfer uses top and side views")
+    if not views or any(v not in FOCUS or v not in t.design.cameras for v in views):
+        raise ValueError("Unknown Scale Transfer camera")
     images = []
     for view in views:
         key = (view, samples)

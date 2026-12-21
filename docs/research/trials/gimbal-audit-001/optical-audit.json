@@ -1,0 +1,88 @@
+{
+  "scope": "End-view optical check for the Panda Gimbal. Each renderer supplies 512 by 512 perspective RGB.",
+  "method": "Fit a line through teal-weighted column centroids. Invert the pinhole projection of the 300.30 mm end face to obtain pitch from image height. Correct the slope for perspective to obtain signed roll. Compare both values with unrounded joints after fitting.",
+  "camera": {
+    "position_m": [
+      0.78,
+      0.1,
+      0.18
+    ],
+    "right": [
+      0,
+      1,
+      0
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "vertical_fov_deg": 26
+  },
+  "grid": "Frozen kinematic fixtures span both pitch stops, level, both roll stops, the ±0.75 degree boundary, and four off-axis combinations. They do not model applied forces.",
+  "motion": "Level 3 calibration transfers use examples.scale_transfer.Gimbal with initial MuJoCo top RGB and servo feedback rounded by the public sensor_readings function. End images are withheld from the controller. MuJoCo samples every command boundary. Cycles uses 8 samples at reset and after commands 5, 8, 18, 19, 20 and 21.",
+  "seeds": [
+    80,
+    82,
+    137,
+    143
+  ],
+  "limitations": "The reader requires the stated fixed camera. Subpixel motion and rounding affect readings close to the tolerance. A single image cannot verify speed, dwell time or contact.",
+  "overall": {
+    "images": 178,
+    "min_stripe_columns": 84,
+    "max_pitch_error_deg": 0.01043,
+    "max_roll_error_deg": 0.10744,
+    "max_stripe_fit_rms_px": 0.09022
+  },
+  "grid_mujoco": {
+    "images": 31,
+    "min_stripe_columns": 84,
+    "max_pitch_error_deg": 0.01043,
+    "max_roll_error_deg": 0.0744,
+    "max_stripe_fit_rms_px": 0.08295
+  },
+  "grid_cycles": {
+    "images": 31,
+    "min_stripe_columns": 84,
+    "max_pitch_error_deg": 0.00436,
+    "max_roll_error_deg": 0.06292,
+    "max_stripe_fit_rms_px": 0.09022
+  },
+  "live_mujoco": {
+    "images": 88,
+    "min_stripe_columns": 84,
+    "max_pitch_error_deg": 0.00827,
+    "max_roll_error_deg": 0.08532,
+    "max_stripe_fit_rms_px": 0.04805
+  },
+  "live_cycles": {
+    "images": 28,
+    "min_stripe_columns": 84,
+    "max_pitch_error_deg": 0.00842,
+    "max_roll_error_deg": 0.10744,
+    "max_stripe_fit_rms_px": 0.06607
+  },
+  "saved_run": {
+    "scope": "End camera from the recorded agent inputs. Verify each stored PNG against its image hash. Fit only its RGB, then compare with the logged state before that command.",
+    "renderer": "mujoco",
+    "seeds": [
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87
+    ],
+    "images": 168,
+    "distinct_reset_rgbs_per_reference": [
+      1
+    ],
+    "max_pitch_error_deg": 0.00674,
+    "max_roll_error_deg": 0.05668,
+    "min_stripe_columns": 84,
+    "max_stripe_fit_rms_px": 0.04872
+  }
+}

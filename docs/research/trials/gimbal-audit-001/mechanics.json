@@ -1,0 +1,116 @@
+{
+  "task": "scale-transfer-v1",
+  "condition": "gimbal",
+  "level": 3,
+  "mujoco": "3.14.0",
+  "geometry": {
+    "method": "Use mj_forward and signed mj_geomDistance including masked pairs. Compare fixed rig to moving assembly and pitch cradle to rolling assembly. For each of 8 reference marks, sweep pitch -18 to +18 and roll -5 to +5 degrees at 1 degree spacing. Project the eight stripe corners into the end camera. Check the lowest point of each moving solid using mesh vertices or primitive bounds.",
+    "production_poses": 3256,
+    "bearing": "The pitch cradle carries the pointer and rear pin. The deck rolls about its local X axis. The pin and collar have radii 3.2 and 6 mm, respectively, and share local center (0,37,0) mm.",
+    "beyond_nominal_limits": {
+      "method": "Also check all 32 corner poses at +/-18.01 degrees pitch and +/-5.1 degrees roll.",
+      "minimum_collar_to_rail_mm": 0.523321,
+      "minimum_pin_to_mat_mm": 1.159008
+    },
+    "max_element_error_vs_Ry_pitch_Rx_roll": 4.440892098500626e-16,
+    "max_pointer_rotation_error_vs_Ry_pitch": 2.220446049250313e-16,
+    "earlier_prototypes_penetration_mm": {
+      "pointer_on_rolling_beam_into_dial": 5.325599,
+      "pitch_cradle_7mm_radius_axle_into_mat": 2.578949,
+      "pitch_cradle_7mm_radius_axle_into_wood": 2.099634
+    },
+    "minimum_production_clearance_mm": {
+      "needle-dial": 3.3,
+      "needle-face": 3.9,
+      "needle-column": 1.0,
+      "cradle_collar-hub": 0.2,
+      "cradle_collar-rail_back": 0.539314,
+      "cradle_collar-mat": 0.592362,
+      "cradle_pin-mat": 1.221009,
+      "cradle_pin-plate": 3.412402,
+      "bar-post": 5.38149,
+      "plate-post": 15.179363,
+      "counterweight-column": 20.648842
+    },
+    "minimum_vertical_clearance_above_base_and_foot_mm": 40.31895,
+    "minimum_vertical_margin_to_image_edge_pct_of_height": 7.746043,
+    "idealized_joint_envelope_overlaps_mm": {
+      "cradle_pin-bar": 2.404471,
+      "cradle_pin-hub": 3.0,
+      "needle-hub": 4.0
+    },
+    "rubber_stop_overlap_at_joint_extrema_mm": 0.058982
+  },
+  "stability": {
+    "method": "Use the compiled beam subtree centroid and zero-velocity gravitational bias. The 40 g internal trim is at the pivot. For a load centered laterally with no mat slip, D = unloaded first moment minus mass times COM height. Near level the roll stiffness is gD and the 0.75 degree lateral tolerance is D tan(0.75 degrees) / mass. Inertia estimates use a uniform 50 mm cube.",
+    "unloaded_first_moment_kg_m": 0.028017998,
+    "unloaded_roll_stiffness_nm_per_rad": 0.274856557,
+    "roll_damping_nm_s_per_rad": 0.03,
+    "loaded_estimates": [
+      {
+        "mass_g": 120,
+        "restoring_nm_rad": 0.235420357,
+        "inertia_kgm2": 0.002491684,
+        "natural_hz": 1.547018944,
+        "damping_ratio": 0.619330895,
+        "roll_tolerance_mm": 2.617924986
+      },
+      {
+        "mass_g": 200,
+        "restoring_nm_rad": 0.209129557,
+        "inertia_kgm2": 0.002614798,
+        "natural_hz": 1.423340477,
+        "damping_ratio": 0.641452511,
+        "roll_tolerance_mm": 1.395339382
+      }
+    ],
+    "free_recovery": {
+      "method": "Without the arm, start at -18 degrees pitch. Release from either 5 degree roll limit at rest or from 4.8 degrees moving outward at 1 rad/s. Simulate 2 s at each extreme mark and 1 and 0.5 ms steps. The loose cube stays on the table.",
+      "runs": 16,
+      "only_rig_contact": "stop_left-bar",
+      "final_stop_n": [0.3414472, 0.7829588],
+      "final_pitch_deg": [-18.0041284, -18.0021582],
+      "peak_abs_roll_deg_by_step_ms": {
+        "1": 5.0541662,
+        "0.5": 5.072582
+      },
+      "longest_time_to_remain_inside_roll_and_speed_window_s": 0.624
+    }
+  },
+  "servo_placement": {
+    "method": "Use build(seed,3), Trial.act and Transfer with 10 rated direct joint commands. For seeds 80-87 and 136-143 use known mass, mark and COM offset. Aim for deck coordinates (100 mark / mass - dx, -dy) in mm at -18 degrees pitch plus 2 mm world Z. Open from 44 to 79 mm and withdraw 120 mm normal to the mat. At the final tick, compare roll with atan2(-mass times measured deck-frame COM Y, D).",
+    "target_axial_com_mm": [78.0, 200.0],
+    "passed_by_step_ms": {
+      "1": 16,
+      "0.5": 16
+    },
+    "landing_to_hold_completion_s": [3.1115, 3.634],
+    "max_abs_roll_deg": 0.243695,
+    "max_abs_roll_during_600ms_hold_deg": 0.226725,
+    "max_abs_roll_speed_during_hold_deg_s": 0.000514,
+    "max_abs_static_roll_prediction_error_deg": 6.794e-05,
+    "wrong_lateral_compensation_1ms": {
+      "method": "For all eight lateral offsets in these two groups place at Y=0, then repeat at Y=dy. Keep the correct X coordinate.",
+      "unbalanced_of_16": 16,
+      "final_abs_pitch_deg": [0.000941, 0.024994],
+      "final_abs_roll_deg": [1.914379, 5.000036],
+      "peak_abs_roll_deg": 5.038577
+    }
+  },
+  "onboard_weighing": {
+    "method": "Assume the reference mark is known. Add two commands after lifting to 205 mm. Increase joint 7 by pi/2 in 1.4 s, then undo in 1.4 s. Classify mass from the initial airborne pad sum against 1.57 N. Use the larger absolute world Y moment before or after yaw to select X or Y. Use its sign to select +/-7 mm. Run the compensated placement for 12 commands total.",
+    "known_mark_passes_at_1ms": 64,
+    "extreme_mark_passes_at_0.5ms": 16,
+    "minimum_load_decision_margin_n": 0.391,
+    "minimum_moment_magnitude_difference_nm": 0.0081,
+    "actor_quantization": {
+      "method": "Trial pad history is finer than the actor display. Repeat seeds 80-87 and 136-143 at 1 ms using the actual servo_observation function. Check identical final roll and all common Transfer fields. Rounding can move the two-pad sum by at most 0.1 N and the difference in moment magnitudes by at most 0.001 N m.",
+      "matched_replays": 16
+    }
+  },
+  "limitations": [
+    "These are deterministic physical checks. The controller assumes a known reference mark and uses numerical inverse kinematics. Camera margins are projections of geometry. Visual inference and occlusion are untested.",
+    "The pin and pointer enter idealized bearing envelopes. The model uses viscous joint damping. Bearing bores and internal stresses are unresolved. Negative clearances there measure attachment overlap.",
+    "The angular limits are compliant. Small transient overshoot is expected. The sampled nominal and overtravel positions do not establish exhaustive collision freedom."
+  ]
+}

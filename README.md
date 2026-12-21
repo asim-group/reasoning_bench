@@ -2,25 +2,53 @@
 
 [![Benchmark checks](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml/badge.svg)](https://github.com/asim-group/reasoning_bench/actions/workflows/test.yml) · [MIT](LICENSE) · [LLM agents](docs/agents.md) · [Policy API](docs/policies.md) · [Robots and URDFs](docs/robots.md) · [Evaluation](docs/evaluation.md)
 
-A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
+A MuJoCo benchmark for **agentic robotics**. A policy receives a language goal and sensor feedback, acts, and can revise its plan as the scene changes.
 
-Twelve [paired experiments](docs/research/campaign.md) test how a model uses physical feedback. In [Scale Transfer](tasks/lab/#scale-transfer), a Panda weighs a cube in its fingers and releases it onto a tilted beam. In [Flywheel](tasks/lab/#flywheel), a Panda must release a spinning disk early enough to coast to a narrow index. In [Bayonet](tasks/lab/#bayonet), the robot presses and turns a spring-loaded plug into one of two recesses. In [Reversing Rail](tasks/lab/#reversing-rail), a probe reveals which way a hidden drive moves a suspended load. In [Pendulum Dock](tasks/lab/#pendulum-dock), a Panda moves a cart and brakes its swinging load before release. In [Moving Catch](tasks/lab/#moving-catch), the robot releases a carriage and has to drop its brass stop into the moving cup. Two runs can produce identical images while the cup moves at different speeds. The experiments also cover alignment under occlusion, hidden loads and precision strikes. All twelve support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras.
+## [20 core tasks](tasks/)
 
-## [Tasks](tasks/)
+Use the `--task` identifier to run a task. To preview the goal and scoring rules for task 08, run `reasoning-bench describe twin-pin`. All policies receive a language prompt and proprioception. API agents also receive RGB by default. Other policies can request camera images with `--rgb`.
 
-| Task | Default embodiment | Default URDF | Policy inputs and reasoning |
+### 01–04 · Paired tasks
+
+Solve both variants of a pair to earn credit. Each layout mode or level has 20 development episodes and 60 test episodes.
+
+| Task | `--task` | Default arms and URDF | What the policy must do |
 | --- | --- | --- | --- |
-| 01 · [Linked Mazes](tasks/linked_mazes/) · `linked-mazes` | **Trossen WidowX 250** · one six-joint arm moves both pins through a rigid bar | [wx250s.urdf](reasoning_bench/assets/wx250s/wx250s.urdf) · `--robot wx250s` | RGB, tool pose and movement feedback for [planning two coupled paths](https://lavalle.pl/planning/ch4.pdf) and inferring hidden walls |
-| 02 · [Marble Maze](tasks/marble_maze/) · `marble-maze` | **Two SO-101 followers** · five joints per arm, one passive pivot per handle | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, [optional marble tracking](tasks/marble_maze/#tracking-without-ball-coordinates) and wrist loads for [bimanual control](https://pubmed.ncbi.nlm.nih.gov/39143119/), gravity and braking |
-| 03 · [Balance](tasks/balance/) · `balance` | **Franka Panda** · seven joints and two driven fingers lift matching weights | [Franka ROS panda.urdf](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | Needle motion or RGB for [active physical identification](https://arxiv.org/abs/2612.07122), object memory and predicting balance after a load moves |
-| 04 · [Four Marbles](tasks/four_marbles/) · `four-marbles` | **Two SO-101 followers** · five joints per arm tilt one open tray | [so101.urdf](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | RGB, four positions and velocities, pocket occupancy and wrist loads for [controlling several objects together](https://erikdemaine.org/papers/Tilt_ALGOSENSORS2013/) and braking without dislodging seated marbles |
-| 05–20 · [Panda manipulation lab](tasks/lab/) · 16 tasks | **Franka Panda** · contact-driven assembly, articulated fixtures and free objects | [panda.urdf](reasoning_bench/assets/panda/panda.urdf) · seven joints and a parallel gripper | Multi-view RGB, mechanism readings and joint feedback for load inference, stability, contact timing and spatial planning |
+| 01 · [Linked Mazes](tasks/linked_mazes/) | `linked-mazes` | One [Trossen WidowX 250](reasoning_bench/assets/wx250s/wx250s.urdf) · `--robot wx250s` | Use RGB and tool feedback to [plan two coupled paths](https://lavalle.pl/planning/ch4.pdf) and infer hidden walls. |
+| 02 · [Marble Maze](tasks/marble_maze/) | `marble-maze` | Two [SO-101 followers](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | [Coordinate both arms](https://pubmed.ncbi.nlm.nih.gov/39143119/) to steer and brake using RGB, wrist loads and [optional marble tracking](tasks/marble_maze/#tracking-without-ball-coordinates). |
+| 03 · [Balance](tasks/balance/) | `balance` | One [Franka Panda](reasoning_bench/assets/panda/panda.urdf) · `--robot panda` | [Infer hidden weights](https://arxiv.org/abs/2612.07122) from needle motion or RGB, remember each cube and choose a lever arm. |
+| 04 · [Four Marbles](tasks/four_marbles/) | `four-marbles` | Two [SO-101 followers](reasoning_bench/assets/so101/so101.urdf) · `--robot so101` | Use RGB, motion and wrist feedback to [steer four marbles together](https://erikdemaine.org/papers/Tilt_ALGOSENSORS2013/) without dislodging seated ones. |
 
-All policies receive a language prompt and proprioception. API agents also receive RGB by default. For other policies, add `--rgb` for camera images. The [task guides](tasks/) explain each test, its limits and the supporting research.
+For harder Marble Maze trials, [Runoff](tasks/marble_maze/#runoff) adds drops at turns and varies rolling inertia. [Escapement](tasks/marble_maze/#passive-gates) lets the robot probe a spring-loaded gate with the marble before choosing a side.
 
-Tasks 01–04 each have **20 dev and 60 test episodes** per layout mode or difficulty level. A pair scores only when the policy solves both variants. In [Marble Maze Runoff](tasks/marble_maze/#runoff), drops punish overshooting a turn. Inertia pairs change how the marble rolls. [Escapement](tasks/marble_maze/#passive-gates) hides which way a spring-loaded gate will open. The robot can test it with the marble before committing to a side.
+### 05–20 · [Panda manipulation lab](tasks/lab/)
 
-The [16 experimental tasks](tasks/lab/) each have three levels and score individual seeds. The [design loop](tasks/lab/#design-loop) generates load-bearing structures, tests policies and sends the simulated motion to a separate visual reviewer. [Watch Astra assemble five beams](tasks/lab/beam-50.mp4) or [inspect the level-3 joint trials](docs/baselines/lab/seed-2/).
+All 16 tasks use one seven-joint [Franka Panda](reasoning_bench/assets/panda/panda.urdf) with a parallel gripper. Each has three levels and scores individual episodes. Inputs include the goal, joint feedback, task measurements and optional multi-view RGB.
+
+| Task | `--task` | What the policy must do |
+| --- | --- | --- |
+| 05 · [Span Bridge](tasks/lab/#span-bridge) | `span-bridge` | Select two piers of equal height so both carry the deck after release. |
+| 06 · [Friction Lift](tasks/lab/#friction-lift) | `friction-lift` | Use a weak grasp to identify and deliver the light case. |
+| 07 · [Cantilever](tasks/lab/#cantilever) | `cantilever` | Extend a stack beyond its base while keeping each layer stable. |
+| 08 · [Twin Pin](tasks/lab/#twin-pin) | `twin-pin` | Match the tooth spacing to the socket and insert both pins fully. |
+| 09 · [Pallet Cycle](tasks/lab/#pallet-cycle) | `pallet-cycle` | Reorder the front row using one empty rear bay. |
+| 10 · [Crossbolt](tasks/lab/#crossbolt) | `crossbolt` | Clear the carriage path. Restore the bolts on levels 2 and 3. |
+| 11 · [Abacus](tasks/lab/#abacus) | `abacus` | Move selected counters onto marks without shifting their neighbors. |
+| 12 · [Index Wheel](tasks/lab/#index-wheel) | `index-wheel` | Turn an offset crank in stages until the pointer reaches its target. |
+| 13 · [Rocker Bank](tasks/lab/#rocker-bank) | `rocker-bank` | Choose which end of each lever to press to raise the requested side. |
+| 14 · [Spring Latch](tasks/lab/#spring-latch) | `spring-latch` | Compress a plunger and slide its tab under the keeper before release. |
+| 15 · [Shuffleboard](tasks/lab/#shuffleboard) | `shuffleboard` | Time a push to stop at the target. On levels 2 and 3, probe friction with a spare slider. |
+| 16 · [Impact Relay](tasks/lab/#relay-impact) | `relay-impact` | Strike one puck to move another under a cover without crossing the foul line. |
+| 17 · [Offset Gates](tasks/lab/#elbow-route) | `elbow-route` | Push a tile through staggered openings in the right sequence. |
+| 18 · [Sliding Rack](tasks/lab/#rack-sort) | `rack-sort` | Rearrange five tiles by pushing them into a single empty space. |
+| 19 · [Slot Turn](tasks/lab/#slot-turn) | `slot-turn` | Rotate a skewed block against a fence and feed it through a narrow slot. |
+| 20 · [Domino Fork](tasks/lab/#domino-fork) | `domino-fork` | Topple the requested branches while keeping the others upright. |
+
+[Watch Astra assemble five beams](tasks/lab/beam-50.mp4) · [Inspect level 3 joint trials](docs/baselines/lab/seed-2/) · [Generate a task](tasks/lab/#design-loop)
+
+### Additional experiments
+
+The [12 paired experiments](docs/research/campaign.md) are tracked separately from the core 20. They support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras. Try [Scale Transfer](tasks/lab/#scale-transfer) for weighing a cube in the gripper or [Flywheel](tasks/lab/#flywheel) for timing a release under hidden inertia.
 
 ### Choosing a robot
 
