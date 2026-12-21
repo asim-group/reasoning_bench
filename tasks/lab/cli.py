@@ -79,6 +79,7 @@ def describe(task):
             "The two RGB views show the grasp and the moving index. "
             "Use --seeds 32 33 for the contact timer and coarser finger sensors. "
             "Use --seeds 64 65 for the same pair with displaced cameras. "
+            "Use --seeds 96 97 for a concealed damper with angular free play. "
             "Add --motion-pair to observe 40 ms of side-view motion. "
             "Use --policy reference for a privileged calibration on the first pair. " + scoring
         )
@@ -186,6 +187,7 @@ def _options(args):
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
     if args.task == "pendulum-dock":
+        from . import dock_damper
         from .pendulum_dock import CONTACT_START
         from .pendulum_optics import shifted
 
@@ -193,6 +195,8 @@ def _options(args):
             raise ValueError("Run contact-timed and displacement-timed trials separately")
         if len({shifted(seed) for seed in seeds}) > 1:
             raise ValueError("Run fixed and displaced camera trials separately")
+        if len({seed in dock_damper.PAIR for seed in seeds}) > 1:
+            raise ValueError("Run the concealed damper trials separately")
     two_stage = False
     if args.task == "spring-latch":
         from .keeper import cohort, stages
@@ -272,11 +276,14 @@ def _options(args):
 def _summary(rows, *, hand_load_profile=True):
     first = rows[0]
     if first["task"] == "pendulum-dock":
+        from . import dock_damper
         from .pendulum_dock import CONTACT_PROFILE, CONTACT_START
         from .pendulum_optics import shifted
 
         if len({shifted(row["seed"]) for row in rows}) > 1:
             raise ValueError("Score fixed and displaced camera trials separately")
+        if len({row["seed"] in dock_damper.PAIR for row in rows}) > 1:
+            raise ValueError("Score the concealed damper trials separately")
         if any(row.get("motion_pair") != first.get("motion_pair") for row in rows):
             raise ValueError("Score single and paired side exposures separately")
         if any(
@@ -318,6 +325,8 @@ def _summary(rows, *, hand_load_profile=True):
     }
     if first["task"] == "pendulum-dock" and shifted(first["seed"]):
         result["camera_mount"] = "displaced"
+    if first["task"] == "pendulum-dock" and first["seed"] in dock_damper.PAIR:
+        result["damper"] = "free-play"
     if first.get("motion_pair"):
         result["motion_pair"] = True
     if first["task"] in EXPERIMENTS:

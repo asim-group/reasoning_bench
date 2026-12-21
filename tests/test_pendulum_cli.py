@@ -37,6 +37,8 @@ class PendulumCliTests(unittest.TestCase):
             ["--camera-only", "--seeds", 0, 32],
             ["--camera-only", "--seeds", 32, 64],
             ["--camera-only", "--seeds", 95, 96],
+            ["--camera-only", "--seeds", 32, 96],
+            ["--camera-only", "--seeds", 96, 98],
         ):
             self.cli(*flags, *extra, status=2)
             self.assertFalse(self.out.exists())

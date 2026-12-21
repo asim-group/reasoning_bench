@@ -78,6 +78,17 @@ For the [scripted motion controller](../../examples/pendulum_motion.py), replace
 
 Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 
+### Concealed rotary damper
+
+Seeds **96 and 97** share the same 85 mm target, insert position and total mass. A 6 g rotor inside the cart engages after 8.5° of free travel relative to the shaft. Its viscous resistance differs tenfold between trials. A gentle 12 mm probe leaves the rotor idle in both cases. The robot can learn about resistance during a larger motion and adjust its braking before it runs out of time.
+
+```bash
+reasoning-bench run --task pendulum-dock --interface servo --level 3 --camera-only \
+  --seeds 96 97 --model codex/gpt-6.3-astra --save-frames --out runs/damper --live
+```
+
+The [calibrated example](../../examples/pendulum_damper.py) reads the distance between the blue cart and the red marker after the fourth command. Use `--policy examples/pendulum_damper.py:Policy` in place of the model flag to try it. This condition scores separately from the free pendulum.
+
 ## Moving Catch
 
 The orange handle and its brass foot hold back the blue carriage. Lifting the handle starts the clock. The robot must drop the same object into the moving cup, then get its fingers out of the way. A second damper on the far rail can slow the carriage after the pickup. At level 3 an upright foot has only 8 mm of clearance on each side.

@@ -1227,6 +1227,16 @@ All commands replayed. The first eight mechanisms were used during controller de
 python -m tools.check_dock_sensing docs/research/trials/pendulum-shift-reg-001 --out runs/sensing.json
 ```
 
+### Can the first probe be inconclusive?
+
+The [concealed damper](../../tasks/lab/#concealed-rotary-damper) shares the same 66.45 mm insert position across both cases. The 260 g cart includes a 6 g internal rotor. A two-sided MuJoCo tendon limit couples the two hinge angles after 8.5° of free play. The two rotor damping coefficients are 0.00016 and 0.0016 N m s/rad. These are synthetic test values.
+
+| Lower damping after the fourth command | Higher damping after the same motion |
+| --- | --- |
+| ![Red marker 50.96 pixels from the cart](trials/pendulum-damper-001/pendulum-dock-0096/observation-4-1.png) | ![Red marker 42.84 pixels from the cart](trials/pendulum-damper-001/pendulum-dock-0097/observation-4-1.png) |
+
+Both cameras matched at reset and after each of the first three commands. The [seven-command controller](trials/pendulum-damper-001/) then moved the cart toward −10 mm in 380 ms. The two images above led it to use different approaches to the final mark. It held both cases for 375.5 ms. At 0.5 and 0.25 ms integration, the matching commands passed all four trials and the [exchanged finishes](trials/pendulum-damper-001/crossed.json) missed all four. This is evidence for one successful strategy. It leaves open whether a single robust trajectory can solve both loads.
+
 ### A shortcut before the timer starts
 
 The [independent physics review](trials/pendulum/physics.json) found that submillimetre movements could excite the bar without leaving the initial 0.5 mm window. The same probe put the two red tips about 5.88 mm apart. A privileged controller could wait 15 seconds for motion to decay and still finish. Both inertia assignments passed at both timesteps. Starting the clock at the first contact above 0.1 N stopped all four delayed attempts. The original six-command reference still completed in 1.906 and 1.816 seconds at the nominal step.

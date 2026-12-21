@@ -51,6 +51,9 @@ def camera_data(t, *, forward=False):
 def _cables(objects, poses, m, d):
     """Use MuJoCo's actual spatial tendon path for each frozen Cycles pose."""
     for i in range(m.ntendon):
+        # A fixed joint coupling has no visible cable path or material.
+        if d.ten_wrapnum[i] < 2:
+            continue
         begin = d.ten_wrapadr[i]
         points = d.wrap_xpos.reshape(-1, 3)[begin : begin + d.ten_wrapnum[i]]
         mat = m.material(m.tendon_matid[i])

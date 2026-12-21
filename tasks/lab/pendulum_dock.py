@@ -5,6 +5,7 @@ from random import Random
 
 import numpy as np
 
+from . import dock_damper
 from . import pendulum_optics as look
 from .assembly import mm
 from .core import Design
@@ -78,6 +79,8 @@ class Journey:
 def layout(seed, level):
     if type(seed) is not int or seed < 0 or level not in (1, 2, 3):
         raise ValueError("Choose a nonnegative seed and a level from 1 to 3")
+    if seed in dock_damper.PAIR:
+        return dock_damper.layout(seed)
     # Keep the mechanism identical across matched camera conditions.
     if look.shifted(seed):
         seed -= CONTACT_START
@@ -176,7 +179,7 @@ def build(slug, seed, level):
         (target, 150, 143, 24, 130 if deep else 160),
         (target, 150, 203, 54, 240),
     ]
-    return Design(
+    design = Design(
         prompt,
         world,
         {},
@@ -192,3 +195,4 @@ def build(slug, seed, level):
         settle_ms=50,
         sensor_profile=CONTACT_PROFILE if seed >= CONTACT_START else None,
     )
+    return dock_damper.attach(design, seed) if seed in dock_damper.PAIR else design
