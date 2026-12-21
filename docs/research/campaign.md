@@ -729,6 +729,8 @@ python -m tools.check_pad_monitor --out runs/pad-monitor.json
 python -m tools.check_keeper_trials docs/research/trials/keeper-astra-005 --frames --out runs/keeper-check.json
 ```
 
+We kept the guard, overhead view and model settings for a [shifted triplet](trials/keeper-astra-007/). Astra stopped on 147 and succeeded on 148 and 149. The guard never intervened. We verified all 27 exposures and retained the common reset and three final views. [Replaying the commands](trials/keeper-astra-007/transfer.json) at 2 ms and 1 ms preserved both successes. No sequence worked on either of the other channels in its triplet. This small transfer check leaves open whether Astra inferred the depths.
+
 ### Passive gates
 
 On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.
@@ -806,6 +808,8 @@ python -m tools.check_deck_seams --out runs/deck-seams.json
 ```
 
 The [early withdrawal trial](trials/union-early-001/) solved both sides of seed 364. We chose the timing change after observing the failure on this seed, so this is a targeted repair. On the [full seed 0 pair with Astra](trials/union-astra-001/), both arms grasped and lifted the tray. Wrist moments reached 0.18015 and 0.18049 N·m against a limit of 0.18 N·m. The episodes ended after 88 and 46 ticks. The [camera audit](trials/union-astra-001/audit.json) checked 26 decision requests and 74 exposures.
+
+We froze the new withdrawal rule and ran the complete two-arm task from the table. The scripted controller solved [all four cases on seeds 0 and 3](trials/union-early-002/) and [12/12 on seeds 17–22](trials/union-early-003/). In the second group the first distinct action within each pair came at tick 286–330. [Swapping the recorded joint sequences](trials/union-early-003/cross.json) and holding the final command to the 600-tick budget gave 0/12. The script generalizes across these sampled starting conditions. Replaying a successful sequence on the opposite gate still fails.
 
 On the original deck we also ran the [visual controller on fresh inspection frames](trials/gate-inspect-001/phases.json). It solved both sides of the seed 0 continuation for each combination of 1 and 0.5 ms before and after takeover, with a maximum final error below 0.381 mm. This is a separate controller demonstration. Each run starts from reset.
 
