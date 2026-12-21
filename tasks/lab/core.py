@@ -53,6 +53,7 @@ class Design:
     precision_load_cell: bool = False
     cameras: dict[str, dict[str, str]] | None = None
     remember_inspection: bool = False
+    warmup_fill: bool = False
     tendons: str = ""
     exposure_times: tuple[float, ...] = ()
     # Optional world yaw in radians for each waypoint of a private Panda path.

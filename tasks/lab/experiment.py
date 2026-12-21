@@ -38,7 +38,7 @@ def picture(trial, camera="top", width=512):
     with mj.Renderer(trial.model, height=width, width=width) as r:
         frame_workbench(r, camera_data(trial), camera)
         buffer = io.BytesIO()
-        Image.fromarray(capture(r)).save(buffer, "PNG")
+        Image.fromarray(capture(r, warmup_fill=trial.design.warmup_fill)).save(buffer, "PNG")
         return buffer.getvalue()
 
 

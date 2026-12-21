@@ -31,7 +31,7 @@ def _occlusion(depth, focal):
     return np.clip(1 - 0.065 * result, 0.65, 1)
 
 
-def capture(renderer):
+def capture(renderer, *, warmup_fill=False):
     """Integrate a finite key light. No object masks or task data enter the image."""
     scene = renderer.scene
     key = next((scene.lights[i] for i in range(scene.nlight) if scene.lights[i].castshadow), None)
@@ -43,6 +43,10 @@ def capture(renderer):
     samples = 12
     try:
         key.castshadow = False
+        if warmup_fill:
+            # A fresh GL context can round one fill channel differently on
+            # its first draw. Prime the same frozen scene before exposure.
+            renderer.render()
         fill = renderer.render().astype(np.float32)
         key.castshadow = True
         for i in range(samples):

@@ -508,6 +508,7 @@ def build(slug, seed, level):
         cameras=CAMERAS,
         tendons=tendons,
         remember_inspection=bool(case),
+        warmup_fill=bool(case),
         exposure_times=EXPOSURES if burst else (),
         template_hint="Drop templates span X in 20 mm steps. Adjust position and timing.",
     )
