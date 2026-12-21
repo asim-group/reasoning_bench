@@ -24,6 +24,53 @@ from tools.check_marble_agent import audit
 
 
 class WristTests(unittest.TestCase):
+    def test_agent_estimate_requires_wrist_data_and_replays_both_requests(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(ServoTrial, "image", return_value=np.zeros((8, 8, 3), dtype=np.uint8)),
+            patch("reasoning_bench.providers.resolve") as resolve,
+        ):
+            root = Path(tmp)
+            reply = call(
+                "servo",
+                left_grip=1,
+                right_grip=1,
+                left_mrad=[0, -14, -2, 16, 0],
+                right_mrad=[0, -14, -2, 16, 0],
+                ticks=7,
+            )
+            resolve.return_value.decide.side_effect = [reply, call("stop")] * 2
+            kwargs = {
+                "task": MARBLE,
+                "maze": "runoff",
+                "ball": "paired",
+                "camera_only": True,
+                "policy": "agent",
+                "model": "codex/test",
+                "progress": False,
+                "out": root,
+                "track": "servo",
+                "tray_estimate": True,
+            }
+            with self.assertRaisesRegex(ValueError, "wrist-sensors"):
+                run(**kwargs)
+            stats = run(wrist_sensors=True, **kwargs)
+            self.assertTrue(stats["tray_estimate"])
+            self.assertEqual(len(replay(root)), 2)
+            self.assertEqual(audit(root)["calls"], 4)
+            first, second = [
+                json.loads(c.kwargs["prompt"])["measurements"]
+                for c in resolve.return_value.decide.call_args_list[:2]
+            ]
+            self.assertIsNone(first["tray_estimate"])
+            self.assertEqual(set(second["tray_estimate"]), {"xy_mm", "vxy_mm_s"})
+            source = root / "agent.json"
+            record = json.loads(source.read_text())
+            record.pop("tray_estimate")
+            source.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "estimator setting"):
+                audit(root)
+
     @classmethod
     def setUpClass(cls):
         _, cls.arm = select_robot("so101", task=MARBLE)

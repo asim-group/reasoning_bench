@@ -58,7 +58,19 @@ def _request(client, on_wait, **kwargs):
 
 
 class RobotAgent:
-    def __init__(self, out, model, base_url, images, max_calls, save_frames, timeout, progress):
+    def __init__(
+        self,
+        out,
+        model,
+        base_url,
+        images,
+        max_calls,
+        save_frames,
+        timeout,
+        progress,
+        *,
+        tray_estimate=False,
+    ):
         from .providers import resolve
 
         if not math.isfinite(timeout) or timeout <= 0:
@@ -70,6 +82,7 @@ class RobotAgent:
         self.client = resolve(model, base_url=base_url)
         self.out, self.timeout, self.progress = out, timeout, progress
         self.max_calls, self.images, self.save_frames = max_calls, images, save_frames
+        self.tray_estimate = tray_estimate
         config = {
             "interface": "robot-tools-v1",
             "model": model,
@@ -78,6 +91,7 @@ class RobotAgent:
             "max_calls_per_episode": max_calls,
             "timeout_s": timeout,
             "system": SYSTEM,
+            **({"tray_estimate": True} if tray_estimate else {}),
         }
         if base_url:
             # The chosen host is useful for comparisons. Never save a private URL or key.
@@ -117,10 +131,10 @@ class RobotAgent:
         from .providers import ToolResponseError
         from .robot_tools import commands, describe, instructions, tools_for
 
-        current = describe(obs)
+        current = describe(obs, tray_estimate=self.tray_estimate)
         tools = tools_for(obs)
         frames = []
-        request = instructions(obs)
+        request = instructions(obs, tray_estimate=self.tray_estimate)
         if self.images == "always":
             frames.extend(self._views(obs))
         elif self.images == "on-demand":
@@ -214,7 +228,7 @@ class RobotAgent:
     def feedback(self, event, after, duration, executed):
         from .robot_tools import describe
 
-        result = describe(after)
+        result = describe(after, tray_estimate=self.tray_estimate)
         self._record(
             **event,
             status="motion",

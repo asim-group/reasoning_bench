@@ -102,6 +102,10 @@ def audit(folder):
     meta, episodes, _ = read_run(folder)
     check(meta["task"] == MARBLE and meta.get("camera_only"), "camera-only condition")
     config = json.loads((folder / "agent.json").read_bytes())
+    check(
+        config.get("tray_estimate", False) == meta.get("tray_estimate", False),
+        "tray estimator setting",
+    )
     original = events(folder)
     client = Recorded(folder, config, original)
     with (
@@ -129,6 +133,7 @@ def audit(folder):
             share_reset=meta.get("share_reset", False),
             support=meta.get("support"),
             wrist_sensors=meta.get("wrist_sensors", False),
+            tray_estimate=config.get("tray_estimate", False),
             union_deck=meta.get("union_deck", False),
             ball=meta.get("ball"),
             seeds=meta["seeds"],

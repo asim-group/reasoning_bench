@@ -401,6 +401,8 @@ def display(summary):
             condition += "  /  contact stand"
         if summary.get("wrist_sensors"):
             condition += "  /  wrist sensors"
+        if summary.get("tray_estimate"):
+            condition += "  /  tray estimate"
         if summary.get("union_deck"):
             condition += "  /  union deck"
     if "level" in summary:

@@ -28,6 +28,7 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "share_reset",
     "support",
     "wrist_sensors",
+    "tray_estimate",
     "union_deck",
     "ball",
 }
@@ -102,17 +103,17 @@ def access(
         settings["lighting"] = lighting
     if camera is not None:
         if (
-            camera not in ("perspective", "inspection")
+            camera not in ("perspective", "inspection", "skylight")
             or task != MARBLE
             or track != "servo"
             or not camera_only
         ):
             raise ValueError(f"--camera {camera} requires Marble Maze servo with --camera-only")
-        if camera == "inspection" and (
+        if camera in ("inspection", "skylight") and (
             maze != "escapement" or occlusion != "none" or lighting or renderer
         ):
             raise ValueError(
-                "--camera inspection requires uncovered Escapement with default rendering and lighting"
+                f"--camera {camera} requires uncovered Escapement with default rendering and lighting"
             )
         settings["camera"] = camera
     if (
@@ -151,7 +152,7 @@ def access(
         start_at_gate and (maze != "escapement" or not camera or support or occlusion != "none")
     ):
         raise ValueError(
-            "--start-at-gate requires uncovered --maze escapement with --camera perspective or inspection on the standard stand"
+            "--start-at-gate requires uncovered --maze escapement with --camera perspective, inspection or skylight on the standard stand"
         )
     if start_at_gate:
         settings["start_at_gate"] = True
@@ -321,6 +322,7 @@ def episode_identity(manifest):
         "share_reset",
         "support",
         "wrist_sensors",
+        "tray_estimate",
         "union_deck",
         "ball",
     )
@@ -353,6 +355,7 @@ def validate_robot(manifest):
             if manifest.get("track") == "servo" and manifest.get("camera") in (
                 "perspective",
                 "inspection",
+                "skylight",
             ):
                 required.add("camera")
                 if manifest.get("renderer") == "cycles":
@@ -366,6 +369,8 @@ def validate_robot(manifest):
                     required.add("support")
                 if manifest.get("wrist_sensors") is True:
                     required.add("wrist_sensors")
+                    if manifest.get("tray_estimate") is True and not manifest.get("builtin"):
+                        required.add("tray_estimate")
                 if manifest.get("union_deck") is True:
                     required.add("union_deck")
     if manifest["task"] == BALANCE:

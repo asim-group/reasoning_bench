@@ -160,6 +160,26 @@ python -m tools.check_turnstile runs/gate-agent --physics-only --out runs/gate-c
 
 See the [takeover trials](../../docs/research/campaign.md#taking-over-before-contact) for replay checks and the failure cases.
 
+### See the contact shadow and estimate tray drift
+
+The optional `skylight` camera uses the inspection lens and an off-axis source. The controller receives the 960 × 960 RGB images below. The simulation computes the same contact forces under either light. We [measured the lighting change](../../docs/research/trials/skylight/review.md) on matched motor trajectories.
+
+| Inspection | Skylight |
+| --- | --- |
+| ![Marble near the gate under the inspection light](../../docs/research/trials/skylight/me-0000-B-268-inspection.png) | ![Shadow under the marble with off-axis lighting](../../docs/research/trials/skylight/me-0000-B-268-skylight.png) |
+
+The two handle centers sit 30 mm above the tray origin. When the tray tilts, the handles' midpoint can move even if the tray center stays fixed. Add `--tray-estimate` to an agent with wrist sensors to report estimated center travel in millimeters and speed in millimeters per second. It combines public joint and orientation measurements. Grip flex and sensor rounding introduce errors.
+
+```bash
+reasoning-bench run --task marble-maze --robot so101 --interface servo \
+  --camera-only --camera skylight --maze escapement --start-at-gate --union-deck \
+  --wrist-sensors --tray-estimate --seeds 0 --model codex/gpt-6.3-astra \
+  --max-calls 72 --timeout 175 --save-frames --out runs/gate-skylight --live
+reasoning-bench replay runs/gate-skylight
+```
+
+The camera and estimator are independent. Switch to `--camera inspection` to keep the original illumination or omit `--tray-estimate` for the raw wrist interface. The estimate supplies no marble coordinates, gate state or motor targets.
+
 ### Rolling across tile boundaries
 
 Use `--union-deck` on SO-101 servo runs of Runoff, Turnstile or Escapement. The deck consists of adjoining boxes so that holes are physically open. A ball rolling across the join between two flat pieces can catch on a buried edge. This option treats the top as one continuous surface. Gravity, controller cadence, inertia and friction stay unchanged.

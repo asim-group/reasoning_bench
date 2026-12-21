@@ -22,8 +22,9 @@ def configure(trial):
         or trial.renderer is not None
         or mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "cover_0") >= 0
     ):
+        name = "Skylight" if trial.camera == "skylight" else "Inspection"
         raise ValueError(
-            "Inspection requires uncovered Escapement with default rendering and lighting"
+            f"{name} requires uncovered Escapement with default rendering and lighting"
         )
     trial.cameras.width = trial.cameras.height = WIDTH
     back = np.subtract(EYE, TARGET)
@@ -49,8 +50,8 @@ def configure(trial):
     mj.mj_camlight(m, trial.data)
 
 
-def image(trial):
-    """Average 16 clipped OpenGL exposures at one frozen pose, without stepping."""
+def image(trial, *, rays=_RAYS):
+    """Average clipped OpenGL exposures at one frozen pose, without stepping."""
     renderer = trial.cameras.top_scene(trial.data)
     scene = renderer.scene
     matte_arms(trial.model, scene)
@@ -58,12 +59,12 @@ def image(trial):
     position, direction = sun.pos.copy(), sun.dir.copy()
     frame = np.zeros((WIDTH, WIDTH, 3), dtype=np.uint16)
     try:
-        for ray in _RAYS:
+        for ray in rays:
             sun.dir[:] = ray / np.linalg.norm(ray)
             sun.pos[:] = -0.80 * ray
             frame += renderer.render()
     finally:
         sun.pos[:] = position
         sun.dir[:] = direction
-    n = len(_RAYS)
+    n = len(rays)
     return ((frame + n // 2) // n).astype(np.uint8)

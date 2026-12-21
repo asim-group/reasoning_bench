@@ -17,6 +17,7 @@ MAX_TRAVEL = 0.015
 MAX_SLOPE = 0.15
 MAX_EFFORT = 1.5
 MAX_MOMENT = 0.18
+INSPECTION_CAMERAS = ("inspection", "skylight")
 
 
 def validate_fixture(arm):
@@ -57,7 +58,7 @@ class ServoTrial(MarbleTrial):
         **kwargs,
     ):
         validate_fixture(arm)
-        if camera not in (None, "perspective", "inspection"):
+        if camera not in (None, "perspective", *INSPECTION_CAMERAS):
             raise ValueError("Unknown servo camera")
         if not camera_only:
             raise ValueError("Marble servo requires --camera-only")
@@ -75,7 +76,7 @@ class ServoTrial(MarbleTrial):
         self.wrist_sensors = wrist_sensors
         super().__init__(layout, arm=arm, camera_only=True, **kwargs)
         m = self.model
-        if self.camera in ("perspective", "inspection"):
+        if self.camera is not None:
             from .optics import perspective
 
             mode = kwargs.get("occlusion", "none")
@@ -83,7 +84,7 @@ class ServoTrial(MarbleTrial):
             if mode == "hard":
                 mj.mj_fwdPosition(m, self.data)
             mj.mj_camlight(m, self.data)
-            if self.camera == "inspection":
+            if self.camera in INSPECTION_CAMERAS:
                 from . import inspection
 
                 inspection.configure(self)
@@ -119,6 +120,10 @@ class ServoTrial(MarbleTrial):
             super().close()
 
     def image(self):
+        if self.camera == "skylight":
+            from . import skylight
+
+            return skylight.image(self)
         if self.camera == "inspection":
             from . import inspection
 
@@ -136,7 +141,7 @@ class ServoTrial(MarbleTrial):
     def video_frame(self):
         """Preserve the standard 1280 × 640 replay format for all policy cameras."""
         frame = super().video_frame()
-        if self.camera == "inspection":
+        if self.camera in INSPECTION_CAMERAS:
             from PIL import Image
 
             return np.asarray(Image.fromarray(frame).resize((1280, 640), Image.Resampling.LANCZOS))

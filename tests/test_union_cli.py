@@ -59,6 +59,42 @@ class UnionDeckCliTests(unittest.TestCase):
             )
         )
 
+    def test_model_comparison_keeps_skylight_and_estimator_conditions(self):
+        root = self.root / "lights"
+        flags = [
+            "run",
+            "--task",
+            "marble-maze",
+            "--models",
+            "codex/a",
+            "codex/b",
+            "--robot",
+            "so101",
+            "--interface",
+            "servo",
+            "--camera-only",
+            "--camera",
+            "skylight",
+            "--maze",
+            "escapement",
+            "--seeds",
+            "0",
+            "--union-deck",
+            "--tray-estimate",
+            "--out",
+            root,
+            "--json",
+        ]
+        self.assertIn("wrist-sensors", self.cli(*flags, status=2))
+        self.cli(*flags, "--wrist-sensors")
+        for i in (1, 2):
+            folder = root / f"model-{i:02d}"
+            meta, rows, _ = read_run(folder)
+            self.assertTrue(meta["tray_estimate"])
+            self.assertEqual(meta["camera"], "skylight")
+            self.assertEqual([row["tray_estimate"] for row in rows], [True, True])
+            self.assertEqual(audit(folder)["calls"], 2)
+
     def test_roundtrip_and_legacy_absence(self):
         base = self.root / "base"
         enabled = self.root / "union"

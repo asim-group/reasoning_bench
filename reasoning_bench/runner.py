@@ -220,6 +220,7 @@ def run(
     save_frames=False,
     start_at_gate=False,
     share_reset=False,
+    tray_estimate=False,
 ):
     """Evaluate every variant. Exceptions leave an incomplete, unscored run directory."""
     if task not in TASKS:
@@ -237,6 +238,10 @@ def run(
     elif robot is None:
         robot = "urdf"
     config = robot_config(robot, arm, task=task)
+    if tray_estimate and not (
+        task == MARBLE and policy == "agent" and track == "servo" and wrist_sensors
+    ):
+        raise ValueError("--tray-estimate requires a Marble Maze servo agent with --wrist-sensors")
     if task == MARBLE and track == "servo":
         from marble_maze.servo import validate_fixture
 
@@ -308,6 +313,7 @@ def run(
             save_frames,
             timeout,
             progress,
+            tray_estimate=tray_estimate,
         )
     else:
         agent = None if builtin else load_policy(policy, timeout=timeout)
@@ -323,6 +329,7 @@ def run(
         "seeds": list(seeds) if seeds is not None else None,
         "case_ids": [c.id for c in suite],
         "policy": _policy_label(policy, name or model),
+        **({"tray_estimate": True} if tray_estimate else {}),
         "builtin": builtin,
         "prompt": prompt,
         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),

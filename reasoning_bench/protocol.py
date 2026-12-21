@@ -163,7 +163,7 @@ def default_prompt(task, maze, *, start_at_gate=False):
 
 def policy_instructions(task, track, camera_only, camera=None, *, start_at_gate=False):
     """Keep the saved contract consistent with the channels sent to a policy."""
-    if task == MARBLE and camera in ("perspective", "inspection") and track == "servo":
+    if task == MARBLE and camera in ("perspective", "inspection", "skylight") and track == "servo":
         servo = _SERVO_ACTIONS
         if start_at_gate:
             servo = (

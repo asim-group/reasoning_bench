@@ -963,6 +963,23 @@ python -m tools.check_gate_approaches --workers 2 --out runs/approaches.json
 python -m tools.check_turnstile docs/research/trials/union-gate-001 --swap-images --out runs/swapped.json
 ```
 
+[A second Astra trial](trials/union-gate-astra-002/) encouraged short pulses. All 45 image requests were verified across 15 calls. B reached the workspace limit at tick 294 and A exceeded the handle moment limit at tick 285. We varied the step before and after the handoff independently and then refined the control phase to 0.25 and 0.125 ms. All 24 frozen replays across the [standard](trials/union-gate-astra-001/phases.json) and [short-pulse](trials/union-gate-astra-002/phases.json) prompts reproduced the original terminal reason and tick. The [scripted controller on the same inspection camera](trials/union-gate-inspect-001/) solved both cases. We then let it react to [fresh images](trials/union-gate-inspect-001/phases.json) at every combination of 1 and 0.5 ms before and after takeover. It solved all eight runs with a maximum final position error of 0.199 mm.
+
+#### How far has the tray center moved?
+
+The workspace check uses the tray origin. An encoder estimate of the midpoint between the grippers measures a different point, 30 mm above that origin in the tray frame. We subtract the rotated offset and use both pad Jacobians, joint rates and measured angular rates to estimate planar velocity. This uses the agent's rounded observations. It assumes small yaw and ignores grip flex.
+
+Across the [22 recorded model decisions](trials/tray-estimate.json), the RMS position error against the simulated tray origin dropped from 1.590 to 0.215 mm. The RMS speed vector error was 1.081 mm/s. Measuring all 69 control ticks exposed a larger maximum velocity error of 19.79 mm/s. The optional `--tray-estimate` condition records both the derived values and the original measurements. Neither earlier agent saw these estimates.
+
+#### Does a different light help?
+
+The [skylight view](trials/skylight/review.md) moves the light off the camera axis. Across [21 replayed exposures](trials/skylight/reexposure.json), the original camera reproduced every saved PNG digest. The two variants looked identical on all three precontact frames under each source. At tick 268 the contrast between two patches near the marble rose from 0.46 to 35.81 gray levels. The tracker found the ball on all 18 distinct frames, with median position error increasing from 0.427 to 0.525 mm. [EarlyRetreat](trials/union-gate-skylight-001/) solved both gate entries under this light. These are simulation and perception checks. The simulated lighting and material response still require a physical comparison.
+
+```bash
+python -m tools.audit_tray_estimate --out runs/tray-estimate.json
+python -m tools.compare_skylight docs/research/trials/union-gate-astra-001 --out runs/light.json --frames runs/lights
+```
+
 #### Can the camera resolve the narrow grooves?
 
 The 960 px inspection lens widens the projected 2.6 mm groove from about 3.4 to 5.6 pixels on [seed 0](trials/gate-inspect-001/inspection-0.json) and from 3.7 to 5.7 pixels on [seed 3](trials/gate-inspect-001/inspection-3.json). One groove on seed 3 loses contrast. The pairs match pixel for pixel at ticks 292 and 333 respectively. One tick later 6,234 and 6,668 pixels differ. These checks address visibility and hidden-state leakage. The shadows still show banding and we lack a matched physical camera recording.

@@ -81,7 +81,7 @@ class LiveViewer:
         self.context = None
         self.options = mj.MjvOption()
         self.top_options = mj.MjvOption()
-        self.perspective = manifest.get("camera") in ("perspective", "inspection")
+        self.perspective = manifest.get("camera") in ("perspective", "inspection", "skylight")
         self.top_options.geomgroup[ARM_GROUP] = int(self.perspective)
         robot = manifest["robot"].upper()
         if robot == "URDF":

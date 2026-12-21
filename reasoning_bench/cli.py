@@ -109,14 +109,19 @@ def parser():
         "Turnstile or Escapement, including the calibrated gate handoff.",
     )
     evaluate.add_argument(
+        "--tray-estimate",
+        action="store_true",
+        help="Estimate tray center and velocity for agents from public Marble Maze wrist and arm readings.",
+    )
+    evaluate.add_argument(
         "--wrist-sensors",
         action="store_true",
         help="Add encoder-derived handle midpoint and two six-axis handle readings on Marble Maze servo.",
     )
     evaluate.add_argument(
         "--camera",
-        choices=("perspective", "inspection"),
-        help="Oblique servo camera, or 960 px inspection lens for uncovered Escapement.",
+        choices=("perspective", "inspection", "skylight"),
+        help="Oblique servo camera, or 960 px inspection or skylight view of uncovered Escapement.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -325,6 +330,8 @@ def _compare(args, folder, options):
                 comparison["support"] = args.support
             if args.wrist_sensors:
                 comparison["wrist_sensors"] = True
+            if args.tray_estimate:
+                comparison["tray_estimate"] = True
             if args.union_deck:
                 comparison["union_deck"] = True
     if args.task == BALANCE:
@@ -358,6 +365,8 @@ def _compare(args, folder, options):
                 labels.append("contact stand")
             if comparison.get("wrist_sensors"):
                 labels.append("wrist sensors")
+            if comparison.get("tray_estimate"):
+                labels.append("tray estimate")
             if comparison.get("union_deck"):
                 labels.append("union deck")
         if "level" in comparison:
@@ -410,6 +419,12 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if (
+        args.command == "run"
+        and args.tray_estimate
+        and not (args.task == MARBLE and args.wrist_sensors and (args.model or args.models))
+    ):
+        raise ValueError("--tray-estimate requires a Marble Maze agent with --wrist-sensors")
     if (
         args.command == "run"
         and (args.pad_monitor or args.renderer in KEEPER_CAMERAS)
@@ -620,6 +635,7 @@ def dispatch(args):
             "start_at_gate": args.start_at_gate,
             "share_reset": args.share_reset,
             "wrist_sensors": args.wrist_sensors,
+            "tray_estimate": args.tray_estimate,
             "union_deck": args.union_deck,
             "ball": args.ball,
             "occlusion": args.occlusion,

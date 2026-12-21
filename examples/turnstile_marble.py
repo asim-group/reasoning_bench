@@ -1,6 +1,11 @@
 """Probe the one-way vane with the ball before choosing a side to cross.
 
 Use the SO-101 servo track with an uncovered tray and the perspective camera.
+Escapement also supports the inspection and skylight lenses. For example
+
+    reasoning-bench run --task marble-maze --maze escapement --robot so101 --track servo \
+        --camera-only --camera skylight --seeds 0 --policy examples/turnstile_marble.py:Policy
+
 The 20 Hz controller sees RGB, measured tilt and the previous motor targets.
 The reset image supplies the route. Later images reveal how far the violet
 vane turns when the ball nudges its right side. The ball backs away before

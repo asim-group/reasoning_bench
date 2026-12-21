@@ -1,7 +1,8 @@
 """One bounded robot operation per model decision, based on public observations only."""
 
-from math import radians
+from math import cos, radians, sin
 
+import numpy as np
 from marble_maze.control import LIFT, handles
 
 from .protocol import BALANCE, FOUR_MARBLES, MARBLE, TASK, TASKS
@@ -189,7 +190,48 @@ def _compact(value):
     return round(value, 6) if isinstance(value, float) else value
 
 
-def describe(obs):
+def _validate_tray_estimate(obs, enabled):
+    if enabled is False:
+        return
+    if (
+        enabled is not True
+        or obs.get("task") != MARBLE
+        or obs.get("track") != "servo"
+        or not {"midpoint_mm", "handle_wrenches"} <= obs.get("robot", {}).keys()
+    ):
+        raise ValueError("Tray estimate requires Marble Maze servo with wrist sensors")
+
+
+def estimate_tray(measurements):
+    """Estimate tray-center travel using only the values in a public agent request.
+
+    The pad midpoint lies 30 mm above the deck along its local normal. Use
+    roll and pitch for that offset, neglecting small yaw and treating measured
+    angular velocities as angle rates. This approximation excludes grip flex.
+    """
+    _validate_tray_estimate(measurements, True)
+    if not measurements["grasped"]:
+        return None
+    robot = measurements["robot"]
+    roll, pitch, wx, wy = measurements["proprio"][3:7]
+    midpoint = np.asarray(robot["midpoint_mm"][:2])
+    jacobian = np.asarray(robot["pad_jacobian"])[:, :2, :]
+    rates = np.asarray(robot["qvel"]).reshape(2, 5)
+    velocity = np.einsum("ijk,ik->ij", jacobian, rates).mean(axis=0)
+    normal = np.array([sin(pitch) * cos(roll), -sin(roll)])
+    rate = np.array(
+        [
+            wy * cos(pitch) * cos(roll) - wx * sin(pitch) * sin(roll),
+            -wx * cos(roll),
+        ]
+    )
+    return {
+        "xy_mm": (np.round(midpoint - 30 * normal, 1) + 0.0).tolist(),
+        "vxy_mm_s": (np.round(velocity - 30 * rate, 1) + 0.0).tolist(),
+    }
+
+
+def describe(obs, *, tray_estimate=False):
     """Copy the measured state. Image and goal travel separately in the model request."""
     keys = ("task", "track", "step", "remaining", "proprio", *_FIELDS[_task(obs)])
     state = {key: _compact(obs[key]) for key in keys if key in obs}
@@ -209,11 +251,15 @@ def describe(obs):
             )
             if k in robot
         }
+    if tray_estimate is not False:
+        _validate_tray_estimate(state, tray_estimate)
+        state["tray_estimate"] = estimate_tray(state)
     return state
 
 
-def instructions(obs):
+def instructions(obs, *, tray_estimate=False):
     """Explain coordinates, time and win conditions in terms of the available tools."""
+    _validate_tray_estimate(obs, tray_estimate)
     task = _task(obs)
     common = (
         "Each call returns fresh measurements unless the episode ends. "
@@ -271,7 +317,7 @@ def instructions(obs):
         else "red hole"
     )
     if obs["track"] == "servo":
-        if obs.get("camera") in ("perspective", "inspection"):
+        if obs.get("camera") in ("perspective", "inspection", "skylight"):
             sensing = (
                 "Images show the two arms and tray from a fixed perspective camera, 32.5 degrees "
                 "vertical field of view. Scale changes as you lift. Use image_times_ms to estimate "
@@ -305,6 +351,15 @@ def instructions(obs):
                 "distance from home. handle_wrenches gives left then right [Fx,Fy,Fz,Mx,My,Mz] "
                 "on the tray in world axes, N and N m, averaged over the last 10 ms. "
                 "The simulator checks instantaneous loads and travel every millisecond. "
+            )
+        if tray_estimate:
+            tray += (
+                "The 15 mm lateral travel limit applies at the tray center, 30 mm below the "
+                "handle midpoint along the tray normal. While grasped, tray_estimate gives "
+                "its approximate world [x,y] displacement from home in xy_mm and velocity "
+                "in vxy_mm_s. Both use the public encoders, pad Jacobians and tilt readings. "
+                "Velocity can change during a tick and holding targets does not stop motion "
+                "instantly. The estimate is null before grasping. "
             )
     goal = (
         "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
