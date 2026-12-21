@@ -156,6 +156,7 @@ class MarbleCyclesTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("BENCH_CYCLES") == "1", "requires Blender")
     def test_cycles_pair_and_lift(self):
+        stats = self.enterContext(cycles.exposure_cache())
         with self.trial(renderer="cycles") as t:
             before = state(t)
             reset = t.image()
@@ -174,4 +175,16 @@ class MarbleCyclesTests(unittest.TestCase):
         self.assertTrue(t.cycles.closed)
         with self.trial(renderer="cycles", ball="shell") as t:
             np.testing.assert_array_equal(reset, t.image())
+            self.assertEqual(stats, {"hits": 1, "misses": 1})
+            # A cold CPU render can round a few channels differently. Keep
+            # bitwise identity mandatory for the shared policy reset above.
+            with (
+                cycles.exposure_cache(enabled=False),
+                self.trial(renderer="cycles", ball="shell") as cold,
+            ):
+                fresh = cold.image()
+                self.assertIsNotNone(cold.cycles.process)
+            delta = np.abs(reset.astype(np.int16) - fresh)
+            self.assertLessEqual(delta.max(), 1)
+            self.assertLess(np.count_nonzero(delta), reset.size * 0.0001)
             self.assertIsNone(t.cameras.top)
