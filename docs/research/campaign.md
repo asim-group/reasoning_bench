@@ -1056,6 +1056,12 @@ reasoning-bench run --task four-marbles --interface servo --camera-only --robot 
 reasoning-bench replay runs/corner-test
 ```
 
+#### Can Astra solve the corner tray without IK?
+
+[Astra seated all four balls on both mirror layouts of seed 0](trials/four-servo-astra-001/). It sent 123 and 43 motion requests to the two SO-101 arms. The episodes used 783 and 249 control ticks. The agent saw skylight RGB, wrist measurements and a tray estimate derived from the robot. It had no ball coordinates or IK suggestions. This one pair on the continuous deck establishes that a direct joint interface alone leaves the original task solvable. The two layouts differ in their starts, so this run does not measure discrimination of hidden inertia.
+
+The [recovery record](trials/four-servo-astra-001/recovery.json) documents three transport timeouts on requests 115 and 116 of A. We reconstructed the completed commands and pending requests using the original images. We increased the transport timeout from 175 to 420 seconds after 115 completed requests. The 128-call budget per episode stayed fixed. Both command histories replayed. A fresh render during recovery differed at one pixel on call 36. A later [independent comparison](trials/four-servo-astra-001/comparison.json) reproduced all 483 distinct images across 494 exposures exactly. The compact archive includes the commands and image hashes. The original PNGs remain local.
+
 #### Direct model control on the interior tray
 
 On seed 0 under skylight, [Astra](trials/four-stagger-astra-001/) issued 64 requests across two matched inertia trials. We [verified 188 camera exposures](trials/four-stagger-astra-001/audit.json), including history. A exceeded the workspace limit on tick 194 with two balls seated. B reached 0.18046 N m at a handle on tick 196 with one seated. The [same commands at half the timestep](trials/four-stagger-astra-001/refine.json) triggered both limits again. A had one ball seated at that resolution. The [scripted release controller](trials/four-stagger-sky-unwedge-001/) solved both cases with the same camera and wrist sensors in 224 and 183 ticks. Astra also received the public tray estimate.

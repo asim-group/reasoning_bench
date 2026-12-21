@@ -1,0 +1,1998 @@
+{
+  "prior_recovery": {
+    "scope": "Recovered after a transport timeout. Replay reproduced the first 114 decisions and the pending request, using the original archived PNGs and unchanged action budget. A separate fresh render differed at one pixel on call 36. Inference resumed at the failed request. The interrupted attempt did not supply a command.",
+    "interrupted_sha256": "e56e483a03b06e57dc590bba1a192c62a16773e7312802ab808bbc4e387700a4",
+    "completed_requests": 114,
+    "episode": "fm-0000-A",
+    "retry_call": 115,
+    "step": 743,
+    "checked_png_exposures": 343,
+    "failed_request": {
+      "episode": "fm-0000-A",
+      "call": 115,
+      "step": 743,
+      "request": {
+        "goal": "Grasp both handles, lift the tray and tilt it to settle one marble in each of the four corner pockets. Keep all four marbles still at the same time with the tray raised.",
+        "interface": "Each call returns fresh measurements unless the episode ends. Use stop only to give up. Joint positions and velocities use radians and rad/s for hinges, metres and m/s for slides. Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, 0 maintains it and -1 releases. Engage both before or with the first motion. Each servo call adds the supplied milliradians to target_rad EVERY 50 ms tick. For each arm use joint_names order. Zero increments hold motor targets. Each pad_jacobian gives six rows of local derivatives for the five joints, world x,y,z in mm and rx,ry,rz in radians per radian. Handles are 290 mm apart. The robot faces you with its left hand at +x. Handle pitch is passive. Proprio gives left and right handle heights relative to rest, tray height in metres, roll, pitch in radians then their rates. Positive roll accelerates down, pitch right. Raise the tray 40 to 72 mm and keep it clear of the stand. Stay within 15 mm lateral travel, 0.15 rad slope, 0.05 rad yaw, 0.15 m/s vertical, 0.20 m/s lateral and 1.5 rad/s rotation. Each handle is limited to 4 N and 0.18 N m. Wrist readings give vertical load in N. Each motor is limited to 1.5 N m. Track all four orange marbles and corner recesses in the overhead images. image_times_ms gives exposure times in simulated milliseconds. The flat tray interior is 216 mm across. Each ball is 12 mm in diameter. midpoint_mm estimates the displacement of the midpoint between pads from home in world [x,y,z] using quantized encoders. Lateral travel is the horizontal distance from home. handle_wrenches gives left then right [Fx,Fy,Fz,Mx,My,Mz] on the tray in world axes, N and N m, averaged over the last 10 ms. The simulator checks instantaneous loads and travel every millisecond. The 15 mm lateral travel limit applies at the tray center, 30 mm below the handle midpoint along the tray normal. While grasped, tray_estimate gives its approximate world [x,y] displacement from home in xy_mm and velocity in vxy_mm_s. Both use the public encoders, pad Jacobians and tilt readings. Velocity can change during a tick and holding targets does not stop motion instantly. The estimate is null before grasping. All four marbles share the tilt. Hold one marble in each pocket within 4.5 mm of its center, below 15 mm/s, for 400 ms simultaneously.",
+        "measurements": {
+          "task": "four-marbles",
+          "track": "servo",
+          "step": 743,
+          "remaining": 457,
+          "proprio": [
+            0.056,
+            0.056,
+            0.056,
+            -0.001,
+            0.0,
+            0.08,
+            0.01
+          ],
+          "grasped": true,
+          "grips": [
+            true,
+            true
+          ],
+          "wrist_load_n": [
+            0.95,
+            0.95
+          ],
+          "time_ms": 37150,
+          "camera": "skylight",
+          "robot": {
+            "name": "urdf",
+            "joint_names": [
+              "left_shoulder_pan",
+              "left_shoulder_lift",
+              "left_elbow_flex",
+              "left_wrist_flex",
+              "left_wrist_roll",
+              "right_shoulder_pan",
+              "right_shoulder_lift",
+              "right_elbow_flex",
+              "right_wrist_flex",
+              "right_wrist_roll"
+            ],
+            "qpos": [
+              0.0,
+              0.372,
+              0.122,
+              1.076803,
+              1.619469,
+              0.0,
+              0.372,
+              0.122,
+              1.076803,
+              1.619469
+            ],
+            "qvel": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "target_rad": [
+              0.0,
+              0.3701,
+              0.12201,
+              1.077193,
+              1.619469,
+              0.0,
+              0.3699,
+              0.12199,
+              1.077413,
+              1.619469
+            ],
+            "pad_jacobian": [
+              [
+                [
+                  -218.63771,
+                  -0.00026,
+                  -0.00104,
+                  -0.00099,
+                  -0.0
+                ],
+                [
+                  3.07618,
+                  120.79145,
+                  215.48474,
+                  156.10001,
+                  -2.9
+                ],
+                [
+                  -0.00058,
+                  -188.23856,
+                  -121.23717,
+                  0.00022,
+                  -0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  -1e-05
+                ],
+                [
+                  0.0,
+                  1e-05,
+                  1e-05,
+                  1e-05,
+                  -0.0
+                ],
+                [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              [
+                [
+                  -218.63771,
+                  -0.00026,
+                  -0.00104,
+                  -0.00099,
+                  -0.0
+                ],
+                [
+                  3.07618,
+                  120.79145,
+                  215.48474,
+                  156.10001,
+                  -2.9
+                ],
+                [
+                  -0.00058,
+                  -188.23856,
+                  -121.23717,
+                  0.00022,
+                  -0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  1.0,
+                  1.0,
+                  -1e-05
+                ],
+                [
+                  0.0,
+                  1e-05,
+                  1e-05,
+                  1e-05,
+                  -0.0
+                ],
+                [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ]
+            ],
+            "midpoint_mm": [
+              0.0,
+              0.0,
+              56.0
+            ],
+            "handle_wrenches": [
+              [
+                0.0,
+                0.1,
+                0.95,
+                0.006,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.1,
+                0.95,
+                0.006,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "tray_estimate": {
+            "xy_mm": [
+              0.0,
+              0.0
+            ],
+            "vxy_mm_s": [
+              -0.3,
+              2.4
+            ]
+          }
+        },
+        "previous": [
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                -6.5,
+                -3.03,
+                13.03,
+                0
+              ],
+              "right_mrad": [
+                0,
+                6.5,
+                3.03,
+                -6.03,
+                0
+              ],
+              "ticks": 8
+            },
+            "executed": 8,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 686,
+              "proprio": [
+                0.059,
+                0.0525,
+                0.056,
+                -0.014,
+                -0.021,
+                0.07,
+                -0.22
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.9
+              ],
+              "time_ms": 34300,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  0.6,
+                  -2.4
+                ],
+                "vxy_mm_s": [
+                  6.6,
+                  12.4
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                -3.2,
+                -1.49,
+                11.69,
+                0
+              ],
+              "right_mrad": [
+                0,
+                3.2,
+                1.49,
+                2.31,
+                0
+              ],
+              "ticks": 7
+            },
+            "executed": 7,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 693,
+              "proprio": [
+                0.0645,
+                0.047,
+                0.056,
+                0.033,
+                -0.061,
+                0.14,
+                -0.11
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                1.0,
+                0.9
+              ],
+              "time_ms": 34650,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  1.8,
+                  6.5
+                ],
+                "vxy_mm_s": [
+                  3.3,
+                  24.6
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                0.2,
+                0.09,
+                1.21,
+                0
+              ],
+              "right_mrad": [
+                0,
+                -0.2,
+                -0.09,
+                1.79,
+                0
+              ],
+              "ticks": 6
+            },
+            "executed": 6,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 699,
+              "proprio": [
+                0.0645,
+                0.047,
+                0.056,
+                0.043,
+                -0.062,
+                0.03,
+                0.01
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                1.0,
+                0.9
+              ],
+              "time_ms": 34950,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  1.9,
+                  8.3
+                ],
+                "vxy_mm_s": [
+                  -0.3,
+                  5.6
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                5.4,
+                2.52,
+                -12.02,
+                0
+              ],
+              "right_mrad": [
+                0,
+                -5.4,
+                -2.52,
+                3.82,
+                0
+              ],
+              "ticks": 6
+            },
+            "executed": 6,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 705,
+              "proprio": [
+                0.0575,
+                0.0545,
+                0.056,
+                0.021,
+                -0.011,
+                -0.08,
+                0.18
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 35250,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  0.3,
+                  4.1
+                ],
+                "vxy_mm_s": [
+                  -5.4,
+                  -15.1
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                3.35,
+                1.56,
+                -8.51,
+                0
+              ],
+              "right_mrad": [
+                0,
+                -3.35,
+                -1.56,
+                1.31,
+                0
+              ],
+              "ticks": 6
+            },
+            "executed": 6,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 711,
+              "proprio": [
+                0.052,
+                0.0595,
+                0.056,
+                0.0,
+                0.025,
+                -0.07,
+                0.11
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 35550,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  -0.7,
+                  0.0
+                ],
+                "vxy_mm_s": [
+                  -3.3,
+                  -12.7
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                1.35,
+                0.63,
+                -6.98,
+                0
+              ],
+              "right_mrad": [
+                0,
+                -1.35,
+                -0.63,
+                -3.02,
+                0
+              ],
+              "ticks": 7
+            },
+            "executed": 7,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 718,
+              "proprio": [
+                0.0495,
+                0.062,
+                0.056,
+                -0.034,
+                0.042,
+                -0.1,
+                0.05
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 35900,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  -1.3,
+                  -6.5
+                ],
+                "vxy_mm_s": [
+                  -1.5,
+                  -18.4
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "right_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "ticks": 5
+            },
+            "executed": 5,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 723,
+              "proprio": [
+                0.0495,
+                0.062,
+                0.056,
+                -0.035,
+                0.043,
+                0.0,
+                0.0
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 36150,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  -1.3,
+                  -6.5
+                ],
+                "vxy_mm_s": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                -6.8,
+                -3.18,
+                20.98,
+                0
+              ],
+              "right_mrad": [
+                0,
+                6.8,
+                3.18,
+                1.02,
+                0
+              ],
+              "ticks": 4
+            },
+            "executed": 4,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 727,
+              "proprio": [
+                0.0555,
+                0.056,
+                0.056,
+                0.005,
+                0.002,
+                0.23,
+                -0.23
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 36350,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  -0.1,
+                  1.1
+                ],
+                "vxy_mm_s": [
+                  6.9,
+                  41.2
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                -6,
+                -2.8,
+                14.4,
+                0
+              ],
+              "right_mrad": [
+                0,
+                6,
+                2.8,
+                -3.2,
+                0
+              ],
+              "ticks": 5
+            },
+            "executed": 5,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 732,
+              "proprio": [
+                0.063,
+                0.0485,
+                0.056,
+                0.033,
+                -0.049,
+                0.11,
+                -0.2
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 36600,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  1.5,
+                  6.0
+                ],
+                "vxy_mm_s": [
+                  6.0,
+                  21.7
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "right_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "ticks": 6
+            },
+            "executed": 6,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 738,
+              "proprio": [
+                0.0635,
+                0.048,
+                0.056,
+                0.035,
+                -0.054,
+                0.0,
+                0.0
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 36900,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  1.6,
+                  7.0
+                ],
+                "vxy_mm_s": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                7.3,
+                4.75,
+                -20.8,
+                0
+              ],
+              "right_mrad": [
+                0,
+                -7.3,
+                -4.75,
+                3.3,
+                0
+              ],
+              "ticks": 4
+            },
+            "executed": 4,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 742,
+              "proprio": [
+                0.0565,
+                0.055,
+                0.056,
+                0.003,
+                -0.005,
+                -0.18,
+                0.27
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 37100,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  0.1,
+                  0.6
+                ],
+                "vxy_mm_s": [
+                  -8.1,
+                  -33.6
+                ]
+              }
+            }
+          },
+          {
+            "tool": "servo",
+            "arguments": {
+              "left_grip": 0,
+              "right_grip": 0,
+              "left_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "right_mrad": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "ticks": 1
+            },
+            "executed": 1,
+            "result": {
+              "task": "four-marbles",
+              "track": "servo",
+              "step": 743,
+              "proprio": [
+                0.056,
+                0.056,
+                0.056,
+                -0.001,
+                0.0,
+                0.08,
+                0.01
+              ],
+              "grasped": true,
+              "grips": [
+                true,
+                true
+              ],
+              "wrist_load_n": [
+                0.95,
+                0.95
+              ],
+              "time_ms": 37150,
+              "camera": "skylight",
+              "tray_estimate": {
+                "xy_mm": [
+                  0.0,
+                  0.0
+                ],
+                "vxy_mm_s": [
+                  -0.3,
+                  2.4
+                ]
+              }
+            }
+          }
+        ],
+        "current_image": true,
+        "calls_left_including_this_one": 14,
+        "image_times_ms": [
+          37050,
+          37100,
+          37150
+        ]
+      },
+      "tools": [
+        {
+          "name": "servo",
+          "description": "Increment ten motor targets every tick. Each five-element list uses milliradians per 50 ms tick.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "left_grip": {
+                "type": "integer",
+                "enum": [
+                  -1,
+                  0,
+                  1
+                ]
+              },
+              "right_grip": {
+                "type": "integer",
+                "enum": [
+                  -1,
+                  0,
+                  1
+                ]
+              },
+              "left_mrad": {
+                "type": "array",
+                "minItems": 5,
+                "maxItems": 5,
+                "items": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "right_mrad": {
+                "type": "array",
+                "minItems": 5,
+                "maxItems": 5,
+                "items": {
+                  "type": "number",
+                  "minimum": -50,
+                  "maximum": 50
+                }
+              },
+              "ticks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "left_grip",
+              "right_grip",
+              "left_mrad",
+              "right_mrad",
+              "ticks"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "stop",
+          "description": "End the attempt without another robot action.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "image_sha256": [
+        "d1ac5df39a43eb5f13952b1e415e5bd6a1f0a8e27869f0f5ed1a93172b33b2a2",
+        "00b320c148a156b10ed83647da98bc65b18ec1bb8bc45af3698e62db7519f886",
+        "8945d8c69479dc823d18c79632fbd67e140bd56cbc7ac0ac2d8883c7fda1c12a"
+      ],
+      "status": "provider_error"
+    }
+  },
+  "scope": "Recovered after transport timeouts on calls 115 and 116, including a repeated timeout with the same interrupted decision digest on 116. Per-request transport allowance raised from 175 to 420 seconds after 115 completed requests. Replay reproduced the first 115 decisions and the pending request, using the original archived PNGs and unchanged action budget. A separate fresh render differed at one pixel on call 36. Inference resumed at the failed request. The interrupted attempt did not supply a command.",
+  "interrupted_sha256": "10057a92088515145df53603d528275b4df12c259603de6cc74f61c9a5ea1fe9",
+  "completed_requests": 115,
+  "episode": "fm-0000-A",
+  "retry_call": 116,
+  "step": 745,
+  "checked_png_exposures": 346,
+  "failed_request": {
+    "episode": "fm-0000-A",
+    "call": 116,
+    "step": 745,
+    "request": {
+      "goal": "Grasp both handles, lift the tray and tilt it to settle one marble in each of the four corner pockets. Keep all four marbles still at the same time with the tray raised.",
+      "interface": "Each call returns fresh measurements unless the episode ends. Use stop only to give up. Joint positions and velocities use radians and rad/s for hinges, metres and m/s for slides. Two SO-101 arms start aligned on opposite handles. Grip 1 engages the coupling, 0 maintains it and -1 releases. Engage both before or with the first motion. Each servo call adds the supplied milliradians to target_rad EVERY 50 ms tick. For each arm use joint_names order. Zero increments hold motor targets. Each pad_jacobian gives six rows of local derivatives for the five joints, world x,y,z in mm and rx,ry,rz in radians per radian. Handles are 290 mm apart. The robot faces you with its left hand at +x. Handle pitch is passive. Proprio gives left and right handle heights relative to rest, tray height in metres, roll, pitch in radians then their rates. Positive roll accelerates down, pitch right. Raise the tray 40 to 72 mm and keep it clear of the stand. Stay within 15 mm lateral travel, 0.15 rad slope, 0.05 rad yaw, 0.15 m/s vertical, 0.20 m/s lateral and 1.5 rad/s rotation. Each handle is limited to 4 N and 0.18 N m. Wrist readings give vertical load in N. Each motor is limited to 1.5 N m. Track all four orange marbles and corner recesses in the overhead images. image_times_ms gives exposure times in simulated milliseconds. The flat tray interior is 216 mm across. Each ball is 12 mm in diameter. midpoint_mm estimates the displacement of the midpoint between pads from home in world [x,y,z] using quantized encoders. Lateral travel is the horizontal distance from home. handle_wrenches gives left then right [Fx,Fy,Fz,Mx,My,Mz] on the tray in world axes, N and N m, averaged over the last 10 ms. The simulator checks instantaneous loads and travel every millisecond. The 15 mm lateral travel limit applies at the tray center, 30 mm below the handle midpoint along the tray normal. While grasped, tray_estimate gives its approximate world [x,y] displacement from home in xy_mm and velocity in vxy_mm_s. Both use the public encoders, pad Jacobians and tilt readings. Velocity can change during a tick and holding targets does not stop motion instantly. The estimate is null before grasping. All four marbles share the tilt. Hold one marble in each pocket within 4.5 mm of its center, below 15 mm/s, for 400 ms simultaneously.",
+      "measurements": {
+        "task": "four-marbles",
+        "track": "servo",
+        "step": 745,
+        "remaining": 455,
+        "proprio": [
+          0.056,
+          0.056,
+          0.056,
+          0.0,
+          0.0,
+          -0.01,
+          0.0
+        ],
+        "grasped": true,
+        "grips": [
+          true,
+          true
+        ],
+        "wrist_load_n": [
+          0.95,
+          0.95
+        ],
+        "time_ms": 37250,
+        "camera": "skylight",
+        "robot": {
+          "name": "urdf",
+          "joint_names": [
+            "left_shoulder_pan",
+            "left_shoulder_lift",
+            "left_elbow_flex",
+            "left_wrist_flex",
+            "left_wrist_roll",
+            "right_shoulder_pan",
+            "right_shoulder_lift",
+            "right_elbow_flex",
+            "right_wrist_flex",
+            "right_wrist_roll"
+          ],
+          "qpos": [
+            0.0,
+            0.372,
+            0.122,
+            1.076803,
+            1.619469,
+            0.0,
+            0.372,
+            0.122,
+            1.076803,
+            1.619469
+          ],
+          "qvel": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "target_rad": [
+            0.0,
+            0.3701,
+            0.12201,
+            1.077193,
+            1.619469,
+            0.0,
+            0.3699,
+            0.12199,
+            1.077413,
+            1.619469
+          ],
+          "pad_jacobian": [
+            [
+              [
+                -218.63771,
+                -0.00026,
+                -0.00104,
+                -0.00099,
+                -0.0
+              ],
+              [
+                3.07618,
+                120.79145,
+                215.48474,
+                156.10001,
+                -2.9
+              ],
+              [
+                -0.00058,
+                -188.23856,
+                -121.23717,
+                0.00022,
+                -0.0
+              ],
+              [
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                -1e-05
+              ],
+              [
+                0.0,
+                1e-05,
+                1e-05,
+                1e-05,
+                -0.0
+              ],
+              [
+                -1.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            [
+              [
+                -218.63771,
+                -0.00026,
+                -0.00104,
+                -0.00099,
+                -0.0
+              ],
+              [
+                3.07618,
+                120.79145,
+                215.48474,
+                156.10001,
+                -2.9
+              ],
+              [
+                -0.00058,
+                -188.23856,
+                -121.23717,
+                0.00022,
+                -0.0
+              ],
+              [
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                -1e-05
+              ],
+              [
+                0.0,
+                1e-05,
+                1e-05,
+                1e-05,
+                -0.0
+              ],
+              [
+                -1.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          ],
+          "midpoint_mm": [
+            0.0,
+            0.0,
+            56.0
+          ],
+          "handle_wrenches": [
+            [
+              0.0,
+              0.0,
+              0.95,
+              0.002,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.95,
+              0.002,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "tray_estimate": {
+          "xy_mm": [
+            0.0,
+            0.0
+          ],
+          "vxy_mm_s": [
+            0.0,
+            -0.3
+          ]
+        }
+      },
+      "previous": [
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              -3.2,
+              -1.49,
+              11.69,
+              0
+            ],
+            "right_mrad": [
+              0,
+              3.2,
+              1.49,
+              2.31,
+              0
+            ],
+            "ticks": 7
+          },
+          "executed": 7,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 693,
+            "proprio": [
+              0.0645,
+              0.047,
+              0.056,
+              0.033,
+              -0.061,
+              0.14,
+              -0.11
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              1.0,
+              0.9
+            ],
+            "time_ms": 34650,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                1.8,
+                6.5
+              ],
+              "vxy_mm_s": [
+                3.3,
+                24.6
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              0.2,
+              0.09,
+              1.21,
+              0
+            ],
+            "right_mrad": [
+              0,
+              -0.2,
+              -0.09,
+              1.79,
+              0
+            ],
+            "ticks": 6
+          },
+          "executed": 6,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 699,
+            "proprio": [
+              0.0645,
+              0.047,
+              0.056,
+              0.043,
+              -0.062,
+              0.03,
+              0.01
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              1.0,
+              0.9
+            ],
+            "time_ms": 34950,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                1.9,
+                8.3
+              ],
+              "vxy_mm_s": [
+                -0.3,
+                5.6
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              5.4,
+              2.52,
+              -12.02,
+              0
+            ],
+            "right_mrad": [
+              0,
+              -5.4,
+              -2.52,
+              3.82,
+              0
+            ],
+            "ticks": 6
+          },
+          "executed": 6,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 705,
+            "proprio": [
+              0.0575,
+              0.0545,
+              0.056,
+              0.021,
+              -0.011,
+              -0.08,
+              0.18
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 35250,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                0.3,
+                4.1
+              ],
+              "vxy_mm_s": [
+                -5.4,
+                -15.1
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              3.35,
+              1.56,
+              -8.51,
+              0
+            ],
+            "right_mrad": [
+              0,
+              -3.35,
+              -1.56,
+              1.31,
+              0
+            ],
+            "ticks": 6
+          },
+          "executed": 6,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 711,
+            "proprio": [
+              0.052,
+              0.0595,
+              0.056,
+              0.0,
+              0.025,
+              -0.07,
+              0.11
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 35550,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                -0.7,
+                0.0
+              ],
+              "vxy_mm_s": [
+                -3.3,
+                -12.7
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              1.35,
+              0.63,
+              -6.98,
+              0
+            ],
+            "right_mrad": [
+              0,
+              -1.35,
+              -0.63,
+              -3.02,
+              0
+            ],
+            "ticks": 7
+          },
+          "executed": 7,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 718,
+            "proprio": [
+              0.0495,
+              0.062,
+              0.056,
+              -0.034,
+              0.042,
+              -0.1,
+              0.05
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 35900,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                -1.3,
+                -6.5
+              ],
+              "vxy_mm_s": [
+                -1.5,
+                -18.4
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "right_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ticks": 5
+          },
+          "executed": 5,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 723,
+            "proprio": [
+              0.0495,
+              0.062,
+              0.056,
+              -0.035,
+              0.043,
+              0.0,
+              0.0
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 36150,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                -1.3,
+                -6.5
+              ],
+              "vxy_mm_s": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              -6.8,
+              -3.18,
+              20.98,
+              0
+            ],
+            "right_mrad": [
+              0,
+              6.8,
+              3.18,
+              1.02,
+              0
+            ],
+            "ticks": 4
+          },
+          "executed": 4,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 727,
+            "proprio": [
+              0.0555,
+              0.056,
+              0.056,
+              0.005,
+              0.002,
+              0.23,
+              -0.23
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 36350,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                -0.1,
+                1.1
+              ],
+              "vxy_mm_s": [
+                6.9,
+                41.2
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              -6,
+              -2.8,
+              14.4,
+              0
+            ],
+            "right_mrad": [
+              0,
+              6,
+              2.8,
+              -3.2,
+              0
+            ],
+            "ticks": 5
+          },
+          "executed": 5,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 732,
+            "proprio": [
+              0.063,
+              0.0485,
+              0.056,
+              0.033,
+              -0.049,
+              0.11,
+              -0.2
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 36600,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                1.5,
+                6.0
+              ],
+              "vxy_mm_s": [
+                6.0,
+                21.7
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "right_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ticks": 6
+          },
+          "executed": 6,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 738,
+            "proprio": [
+              0.0635,
+              0.048,
+              0.056,
+              0.035,
+              -0.054,
+              0.0,
+              0.0
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 36900,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                1.6,
+                7.0
+              ],
+              "vxy_mm_s": [
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              7.3,
+              4.75,
+              -20.8,
+              0
+            ],
+            "right_mrad": [
+              0,
+              -7.3,
+              -4.75,
+              3.3,
+              0
+            ],
+            "ticks": 4
+          },
+          "executed": 4,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 742,
+            "proprio": [
+              0.0565,
+              0.055,
+              0.056,
+              0.003,
+              -0.005,
+              -0.18,
+              0.27
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 37100,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                0.1,
+                0.6
+              ],
+              "vxy_mm_s": [
+                -8.1,
+                -33.6
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "right_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ticks": 1
+          },
+          "executed": 1,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 743,
+            "proprio": [
+              0.056,
+              0.056,
+              0.056,
+              -0.001,
+              0.0,
+              0.08,
+              0.01
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 37150,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                0.0,
+                0.0
+              ],
+              "vxy_mm_s": [
+                -0.3,
+                2.4
+              ]
+            }
+          }
+        },
+        {
+          "tool": "servo",
+          "arguments": {
+            "left_grip": 0,
+            "right_grip": 0,
+            "left_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "right_mrad": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ticks": 2
+          },
+          "executed": 2,
+          "result": {
+            "task": "four-marbles",
+            "track": "servo",
+            "step": 745,
+            "proprio": [
+              0.056,
+              0.056,
+              0.056,
+              0.0,
+              0.0,
+              -0.01,
+              0.0
+            ],
+            "grasped": true,
+            "grips": [
+              true,
+              true
+            ],
+            "wrist_load_n": [
+              0.95,
+              0.95
+            ],
+            "time_ms": 37250,
+            "camera": "skylight",
+            "tray_estimate": {
+              "xy_mm": [
+                0.0,
+                0.0
+              ],
+              "vxy_mm_s": [
+                0.0,
+                -0.3
+              ]
+            }
+          }
+        }
+      ],
+      "current_image": true,
+      "calls_left_including_this_one": 13,
+      "image_times_ms": [
+        37150,
+        37200,
+        37250
+      ]
+    },
+    "tools": [
+      {
+        "name": "servo",
+        "description": "Increment ten motor targets every tick. Each five-element list uses milliradians per 50 ms tick.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "left_grip": {
+              "type": "integer",
+              "enum": [
+                -1,
+                0,
+                1
+              ]
+            },
+            "right_grip": {
+              "type": "integer",
+              "enum": [
+                -1,
+                0,
+                1
+              ]
+            },
+            "left_mrad": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "minimum": -50,
+                "maximum": 50
+              }
+            },
+            "right_mrad": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "minimum": -50,
+                "maximum": 50
+              }
+            },
+            "ticks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "left_grip",
+            "right_grip",
+            "left_mrad",
+            "right_mrad",
+            "ticks"
+          ],
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "stop",
+        "description": "End the attempt without another robot action.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "image_sha256": [
+      "8945d8c69479dc823d18c79632fbd67e140bd56cbc7ac0ac2d8883c7fda1c12a",
+      "f4923a3945819c51d12012dc1ca277c44bd4644e8fd6dbdbdfdaa0e6167bfd7b",
+      "3793a2240ea4c9aaea5ef5bea296bc44c64a625d6a82cc61112d478870f6d3d1"
+    ],
+    "status": "provider_error"
+  }
+}
