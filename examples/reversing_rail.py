@@ -146,6 +146,12 @@ class Slotted(Gentle):
         super().reset()
         self.commands[3] = stroke(10, 180)
 
+    def drive(self, obs):
+        displacement = self._blue_center(obs.get("rgb_side")) - self.before
+        mm = displacement * 2 * 797 * np.tan(np.deg2rad(31.5 / 2)) / 512
+        signed = (mm + np.sign(mm) * 4) / 10
+        return min((-1.25, -1.0, -0.8, 0.8, 1.0, 1.25), key=lambda r: abs(r - signed))
+
     def act(self, obs):
         if self.index == 3:
             self.before = self._blue_center(obs.get("rgb_side"))
@@ -153,10 +159,7 @@ class Slotted(Gentle):
             target = re.search(r"to X=(-?\d+) mm", obs["prompt"])
             if not target:
                 raise ValueError("Missing output target in millimetres")
-            displacement = self._blue_center(obs.get("rgb_side")) - self.before
-            mm = displacement * 2 * 797 * np.tan(np.deg2rad(31.5 / 2)) / 512
-            signed = (mm + np.sign(mm) * 4) / 10
-            ratio = min((-1.25, -1.0, -0.8, 0.8, 1.0, 1.25), key=lambda r: abs(r - signed))
+            ratio = self.drive(obs)
             x = int(target[1])
             goal = (x + (4 if x > 0 else -4)) / ratio
             if goal > 0:

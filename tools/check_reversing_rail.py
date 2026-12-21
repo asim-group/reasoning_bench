@@ -1,4 +1,4 @@
-"""Audit a saved Gentle rollout and freeze its commands for timestep comparisons."""
+"""Audit saved rail policy frames and freeze commands for timestep comparisons."""
 
 import argparse
 import hashlib
@@ -11,7 +11,12 @@ from lab.experiment import run
 from lab.reversing_rail import layout
 from PIL import Image
 
-from examples.reversing_rail import Gentle
+from examples.reversing_rail import Gentle, Slotted
+
+POLICIES = {
+    "custom/reversing_rail.py:Gentle": Gentle,
+    "custom/reversing_rail.py:Slotted": Slotted,
+}
 
 
 def audit(folder):
@@ -22,13 +27,9 @@ def audit(folder):
     results = []
     for case, row in rows.items():
         seed = row["seed"]
-        if (row["task"], row["level"], row["model"]) != (
-            "reversing-rail",
-            3,
-            "custom/reversing_rail.py:Gentle",
-        ):
-            raise ValueError("Expected a level 3 Reversing Rail Gentle recording")
-        policy = Gentle()
+        if (row["task"], row["level"]) != ("reversing-rail", 3) or row["model"] not in POLICIES:
+            raise ValueError("Expected a level 3 Reversing Rail Gentle or Slotted recording")
+        policy = POLICIES[row["model"]]()
         actions, digests = [], []
         gain = None
         for i, (call, entry) in enumerate(zip(row["calls"], row["trajectory"], strict=True)):
