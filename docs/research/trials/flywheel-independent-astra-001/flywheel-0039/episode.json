@@ -1,0 +1,226 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-180mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 12,
+  "feedback": null,
+  "task": "flywheel",
+  "seed": 39,
+  "level": 3,
+  "scene": "657373dd91818bc9e93667ef75d0cf54ddfca9d1a21185675e548f193f0404e9",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "named_joints": true,
+  "rgb": true,
+  "renderer": "mujoco",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.25,
+  "prompt": "Spin the flywheel once so the ivory pointer coasts to the teal index within 2.5 degrees. Read the shortest signed turn from the image. Major ticks are 15 degrees apart. Grip only the 28 by 36 by 38 mm orange tab at (0,150,143) mm with the fingertips. Both pads must grip. You may probe while holding. Stay within 50 degrees of the start while in contact. Release in motion. After 20 ms of separation never touch again. Open at least 52 mm and withdraw above 180 mm. The first view looks up the table (+Y), the second from +X with +Y to the right. The hidden inertia is 0.0016 or 0.0032 kg m². Independently the viscous drag is 0.00165 or 0.0028 N m s/rad. Read both markings. The starting pointer varies. Each pad_history entry includes yaw_impulse_mnms, the signed net angular impulse delivered by both fingers about their midpoint over that command, including settling, rounded to the nearest 0.001 N m s. Positive is counterclockwise from above. The servo stretches fast moves. Exceeding a measured joint speed ends the attempt. Limits are 2.175 rad/s for joints 1–4, 2.61 rad/s for 5–7 and 0.2 m/s per finger. The simulator waits for the wheel to coast after withdrawal. The pointer must settle below 2 degrees/s for 250 ms and its eventual rest angle must be inside the target.",
+  "initial": {
+    "measurements": {
+      "turn_deg": 0.0,
+      "speed_deg_s": 0.0
+    },
+    "tip_mm": [
+      -99.99,
+      150.01,
+      199.98
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.3458,
+        -0.2123,
+        -0.1593,
+        -2.7116,
+        -0.056,
+        2.5011,
+        0.3287
+      ],
+      "qvel": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "remaining": 12
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 37.894,
+      "response": {
+        "joints": [
+          {
+            "panda_joint1": -0.25169,
+            "panda_joint2": -0.15088,
+            "panda_joint3": 0,
+            "panda_joint4": -2.84882,
+            "panda_joint5": 0,
+            "panda_joint6": 2.69794,
+            "panda_joint7": 0.53371,
+            "opening_mm": 60,
+            "duration_ms": 900
+          }
+        ]
+      },
+      "action_index": 0,
+      "image_sha256": [
+        "9de22dce3267aabe38fcea2670b83dae50bd15281b228cf3a171f3333ee4dff4",
+        "66d2f2f1cbf3a2c4271a8e8cad7e8d2969eb201b0924ab1351c09c7065ee1601"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.25169,
+        -0.15088,
+        0,
+        -2.84882,
+        0,
+        2.69794,
+        0.53371,
+        60,
+        900
+      ],
+      "after": {
+        "measurements": {
+          "turn_deg": 0.00069,
+          "speed_deg_s": 2.76891
+        },
+        "tip_mm": [
+          -47.92,
+          145.01,
+          171.48
+        ],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.2978,
+            -0.181,
+            -0.078,
+            -2.7817,
+            -0.0274,
+            2.6017,
+            0.4334
+          ],
+          "qvel": [
+            0.1944,
+            0.1006,
+            0.3305,
+            -0.2681,
+            0.1122,
+            0.368,
+            0.3887
+          ]
+        },
+        "remaining": 11
+      }
+    }
+  ],
+  "sensor_profile": "flywheel-twist-v1",
+  "reason": "overload",
+  "success": false,
+  "final": {
+    "measurements": {
+      "turn_deg": 0.00069,
+      "speed_deg_s": 2.76891
+    },
+    "tip_mm": [
+      -47.92,
+      145.01,
+      171.48
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.2978,
+        -0.181,
+        -0.078,
+        -2.7817,
+        -0.0274,
+        2.6017,
+        0.4334
+      ],
+      "qvel": [
+        0.1944,
+        0.1006,
+        0.3305,
+        -0.2681,
+        0.1122,
+        0.368,
+        0.3887
+      ]
+    },
+    "remaining": 11
+  },
+  "physics": {
+    "seconds": 0.655,
+    "warnings": 0,
+    "peak_speed_ratio": 0.1637,
+    "penetration_mm": 0.0085,
+    "peak_hand_force_n": 541.613,
+    "contact_ms": 0,
+    "final_hand_force_n": 541.6127,
+    "terminal_speed": 0.04833,
+    "external": false
+  },
+  "normal_impulse_ns": 0.135403,
+  "pad_history": [
+    {
+      "normal_n": [
+        0.0,
+        1.354
+      ],
+      "downward_n": [
+        0.0,
+        -1.354
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.1354
+      ],
+      "yaw_impulse_mnms": -2
+    }
+  ],
+  "coast": {
+    "gripped": false,
+    "max_drive_deg": 0.000692,
+    "release": null,
+    "wait_ms": 0.0
+  }
+}

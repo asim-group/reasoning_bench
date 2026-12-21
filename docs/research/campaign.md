@@ -66,6 +66,23 @@ reasoning-bench replay docs/research/trials/flywheel-rated-001
 python -m tools.audit_flywheel docs/research/trials/flywheel-rated-001 --out runs/wheel-audit.json
 ```
 
+### Separating spatial interpretation from drag estimation
+
+The [next Flywheel condition](../../tasks/lab/#reading-the-pointer-and-measuring-drag) removes two correlations. The same teal mark can require opposite turns because the ivory pointer starts on opposite sides. Each layout also contains all four combinations of inertia and drag. A layout earns credit only when the controller solves all four.
+
+| Test at level 3 | Episodes | Complete layouts |
+| --- | ---: | ---: |
+| [Read only the teal mark and assume the first starting direction](trials/flywheel-independent-index-001/), seeds 36–43 | 4/8 | 1/2 |
+| [Read both marks and infer drag from inertia](trials/flywheel-independent-mass-001/), seeds 36–59 | 12/24 | 0/6 |
+| [Read both marks and take separate probes](trials/flywheel-independent-001/), seeds 36–59 | 24/24 | 6/6 |
+| [Astra with named joints and MuJoCo RGB](trials/flywheel-independent-astra-001/), seeds 36–39 | 0/4 | 0/1 |
+
+The scripted controller reads the two marks from calibrated camera rays. A 7° motion separates the inertias using the vertical pad reactions. A longer turn to −35° accumulates a signed impulse of −1 or −2 mN·m·s, distinguishing the drag coefficients. The sensor sums contact moments and the torques of contact forces around the center of the two pads. The hidden mass properties never enter the readout.
+
+In the recorded separate-probe trials, both MuJoCo images were byte-identical across each set of four through approach and closure. The first wrist motion produced two distinct image pairs per layout. The second probe again produced identical images within each layout. A [frozen-command check](trials/flywheel-independent-001/bearing.json) confirmed all 24 successes at half the time step. The largest change in projected rest was 0.893° or less. This is a calibrated control, and these layouts were used during development.
+
+On the +90° group Astra released at speeds that would bring the wheel to 46.43°, 83.74° and 69.27° in the first three trials. The fourth ended on excessive force before the two fingertips established a grip. All [four outcomes repeated](trials/flywheel-independent-astra-001/bearing.json) at 0.125 ms.
+
 ## What changed in Blind Brake
 
 The [task guide](../../tasks/lab/#blind-brake) describes the two-lane collision experiment. An independent [review](blind-brake-review.md) reproduced a bypass by reversing the two impacts. Scoring now checks the collision order, requires the rear receiver to settle, rejects hand contact with either blue puck and scores paired outcomes. Two templates describe the same setup on both variants. The launch timing is up to the actor.
