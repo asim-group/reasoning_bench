@@ -1198,6 +1198,10 @@ The [visual controller](trials/rail-shuttle-001/) solved both development pairs 
 
 The [unchanged RGB controller on seeds 68–95](trials/rail-shuttle-transfer-001/transfer.json) decoded the direction, index position and return clearance correctly in all 28 episodes. It visited every index and delivered 9 loads, solving both twins in 2 of 14 pairs. All 19 misses came during delivery. Replaying the same commands at 0.125 ms changed seed 90 to a success. The controller's accurate readings and imperfect transfers separate a motion-control problem from a reading error in this sample.
 
+**What failed at release?** All 19 misses ended within 0.303 mm of the target with the carriage moving at most 0.002 mm/s. The pendulum exceeded the 1° limit on 18 of them. Of those, 15 also exceeded 12°/s. The remaining miss, seed 90, ended with the rear slider still moving at 7.91 mm/s against a 5 mm/s limit. These are final samples, so they cannot establish which threshold failed first.
+
+Grouping the [transfer records](trials/rail-shuttle-transfer-001/transfer.json) by [concealed ballast depth](../../tasks/lab/rail_shuttle.py) gives **0/14 deliveries at 15–24 mm and 9/14 at 60–69 mm**. The four development cases all used 66.45 mm. Index and target positions also varied across pairs. A useful follow-up is to keep both positions fixed, move the ballast alone and measure whether reading the swing during the outbound trip improves braking.
+
 ### Panda fingertip contact
 
 A visual review flagged solver contacts outside the rounded tip of the Panda finger. Projecting the original collision box onto the rubber mesh on a [0.025 mm grid](trials/rail-fitted-001/footprint.json) put 6.8% of its face outside the visible outline. The [fitted prism](../../tasks/lab/rail_pad.py) stays inside the sampled outline and retains 95.9% of the support within 0.2 mm of the nominal gripping plane. About 18% of the prism face still spans recesses deeper than 1 mm. Its flat contact surface is an approximation for this handle.
