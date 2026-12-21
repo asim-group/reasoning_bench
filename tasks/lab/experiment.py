@@ -644,7 +644,7 @@ def run(
         reason = "budget"
 
         def complete():
-            if journey is not None and not journey.grasp:
+            if journey is not None and not (journey.grasp and journey.route_clear):
                 return False
             if ride is not None and ride.landing is None:
                 return False
@@ -887,7 +887,7 @@ def run(
             # A cleared release on either side ends a Reversing Rail attempt.
             # Otherwise a blind batch could try both signs in the same episode.
             if committed:
-                reason = "missed_delivery"
+                reason = "missed_delivery" if journey.route_clear else "missed_index"
                 break
         record.update(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)

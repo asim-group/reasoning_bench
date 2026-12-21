@@ -5,6 +5,7 @@ from random import Random
 
 from . import pendulum_dock as dock
 from . import pendulum_optics as look
+from . import rail_shuttle
 from .assembly import box, mm
 from .core import Design
 
@@ -13,10 +14,19 @@ SLOTTED = range(32, 64)
 PLAY = 0.004
 
 
+def condition(seed):
+    if seed in rail_shuttle.SEEDS:
+        return "shuttle"
+    return "slotted" if seed in SLOTTED else "direct"
+
+
 def layout(seed):
-    """Match the load, magnitude and target within each signed pair."""
+    """Twins share a load and target. Shuttles vary only the return clearance."""
     if type(seed) is not int or seed < 0:
         raise ValueError("Choose a nonnegative Reversing Rail seed")
+    if seed in rail_shuttle.SEEDS:
+        spec = rail_shuttle.insert(seed)
+        return spec.target, spec.direction, spec.depth
     if seed in SLOTTED:
         seed -= SLOTTED.start
     rng = Random(f"reversing-rail-v1-{seed // 2}")
@@ -50,7 +60,8 @@ def _frame(target):
 
 def build(seed, level):
     target, ratio, depth = layout(seed)
-    slotted = seed in SLOTTED
+    shuttle = rail_shuttle.insert(seed) if seed in rail_shuttle.SEEDS else None
+    slotted = seed in SLOTTED or shuttle is not None
     if level not in (1, 2, 3):
         raise ValueError("Choose a Reversing Rail level from 1 to 3")
     z, inertia = dock.pendulum_inertia(depth)
@@ -85,6 +96,9 @@ def build(seed, level):
     coupling = f"""<joint name="transmission" joint1="travel" joint2="drive"
         polycoef="0 {ratio} 0 0 0" solref=".003 1" solimp=".995 .999 .0001"/>"""
     tol, limit, deadline = dock.TOLERANCE[level - 1], dock.SWING_DEG[level - 1], DEADLINE[level - 1]
+    if shuttle:
+        world += rail_shuttle.fixture(shuttle)
+        deadline = rail_shuttle.DEADLINE[level - 1]
 
     def observe(d):
         return {
@@ -105,11 +119,18 @@ def build(seed, level):
             and d.qpos[-2:].sum() >= 0.045
         )
 
+    drive = (
+        rail_shuttle.instruction()
+        if shuttle
+        else (
+            "A hidden drive moves the front carriage in the same or opposite direction "
+            "at 0.8, 1 or 1.25 times the handle travel. Probe it before delivery. "
+        )
+    )
     prompt = (
         f"Deliver the BLUE front carriage from X=0 to X={target} mm (teal mark). "
         "Only touch the ORANGE rear handle with the fingers. Both sliders start at X=0. "
-        "A hidden drive moves the front carriage in the same or opposite direction "
-        "at 0.8, 1 or 1.25 times the handle travel. Probe it before delivery. "
+        f"{drive}"
         "The suspended load has unknown internal ballast. Avoid the end stops. "
         "Handle centre (0,150,143) mm, size 28 by 36 by 42 mm. X points right. "
         "One delivery only. The first command ending after hand contact with jaws open "
@@ -133,14 +154,18 @@ def build(seed, level):
     ]
     tendon = ""
     if slotted:
-        # A drive pin in a centred slot. Relative travel is in metres at
+        # A drive pin in a slot. Relative travel is in metres at
         # the output. Both sliders remain free to coast between the flanks.
         coupling = ""
-        tendon = f"""<fixed name="drive_slot" limited="true" range="{-PLAY} {PLAY}"
+        right = shuttle.clearance / 1000 if shuttle else PLAY
+        tendon = f"""<fixed name="drive_slot" limited="true" range="{-right} {PLAY}"
             solreflimit=".003 1" solimplimit=".995 .999 .0001">
             <joint joint="travel" coef="1"/>
             <joint joint="drive" coef="{-ratio}"/>
         </fixed>"""
+    if shuttle:
+        path = [*path[:3], *rail_shuttle.reference(shuttle)]
+    elif slotted:
         prompt += (
             " The drive pin starts centred in an 8 mm slot on the output carriage."
             " It travels 4 mm freely at the output before pushing the load."
@@ -169,7 +194,9 @@ def build(seed, level):
         assets=look.ASSETS,
         cameras=look.CAMERAS,
         coupled_jaws=True,
-        substeps=4,
+        # A reversal can strike either slot flank at speed. Resolve the
+        # shuttle's compression peak twice as often as the original slot.
+        substeps=8 if shuttle else 4,
         settle_ms=50,
         sensor_profile=dock.CONTACT_PROFILE,
         contact_deadline_ms=deadline,
@@ -183,17 +210,36 @@ class Journey(dock.Journey):
 
     def __init__(self, trial, level, observer):
         super().__init__(trial, level, observer)
-        self.play = 0.0
+        self.left = self.right = 0.0
+        self.station = None
         if trial.design.tendons:
             slot = trial.model.tendon("drive_slot")
-            self.play = float(trial.model.tendon_range[slot.id, 1])
+            lower, upper = trial.model.tendon_range[slot.id]
+            self.left, self.right = float(upper), -float(lower)
             self.ratio = -float(trial.model.wrap_prm[trial.model.tendon_adr[slot.id] + 1])
+            if self.left != self.right:
+                marker = trial.model.geom("index_tile")
+                self.station = float(marker.pos[0])
+                self.radius = float(marker.size[0])
+                self.posts.add(trial.model.geom("rail_collar").id)
+                self.dwell = self.longest_dwell = 0
+                self.duration = round(rail_shuttle.DWELL_MS / (trial.dt * 1000))
+                self.route_clear = False
         else:
             self.ratio = trial.model.equality("transmission").data[1]
         self.deflection = 0.0
 
     def __call__(self, t):
-        delta = abs(t.data.qpos[0] - self.ratio * t.data.qpos[2]) - self.play
+        relative = t.data.qpos[0] - self.ratio * t.data.qpos[2]
+        delta = max(relative - self.left, -relative - self.right)
+        if self.station is not None:
+            if abs(t.data.qpos[0] - self.station) <= self.radius and self.grasp:
+                self.dwell += 1
+                self.longest_dwell = max(self.dwell, self.longest_dwell)
+                if self.dwell >= self.duration:
+                    self.route_clear = True
+            else:
+                self.dwell = 0
         self.deflection = max(self.deflection, delta)
         if delta > 0.001:
             t.error = t.error or "transmission_overload"
@@ -208,6 +254,11 @@ class Journey(dock.Journey):
 
     def result(self, t):
         result = {**super().result(t), "peak_link_error_mm": round(1000 * self.deflection, 6)}
-        if self.play:
+        if self.left:
             result["driver_mm_s"] = round(float(t.data.qvel[2]) * 1000, 5)
+        if self.station is not None:
+            result.update(
+                index_visited=self.route_clear,
+                index_dwell_ms=round(self.longest_dwell * t.dt * 1000, 3),
+            )
         return result

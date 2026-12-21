@@ -38,6 +38,7 @@ class Journey:
         self.posts = {trial.model.geom(f"post_{x}").id for x in (-204, 204)}
         self.fingers = {trial.model.body(f"jaw_{s}").id for s in ("left", "right")}
         self.grasp = False
+        self.route_clear = True
 
     def __call__(self, t):
         d, m = t.data, t.model
@@ -58,7 +59,7 @@ class Journey:
                     t.error = t.error or "fixture_contact"
                 else:
                     self.grasp = True
-        if self.start is not None and t.success() and t.arm.tip(d)[2] >= 0.165:
+        if self.route_clear and self.start is not None and t.success() and t.arm.tip(d)[2] >= 0.165:
             self.hold += 1
             self.longest = max(self.longest, self.hold)
         else:

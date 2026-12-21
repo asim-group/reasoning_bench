@@ -1102,6 +1102,8 @@ On the [60 held-out Deflect episodes](trials/four-deflect-test-001/) the frozen 
 
 With the [two SO-101 arms and perspective camera](trials/four-deflect-astra-001/), Astra seated all four balls on 0A after 716 commands and 35.788 simulated seconds. On 0B the handle moment reached 0.18004 N m after 52 commands and terminated the attempt. The paired score was zero. The [request audit](trials/four-deflect-astra-001/audit.json) reproduced 121 calls and 359 exposures. On [replaying the same commands](trials/four-deflect-astra-001/frozen.json) with finer steps near collisions, 0A ended with one ball seated. The 0B overload reproduced before any refinement was triggered. That replay tests sensitivity to integration while denying the policy fresh feedback.
 
+In a [fresh Astra trial with impact refinement](trials/four-impact-astra-001/), B exceeded the handle moment limit on command 429 and A on command 158. Both motions replayed. The [request audit](trials/four-impact-astra-001/audit.json) reproduced 100 calls and 296 exposures. The model chose new actions throughout these runs.
+
 The table compares the original 1 ms commands with 0.5 ms integration. A frozen run stops at the last recorded command. A feedback run takes fresh images and can change the commands and duration.
 
 | Controller | Original recording | Frozen at 0.5 ms | Fresh feedback at 0.5 ms | Frozen on opposite twin at 1 ms |
@@ -1178,9 +1180,19 @@ The [next eight development runs](trials/rail-slot-001/) replace the coupling wi
 
 All eight deliveries landed within 0.224 mm. **Four of eight passed** and both matched pairs with unit gain succeeded. The two other pairs missed the hold. Two failures also had input speeds above 5 mm/s. Both initial twins passed at 0.5 and 0.25 ms integration. Removing the forward pause failed at both rates. All eight nominal trials replayed and the 104 saved images matched their request digests. The slot is a model of backlash. No measured impact or clearance data are available for this fixture.
 
+On [seeds 32 and 33 with paired exposures](trials/rail-slot-astra-001/), Astra sent 12 commands on each and placed the carriage within 1.342 mm on both. Residual angles were −5.558° and −3.530°. The first input was still travelling at 10.617 mm/s. Both missed the hold. Replay verified the commands, and all 61 images matched the 21 requests.
+
 On [seeds 40–63](trials/rail-slot-transfer-001/transfer.json), the frozen controller identified every gear ratio. All 24 deliveries ended within 0.696 mm of the target. It solved **6/24 episodes and 2/12 pairs**. At the final sample, 16 exceeded an angular bound and nine exceeded the driver speed limit. These counts overlap. A replay at 0.25 ms changed three outcomes. Seeds 50 and 63 passed at the finer step and 57 failed. All original motor commands were reconstructed from their saved side images.
 
 The [passive drive audit](trials/rail-slot-001/passive.json) starts the handle at 240 mm/s with no hand contact. Across 64 launches from the centre or the other flank, the first loaded tick agreed with the analytical arrival to within one integration step. The audit found no unexplained energy increase. From 0.5 to 0.0625 ms, matched carriage speed changed by up to 0.91% and impulse by 3.07%. **Peak slot compression changed by up to 27.21%.** Six seeds changed overload classification during additional high-speed tests at 0.85 or 1.15 m/s. Those two speeds were selected after a sweep. These stress cases test the numerical limit, separate from the scored rollouts. Reproduce with `python -m tools.audit_rail_slot --out runs/rail-mechanics.json`.
+
+### Shuttle
+
+[Shuttle](../../tasks/lab/#shuttle) adds a spatial subgoal and a reversal. The index position and drive direction are visible in RGB. The hidden return clearance varies within a pair. The integration step is 0.25 ms because the preceding drive audit found sensitivity at 0.5 ms. The timer, route and red stop are checked on each integration tick.
+
+**Could a fixed sweep cover both clearances?** On the prototype, a reviewer drove to −40 mm, then +91 mm, pulled back to +80 mm and released. With the stop 5 mm beyond the target, both seeds 64 and 65 passed at 0.25 and 0.125 ms. Moving the physical collar 2 mm closer intercepted the short-clearance attempt at both steps. The other twin still passed. That rules out one shared trajectory. No general requirement for feedback has been established.
+
+The [visual controller](trials/rail-shuttle-001/) solved both development pairs at both timesteps. It used the arrow to orient its first trip. The first five image pairs and the arm and pad observations up to the amber index matched across each pair of twins. After reversing, swapping just the side image at decision six exchanged the remaining motor commands. The [eight exchanged runs](trials/rail-shuttle-001/transfer.json) all failed. The short-clearance cases hit the stop and the others missed the delivery. Pad readings can also change after reversal.
 
 ## Pendulum Dock
 

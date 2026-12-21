@@ -41,7 +41,7 @@ The blue carriage moves ±12.12 mm on this pair. Both sides report the same arm 
 | 2 | 4 mm | 1.8° | 3,000 ms |
 | 3 | 2.5 mm | 1° | 2,450 ms |
 
-The actor gets two RGB views, language, joint and gripper state, a local Jacobian and coarse contact readings. Each of up to 16 commands contains seven absolute Panda angles, jaw gap and duration. The optional paired side views are 40 ms apart. Seeds 0–1 use a fixed target and 1:1 gearing. Later pairs vary the target side, distance, gearing and internal insert position.
+The actor gets two RGB views, language, joint and gripper state, a local Jacobian and coarse contact readings. Each of up to 16 commands contains seven absolute Panda angles, jaw gap and duration. The optional paired side views are 40 ms apart. Seeds 0–1 use a fixed target and 1:1 gearing. Seeds 2–31 vary the target side, distance, gearing and internal insert position.
 
 ```bash
 reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
@@ -62,6 +62,29 @@ reasoning-bench replay runs/rail-slot
 ```
 
 [Mechanics and controls](../../docs/research/campaign.md#reversing-rail) · [Task source](reversing_rail.py) · [Image controllers](../../examples/reversing_rail.py)
+
+### Shuttle
+
+Seeds 64–95 require an outbound visit and a return. Read the arrow on the left of the ruler to find the handle direction for rightward travel. Locate the amber index from RGB. Centre the blue carriage over that 10 mm strip for 100 continuous milliseconds and then deliver it to the teal target. A red collar stops the carriage 3 mm beyond the goal. The contact deadlines for levels 1–3 are 6,000, 4,800 and 3,800 ms.
+
+| After visiting the index | Short return clearance | Long return clearance |
+| --- | --- | --- |
+| ![Matched carriage on the amber mark](../../docs/research/trials/rail-shuttle-001/reversing-rail-0064/observation-4-1.png) | ![Carriage has moved off the mark](../../docs/research/trials/rail-shuttle-001/reversing-rail-0064/observation-5-1.png) | ![Carriage remains over the mark](../../docs/research/trials/rail-shuttle-001/reversing-rail-0065/observation-5-1.png) |
+
+These twins have the same gearing. The pin starts with 4 mm of travel to the left and either 2 or 8 mm to the right. After pushing left the pin can move 6 or 12 mm before loading the opposite face. The example controller reads the index, measures how much the carriage moves on reversal and changes the pause, endpoint and braking time. A different first probe can expose the clearance earlier.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --policy examples/rail_shuttle.py:Policy --seeds 64 65 66 67 \
+  --save-frames --out runs/shuttle
+reasoning-bench replay runs/shuttle
+python -m tools.audit_shuttle runs/shuttle --out runs/shuttle-evidence.json
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --model codex/gpt-6.3-astra --motion-pair --seeds 64 65 --max-calls 16 \
+  --save-frames --out runs/shuttle-astra --live
+```
+
+[Shuttle fixture](rail_shuttle.py) · [RGB controller](../../examples/rail_shuttle.py) · [Blind control and image swaps](../../docs/research/campaign.md#shuttle)
 
 ### Window lighting for both rail tasks
 
