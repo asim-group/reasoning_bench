@@ -2,6 +2,57 @@
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Flywheel
+
+The [task guide](../../tasks/lab/#flywheel) describes the two cameras, contact rules and live commands. The Panda must release the wheel before it turns 50° and let it coast to a mark as far as 105° away. A single image shows the goal. The same image can precede very different outcomes from the same wrist motion.
+
+| What Astra saw on seed 12 at reset | Side view after seven motor commands |
+| --- | --- |
+| ![Ivory pointer and teal target on the stationary scale](trials/flywheel-paired-cycles-astra-001/flywheel-0012/observation-0-0.png) | ![The Panda grips the tab as the pointer turns toward the index](trials/flywheel-paired-cycles-astra-001/flywheel-0012/observation-7-1.png) |
+
+These are the original 512 px Cycles observations. Their hashes appear in the [episode](trials/flywheel-paired-cycles-astra-001/flywheel-0012/episode.json). During visual review the front camera lost the rear index behind the wheel and the wrist blocked the overhead view. Moving the second camera to the right restored visibility. Moving the key light reduced glare on the scale. On the six prototype reset views the calibrated color detector located the mark within 0.21°. Both views matched byte for byte within each recorded pair at reset. Small differences appear in MuJoCo after gripping, even before the probe. The evidence supports reset matching and mark visibility. No reference photograph or real launch measurements were available.
+
+### Can a fixed motion solve both wheels?
+
+For a viscously damped rotor starting and ending at rest, angular impulse equals drag times total rotation. Varying only inertia leaves the required impulse unchanged. The difficulty review found two different ways to exploit the motion of the fingers while opening. The table shows the eventual rest angle in degrees for the same +90° target on both wheels, with ±2.5° tolerance. The heavier rotor comes first on seeds 12 and 24.
+
+| Commands | Seeds | First wheel | Second wheel | Both solved |
+| --- | --- | ---: | ---: | --- |
+| [Rising flick, fixed drag](trials/flywheel-lift-001/) | 0–1 | 87.88 | 91.31 | Yes |
+| [Same flick, paired drag](trials/flywheel-paired-lift-001/) | 12–13 | 104.21 | 76.92 | No |
+| [Two-stage wrist motion, paired drag](trials/flywheel-paired-slip-001/) | 12–13 | 92.10 | 90.69 | Yes |
+| [Same two stages, speed limits enabled](trials/flywheel-rated-slip-001/) | 24–25 | 29.51 | 45.30 | No |
+
+The second successful motion reached **3.53 times** the speed rating of joint seven. The original controller computed how many 10 ms intervals were needed for the steepest segment, then applied that count to the whole path. The default Flywheel condition scales every segment and enforces measured speed at every physics step. It preserves the exact same bearing order as 12–23. The two earlier groups retain the old drive for reproducibility. Other Lab tasks using the old drive can also exceed their speed ratings. Treat their peak speed ratios as a limitation when comparing to hardware.
+
+### Direct motor results
+
+All trials used seven arm joints and jaw aperture. No IK actions or suggested joint targets were supplied. The scripted policies use manually calibrated approach angles and release timings. They infer the target from RGB. The feedback versions use the sum of the two rounded downward pad readings after a short test rotation.
+
+| Condition | Actor | Episodes | Complete pairs |
+| --- | --- | ---: | ---: |
+| Fixed drag, 0–11 | [Feedback](trials/flywheel-feedback-002/) | 12/12 | 6/6 |
+| Paired drag, 12–23 | [Fixed timing after probe](trials/flywheel-paired-fixed-001/) | 6/12 | 0/6 |
+| Paired drag, 12–23 | [Feedback](trials/flywheel-paired-001/) | 12/12 | 6/6 |
+| Rated, 24–35 | [Gentle feedback](trials/flywheel-rated-001/) | 12/12 | 6/6 |
+| Fixed drag, 0–1 | [Astra, named joints, MuJoCo](trials/flywheel-astra-001/) | 0/2 | 0/1 |
+| Paired drag, 12–13 | [Astra, named joints, Cycles](trials/flywheel-paired-cycles-astra-001/) | 0/2 | 0/1 |
+
+Astra grasped and released the tab in all four early trials. For a +90° target the first two launches approached 66.38° and 101.10°. The Cycles trials approached 83.54° and 57.20°. Both the bearing condition and rendering changed between runs. Four trials cannot isolate a camera effect or establish a model success rate. The [first](trials/flywheel-astra-001/bearing.json) and [second](trials/flywheel-paired-cycles-astra-001/bearing.json) sets of saved commands missed again when the time step was halved.
+
+The original feedback probe also exceeded the rated speed by 12.4%. A smaller 7° probe kept the highest measured speed ratio at 0.873. The combined reading was 0.2 N or 0.9 N, separated by a 0.6 N threshold. Other proprioceptive readings also change. The pad readings were sufficient here. Whether an alternative passive motion could work under the speed limits remains open.
+
+### Physics checks
+
+The [bearing audit](trials/flywheel-rated-001/bearing.json) reintegrated all 12 rated trajectories at 0.25 and 0.125 ms. At both steps the feedback sequence succeeded for every bearing. Reconstructing torque from contact forces, moment arms and contact moments matched the hinge constraint torque within 2 × 10⁻¹⁶ N·m. Once released, the constraint torque was zero and rotational energy decreased. The free motion stayed within 0.0047° of the continuous viscous solution. The largest change in projected rest angle between resolutions was **0.81°**. Fingertip release remains a larger source of error than free integration.
+
+The physics review also found a premature stop on an approach to the near tolerance edge. A speed cutoff ended the attempt at 87.479° even though the wheel would reach 87.509°. The evaluator now lets that trajectory enter the band and complete its hold. A [regression test](../../tests/test_flywheel.py) preserves the actual commands.
+
+```bash
+reasoning-bench replay docs/research/trials/flywheel-rated-001
+python -m tools.audit_flywheel docs/research/trials/flywheel-rated-001 --out runs/wheel-audit.json
+```
+
 ## What changed in Blind Brake
 
 The [task guide](../../tasks/lab/#blind-brake) describes the two-lane collision experiment. An independent [review](blind-brake-review.md) reproduced a bypass by reversing the two impacts. Scoring now checks the collision order, requires the rear receiver to settle, rejects hand contact with either blue puck and scores paired outcomes. Two templates describe the same setup on both variants. The launch timing is up to the actor.
