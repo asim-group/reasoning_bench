@@ -78,8 +78,9 @@ def parser():
     evaluate.add_argument("--task", choices=all_tasks, default=TASK, help=f"Task (default {TASK})")
     evaluate.add_argument(
         "--renderer",
-        choices=("mujoco", "cycles", *KEEPER_CAMERAS),
-        help="Policy camera renderer. Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
+        choices=("mujoco", "cycles", "cycles-window", *KEEPER_CAMERAS),
+        help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
+        "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
         "--pad-monitor",
@@ -495,6 +496,12 @@ def dispatch(args):
         and (args.task != FOUR_MARBLES or args.maze != "deflect")
     ):
         raise ValueError("--refine-impacts requires Four Marbles servo with --maze deflect")
+    if (
+        args.command == "run"
+        and args.renderer == "cycles-window"
+        and args.task not in lab_cli.DOCK_TASKS
+    ):
+        raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:
         raise ValueError("--union-deck requires --task marble-maze or four-marbles")
     if args.command == "run" and args.start_at_gate and args.task != MARBLE:

@@ -409,7 +409,9 @@ def run(
         raise ValueError(
             "Pendulum Dock and Reversing Rail agents require --interface servo --camera-only"
         )
-    if renderer not in ("mujoco", "cycles", *KEEPER_CAMERAS):
+    if renderer == "cycles-window" and slug not in DOCK_TASKS:
+        raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
+    if renderer not in ("mujoco", "cycles", "cycles-window", *KEEPER_CAMERAS):
         raise ValueError("Unknown camera renderer")
     if pad_monitor is not None or renderer in KEEPER_CAMERAS:
         from .keeper import covered
@@ -708,18 +710,21 @@ def run(
                         from .keeper_camera import render
 
                         images = render(source, views)
-                    elif rgb and renderer == "cycles":
+                    elif rgb and renderer in ("cycles", "cycles-window"):
                         from .cameras import cycles
 
-                        images = cycles(source, views)
+                        lighting = {"window": True} if renderer == "cycles-window" else {}
+                        images = cycles(source, views, **lighting)
                     elif rgb:
                         images = [picture(source, view) for view in views]
                     if exposures is not None and step:
-                        earlier = exposures.earlier(t, renderer)
+                        earlier = exposures.earlier(
+                            t, "cycles" if renderer == "cycles-window" else renderer
+                        )
                         if earlier is None:
                             raise ValueError("Missing the earlier side exposure")
-                        if renderer == "cycles":
-                            images.extend(cycles(earlier, ["side"]))
+                        if renderer in ("cycles", "cycles-window"):
+                            images.extend(cycles(earlier, ["side"], **lighting))
                         else:
                             images.append(picture(earlier, "side"))
                         views.append("side_earlier")

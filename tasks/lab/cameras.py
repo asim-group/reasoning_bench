@@ -119,7 +119,7 @@ def snapshot(t):
     }
 
 
-def cycles(t, views, *, width=512, samples=8):
+def cycles(t, views, *, width=512, samples=8, window=False):
     """Render the views requested by the actor. Never silently change renderer."""
     blender = shutil.which("blender")
     root = Path(__file__).resolve().parents[1]
@@ -136,7 +136,10 @@ def cycles(t, views, *, width=512, samples=8):
     with TemporaryDirectory(prefix="lab-optics-") as tmp:
         folder = Path(tmp)
         scene = folder / "scene.json"
-        scene.write_text(json.dumps(snapshot(t), allow_nan=False))
+        capture = snapshot(t)
+        if window:
+            capture["lighting"] = "dock-window-v1"
+        scene.write_text(json.dumps(capture, allow_nan=False))
         for name in views:
             target = folder / f"{name}.png"
             try:

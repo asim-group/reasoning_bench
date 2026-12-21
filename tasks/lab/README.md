@@ -54,6 +54,17 @@ reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-o
 
 [Mechanics and controls](../../docs/research/campaign.md#reversing-rail) · [Task source](reversing_rail.py) · [Image controllers](../../examples/reversing_rail.py)
 
+### Window lighting for both rail tasks
+
+Use `--renderer cycles-window` with Blender on PATH for Reversing Rail or Pendulum Dock. A fixed rear window casts the fixture shadow toward the camera. The two lower-power front sources light the graduation marks and the gripper. The same setup renders the earlier side exposure when `--motion-pair` is active. The original lighting remains available with `--renderer cycles`.
+
+| Original Cycles camera | Window lighting |
+| --- | --- |
+| ![Front-lit Panda and pendulum](../../docs/research/trials/dock-window-001/original-65-3-current-top.png) | ![Panda with the scale casting a shadow onto the worktop](../../docs/research/trials/dock-window-001/rake-65-3-current-top.png) |
+| ![Original rail and brass bar](../../docs/research/trials/dock-window-001/original-65-3-current-side.png) | ![Same probe under the rear window](../../docs/research/trials/dock-window-001/rake-65-3-current-side.png) |
+
+These are actual policy inputs at the same probe pose. The [lighting review](../../docs/research/trials/dock-window-001/evidence.json) found clearer ruler marks across eight side views. Peak horizontal error in the red tip estimate grew from 0.535 to 0.575 pixels. The comparison uses simulated cameras only.
+
 ## Pendulum Dock
 
 Move the orange handle to the teal mark and withdraw the Panda without leaving the brass bar swinging. Both rigs have the same appearance and the same total mass. A dense insert concealed in the bar changes its natural period. A hard stop can leave the cart in exactly the right place while the bar swings past the mark.

@@ -639,7 +639,7 @@ def mounts(replay):
                 obj.location = (x, y, (high + low) / 2)
 
 
-def arm_view(scene, task, detail=False, *, load_rig=False):
+def arm_view(scene, task, detail=False, *, load_rig=False, dock_window=False):
     """A wider three-quarter view of each tabletop arm and its task."""
     # Both tray tasks share the same rig and the same two SO-101 arms.
     if task == "four-marbles":
@@ -658,7 +658,16 @@ def arm_view(scene, task, detail=False, *, load_rig=False):
         eye, target, lens = (0.165, -1.02, 0.63), (0, 0.04, 0.167), 53
     elif detail:
         eye, target, lens = (0.136, -0.341, 0.696), (0, 0, 0.067), 57
-    if load_rig:
+    if dock_window:
+        # Fixed across views and timesteps. The rear key casts the scale
+        # shadow toward the lens and the front strip picks out both rails.
+        center = (0, 0.138, 0.070)
+        scene.world.color = (0.049, 0.057, 0.068)
+        softbox("Window", (-0.78, 0.74, 0.87), (0.50, 0.65), 30, (1, 0.93, 0.84), center)
+        softbox("Fill", (0.61, -0.58, 0.74), (0.70, 0.85), 8.6, (0.75, 0.87, 1), center)
+        softbox("Strip", (-0.08, -0.56, 0.225), (0.53, 0.04), 0.69, (1, 0.95, 0.90), center)
+        softbox("Upright", (0.50, 0.02, 0.28), (0.06, 0.36), 0.59, (0.89, 0.94, 1), center)
+    elif load_rig:
         # A narrower window casts a legible penumbra under the thin bearings.
         # Keep the sources fixed across all observation and gallery cameras.
         center = (0, 0, 0.04)
@@ -776,7 +785,7 @@ def lab_camera(scene, view, cameras):
         bench_surround()
 
 
-def studio(samples, width, fps, task, view="studio", *, load_rig=False):
+def studio(samples, width, fps, task, view="studio", *, load_rig=False, dock_window=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -797,7 +806,7 @@ def studio(samples, width, fps, task, view="studio", *, load_rig=False):
         or view == "arms"
         or (task == "marble-maze" and view == "detail")
     ):
-        arm_view(scene, task, detail=view == "detail", load_rig=load_rig)
+        arm_view(scene, task, detail=view == "detail", load_rig=load_rig, dock_window=dock_window)
         return scene
     if task == "linked-mazes":
         tabletop(scene)
@@ -861,15 +870,24 @@ def main(argv):
         or trim
         or (task == "lab" and any(o["material"] == "load_scale" for o in replay["objects"]))
     )
-    scene = studio(args.samples, args.width, replay["fps"], task, args.view, load_rig=load_rig)
-    if catch:
+    window = catch and replay.get("lighting") == "dock-window-v1"
+    scene = studio(
+        args.samples,
+        args.width,
+        replay["fps"],
+        task,
+        args.view,
+        load_rig=load_rig,
+        dock_window=window,
+    )
+    if catch and not window:
         # A long source gives the rail a continuous highlight. Keep both
         # reflections fixed in the world as the carriage travels past them.
         center = (0, -0.065, 0.025)
         softbox("Rail strip", (-0.08, -0.48, 0.16), (0.65, 0.043), 0.72, (1, 0.93, 0.82), center)
         softbox("Edge fill", (0.42, 0.18, 0.19), (0.11, 0.36), 0.8, (0.85, 0.95, 1), center)
-        if args.view != "side":
-            bench_surround()
+    if catch and args.view != "side":
+        bench_surround()
     if keyhole:
         # Low, fixed light sources reach underneath the roof in every view.
         center = (0, 0.066, 0.04)
