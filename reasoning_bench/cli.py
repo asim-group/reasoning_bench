@@ -83,8 +83,8 @@ def parser():
     )
     evaluate.add_argument(
         "--pad-monitor",
-        choices=("report", "guard"),
-        help="Covered Spring Latch only. Report pad bounds or also interrupt unsafe approaches.",
+        choices=("report", "guard", "force"),
+        help="Covered Spring Latch. Report pad bounds, guard travel, or also interrupt sustained pad loads.",
     )
     evaluate.add_argument(
         "--start-at-gate",

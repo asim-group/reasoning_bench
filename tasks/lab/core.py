@@ -61,6 +61,8 @@ class Design:
     sensor_profile: str | None = None
     # Older trials used independently driven fingers. Keep their scenes replayable.
     coupled_jaws: bool = False
+    # Evaluate task-specific terminal events on every integration step.
+    failure: Callable[[mj.MjData], str] | None = None
 
 
 def _couple_jaws(root):
@@ -277,6 +279,8 @@ class Trial:
             self.stall = 0
         if d.warning.number.any() or self.penetration > 0.006:
             self.error = "invalid_physics"
+        if not self.error and self.design.failure is not None:
+            self.error = self.design.failure(d)
         if self.pad_monitor is not None:
             self.pad_monitor.peak = max(self.pad_monitor.peak, self.force)
         if self.on_step is not None:
@@ -317,6 +321,8 @@ class Trial:
         path = np.array(path)
         # Uniformly lengthen the stroke to respect all seven URDF speed ratings.
         steps = max(n, int(np.ceil(np.max(abs(np.diff(path, axis=0)) / RATES[:8]) / 0.009)))
+        if self.pad_monitor is not None:
+            steps = max(steps, self.pad_monitor.descent_steps(self, path))
         if steps > n:
             ns = np.linspace(0, n, steps + 1)
             path = np.array([np.interp(ns, np.arange(n + 1), col) for col in path.T]).T

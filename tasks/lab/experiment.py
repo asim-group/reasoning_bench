@@ -382,7 +382,7 @@ def run(
             or not covered(seed, level)
             or model == "reference"
             or interface != "servo"
-            or pad_monitor not in (None, "report", "guard")
+            or pad_monitor not in (None, "report", "guard", "force")
         ):
             raise ValueError("Use a covered Spring Latch servo policy for the selected sensor")
     if camera_only and not rgb:

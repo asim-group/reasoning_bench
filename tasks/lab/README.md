@@ -464,6 +464,26 @@ reasoning-bench report runs/precision --max-sim-s 20 --max-hand-n 15 --max-impul
 
 All three flags are optional for Lab reports. Simulated time includes settling and the release hold. Waiting for the model or renderer adds no simulated time. Impulse integrates the sum of normal forces on the hand, so a long press at moderate force can accumulate a large impulse. The [comparison](../../docs/research/campaign.md#can-a-blind-controller-also-press-gently) uses these limits to illustrate a tradeoff. The official score and the saved episode remain unchanged.
 
+### Gauge comparator
+
+A single press can reveal a hidden stop. Which of two stops matches its partner? On seeds 224–229 the Panda must compare the downward travel of a spring plunger at two positions, then slide it through a narrow opening to sort the pair. Seeds 230–235 shift the travel limits and reverse the pairing. Each stop appears with both answers. Try the second set by changing the seed list and output directory.
+
+```bash
+reasoning-bench run --task spring-latch --level 1 --seeds 224 225 226 227 228 229 \
+  --interface servo --camera-only --pad-monitor guard --model codex/gpt-6.3-astra \
+  --max-calls 20 --save-frames --out runs/compare --live
+reasoning-bench replay runs/compare
+python -m tools.check_keeper_trials runs/compare --frames --out runs/compare-transfer.json
+```
+
+The robot gets RGB, joint measurements, a local Jacobian and fingertip readings. To run the calibrated [two-probe controller](../../examples/comparator.py), replace the model argument with `--policy examples/comparator.py:Policy`, remove `--save-frames` and choose a new output directory. For the [blind sweep](../../examples/comparator_sweep.py) use `--policy examples/comparator_sweep.py:BlindSweep`. Run each set separately from other latch variants.
+
+- At Y = −10 and +10 mm, the underside of each steel ear can touch a concealed stop. A difference of at most 1 mm calls for the rear bin (+Y). A difference of at least 3 mm calls for the front bin (−Y).
+- At 16 mm of travel the ears enter a narrow passage. Maintain 10–13 mm depression until the ears clear the lip. Entering the wrong bin by 30 mm ends the episode at that simulation step.
+- Release at 42 ± 3 mm. Both roofs must carry load for 250 ms with the hand clear. Reports include individual success, fully solved sets of six and missing episodes.
+
+With `--pad-monitor force`, low approaches can take longer and 4 ms of combined normal pad load at 14 N or above can interrupt a command. The controller gets a new observation after settling. This changes the actuator protocol. Keep these results separate from `guard` runs. See the [experiment and blind controls](../../docs/research/campaign.md#gauge-comparator) for limitations.
+
 ## Tasks
 
 Each picture is a Cycles render of a pose from a successful MuJoCo rollout. The live cameras use the MuJoCo renderer. The linked records contain the seed, exact goal, measurements, motor commands and final state. A successful demonstration shows feasibility on that case.

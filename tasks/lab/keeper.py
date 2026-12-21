@@ -2,6 +2,7 @@
 
 from xml.etree import ElementTree as ET
 
+import mujoco as mj
 import numpy as np
 
 from .core import Design
@@ -17,7 +18,10 @@ KEEPER_CAMERAS = ("workshop", *PAIRED_CAMERAS)
 
 def stages(seed, level):
     """Public fixture type, independent of the hidden channel depths."""
-    from . import double_keeper, precision_keeper
+    from . import comparator, double_keeper, precision_keeper
+
+    if comparator.covered(seed, level):
+        return 2
 
     if double_keeper.covered(seed, level) or precision_keeper.covered(seed, level):
         return 2
@@ -32,13 +36,15 @@ def covered(seed, level):
 
 def cohort(seed, level):
     """Matched counterfactuals have the same visible geometry and channel clearances."""
-    from . import precision_keeper
+    from . import comparator, precision_keeper
 
     count = stages(seed, level)
     if not count:
         raise ValueError("Expected a covered Spring Latch case")
     if count == 1:
         start, size = (144 if seed >= 144 else 128), 3
+    elif comparator.covered(seed, level):
+        start, size = 224, 6
     elif precision_keeper.covered(seed, level):
         start, size = 192, 9
     else:
@@ -68,14 +74,34 @@ class PadMonitor(PadFeedback):
             " In pad_history, opposition_y_n gives the left and right forces resisting +Y"
             " averaged over the last 100 ms. Zero can also mean no contact."
         )
-        if self.mode == "guard":
+        if self.mode in ("guard", "force"):
             description += (
                 " The pad guard interrupts downward motion below Z 60 or a downward or"
                 " outward approach below Z 78 with either pad outside X ±20.75."
                 " It holds the measured joint angles, cancels the rest of the batch and"
                 " reports the interruption. The interrupted action consumes one command."
             )
+        if self.mode == "force":
+            description += (
+                " Starting below Z 95 at the lowest pad, the guard slows the same joint"
+                " path to target 8 mm/s maximum tip descent using the initial Jacobian."
+                " It can extend the duration to 10 seconds."
+                " The guard also holds after the summed fingertip normal load reaches 14 N"
+                " for 4 ms during a command. It rearms below 14 N. The hand can still"
+                " overshoot. An interruption marked load reports the pad bounds at the"
+                " end of settling. The stop alone does not identify a surface."
+            )
         return description
+
+    def descent_steps(self, t, path):
+        """Lengthen a low approach using the current tip Jacobian and the given path."""
+        if self.mode != "force" or self.previous[0] >= 95:
+            return 0
+        jac = np.empty((3, t.model.nv))
+        mj.mj_jac(t.model, t.data, jac, None, t.arm.tip(t.data), t.arm.hand)
+        dz = np.diff(path[:, :7], axis=0) @ jac[2, t.arm.velocities]
+        # Each path interval is 10 ms. The projection is local to the start.
+        return min(1000, int(np.ceil(len(dz) * max(0.0, -min(dz)) / 0.00008)))
 
     def bounds(self, t):
         d = t.data
@@ -91,9 +117,11 @@ class PadMonitor(PadFeedback):
         self.initial = t.arm.tip(t.data).copy()
         low, high = self.bounds(t)
         self.previous = low[2], max(-low[0], high[0])
+        self.loaded_seconds = 0.0
+        self.armed = not self.count or self.current[:, 0].sum() < 14
 
     def stop(self, t):
-        if self.mode != "guard":
+        if self.mode not in ("guard", "force"):
             return False
         low, high = self.bounds(t)
         z, outer = low[2], max(-low[0], high[0])
@@ -106,6 +134,14 @@ class PadMonitor(PadFeedback):
             self.interruption = "travel"
         elif z < 78 and outer > 20.75 and (down or outward):
             self.interruption = "cover"
+        elif self.mode == "force":
+            if self.current[:, 0].sum() < 14:
+                self.armed = True
+                self.loaded_seconds = 0.0
+            elif self.armed:
+                self.loaded_seconds += self.dt
+                if self.loaded_seconds >= 0.004:
+                    self.interruption = "load"
         return self.interruption is not None
 
     def readings(self, t):
@@ -141,14 +177,17 @@ class PadMonitor(PadFeedback):
 def build(seed, level):
     count = stages(seed, level)
     if count == 2:
-        from . import double_keeper, precision_keeper
+        from . import comparator, double_keeper, precision_keeper
+
+        if comparator.covered(seed, level):
+            return comparator.build(seed, level)
 
         if precision_keeper.covered(seed, level):
             return precision_keeper.build(seed, level)
         return double_keeper.build(seed, level)
     if not count:
         raise ValueError(
-            "Covered Spring Latch requires level 1 and seeds 128–133, 144–149, 160–183 or 192–209"
+            "Covered Spring Latch requires level 1 and seeds 128–133, 144–149, 160–183, 192–209 or 224–235"
         )
     depth = _DEPTH_MM[DAMPED_SOURCES.get(seed, seed)]
     inner = ET.Element("body", name="internal_keepers")

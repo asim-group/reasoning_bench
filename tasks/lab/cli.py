@@ -79,7 +79,7 @@ def describe(task):
         "report measured poses and joint feedback. Use --images never to omit RGB. "
         "Use --renderer cycles for ray-traced policy RGB with local Blender."
         + (
-            " Covered Spring Latch also supports --renderer workshop, stereo or benchpair and --pad-monitor report or guard."
+            " Covered Spring Latch also supports --renderer workshop, stereo or benchpair and --pad-monitor report, guard or force."
             " Use seeds 160–183 at level 1 for two concealed channels in series."
             " Seeds 192–209 narrow the openings and add a third depth to each channel."
             if task == "spring-latch"
@@ -295,7 +295,7 @@ def _summary(rows, *, hand_load_profile=True):
             if len(sizes) != 1:
                 raise ValueError("Score precision and standard openings separately")
             size = sizes.pop()
-            label = "quartets" if size == 4 else "matrices"
+            label = {4: "quartets", 6: "comparisons", 9: "matrices"}[size]
             result.update(
                 stages=2,
                 missing=size * len(groups) - len(rows),
@@ -372,6 +372,10 @@ def _show(result, as_json):
         if "quartets" in result:
             print(
                 f"Two-stage latch   Complete quartets solved {result['quartets_solved']}/{result['quartets']}   Missing episodes {result['missing']}"
+            )
+        if "comparisons" in result:
+            print(
+                f"Gauge comparator   Complete six-case sets solved {result['comparisons_solved']}/{result['comparisons']}   Missing episodes {result['missing']}"
             )
         if "matrices" in result:
             print(
@@ -504,7 +508,7 @@ def _logs(folder):
                 manifest["task"] == "spring-latch"
                 and covered(seed, manifest["level"])
                 and manifest["policy"] != "reference"
-                and manifest.get("pad_monitor") in (None, "report", "guard")
+                and manifest.get("pad_monitor") in (None, "report", "guard", "force")
             ):
                 raise ValueError(f"Invalid covered Spring Latch sensor for {case}")
         if manifest["task"] == "spring-latch":

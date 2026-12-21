@@ -832,6 +832,37 @@ reasoning-bench report docs/research/trials/precision-public-001 --max-hand-n 15
 reasoning-bench report docs/research/trials/precision-gentle-001 --max-hand-n 15 --max-sim-s 20 --max-impulse-ns 80
 ```
 
+### Gauge comparator
+
+The [fixture](../../tasks/lab/comparator.py) gives the carriage two possible exits. Each probe samples a different vertical stop under the same steel ears. The ear bottom is at Z 59 mm at rest, so a stop at Z 43 mm permits 16 mm of depression. Between 16 and 39 mm of lateral travel the entrance gives the 10 mm thick ears only 3 mm of spare height. After release the spring pushes both ears against the pocket roof with approximately 1.02 N on each side.
+
+The first 30 mm crossing toward the wrong bin terminates the trial, including during settling. This is a sorting rule. A physical lip retains the spring after a successful release. Neither the rule nor the score applies a force or moves an object.
+
+In each six-case set the three depths at either station each occur once in a matched pair and once in a mismatched pair. The [ambiguity tests](../../tests/test_comparator_shortcuts.py) measured three distinct one-sided sensor histories per side. The best classification from one of those histories is 3/6. Even if each side can independently encode its exact depth into a single bit, the best decoder gets 5/6. We checked all such encoders. These bounds apply to those information constraints. A robot can also use slip and contact to branch mechanically.
+
+| Controller with travel guard | Nominal | Shifted | Input used |
+| --- | ---: | ---: | --- |
+| Always rear | 3/6 | 3/6 | Fixed motion |
+| [Single sweep](trials/comparator-blind.json) | 4/6 | 4/6 | Fixed motion |
+| [Two sweeps](trials/comparator-blind.json) | 4/6 | 5/6 | Fixed motion |
+| [Calibrated probing](trials/comparator-touch-001/) | 6/6 | 6/6 | Two normal pad loads |
+| [Astra](trials/comparator-astra-001/) | 1/6 | Unmeasured | Overhead RGB and robot sensors |
+
+The 16-command [blind sweep](../../examples/comparator_sweep.py) uses the different heights to shift the carriage under a sliding hand. An off-center regrip then catches only sufficiently displaced caps. Its nine successes persisted without the travel guard and at 1 ms. The [tactile controller](../../examples/comparator.py) probes at 16.9 mm and presses to 20.43 mm only when needed. Both controllers use offline-calibrated joint tables. The agent received no table or IK suggestions. The [144 fixed replays](trials/comparator-touch-001/transfer.json) retained all 12 own-case successes at both timesteps. At each step, 12/60 cross-case transfers succeeded, 22 entered the wrong bin and 26 overloaded the hand.
+
+Astra took 26 calls and solved seed 229. The other five episodes stopped on overload. We checked the recorded image digests on the full run and retained one reset view and the last request image per case. [Frozen replay](trials/comparator-astra-001/transfer.json) kept the same outcomes at 1 ms. No transfer to another case succeeded at either timestep.
+
+#### Can a pad interrupt prevent a hard press?
+
+The optional force guard retains the travel guard. When the pads start below Z 95 mm, it stretches the existing joint path to target a tip descent of at most 8 mm/s, using the initial Jacobian with at most 10 seconds of requested duration. Four milliseconds of combined pad load at or above 14 N interrupt a stroke, cancel queued commands and hold measured joint angles through normal settling. Unloading below 14 N rearms the interrupt. The threshold is a trigger. It cannot cap impact force or guarantee hardware safety.
+
+On the [six frozen approaches](trials/comparator-force.json) at 2 ms, the largest peak fell from 107.70 to 28.92 N. All six were interrupted, including the original successful trace. At 1 ms the largest interrupted peak was 27.24 N. We stopped at the first interruption to avoid inventing a model response. With the [blind two-sweep controller](trials/comparator-blind-force.json), the force guard yielded 6/12 at both timesteps but changed which seeds succeeded.
+
+```bash
+python -m tools.check_force_stop docs/research/trials/comparator-astra-001 --out runs/comparator-stop.json
+reasoning-bench report docs/research/trials/comparator-touch-001
+```
+
 ### Passive gates
 
 On seeds 0 and 3, the [visual probe](trials/vane-001/) and [timed retry](trials/vane-timed-001/) each solved all four Turnstile episodes. The two controllers used 70 and 186 contact ticks, respectively. In the [camera intervention](trials/vane-001/cross.json), the first different motor commands came at ticks 292 and 334, after vane contact. Exchanging RGB histories reproduced the opposite command exactly at those ticks while public robot readings still agreed. None of the four exchanged motor sequences cleared the gate.

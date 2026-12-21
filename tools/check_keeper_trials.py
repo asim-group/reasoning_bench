@@ -161,7 +161,9 @@ def audit(folder, *, frames=False):
     sizes = {len(cohort(row["seed"], row["level"])) for row in rows.values()}
     if len(sizes) != 1:
         raise ValueError("Check one covered Spring Latch fixture family at a time")
-    label = {3: "triplet", 4: "quartet", 9: "3 × 3 matrix"}[sizes.pop()]
+    label = {3: "triplet", 4: "quartet", 6: "six-case comparator set", 9: "3 × 3 matrix"}[
+        sizes.pop()
+    ]
     camera = check_frames(folder, rows) if frames else None
     traces = []
     for row in rows.values():
