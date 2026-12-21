@@ -1100,6 +1100,8 @@ The CLI reproduced [both baseline failures](trials/four-deflect-001/) on seed 0.
 
 On the [60 held-out Deflect episodes](trials/four-deflect-test-001/) the frozen recovery controller solved **49/60 episodes and 19/30 pairs** at the original 1 ms step. It solved 8/15 compact pairs and 11/15 spread pairs. Eleven runs exhausted their 1,200 commands. We replayed all 60 motor histories locally. The compact record includes the outcomes and action digests, with the full motor arrays retained locally.
 
+With the [two SO-101 arms and perspective camera](trials/four-deflect-astra-001/), Astra seated all four balls on 0A after 716 commands and 35.788 simulated seconds. On 0B the handle moment reached 0.18004 N m after 52 commands and terminated the attempt. The paired score was zero. The [request audit](trials/four-deflect-astra-001/audit.json) reproduced 121 calls and 359 exposures. On [replaying the same commands](trials/four-deflect-astra-001/frozen.json) with finer steps near collisions, 0A ended with one ball seated. The 0B overload reproduced before any refinement was triggered. That replay tests sensitivity to integration while denying the policy fresh feedback.
+
 The table compares the original 1 ms commands with 0.5 ms integration. A frozen run stops at the last recorded command. A feedback run takes fresh images and can change the commands and duration.
 
 | Controller | Original recording | Frozen at 0.5 ms | Fresh feedback at 0.5 ms | Frozen on opposite twin at 1 ms |
@@ -1115,7 +1117,10 @@ On a stationary tray we varied the instant of impact across 19 launch phases. Th
 
 The optional [impact refinement](../../tasks/four_marbles/#shorter-steps-near-impacts) passed all 19 isolated launches with the same 0.791 mm/s spread. It starts when a gap closes faster than 20 mm/s and is less than the larger of 0.2 mm and two milliseconds of estimated travel. The [closed-loop controller](trials/four-impact-window-001/) solved all six development trials. The 92 triggers covered 1,469 of 103,738 simulated milliseconds (1.42%). All six streams reproduced their original adaptive-step outcomes and exposure-independent metrics on replay. The default 1 ms protocol is unchanged. These tests measure numerical sensitivity. Physical rebound speeds remain unmeasured.
 
+**How much force does the 1 kHz metric miss?** The [force audit](trials/four-impact-window-001/forces.json) recomputed all six development trials and traced 114,021 solver steps. The historical peak sampled at millisecond boundaries was 4.61–20.64% lower than the peak normal contact force applied by the solver. On 0A the solver peak was 0.2101 N at 11,948.375 ms. The sampled peak was 0.1667 N. The report keeps both readings and integrates normal impulse separately for each strike. Per-millisecond handle wrench means agreed with the two simulated joint reactions. Of 1,542 strike peaks, 1,246 fell outside the 10 ms windows visible to the policy every 50 ms. The audit preserves the original sensor stream and score. Neither sample rate has been validated against hardware.
+
 ```bash
+python -m tools.audit_impact_forces --all --full --out runs/deflect-forces.json
 python -m tools.check_deflect_physics --out runs/deflect-impacts.json
 python -m tools.check_four_deflect --out runs/deflect-physics.json
 python -m tools.check_four_cycles --maze deflect --frames runs/deflect-views --out runs/deflect-optics.json
