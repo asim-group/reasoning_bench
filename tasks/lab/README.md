@@ -78,6 +78,12 @@ For the [scripted motion controller](../../examples/pendulum_motion.py), replace
 
 Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 
+### Sensor sensitivity
+
+Use `--camera-noise dim --noise-seed 157` on any Pendulum Dock agent or custom policy. The images delivered to the controller and written by `--save-frames` include the perturbation. MuJoCo dynamics and the spectator view are unchanged. The generator uses the noise seed, physical exposure tick and camera index. Identical reset scenes share identical images across both loads. Change the noise seed to repeat the run with fresh draws.
+
+The `bright` and `dim` profiles approximate photon shot noise with 8,192 and 512 expected electrons at white. Both add 2 electrons RMS of read noise. `dim-blur` also applies a Gaussian blur with a standard deviation of 0.65 pixels. These synthetic settings operate on linearized display RGB. They have not been calibrated to a real camera.
+
 ### Concealed rotary damper
 
 Seeds **96 and 97** share the same 85 mm target, insert position and total mass. A 6 g rotor inside the cart engages after 8.5° of free travel relative to the shaft. Its viscous resistance differs tenfold between trials. A gentle 12 mm probe leaves the rotor idle in both cases. The robot can learn about resistance during a larger motion and adjust its braking before it runs out of time.

@@ -11,7 +11,7 @@ import mujoco as mj
 import numpy as np
 from PIL import Image
 
-from . import agents, assembly, ballast_bridge, key_enclosure, pucks
+from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
 from .cameras import camera_data
 from .catalog import build
 from .core import Trial, frame_workbench
@@ -391,7 +391,12 @@ def run(
     continue_from=None,
     start_grasped=False,
     motion_pair=False,
+    camera_noise=None,
 ):
+    if camera_noise is not None:
+        if slug != "pendulum-dock" or model == "reference":
+            raise ValueError("Camera noise requires a Pendulum Dock policy")
+        dock_sensor.validate(camera_noise)
     if motion_pair and (slug != "pendulum-dock" or model == "reference"):
         raise ValueError("Paired side exposures require a Pendulum Dock policy")
     if policy is not None and (model == "reference" or actions is not None):
@@ -572,6 +577,7 @@ def run(
             "renderer": renderer,
             **({"pad_monitor": pad_monitor} if pad_monitor else {}),
             **({"motion_pair": True} if motion_pair else {}),
+            **({"camera_noise": camera_noise} if camera_noise is not None else {}),
             "camera_only": camera_only,
             "step_ms": dt * 1000,
             "integration_ms": t.dt * 1000,
@@ -713,6 +719,18 @@ def run(
                         else:
                             images.append(picture(earlier, "side"))
                         views.append("side_earlier")
+                    if camera_noise is not None:
+                        # Use acquisition time and camera identity, never the physical
+                        # seed, so the two loads cannot be identified by reset noise.
+                        images = [
+                            dock_sensor.expose(
+                                image,
+                                camera_noise,
+                                earlier.ticks if view == "side_earlier" else source.ticks,
+                                "side" if view == "side_earlier" else view,
+                            )
+                            for image, view in zip(images, views, strict=True)
+                        ]
                     previous_step = None
                     if images and design.remember_inspection and policy is None:
                         current = (source.used, images[1:])

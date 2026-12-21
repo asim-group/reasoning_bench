@@ -1231,6 +1231,22 @@ All commands replayed. The first eight mechanisms were used during controller de
 python -m tools.check_dock_sensing docs/research/trials/pendulum-shift-reg-001 --out runs/sensing.json
 ```
 
+### How sensitive is braking to camera noise?
+
+| Clean frame sent after the probe | Same motion with the dim sensor |
+| --- | --- |
+| ![Carriage and marker after the third stroke](trials/pendulum-velocity-001/pendulum-dock-0064/observation-3-1.png) | ![The same marker and scale with simulated sensor noise](trials/pendulum-sensor-dim-001/pendulum-dock-0064/observation-3-1.png) |
+
+With [noise inside the observation loop](trials/pendulum-sensor-dim-001/), the motion controller solved 3/8 episodes on 64–71, down from 7/8 in clean RGB. Each image digest matched its log, including all 151 exposures in the dim run. The controller received each image after noise was applied. Both loads saw identical reset pixels. This is one noise draw per mechanism.
+
+In a separate [sensitivity study](trials/pendulum/noise.json), we varied the archived probe and braking images and replayed the resulting motor commands from reset. Both controllers solved 23/24 trials on the bright setting. On the dim setting the motion controller solved 10/24 and the ruler-based visual controller solved 20/24. The 24 trials reuse eight scenes with three draws each. Mean absolute change in the short-period braking estimate was 1.898 mm and 0.053 mm respectively. The two policies also use different marker measurements. The experiment does not isolate a single cause or estimate camera performance on hardware.
+
+```bash
+reasoning-bench run --task pendulum-dock --interface servo --level 3 --camera-only \
+  --motion-pair --camera-noise dim --noise-seed 157 --seeds 64 65 66 67 68 69 70 71 \
+  --policy examples/pendulum_motion.py:Policy --save-frames --out runs/dim
+```
+
 ### Can the first probe be inconclusive?
 
 The [concealed damper](../../tasks/lab/#concealed-rotary-damper) shares the same 66.45 mm insert position across both cases. The 260 g cart includes a 6 g internal rotor. A two-sided MuJoCo tendon limit couples the two hinge angles after 8.5° of free play. The two rotor damping coefficients are 0.00016 and 0.0016 N m s/rad. These are synthetic test values.

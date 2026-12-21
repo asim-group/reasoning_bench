@@ -81,6 +81,7 @@ def describe(task):
             "Use --seeds 64 65 for the same pair with displaced cameras. "
             "Use --seeds 96 97 for a concealed damper with angular free play. "
             "Add --motion-pair to observe 40 ms of side-view motion. "
+            "Use --camera-noise bright, dim or dim-blur to test camera sensitivity. "
             "Use --policy reference for a privileged calibration on the first pair. " + scoring
         )
         return 0
@@ -114,6 +115,14 @@ def _cases(task, seeds):
 
 def _options(args):
     grasped = getattr(args, "start_grasped", False)
+    camera_noise = None
+    if getattr(args, "camera_noise", None):
+        from . import dock_sensor
+
+        if args.task != "pendulum-dock" or not (args.model or ":" in (args.policy or "")):
+            raise ValueError("Camera noise requires a Pendulum Dock model or custom policy")
+        camera_noise = {"profile": args.camera_noise, "seed": args.noise_seed or 0}
+        dock_sensor.validate(camera_noise)
     motion_pair = getattr(args, "motion_pair", False)
     if motion_pair and (
         args.task != "pendulum-dock" or not (args.model or ":" in (args.policy or ""))
@@ -261,6 +270,7 @@ def _options(args):
         "custom": custom,
         **({"start_grasped": True} if grasped else {}),
         **({"motion_pair": True} if motion_pair else {}),
+        **({"camera_noise": camera_noise} if camera_noise else {}),
         "rgb": bool(
             (args.model and args.images != "never")
             or args.camera_only
@@ -286,6 +296,8 @@ def _summary(rows, *, hand_load_profile=True):
             raise ValueError("Score the concealed damper trials separately")
         if any(row.get("motion_pair") != first.get("motion_pair") for row in rows):
             raise ValueError("Score single and paired side exposures separately")
+        if any(row.get("camera_noise") != first.get("camera_noise") for row in rows):
+            raise ValueError("Score distinct camera noise settings separately")
         if any(
             (row["seed"] >= CONTACT_START) != (first["seed"] >= CONTACT_START)
             or row.get("sensor_profile")
@@ -329,6 +341,8 @@ def _summary(rows, *, hand_load_profile=True):
         result["damper"] = "free-play"
     if first.get("motion_pair"):
         result["motion_pair"] = True
+    if first.get("camera_noise"):
+        result["camera_noise"] = first["camera_noise"]
     if first["task"] in EXPERIMENTS:
         by_seed = {row["seed"]: row["success"] for row in rows}
         pairs = {seed // 2 for seed in by_seed}
@@ -419,6 +433,9 @@ def _show(result, as_json):
             access += f"   /   pad monitor {result['pad_monitor']} ({result['interruptions']} interruptions)"
         if result.get("motion_pair"):
             access += "   /   side exposures 40 ms apart"
+        if result.get("camera_noise"):
+            noise = result["camera_noise"]
+            access += f"   /   {noise['profile']} camera, noise seed {noise['seed']}"
         if "setup_steps" in result:
             access += f"   /   grasped start ({result['setup_steps']} setup commands)"
         print(
@@ -517,6 +534,7 @@ def evaluate(args):
                 camera_only=manifest["camera_only"],
                 start_grasped=manifest.get("start_grasped", False),
                 motion_pair=manifest.get("motion_pair", False),
+                camera_noise=manifest.get("camera_noise"),
                 folder=target if args.save_frames else None,
                 base_url=args.base_url,
                 viewer=viewer,
@@ -572,6 +590,8 @@ def _logs(folder):
             raise ValueError(f"Invalid Pendulum Dock access for {case}")
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
+        if row.get("camera_noise") != manifest.get("camera_noise"):
+            raise ValueError(f"Camera noise mismatch for {case}")
         if row.get("pad_monitor") != manifest.get("pad_monitor"):
             raise ValueError(f"Pad monitor mismatch for {case}")
         if manifest.get("renderer") in KEEPER_CAMERAS or manifest.get("pad_monitor"):
@@ -654,6 +674,7 @@ def _verify(case, row, video):
             replay_completion=row.get("completion", "release"),
             start_grasped=bool(row.get("setup_steps")),
             motion_pair=row.get("motion_pair", False),
+            camera_noise=row.get("camera_noise"),
             pad_monitor=row.get("pad_monitor"),
             renderer=row.get("renderer", "mujoco"),
             interface=row["interface"],

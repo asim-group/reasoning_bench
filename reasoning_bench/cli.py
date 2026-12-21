@@ -182,6 +182,16 @@ def parser():
         help="Read marble motion, the Balance needle or Lab object state from RGB. Keeps proprioception.",
     )
     evaluate.add_argument(
+        "--camera-noise",
+        choices=("bright", "dim", "dim-blur"),
+        help="Pendulum Dock. Apply simulated photon and readout noise to policy images.",
+    )
+    evaluate.add_argument(
+        "--noise-seed",
+        type=int,
+        help="Repeat a camera noise draw across trials. Defaults to 0 with --camera-noise.",
+    )
+    evaluate.add_argument(
         "--motion-pair",
         action="store_true",
         help="Pendulum Dock. Include the side image from 40 ms before each post-motion decision.",
@@ -512,6 +522,12 @@ def dispatch(args):
         )
     if args.command == "run" and args.lighting and not (args.task == MARBLE and args.camera_only):
         raise ValueError("--lighting panel requires --task marble-maze --camera-only")
+    if (
+        args.command == "run"
+        and (args.camera_noise or args.noise_seed is not None)
+        and (args.task != "pendulum-dock" or args.camera_noise is None)
+    ):
+        raise ValueError("Choose --camera-noise on Pendulum Dock to use camera noise settings")
     if args.command == "run" and args.motion_pair and args.task != "pendulum-dock":
         raise ValueError("--motion-pair is available only on Pendulum Dock")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
