@@ -15,7 +15,7 @@ import json
 import sys
 import tempfile
 from functools import cache
-from math import cos, radians, sin, tan, tau
+from math import atan2, cos, radians, sin, tan, tau
 from pathlib import Path
 
 import bmesh
@@ -792,12 +792,123 @@ def pedestal_mesh():
     return vertices, faces
 
 
+def bayonet_wall_mesh(sections):
+    """Continuous guide wall, retaining both tangent ends of the open arc."""
+    vertices, faces = [], []
+    step = radians(8)
+    stations = [(0, -0.003525)]
+    stations.extend((i * step / 4, 0) for i in range(4 * (sections - 1) + 1))
+    stations.append(((sections - 1) * step, 0.003525))
+    for j, (angle, offset) in enumerate(stations):
+        inner = 0.042 if offset else 0.042 / cos(step / 2)
+        for radius, z in ((0.05, -0.024), (0.05, 0.024), (inner, 0.024), (inner, -0.024)):
+            vertices.append(
+                (
+                    radius * cos(angle) - offset * sin(angle) - 0.046,
+                    radius * sin(angle) + offset * cos(angle),
+                    z,
+                )
+            )
+        if j:
+            for i in range(4):
+                a, b = 4 * (j - 1) + i, 4 * (j - 1) + (i + 1) % 4
+                faces.append((a, a + 4, b + 4, b))
+    faces.extend([(0, 1, 2, 3), tuple(reversed(range(len(vertices) - 4, len(vertices))))])
+    return vertices, faces
+
+
+def bayonet_finish(replay, objects):
+    """Apply only after the fixed pedestal has been recognized."""
+    specs, poses = replay["objects"], replay["frames"][0]
+    for side in range(2):
+        prefix = f"support{side}_"
+        slots = {s["name"]: i for i, s in enumerate(specs) if s["name"].startswith(prefix)}
+        ids = [slots.get(f"{prefix}{i}") for i in range(len(slots))]
+        if len(ids) < 2 or None in ids:
+            continue
+        a, b = (poses[i] for i in ids[:2])
+        if a[0] * (b[1] - 0.15) < b[0] * (a[1] - 0.15):
+            ids.reverse()
+        if not bayonet_arc_matches(replay, ids):
+            continue
+        root = objects[ids[0]]
+        mesh = bpy.data.meshes.new("Milled guide")
+        vertices, faces = bayonet_wall_mesh(len(ids))
+        mesh.from_pydata(vertices, [], faces)
+        mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+        mesh.set_sharp_from_angle(angle=radians(36))
+        mesh.materials.append(root.active_material)
+        root.data = mesh
+        for i in ids[1:]:
+            objects[i].hide_render = True
+
+    bolts = {}
+    for i, (spec, pose, obj) in enumerate(zip(specs, poses, objects, strict=True)):
+        if obj is None:
+            continue
+        size = tuple(spec["size"])
+        if spec["body"] == "plug" and spec["name"] == "handle" and size == (0.014, 0.018, 0.019):
+            obj.material_slots[0].link = "OBJECT"
+            obj.material_slots[0].material = material("trim_grip", lab=True)
+        if spec["body"] != "world" or spec["kind"] != "cylinder":
+            continue
+        x, y, z = pose[:3]
+        if abs(x) != 0.052 or y not in (0.098, 0.202):
+            continue
+        if spec["material"] == "steel" and size == (0.0055, 0.001, 0) and z == 0.009:
+            bolts[x, y] = obj
+        elif (
+            (x, y) in bolts
+            and size == (0.002, 0.0001, 0)
+            and z == 0.01005
+            and spec["material"] == "slate"
+        ):
+            head = bolts[x, y]
+            mesh = bpy.data.meshes.new("Socket retaining screw")
+            socket_head(mesh, 0.0055, 0.001)
+            mesh.materials.append(head.active_material)
+            mesh.materials.append(material("anodized", lab=True))
+            mesh.polygons[-1].material_index = 1
+            head.data = mesh
+            obj.hide_render = True
+
+
+def bayonet_arc_matches(replay, ids):
+    """Avoid filling a break in the guide or replacing a moving section."""
+    poses = replay["frames"][0]
+    anchor = poses[ids[0]]
+    start = 2 * atan2(anchor[6], anchor[3])
+    for i, idx in enumerate(ids):
+        spec = replay["objects"][idx]
+        a = start + radians(i * 8)
+        x, y, z, w, qx, qy, qz = poses[idx]
+        if (
+            spec["body"] != "world"
+            or spec["kind"] != "box"
+            or spec["material"] != "slate"
+            or tuple(spec["size"]) != (0.004, 0.003525, 0.024)
+            or max(
+                abs(x - 0.046 * cos(a)),
+                abs(y - 0.15 - 0.046 * sin(a)),
+                abs(z - 0.076),
+                abs(qx),
+                abs(qy),
+                abs(qz * cos(a / 2) - w * sin(a / 2)),
+            )
+            > 2e-6
+            or any(frame[idx] != poses[idx] for frame in replay["frames"])
+        ):
+            return False
+    return True
+
+
 def join_bayonet_pedestal(replay, objects):
     # The 24 coplanar collision blocks cause black radial self-shadowing in Cycles.
     # Keep every replay pose and the original steel material and edge bevel.
     sectors = bayonet_pedestal(replay)
     if not sectors:
         return
+    bayonet_finish(replay, objects)
     root = objects[sectors[0]]
     mesh = bpy.data.meshes.new("Turned pedestal")
     vertices, faces = pedestal_mesh()

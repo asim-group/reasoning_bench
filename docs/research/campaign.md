@@ -1191,6 +1191,14 @@ The [first Cycles pilot](trials/bayonet-cycles-astra-001/) also hit the fixture 
 | --- | --- |
 | ![Dark spokes from coincident faces](trials/bayonet-optics-001/old-top.png) | ![Steel ring around the shaft](trials/bayonet-optics-001/full-top.png) |
 
+**Independent Astra runs.** On the same competing recesses 32–33 a [fresh Cycles pair](trials/bayonet-cycles-choice-astra-001/) solved both cases with direct joint commands. The tip finished opening at 130.7 and 132.7 mm, clearing the rising hub. Both successes and the earlier two MuJoCo contacts [replayed at 0.125 ms](trials/bayonet-cycles-choice-astra-001/finer.json). The actions also changed, so these four trials cannot isolate a renderer effect. A [run on 42–43](trials/bayonet-choice-astra-002/) struck the fixture on 42, then timed out before the first response on 43. The completed episode replayed. That run remains unscored. A [new attempt](trials/bayonet-choice-astra-003/) struck the fixture on 42 and solved 43.
+
+The next Cycles change joins the visible outer guide sections into a machined arc, recesses the hex fasteners and adds texture to the orange grip. [Image checks](trials/bayonet-optics-002/proof.json) on the same poses found that the 95th percentile of the horizontal luminance gradient within the right guide fell from 13.72 to 1.21 levels per pixel. The three reset angles still rounded correctly. This measures the removal of internal seams, with no comparison yet to a physical part.
+
+| Before | Current guide and grip |
+| --- | --- |
+| ![Visible seams in side view](trials/bayonet-optics-002/before-32-0-side.png) | ![Continuous wall in side view](trials/bayonet-optics-002/final-32-0-side.png) |
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.
@@ -1273,6 +1281,8 @@ A stronger [finger-impulse controller](trials/rail-broad-001/) completed **10/10
 The [independent sweep audit](trials/rail-hurdle-001/sweep.json) bounded separation between samples assuming linear interpolation of carriage position and angle. Lower bounds for the original successful 128 and 129 runs were 1.447 and 1.052 mm. The Astra failures involved different contacts. Halving the step from 125 to 62.5 microseconds changed the peak simulated hand normal on 128 from 599 to 566 N and the ridge normal on 129 from 892 to 880 N. At the latter impact the tangential force reinforced sliding even though total contact power was negative. The terminating step captures only part of the impulse. These values are solver diagnostics. Reproduce with `python -m tools.audit_hurdle_sweep --out runs/sweep.json`.
 
 Two further Astra pairs used the f/3.2 camera. [Ballast](trials/rail-lens-astra-001/) ended in a hand overload and an end-stop strike. [Hurdle](trials/rail-hurdle-lens-astra-001/) ended in a ridge strike and an end-stop strike. All four replayed and the 104 exposure hashes matched. These small samples do not isolate an effect of optics on success.
+
+Using the [machined guides](trials/rail-machined-001/), the finger-impulse controller solved Hurdle 128 and 129. Both command logs replayed and the hashes of 50 delivered images matched. The controller does not use these images for decisions.
 
 ### Panda fingertip contact
 

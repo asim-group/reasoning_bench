@@ -93,3 +93,27 @@ class MachinedStudioTests(unittest.TestCase):
         around = np.isclose(radii[:, 0], radii[:, 1]) & (ends[:, 0, 2] == ends[:, 1, 2])
         radial = np.linalg.norm(ends[around, :, :2].mean(axis=1) - [0, 150], axis=1)
         self.assertEqual(set(np.round(radial, 8)), {11, 50})
+
+    def test_bayonet_guides_keep_both_pin_entrances_open(self):
+        for seed in (0, 1, 32, 33):
+            with self.subTest(seed=seed), closing(Trial(bayonet.build(seed, 3))) as trial:
+                scene = snapshot(trial)
+                for side in range(2):
+                    ids = [
+                        i
+                        for i, o in enumerate(scene["objects"])
+                        if o["name"].startswith(f"support{side}_")
+                    ]
+                    if bayonet.layout(seed, 3)[0] < 0:
+                        ids.reverse()
+                    verify = self.studio["bayonet_arc_matches"]
+                    self.assertTrue(verify(scene, ids))
+                    self.assertFalse(verify(scene, ids[:1] + ids[2:]))
+                    xyz, faces = self.studio["bayonet_wall_mesh"](len(ids))
+                    edges = Counter((a, b) for f in faces for a, b in zip(f, f[1:] + f[:1]))
+                    self.assertTrue(all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items()))
+                    v = np.asarray(xyz) * 1000 + (46, 0, 0)
+                    self.assertGreater(np.linalg.norm(v[:, :2], axis=1).min(), 38.5)
+                    np.testing.assert_allclose(v[:4, 1], -3.525)
+                    a = np.deg2rad(8 * (len(ids) - 1))
+                    np.testing.assert_allclose(v[-4:, :2] @ [-np.sin(a), np.cos(a)], 3.525)
