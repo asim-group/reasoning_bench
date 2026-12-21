@@ -1,0 +1,128 @@
+{
+  "scope": "Scale Transfer, Panda, level 3, seeds 0 through 15. Physical replay of 16 recorded servo trajectories. Optical validation only.",
+  "renderer": "MuJoCo 3.14.0, lab.experiment.picture, two 512 by 512 perspective RGB views. Scene poses follow lab.cameras.camera_data. Only RGB was read.",
+  "cameras": {
+    "top": {
+      "pos": "0 -.66 .85",
+      "xyaxes": "1 0 0 0 .69441489 .71957485",
+      "projection": "perspective",
+      "fovy": "38"
+    },
+    "side": {
+      "pos": ".135 -.48 .57",
+      "xyaxes": "1 0 0 0 .49225505 .87045101",
+      "fovy": "25"
+    }
+  },
+  "reset": {
+    "view_pairs": 16,
+    "mass_twin_pairs": 8,
+    "max_absolute_rgb_difference_across_mass_twins": 0,
+    "reference_locations_mm": [
+      156,
+      168,
+      180,
+      192,
+      204,
+      216,
+      228,
+      240
+    ],
+    "adjacent_plug_center_separation_px": [
+      8.098,
+      8.348
+    ],
+    "brass_pixel_count": [
+      44,
+      47
+    ],
+    "max_brass_centroid_error_px": 0.181,
+    "correct_top_only_reference_reads": 16,
+    "method": "Compare decoded top and side RGB in each twin pair. Rank all eight public distances by examples.scale_transfer.plug_score using top alone. Independently check the brass centroid within 6.71 px of the projected cap center at a beam angle of -18 degrees using R-B > 50 and G-B > 20."
+  },
+  "side_approach": {
+    "decision_frames": 48,
+    "commands": [
+      14,
+      15,
+      16
+    ],
+    "physical_gaps_mm": [
+      [
+        13.65,
+        13.926
+      ],
+      [
+        1.47,
+        1.655
+      ],
+      [
+        0.439,
+        0.666
+      ]
+    ],
+    "last_lowering_physical_mm": [
+      0.985,
+      1.037
+    ],
+    "last_lowering_rgb_px": [
+      1.606,
+      1.908
+    ],
+    "last_lowering_max_absolute_error_mm": 0.218,
+    "monotone_lowerings": 16,
+    "method": "At -18 degrees, project a grid onto the nominal front face 25 mm toward the camera. Locate the broad silver region 20 to 24 mm above the mat. Across its central 30 mm, find where median RGB intensity first rises through 90 after the dark mat. Compare edge displacement perpendicular to the projected ruler at the median detected center with the physical change in lowest-corner clearance."
+  },
+  "release": {
+    "diagnostic_frames": 32,
+    "placements_mm": [
+      78.0,
+      200.0
+    ],
+    "unsupported_gap_mm": [
+      0.3742,
+      0.6167
+    ],
+    "flight_ms": [
+      7,
+      10
+    ],
+    "free_to_contact_edge_displacement_px": [
+      0.499,
+      1.057
+    ],
+    "positive_observed_drops": 16,
+    "method": "Render a diagnostic side frame at first loss of pad force after lift and another at first mat load using the 1 ms Transfer monitor. Compare the same silver-edge measurement between those two frames. Physical gap uses the lowest rotated corner, measured by Transfer.relative."
+  },
+  "limitations": [
+    "Release and landing occur between policy observations. Diagnostic frames were withheld from the policy.",
+    "The bevel and the front rail offset the visible edge. Use relative motion for this check. Subpixel motion cannot establish absolute clearance or certify contact from one image.",
+    "The moving wrist can overlap dial ticks. The left reference is read at reset. These RGB measurements apply to the stated MuJoCo camera settings."
+  ],
+  "columns": [
+    "seed",
+    "target_mm",
+    "unsupported_gap_mm",
+    "flight_ms",
+    "last_lowering_rgb_px",
+    "free_to_contact_rgb_px"
+  ],
+  "samples": [
+    [0, 200.0, 0.5667, 9, 1.68, 0.842],
+    [1, 120.0, 0.3742, 7, 1.743, 0.518],
+    [2, 180.0, 0.573, 9, 1.639, 0.821],
+    [3, 108.0, 0.3772, 7, 1.696, 0.599],
+    [4, 160.0, 0.5814, 9, 1.691, 0.935],
+    [5, 96.0, 0.3769, 7, 1.712, 0.591],
+    [6, 140.0, 0.5859, 9, 1.843, 0.935],
+    [7, 84.0, 0.3809, 7, 1.749, 0.645],
+    [8, 114.0, 0.3774, 7, 1.896, 0.685],
+    [9, 190.0, 0.5717, 9, 1.606, 0.813],
+    [10, 102.0, 0.3753, 7, 1.878, 0.511],
+    [11, 170.0, 0.6167, 10, 1.868, 1.057],
+    [12, 90.0, 0.3753, 7, 1.908, 0.525],
+    [13, 150.0, 0.5859, 9, 1.82, 0.942],
+    [14, 130.0, 0.5812, 9, 1.822, 0.915],
+    [15, 78.0, 0.3812, 7, 1.87, 0.499]
+  ]
+}

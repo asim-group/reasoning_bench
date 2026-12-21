@@ -2,6 +2,8 @@
 
 [Task directory](../) · [Watch the Panda](replay.mp4) · [Compare three weights](contact.mp4) · [Compare the two rigs](pair.mp4) · [Workshop balance](assets/) · [Physics](scene.py) · [Predictor](predict.py) · [Astra interface](../../examples/astra/balance.py)
 
+For direct control of each Panda joint, see [Scale Transfer](../lab/#scale-transfer). It uses the workshop balance with a single loose weight and a fixed left reference.
+
 > Find the heaviest of the three grey cubes. Place it on the right so the balance settles level after release, including any announced movement of the reference.
 
 | [The Panda tests a cube](replay.mp4) | Reading the needle |

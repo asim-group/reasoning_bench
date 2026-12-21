@@ -81,6 +81,16 @@ def describe(task):
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
+    if task == "scale-transfer":
+        print(
+            "\nUse --interface servo --camera-only with a model or custom policy. "
+            "Seeds 0–15 pair the same reference mark with two hidden cube masses. "
+            "Level 3 withholds the reference mark from the text. "
+            + scoring
+            + " On seeds 16–47 solve both masses and both load offsets per mark for credit. "
+            "Seeds 48–79 repeat the same cases with a pitch moment sensor. Run each set separately."
+        )
+        return 0
     if task == "flywheel":
         print(
             "\nUse --interface servo --camera-only with a model or custom policy. "
@@ -195,6 +205,8 @@ def _options(args):
         raise ValueError("Bayonet requires a model or custom servo policy")
     if args.task == "flywheel" and not (args.model or ":" in (args.policy or "")):
         raise ValueError("Flywheel requires a model or custom servo policy")
+    if args.task == "scale-transfer" and not (args.model or ":" in (args.policy or "")):
+        raise ValueError("Scale Transfer requires a model or custom servo policy")
     if args.task in SERVO_TASKS and (args.model or ":" in (args.policy or "")):
         args.interface = args.interface or "servo"
         if args.interface != "servo" or not args.camera_only:
@@ -256,6 +268,11 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "scale-transfer":
+        from .scale_transfer import condition
+
+        if len({condition(seed) for seed in seeds}) > 1:
+            raise ValueError("Run distinct Scale Transfer conditions separately")
     if args.task == "bayonet" and args.renderer in GUIDE_VIEWS and min(seeds) < 128:
         raise ValueError("Enclosed Bayonet guides require seeds from 128")
     if args.task == "bayonet" and len({bayonet_condition(seed) for seed in seeds}) > 1:
@@ -373,6 +390,14 @@ def _summary(rows, *, hand_load_profile=True):
             (row.get("sensor_profile") == "bayonet-load-v1") != (row["seed"] >= 64) for row in rows
         ):
             raise ValueError("Incompatible Bayonet load profile")
+    if first["task"] == "scale-transfer":
+        from .scale_transfer import PROFILE, condition
+
+        if len({condition(row["seed"]) for row in rows}) > 1:
+            raise ValueError("Score distinct Scale Transfer conditions separately")
+
+        if any(row.get("sensor_profile") != PROFILE for row in rows):
+            raise ValueError("Incompatible Scale Transfer sensor profile")
     if first["task"] == "flywheel":
         from .flywheel import PROFILE, TWIST
 
@@ -447,6 +472,10 @@ def _summary(rows, *, hand_load_profile=True):
     if first["task"] == "flywheel":
         result["sensor_profile"] = first["sensor_profile"]
         result["condition"] = flywheel_condition(first["seed"])
+    if first["task"] == "scale-transfer":
+        result["sensor_profile"] = first["sensor_profile"]
+        if first["seed"] >= 16:
+            result["condition"] = condition(first["seed"])
     if first["task"] == "bayonet" and first["seed"] >= 64:
         result["sensor_profile"] = first["sensor_profile"]
         if first["seed"] >= 88:
@@ -485,6 +514,16 @@ def _summary(rows, *, hand_load_profile=True):
             result.update(
                 metric="all_four_bearings_percent",
                 bearing_groups=len(groups),
+                groups_solved=solved,
+                missing=4 * len(groups) - len(by_seed),
+                score=round(100 * solved / len(groups), 4),
+            )
+        if first["task"] == "scale-transfer" and first["seed"] >= 16:
+            groups = {seed // 4 for seed in by_seed}
+            solved = sum(all(by_seed.get(4 * i + j) for j in range(4)) for i in groups)
+            result.update(
+                metric="all_four_loads_percent",
+                load_groups=len(groups),
                 groups_solved=solved,
                 missing=4 * len(groups) - len(by_seed),
                 score=round(100 * solved / len(groups), 4),
@@ -594,6 +633,11 @@ def _show(result, as_json):
             f"Lab score {result['score']:g}/100   Episodes solved "
             f"{result['successes']}/{result['episodes']}   Model calls {result['calls']}"
         )
+        if "load_groups" in result:
+            print(
+                f"Both masses and offsets   {result['groups_solved']}/{result['load_groups']}"
+                f"   Missing episodes {result['missing']}"
+            )
         if "bearing_groups" in result:
             print(
                 f"All four bearings   {result['groups_solved']}/{result['bearing_groups']}"
@@ -889,6 +933,7 @@ def _verify(case, row, video):
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("lock",) if row["task"] == "bayonet" else ()),
         *(("coast",) if row["task"] == "flywheel" else ()),
+        *(("transfer",) if row["task"] == "scale-transfer" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
         *(("journey",) if row["task"] in DOCK_TASKS else ()),
         *(

@@ -1,0 +1,109 @@
+{
+  "task": "scale-transfer-v1",
+  "level": 3,
+  "interface": "servo",
+  "mujoco": "3.14.0",
+  "dial": {
+    "seed": 0,
+    "step_ms": 1,
+    "contacted_part": "negative-X side of the arrowhead",
+    "method": "Replay identical [q1..q7 radians, gap mm, duration ms] commands via lab.experiment.run, dt=0.002, rgb=False, Transfer active. In the control only, change fixture geoms with contype=0 and conaffinity=18 to conaffinity=0 before model compilation. In command 4 measure signed palm clearance with mj_geomDistance and individual normal forces with mj_contactForce.",
+    "commands": [
+      [0.051301, 0.206116, -0.002765, -1.807579, 0.000626, 2.013694, 0.833724, 70, 1300],
+      [-0.165517, 0.040577, -0.192418, -2.026614, 0.008819, 2.066426, 0.423424, 70, 1300],
+      [-0.180617, 0.06889, -0.205756, -2.304357, 0.020207, 2.371697, 0.38499, 70, 1300],
+      [-0.226521, -0.193271, -0.255291, -2.608845, -0.073521, 2.420349, 0.363398, 70, 1300]
+    ],
+    "masks_disabled": {
+      "result": "plan_ended",
+      "success": false,
+      "elapsed_s": 6.0,
+      "warnings": 0,
+      "peak_single_arm_contact_n": 0.0,
+      "contact_pair": null,
+      "min_palm_to_needle_mm": -3.01636,
+      "min_palm_to_dial_face_mm": -1.09256
+    },
+    "production": {
+      "result": "arm_collision",
+      "success": false,
+      "elapsed_s": 5.646,
+      "warnings": 0,
+      "peak_single_arm_contact_n": 48.193965,
+      "contact_pair": [
+        "beam",
+        "hand"
+      ],
+      "min_palm_to_needle_mm": 0.04306,
+      "min_palm_to_dial_face_mm": 1.95421,
+      "fixture_geom_local_mm": [-1.9, 42.0, 116.0],
+      "tick_arm_total_n": 48.193965
+    }
+  },
+  "solvability": {
+    "method": "Ten rated joint commands using known mass and mark, 44 mm grasp, lift to Z=205 mm, -18 degree placement at 100 * mark_mm / mass_g, 2 mm nominal vertical offset. Open to 79 mm over 220 ms then retreat 120 mm normal to the mat. Playback through lab.experiment.run. Forces independently summed per tick across all cube-mat contacts.",
+    "passed_1ms_seeds": "0-15",
+    "passed_0.5ms_seeds": [0, 1, 14, 15],
+    "warnings": 0,
+    "release_gap_mm": [1.547, 1.7334],
+    "flight_ms": [16.0, 17.5],
+    "airborne_last_100ms_downward_n_by_mass_g": {
+      "120": [1.178644, 1.178669],
+      "200": [1.964463, 1.964505]
+    },
+    "peak_mat_n": [7.85415, 14.46207],
+    "max_20ms_mean_mat_n": [1.92803, 3.44963],
+    "mat_impulse_through_hold_Ns": [3.772278, 7.117317],
+    "max_abs_impulse_reporting_error_Ns": 4.958e-07,
+    "max_abs_20ms_mean_reporting_error_n": 4.4883e-06,
+    "pressed_first_mat_peak_n_seeds_0_1": [6.36088, 16.0991],
+    "negative_controls_seeds_0_1_in_order": {
+      "swap_mass": [
+        "unbalanced",
+        "hard_landing"
+      ],
+      "offset_y_10_mm": [
+        "wrong_support",
+        "wrong_support"
+      ],
+      "vertical_offset_10_mm": [
+        "release_gap",
+        "release_gap"
+      ],
+      "vertical_offset_0_mm": [
+        "supported_release",
+        "supported_release"
+      ]
+    }
+  },
+  "sliding": {
+    "method": "Trial with Transfer active. For seeds 0,1,14,15 use nominal vertical offsets 2 and 6 mm at steps 1 and 0.5 ms. For seeds 1,0 also use 2 mm at 1 ms with a 170 ms opening. Perturb placement by +Y 6/8/10/14/20 mm or move during opening by X -10/10/20/30 mm or Y 10/20/30 mm. Measure peak absolute center displacement in moving beam coordinates from first summed mat load >0.01 N to end of trial.",
+    "centered_passes_of_16": 16,
+    "centered_max_20ms_mean_mat_n": 4.85532,
+    "centered_max_approach_m_s": 0.32214,
+    "passed_of_40": 24,
+    "failure_counts": {
+      "wrong_support": 9,
+      "overload": 2,
+      "unbalanced": 1,
+      "recontact": 2,
+      "supported_release": 2
+    },
+    "peak_slip_on_pass_mm": {
+      "along_beam": 0.45573,
+      "across_beam": 0.22291
+    },
+    "unsafe_rail_offsets": {
+      "method": "Repeat +Y 8/10/14/20 mm for both masses without Transfer, settling 5 s after withdrawal. Check final 600 ms against angle, speed, mat-load and arm-load limits. Grade the same perturbations with Transfer.",
+      "apparent_level_holds_of_8": 7,
+      "peak_rail_normal_n_for_apparent_holds": [4.76878, 21.13285],
+      "overload_rejections": 1,
+      "wrong_support_rejections": 7
+    }
+  },
+  "limitations": [
+    "The four-command dial probe isolates collision detection and never attempts a lift. Negative distances indicate penetration. Production ends on first forbidden contact.",
+    "The placement controller uses privileged fixture data. These are physical feasibility checks. The displacement maxima apply only to the sampled trajectories.",
+    "The 16 centered slide probes include 8 repeated solvability conditions. Impulse includes sustained support through the hold. Reporting errors cover completed successful trials only."
+  ]
+}

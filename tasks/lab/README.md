@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and eleven paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The eleven experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and twelve paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The twelve experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -56,6 +56,41 @@ reasoning-bench replay runs/rated-bayonet
 ```
 
 The manifest, episodes and summary store `panda-rated-v1` when requested. Replay restores that profile. Existing Flywheel seeds from 24 already have these limits built in. Other untagged records keep their original clock, which can exceed the nominal speeds. Score the two profiles separately. A short contact can also push a finger over its rating while the target is stationary. Check integration-step sensitivity before drawing conclusions about hardware.
+
+## Scale Transfer
+
+| Locate the left weight and the loose cube | Align the cube with the rising deck |
+| --- | --- |
+| ![Reset from the wide workshop camera](../../docs/research/trials/scale-transfer-cycles-001/scale-transfer-0000/observation-0-0.png) | ![The tilted gripper just before opening](../../docs/research/trials/scale-transfer-cycles-001/scale-transfer-0000/observation-16-1.png) |
+
+These are two of the [recorded Cycles inputs](../../docs/research/trials/scale-transfer-cycles-001/) to the example controller. The first camera sees the whole scale. The second looks along the landing zone. The wrist can block it during pickup. The release happens between frames.
+
+Move a single 50 mm cube onto the [Balance fixture](../balance/assets/) with the [Panda arm](../../reasoning_bench/assets/panda/panda.urdf). The left 100 g reference is bolted in place. The loose weight is 120 or 200 g. Level 1 gives the reference distance and allows 6° of tilt. Level 2 reduces this to 3°. On level 3 read the distance from RGB and finish within 1.5°.
+
+The agent controls seven absolute joint angles, aperture and duration. It receives two perspective views, joint readings, fingertip pose, the local Jacobian and the pad force history. The seed, cube position, true load and angle are hidden. The reset uses IK. During the episode the harness supplies no IK waypoints, grasp or placement actions. The [example controller](../../examples/scale_transfer.py) computes its own joint corrections by damped least squares. The arm is speed limited and the two fingers are coupled.
+
+| Level 3 seeds | Hidden variation at each reference position | Score |
+| --- | --- | --- |
+| 0–15 | Two masses, centered contents | Both placements in each adjacent pair |
+| 16–47 | Both masses crossed with a center of mass 7 mm left or right | All four placements per group starting at a multiple of four |
+| 48–79 | Same loads as 16–47, plus pitch moment readings at 0.001 N m resolution | All four placements per group |
+
+Run each condition separately. Partial groups earn zero. The first command runs a vision and touch controller. The second runs the signed-in Astra client live. Add `--renderer cycles` with Blender on PATH for the f/11 workshop cameras.
+
+```bash
+reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-only \
+  --policy examples/scale_transfer.py:Policy --seeds 0 1 --out runs/scale-lift
+reasoning-bench run --task scale-transfer --level 3 --interface servo --camera-only \
+  --named-joints --model codex/gpt-6.3-astra --seeds 16 17 18 19 \
+  --max-calls 16 --save-frames --live --out runs/scale-offset-astra
+reasoning-bench replay runs/scale-offset-astra
+```
+
+Try `EarlyTraction` on seeds 16–47 and `Moment` on 48–79. The former compares the two finger loads during a low lift. The latter uses the sign of the measured pitch moment. The same total weight can require placements 14 mm apart when kept in the starting orientation. Turning the cube can change that relationship. A [quarter turn](../../docs/research/trials/scale-transfer-audit-001/scale-quarter-turn.json) solved both signs at one reference setting.
+
+**Physical scoring** runs every millisecond. Carry the cube above 100 mm with at least 0.5 N per pad for 50 ms. Keep the arm clear of the bench and instrument. Release over the right mat with a positive lowest-corner gap of at most 6 mm. Loading the beam before release, touching the cube again, rail support or a 20 ms mean normal force of 5 N or more ends the attempt. Withdraw to 340 mm with an opening of at least 60 mm. Within six seconds of landing, hold the angle inside tolerance and speed below 1°/s for 600 consecutive milliseconds. The simulator continues passive settling after withdrawal.
+
+[Measurements, failures and limitations](../../docs/research/campaign.md#scale-transfer) · [Grading code](scale_transfer.py)
 
 ## Flywheel
 

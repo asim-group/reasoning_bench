@@ -27,16 +27,18 @@ def camera_data(t, *, forward=False):
     m = t.model
     sealed = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "sealed_insert") >= 0
     # A standalone frozen MuJoCo pose may only contain a model and data.
-    twist = getattr(getattr(t, "design", None), "sensor_profile", None) == "flywheel-twist-v1"
+    profile = getattr(getattr(t, "design", None), "sensor_profile", None)
+    quantized = profile in ("flywheel-twist-v1", "scale-transfer-v1")
     rail = mj.mj_name2id(m, mj.mjtObj.mjOBJ_TENDON, "spring_front") >= 0
-    if not (sealed or rail or forward or twist):
+    if not (sealed or rail or forward or quantized):
         return t.data
     d = mj.MjData(m)
     d.qpos[:] = t.data.qpos
-    if twist:
-        # Render the whole arm and rotor to 0.1 mrad, and the jaws to 0.1 mm.
+    if quantized:
+        # Render rotations to 0.1 mrad and translations to 0.1 mm.
         # A microscopic squeeze displacement can otherwise change a few pixels.
         d.qpos[:] = d.qpos.round(4) + 0.0
+        mj.mj_normalizeQuat(m, d.qpos)
     if rail:
         # Match the instrument's 0.1 mm resolution and its sampling instant.
         # After mj_step, qpos is one integration step ahead of the displayed
@@ -148,6 +150,13 @@ def cycles(t, views, *, width=512, samples=8, window=False, lens=False, machined
     )
     if not blender or not script.is_file():
         raise ValueError("Cycles needs Blender on PATH and the packaged studio renderer")
+    if t.design.sensor_profile == "scale-transfer-v1":
+        from .scale_optics import render
+
+        if window or lens or machined or guide is not None:
+            raise ValueError("Scale Transfer uses the workshop perspective lenses")
+        return render(t, views, width, samples)
+
     if not views or any(v not in ("top", "side", "detail") for v in views):
         raise ValueError("Unknown camera for Cycles")
     if guide is not None and (

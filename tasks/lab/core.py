@@ -74,6 +74,9 @@ class Design:
     fitted_pads: bool = False
     pad_friction: float | None = None
     rate_limited: bool = False
+    # A complete equipment model can supply its own assets, worktop and actuators.
+    fixture_xml: str | None = None
+    start_pose: tuple[float, float, float, float] | None = None
 
 
 def _couple_jaws(root):
@@ -98,7 +101,9 @@ def _couple_jaws(root):
 
 def scene(design):
     root = ET.fromstring(
-        worktop(f"""
+        design.fixture_xml
+        if design.fixture_xml is not None
+        else worktop(f"""
     <mujoco model="Panda workbench">
       <compiler angle="radian" autolimits="true"/>
       <option timestep=".002" gravity="0 0 -9.81" cone="elliptic" impratio="10"
@@ -138,7 +143,8 @@ def scene(design):
     for name in design.concealed_bodies:
         for geom in root.find(f"worldbody/body[@name='{name}']").iter("geom"):
             geom.set("group", "5")
-    for name, color in COLORS.items():
+    palette = COLORS if design.fixture_xml is None else {}
+    for name, color in palette.items():
         metal = name in ("steel", "brass")
         ET.SubElement(
             root.find("asset"),
@@ -227,7 +233,15 @@ class Trial:
         self.data = d = mj.MjData(m)
         self.arm = self.drive = BalanceArm(m, PANDA)
         self._viewer = None
-        self.pose = START.copy()
+        self.optics = {}
+        self.pose = (
+            START.copy() if design.start_pose is None else np.array(design.start_pose, float)
+        )
+        if design.sensor_profile == "scale-transfer-v1":
+            from balance import scene as balance
+
+            balance.finish_materials(m)
+            d.joint("pivot").qpos[0] = -balance.LIMIT
         self.arm.initialize(d, self.pose[:3] / 1000, self.pose[3] / 1000)
         self.on_frame = on_frame
         self.on_step = None
@@ -258,6 +272,9 @@ class Trial:
 
     def close(self):
         self.on_frame = None
+        for camera in self.optics.values():
+            camera.close()
+        self.optics.clear()
         if self._viewer is not None:
             self._viewer.close()
             self._viewer = None

@@ -45,7 +45,7 @@ def picture(trial, camera="top", width=512):
 def sense(trial):
     d = trial.data
     joints = trial.arm.joint_state(d)
-    if trial.design.sensor_profile == "flywheel-twist-v1":
+    if trial.design.sensor_profile in ("flywheel-twist-v1", "scale-transfer-v1"):
         # Match the camera encoder resolution in current and past observations.
         d = camera_data(trial)
         for field in ("qpos", "qvel"):
@@ -118,7 +118,7 @@ def support_loads(trial):
 def servo_observation(t):
     """Report a local geometric Jacobian. Do not query IK, goals or candidate motions."""
     data, arm = t.data, t.arm
-    if t.design.sensor_profile == "flywheel-twist-v1":
+    if t.design.sensor_profile in ("flywheel-twist-v1", "scale-transfer-v1"):
         data = camera_data(t)
     jac = np.zeros((6, t.model.nv))
     mj.mj_jac(t.model, data, jac[:3], jac[3:], arm.tip(data), arm.hand)
@@ -129,19 +129,19 @@ def servo_observation(t):
         "bayonet-load-v1",
         "flywheel-v1",
         "flywheel-twist-v1",
+        "scale-transfer-v1",
     )
     if coarse:
         # Keep the original trace for the evaluator. Both model and Python
         # actors receive only the instrument-resolution readings.
-        history = [
-            {
-                name: values
-                if name == "yaw_impulse_mnms"
-                else [round(v, 2 if name.endswith("_ns") else 1) or 0.0 for v in values]
-                for name, values in row.items()
-            }
-            for row in history
-        ]
+        def reading(name, values):
+            if name == "moment_y_nm":
+                return round(values, 3) or 0.0
+            if name == "yaw_impulse_mnms":
+                return values
+            return [round(v, 2 if name.endswith("_ns") else 1) or 0.0 for v in values]
+
+        history = [{key: reading(key, value) for key, value in row.items()} for row in history]
     return {
         "jacobian_mm_rad_per_rad": jac[:, arm.velocities].round(5).tolist(),
         "tool_rotation_world": data.xmat[arm.hand].reshape(3, 3).round(6).tolist(),
@@ -448,6 +448,8 @@ def run(
         raise ValueError("Bayonet requires --interface servo --camera-only")
     if slug == "flywheel" and interface != "servo":
         raise ValueError("Flywheel requires --interface servo --camera-only")
+    if slug == "scale-transfer" and interface != "servo":
+        raise ValueError("Scale Transfer requires --interface servo --camera-only")
     if (
         slug in SERVO_TASKS
         and model != "reference"
@@ -532,6 +534,8 @@ def run(
         completion = "withdraw-165mm"
     if slug in ("bayonet", "flywheel"):
         completion = "withdraw-180mm"
+    if slug == "scale-transfer":
+        completion = "withdraw-340mm"
     # The two original Bayonet pilots included a redundant 165 mm footer.
     # Lock independently enforces the full 180 mm even in those replays.
     if (
@@ -555,6 +559,7 @@ def run(
         "release": 0.0,
         "withdraw-165mm": 0.165,
         "withdraw-180mm": 0.180,
+        "withdraw-340mm": 0.340,
         "withdraw-80mm": 0.08,
     }[completion]
     design.prompt = completion_prompt(design.prompt, completion)
@@ -599,9 +604,8 @@ def run(
             or slug in MOMENT_TASKS
             or slug in ("offset-socket", "keyhole-track", "moving-catch")
         ):
-            t.pads = PadFeedback(
-                t.model, t.dt, moment_data=t.data if slug in MOMENT_TASKS else None
-            )
+            has_moment = slug in MOMENT_TASKS or (slug == "scale-transfer" and seed >= 48)
+            t.pads = PadFeedback(t.model, t.dt, moment_data=t.data if has_moment else None)
         if interface == "servo" and model == "reference" and actions is None:
             raise ValueError("The reference uses IK. Select joints or supply a servo policy.")
         if interface != "hybrid":
@@ -622,6 +626,11 @@ def run(
         exposures = None
         lock = None
         coast = None
+        transfer = None
+        if slug == "scale-transfer":
+            from .scale_transfer import Transfer
+
+            t.on_step = transfer = Transfer(t, on_step)
         if slug == "flywheel":
             from .flywheel import Coast
 
@@ -936,7 +945,7 @@ def run(
                             observation["side_history_ms"] = INTERVAL_MS
                         if design.sensor_profile in ("key-encoders-v1", "key-transient-v1"):
                             observation = key_enclosure.readings(t, observation)
-                        if slug in MOMENT_TASKS:
+                        if t.pads is not None and t.pads.data is not None:
                             observation = ballast_bridge.sensor_readings(
                                 observation, precision=design.precision_load_cell
                             )
@@ -993,9 +1002,10 @@ def run(
                     reason = "invalid_action" if pending is None else "stop"
                     break
             action = pending.pop(0)
-            if (journey is not None or lock is not None or coast is not None) and validate_reply(
-                t, interface, {"skills": [], "joints": [action]}
-            ) is None:
+            if (
+                any(x is not None for x in (journey, lock, coast, transfer))
+                and validate_reply(t, interface, {"skills": [], "joints": [action]}) is None
+            ):
                 if actions is not None:
                     title = slug.replace("-", " ").title()
                     raise ValueError(f"Invalid {title} joint recording")
@@ -1019,10 +1029,17 @@ def run(
             if ride is not None:
                 ride.sample()
             cleared = coast is not None and coast.wait_for_rest(t, clearance)
+            if transfer is not None:
+                transfer.wait_for_rest(t)
             record["trajectory"].append({"action": action, "after": sense(t)})
             if t.error:
                 reason = t.error
                 break
+            if transfer is not None:
+                if transfer.balanced:
+                    reason = "success"
+                    break
+                continue
             committed = slug == "reversing-rail" and journey.committed(t)
             if complete():
                 # Require the success predicate to hold continuously for 250 ms.
@@ -1062,6 +1079,8 @@ def run(
             record["lock"] = lock.result()
         if coast is not None:
             record["coast"] = coast.result(t)
+        if transfer is not None:
+            record["transfer"] = transfer.result()
         if ride is not None:
             record["ride"] = ride.result()
         if journey is not None:

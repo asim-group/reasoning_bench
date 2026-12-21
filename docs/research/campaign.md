@@ -2,6 +2,35 @@
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Scale Transfer
+
+The [twelfth paired experiment](../../tasks/lab/#scale-transfer) gives the agent seven Panda joints, a jaw aperture and a duration. The only built-in IK solve sets up the starting pose. After that, a test lift, transport, pitched approach, release and withdrawal are all the policy's responsibility. The two RGB views show a reference weight and the sloped landing surface. The actual cube and beam coordinates are withheld.
+
+On the first centered pair, [Astra](trials/scale-transfer-astra-001/) sent 13 and 14 direct joint commands in six and seven decisions. The cube centers settled 198.90 and 119.64 mm along the beam. The measured release gaps were 2.91 and 1.04 mm. Both held level for 600 ms. All 26 request images were checked against the saved PNGs. This is a feasibility result on a single reference mark.
+
+| Level 3 controller and condition | Solved | Complete groups |
+| --- | ---: | ---: |
+| [Visual reference and lifted load](trials/scale-transfer-rgb-001/), all centered cases | 16/16 | 8/8 pairs |
+| [Same controller with Cycles](trials/scale-transfer-cycles-001/), 240 mm | 2/2 | 1/1 pair |
+| [Always assume 120 g](trials/scale-transfer-noload-001/), 240 and 156 mm | 2/4 | 0/2 pairs |
+| [Always assume 240 mm](trials/scale-transfer-fixed-001/), 240 and 156 mm | 2/4 | 1/2 pairs |
+| [Ignore the offset](trials/scale-transfer-centered-001/), 240 mm | 0/4 | 0/1 quartet |
+| [Compare pad forces during lift](trials/scale-transfer-offset-001/), 240 and 156 mm | 8/8 | 2/2 quartets |
+| [Measure pitch moment](trials/scale-transfer-moment-001/), 240 mm | 4/4 | 1/1 quartet |
+
+**Why vary the contents?** A 200 g cube needs a centered placement at 120 mm against a 100 g reference at 240 mm. Moving its center of mass by 7 mm changes the geometric placement to 113 or 127 mm in the initial orientation. A [separate dynamics check](trials/scale-transfer-audit-001/scale-transfer-com.json) found that a difference of just 0.1 N early in the lift could distinguish two cases with identical rounded readings at the later hold. That cue worked on 35 of 36 perturbed grips. Pitch sign worked on all 36. Neither result proves that tactile sensing is necessary. Servo deflection can also reveal a load.
+
+**A valid alternate solution** emerged during independent review. A [quarter turn of the cube](trials/scale-transfer-audit-001/scale-quarter-turn.json) moved the offset across the beam width and canceled its effect on the lever arm. Each frozen command list also [passed the opposite offset](trials/scale-transfer-audit-001/yaw-cross.json) on seeds 18 and 19. These are two light-cube cases at one mark. The scorer allows this strategy.
+
+**Contact review** found a reachable 3.02 mm overlap with a decorative needle and no reaction force. Enabling the pointer, dial, post and ballast contacts stopped the same four commands at the arrowhead. The [mechanics audit](trials/scale-transfer-audit-001/mechanics.json) also rejected seven apparently stable placements supported by the rail. All 16 centered cases passed using known loads. Four extreme cases passed again after halving the step to 0.5 ms. Ground-truth calibration trajectories are separate from policy scores.
+
+**Optical review** matched the reset pixels within all eight MuJoCo pairs. The [independent image check](trials/scale-transfer-audit-001/optical-audit.json) tracked 1.61–1.91 pixels of visible motion over the last millimeter of descent. Free flight took only 7–10 ms in these runs. Diagnostic captures at separation and landing were withheld from the controller. A single policy frame cannot establish contact. These tests use no real robot measurements or photographs.
+
+```bash
+reasoning-bench replay docs/research/trials/scale-transfer-astra-001
+python -m tools.check_scale_optics docs/research/trials/scale-transfer-rgb-001
+```
+
 ## Balance through the policy camera
 
 The new [scale camera condition](../../tasks/balance/#reading-the-scale-from-images) removes the numeric needle trace and all arm telemetry. In the original condition, probing each cube at 110 mm and ranking by minimum gripper height identified the heaviest in [80/80 development and test episodes](trials/balance-shortcut-001/balance-shortcut.json), including after rounding heights to millimetres. Joint two velocity alone did just as well. The exposure clock starts at contact, so it samples a different point in the arm's withdrawal depending on the load. This identifies the cube without reading the dial. It leaves the placement problem unsolved.
