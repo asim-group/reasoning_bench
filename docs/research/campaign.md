@@ -767,6 +767,8 @@ With the [two simultaneous stereo views](trials/double-astra-002/) Astra solved 
 
 The [stereo replay](trials/double-astra-002/transfer.json) retained the same verdicts at 1 ms. On 161 the overload peak dropped from 124.83 to 120.29 N, close to the single-step limit, while the peak location shifted from −9.0 to −14.4 mm along Y. The successful 160 sequence also solved 161 at both steps. These trials cannot isolate the effect of adding a camera from model sampling.
 
+With the [fixed-focus bench cameras](trials/double-astra-003/), Astra solved 160, 161 and 163. It stopped on 162, leaving the quartet incomplete. We checked 84 exposures across 42 requests. [Frozen replay](trials/double-astra-003/transfer.json) preserved all four original outcomes at 2 and 1 ms. Only 2 of 12 transfers to other fixtures succeeded at each step. Two transferred sequences overloaded only at the finer step, so the detailed failure modes are sensitive to integration.
+
 #### Two views of the same press
 
 We replayed the first two [Astra commands on 160](trials/keeper-camera/benchpair/replay.json) with fixed optical centers and aim. The original `stereo` images below are the ones sent to the agent. The `benchpair` images show how the same physical states look with fixed focus, a curved neutral backdrop and revised lighting and materials.
@@ -862,6 +864,8 @@ On the [six frozen approaches](trials/comparator-force.json) at 2 ms, the larges
 python -m tools.check_force_stop docs/research/trials/comparator-astra-001 --out runs/comparator-stop.json
 reasoning-bench report docs/research/trials/comparator-touch-001
 ```
+
+On a [fresh Astra run with the force guard](trials/comparator-astra-002/summary.json), the agent solved 5/6 in 54 calls with 12 interruptions and no overloads. It stopped on 227, leaving the comparison group incomplete. The highest successful peak was 31.03 N. [Replaying the complete actions](trials/comparator-astra-002/transfer.json) reproduced the five successes at both timesteps. Of 30 transfers to other fixtures, ten succeeded, eighteen selected the wrong bin and two ran out of actions at each timestep. We checked every request image before retaining a shared reset and the final exposure per case. The improvement from 1/6 includes a change in the controller and a new model sample. A blind strategy has also succeeded on several fixtures.
 
 ### Passive gates
 
@@ -979,6 +983,8 @@ The [skylight view](trials/skylight/review.md) moves the light off the camera ax
 python -m tools.audit_tray_estimate --out runs/tray-estimate.json
 python -m tools.compare_skylight docs/research/trials/union-gate-astra-001 --out runs/light.json --frames runs/lights
 ```
+
+On seed 0, [Astra with skylight](trials/union-gate-skylight-astra-001/) overloaded the handles in both continuations. The [inspection camera with the tray estimate](trials/union-gate-estimate-astra-001/) yielded the first success in these two runs. A held the goal for 400 ms at tick 337. B cleared the gate but exceeded the 0.18 N m handle limit at tick 282. Both pairs scored zero. We verified the 27 and 66 transmitted exposures respectively. With the estimate, the model chose different actions on the very first decision, before it could observe the hidden stop. The successful trajectory [failed on B](trials/union-gate-estimate-astra-001/cross.json) even with the final targets held. This single solve leaves the effect of the estimate uncertain.
 
 #### Can the camera resolve the narrow grooves?
 
