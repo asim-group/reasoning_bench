@@ -4,7 +4,7 @@
 
 A MuJoCo benchmark for **agentic robotics** with 20 tabletop tasks. The agent chooses skills from a language goal and sensor feedback. A controller executes the skills, and the agent can revise its plan after seeing the outcome.
 
-Eight [paired experiments](docs/research/campaign.md) test how a model uses physical feedback. In [Pendulum Dock](tasks/lab/#pendulum-dock), a Panda moves a cart and brakes its swinging load before release. In [Moving Catch](tasks/lab/#moving-catch), the robot releases a carriage and has to drop its brass stop into the moving cup. Two runs can produce identical images while the cup moves at different speeds. The experiments also cover alignment under occlusion, hidden loads and precision strikes. All eight support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras.
+Nine [paired experiments](docs/research/campaign.md) test how a model uses physical feedback. In [Reversing Rail](tasks/lab/#reversing-rail), a probe reveals which way a hidden drive moves a suspended load. In [Pendulum Dock](tasks/lab/#pendulum-dock), a Panda moves a cart and brakes its swinging load before release. In [Moving Catch](tasks/lab/#moving-catch), the robot releases a carriage and has to drop its brass stop into the moving cup. Two runs can produce identical images while the cup moves at different speeds. The experiments also cover alignment under occlusion, hidden loads and precision strikes. All nine support direct joint control without IK suggestions, RGB without object coordinates and optional ray-traced cameras.
 
 ## [Tasks](tasks/)
 

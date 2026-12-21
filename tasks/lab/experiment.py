@@ -13,7 +13,7 @@ from PIL import Image
 
 from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
 from .cameras import camera_data
-from .catalog import build
+from .catalog import DOCK_TASKS, build
 from .core import Trial, frame_workbench
 from .dock_exposure import INTERVAL_MS, DockExposure
 from .keeper import KEEPER_CAMERAS, PAIRED_CAMERAS
@@ -394,19 +394,21 @@ def run(
     camera_noise=None,
 ):
     if camera_noise is not None:
-        if slug != "pendulum-dock" or model == "reference":
-            raise ValueError("Camera noise requires a Pendulum Dock policy")
+        if slug not in DOCK_TASKS or model == "reference":
+            raise ValueError("Camera noise requires a Pendulum Dock or Reversing Rail policy")
         dock_sensor.validate(camera_noise)
-    if motion_pair and (slug != "pendulum-dock" or model == "reference"):
-        raise ValueError("Paired side exposures require a Pendulum Dock policy")
+    if motion_pair and (slug not in DOCK_TASKS or model == "reference"):
+        raise ValueError("Paired side exposures require a Pendulum Dock or Reversing Rail policy")
     if policy is not None and (model == "reference" or actions is not None):
         raise ValueError("Provide a custom model label and no replay actions with a policy")
     if (
-        slug == "pendulum-dock"
+        slug in DOCK_TASKS
         and model != "reference"
         and (interface != "servo" or not rgb or (actions is None and not camera_only))
     ):
-        raise ValueError("Pendulum Dock agents require --interface servo --camera-only")
+        raise ValueError(
+            "Pendulum Dock and Reversing Rail agents require --interface servo --camera-only"
+        )
     if renderer not in ("mujoco", "cycles", *KEEPER_CAMERAS):
         raise ValueError("Unknown camera renderer")
     if pad_monitor is not None or renderer in KEEPER_CAMERAS:
@@ -454,7 +456,7 @@ def run(
     completion = "release" if interface == "hybrid" else "withdraw-80mm"
     if interface != "hybrid" and (
         slug in assembly.TASKS
-        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch", "pendulum-dock")
+        or slug in ("design", "offset-socket", "keyhole-track", "moving-catch", *DOCK_TASKS)
         or slug in MOMENT_TASKS
     ):
         completion = "withdraw-165mm"
@@ -462,8 +464,7 @@ def run(
         if actions is None or replay_completion not in ("release", completion):
             raise ValueError("Invalid recorded completion rule")
         if (
-            slug
-            in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch", "pendulum-dock")
+            slug in ("offset-socket", "inertial-trim", "keyhole-track", "moving-catch", *DOCK_TASKS)
             and replay_completion != completion
         ):
             raise ValueError("This task requires withdrawal after release")
@@ -528,8 +529,11 @@ def run(
         ride = None
         journey = None
         exposures = None
-        if slug == "pendulum-dock":
-            from .pendulum_dock import Journey
+        if slug in DOCK_TASKS:
+            if slug == "reversing-rail":
+                from .reversing_rail import Journey
+            else:
+                from .pendulum_dock import Journey
 
             if motion_pair and actions is None:
                 exposures = DockExposure(t)
@@ -839,7 +843,8 @@ def run(
                 and validate_reply(t, interface, {"skills": [], "joints": [action]}) is None
             ):
                 if actions is not None:
-                    raise ValueError("Invalid Pendulum Dock joint recording")
+                    title = slug.replace("-", " ").title()
+                    raise ValueError(f"Invalid {title} joint recording")
                 reason = "invalid_action"
                 break
             if viewer:
@@ -859,6 +864,7 @@ def run(
             if t.error:
                 reason = t.error
                 break
+            committed = slug == "reversing-rail" and journey.committed(t)
             if complete():
                 # Require the success predicate to hold continuously for 250 ms.
                 sustained = True
@@ -873,6 +879,11 @@ def run(
                 if t.error:
                     reason = t.error
                     break
+            # A cleared release on either side ends a Reversing Rail attempt.
+            # Otherwise a blind batch could try both signs in the same episode.
+            if committed:
+                reason = "missed_delivery"
+                break
         record.update(
             reason=reason, success=reason == "success", final=sense(t), physics=telemetry(t)
         )

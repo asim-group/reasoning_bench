@@ -1154,6 +1154,16 @@ reasoning-bench replay docs/research/trials/perspective-001
 
 In the [panel-lit Astra run](trials/joint-astra-002/) on the same pair as the overhead trial, both attempts reached lift height. The solid marble fell through at 3.622 s. On the hollow trial, the coupling moment reached 0.189 N·m at 0.845 s, exceeding the 0.18 N·m budget even though the peak handle force was only 1.16 N. [The replay audit](trials/joint-astra-002/audit.json) reproduced all 18 decisions and 50 exposures. The model chose different motions on each run. These outcomes do not establish a camera effect.
 
+## Reversing Rail
+
+The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.
+
+The 120 g input slide and the 260 g output carriage move on parallel guides 80 mm apart. A 90 g suspended bar is attached to the output. A passive MuJoCo joint equality couples travel in both directions. The signed gain and suspended inertia are fixed at reset. This is an idealized transmission with a compliant constraint and no simulated gear teeth or backlash. A constraint error above 1 mm rejects the trial. Only the Panda is actuated.
+
+The [first RGB controller](trials/rail-control-001/) moves the rear handle 12 mm. Both camera files matched between the twins at reset and after each of the first three commands. The first moving shot disclosed the sign and magnitude of travel. At both 0.5 and 0.25 ms integration, the matching finishes passed on seeds 0–1. Exchanging the finishes failed even when a second attempt was queued. On seeds 2–7 every delivery ended within 1.05 mm of its target. **All six missed the swing requirement.** The controller reused the original timing and scaled the wrist path by the desired travel.
+
+The independent difficulty reviewer found a simpler strategy. [Gentle](../../examples/reversing_rail.py) compares the blue carriage before and after a 1.5 mm probe, snaps the estimated motion to a signed ratio and glides for 1,480 ms. A small direction-dependent correction during withdrawal brakes the cart. This uses the camera but ignores both the pendulum angle and its inertia. The two withdrawal offsets were selected on seeds 0–7. We froze them before testing seeds 8–31.
+
 ## Pendulum Dock
 
 The [task](../../tasks/lab/#pendulum-dock) tests whether the robot can identify a hidden swing period and brake a moving load. The [mechanism](../../tasks/lab/pendulum_dock.py) models a 16 g shell around a fixed 74 g insert. In the first pair, the insert centres are 68 and 16 mm below the pivot. The visible geometry, load mass and target are identical. Contact forces drive the carriage and gravity acts on the displaced centre of mass.

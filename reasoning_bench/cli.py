@@ -184,7 +184,7 @@ def parser():
     evaluate.add_argument(
         "--camera-noise",
         choices=("bright", "dim", "dim-blur"),
-        help="Pendulum Dock. Apply simulated photon and readout noise to policy images.",
+        help="Pendulum Dock and Reversing Rail. Apply simulated photon and readout noise to policy images.",
     )
     evaluate.add_argument(
         "--noise-seed",
@@ -194,7 +194,7 @@ def parser():
     evaluate.add_argument(
         "--motion-pair",
         action="store_true",
-        help="Pendulum Dock. Include the side image from 40 ms before each post-motion decision.",
+        help="Pendulum Dock and Reversing Rail. Include the side image from 40 ms before each post-motion decision.",
     )
     evaluate.add_argument(
         "--start-grasped",
@@ -525,11 +525,13 @@ def dispatch(args):
     if (
         args.command == "run"
         and (args.camera_noise or args.noise_seed is not None)
-        and (args.task != "pendulum-dock" or args.camera_noise is None)
+        and (args.task not in lab_cli.DOCK_TASKS or args.camera_noise is None)
     ):
-        raise ValueError("Choose --camera-noise on Pendulum Dock to use camera noise settings")
-    if args.command == "run" and args.motion_pair and args.task != "pendulum-dock":
-        raise ValueError("--motion-pair is available only on Pendulum Dock")
+        raise ValueError(
+            "Choose --camera-noise on Pendulum Dock or Reversing Rail to use camera noise settings"
+        )
+    if args.command == "run" and args.motion_pair and args.task not in lab_cli.DOCK_TASKS:
+        raise ValueError("--motion-pair is available only on Pendulum Dock and Reversing Rail")
     if args.command == "run" and args.start_grasped and args.task != "moving-catch":
         raise ValueError("--start-grasped is available only on Moving Catch")
     if args.command == "rsi":

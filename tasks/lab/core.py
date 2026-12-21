@@ -67,6 +67,8 @@ class Design:
     settle_ms: int = 300
     # Optional shorter transport window from first hand contact.
     contact_deadline_ms: int | None = None
+    # Passive mechanical linkages between moving parts of the fixture.
+    equalities: str = ""
 
 
 def _couple_jaws(root):
@@ -144,6 +146,11 @@ def scene(design):
     add_arm(root, PANDA)
     if design.coupled_jaws:
         _couple_jaws(root)
+    if design.equalities:
+        group = root.find("equality")
+        if group is None:
+            group = ET.SubElement(root, "equality")
+        group.extend(ET.fromstring(f"<constraints>{design.equalities}</constraints>"))
     return ET.tostring(root, encoding="unicode")
 
 

@@ -16,7 +16,7 @@ from reasoning_bench.report import read_record
 from reasoning_bench.robots import canonical
 from reasoning_bench.runner import _policy_label
 
-from .catalog import EXPERIMENTS, build
+from .catalog import DOCK_TASKS, EXPERIMENTS, build
 from .catalog import TASKS as CORE_TASKS
 from .experiment import dump, run
 from .keeper import KEEPER_CAMERAS
@@ -72,6 +72,13 @@ def describe(task):
         if task in EXPERIMENTS
         else "The Lab score is the percentage of individual episodes solved."
     )
+    if task == "reversing-rail":
+        print(
+            "\nUse --interface servo --camera-only for a model or custom policy. "
+            "Probe the drive and watch the front carriage. Add --motion-pair for "
+            "two side exposures 40 ms apart. " + scoring
+        )
+        return 0
     if task == "pendulum-dock":
         print(
             "\nUse --interface servo --camera-only for a model or custom policy. "
@@ -120,25 +127,31 @@ def _options(args):
     if getattr(args, "camera_noise", None):
         from . import dock_sensor
 
-        if args.task != "pendulum-dock" or not (args.model or ":" in (args.policy or "")):
-            raise ValueError("Camera noise requires a Pendulum Dock model or custom policy")
+        if args.task not in DOCK_TASKS or not (args.model or ":" in (args.policy or "")):
+            raise ValueError(
+                "Camera noise requires a Pendulum Dock or Reversing Rail model or custom policy"
+            )
         camera_noise = {"profile": args.camera_noise, "seed": args.noise_seed or 0}
         dock_sensor.validate(camera_noise)
     motion_pair = getattr(args, "motion_pair", False)
     if motion_pair and (
-        args.task != "pendulum-dock" or not (args.model or ":" in (args.policy or ""))
+        args.task not in DOCK_TASKS or not (args.model or ":" in (args.policy or ""))
     ):
-        raise ValueError("--motion-pair needs a Pendulum Dock model or custom policy")
+        raise ValueError(
+            "--motion-pair needs a Pendulum Dock or Reversing Rail model or custom policy"
+        )
     if grasped:
         args.interface = args.interface or "servo"
         if args.task != "moving-catch" or args.interface != "servo" or not args.camera_only:
             raise ValueError(
                 "--start-grasped needs Moving Catch, --interface servo and --camera-only"
             )
-    if args.task == "pendulum-dock" and (args.model or ":" in (args.policy or "")):
+    if args.task in DOCK_TASKS and (args.model or ":" in (args.policy or "")):
         args.interface = args.interface or "servo"
         if args.interface != "servo" or not args.camera_only:
-            raise ValueError("Pendulum Dock agents require --interface servo --camera-only")
+            raise ValueError(
+                "Pendulum Dock and Reversing Rail agents require --interface servo --camera-only"
+            )
     if args.task in EXPERIMENTS:
         if args.interface == "hybrid":
             raise ValueError("This experiment requires numeric joint commands")
@@ -280,7 +293,7 @@ def _options(args):
             or args.save_frames
         ),
         "max_calls": args.max_calls
-        or (budget if custom or two_stage or args.task == "pendulum-dock" else 3),
+        or (budget if custom or two_stage or args.task in DOCK_TASKS else 3),
     }
 
 
@@ -295,10 +308,6 @@ def _summary(rows, *, hand_load_profile=True):
             raise ValueError("Score fixed and displaced camera trials separately")
         if len({dock_damper.condition(row["seed"]) for row in rows}) > 1:
             raise ValueError("Score the concealed damper trials separately")
-        if any(row.get("motion_pair") != first.get("motion_pair") for row in rows):
-            raise ValueError("Score single and paired side exposures separately")
-        if any(row.get("camera_noise") != first.get("camera_noise") for row in rows):
-            raise ValueError("Score distinct camera noise settings separately")
         if any(
             (row["seed"] >= CONTACT_START) != (first["seed"] >= CONTACT_START)
             or row.get("sensor_profile")
@@ -306,6 +315,16 @@ def _summary(rows, *, hand_load_profile=True):
             for row in rows
         ):
             raise ValueError("Mixed or incompatible Pendulum Dock timers")
+    if first["task"] in DOCK_TASKS:
+        if any(row.get("motion_pair") != first.get("motion_pair") for row in rows):
+            raise ValueError("Score single and paired side exposures separately")
+        if any(row.get("camera_noise") != first.get("camera_noise") for row in rows):
+            raise ValueError("Score distinct camera noise settings separately")
+    if first["task"] == "reversing-rail":
+        from .pendulum_dock import CONTACT_PROFILE
+
+        if any(row.get("sensor_profile") != CONTACT_PROFILE for row in rows):
+            raise ValueError("Incompatible Reversing Rail timer")
     if any(row.get("pad_monitor") != first.get("pad_monitor") for row in rows):
         raise ValueError("Score different pad monitor settings separately")
     if any(row.get("setup_steps", 0) != first.get("setup_steps", 0) for row in rows):
@@ -580,7 +599,7 @@ def _logs(folder):
     for seed, case in zip(manifest["seeds"], cases, strict=True):
         row = _read(folder / case / "episode.json")
         if (
-            manifest["task"] == "pendulum-dock"
+            manifest["task"] in DOCK_TASKS
             and manifest["policy"] != "reference"
             and (
                 manifest["interface"] != "servo"
@@ -588,7 +607,7 @@ def _logs(folder):
                 or manifest["rgb"] is not True
             )
         ):
-            raise ValueError(f"Invalid Pendulum Dock access for {case}")
+            raise ValueError(f"Invalid servo camera access for {case}")
         if row.get("motion_pair") != manifest.get("motion_pair"):
             raise ValueError(f"Side exposure protocol mismatch for {case}")
         if row.get("camera_noise") != manifest.get("camera_noise"):
@@ -649,7 +668,7 @@ def _verify(case, row, video):
 
         if (
             row["motion_pair"] is not True
-            or row["task"] != "pendulum-dock"
+            or row["task"] not in DOCK_TASKS
             or row["model"] == "reference"
             or not row["camera_only"]
             or not row["calls"]
@@ -697,10 +716,10 @@ def _verify(case, row, video):
         *(("setup_steps",) if "setup_steps" in row else ()),
         *(("passage",) if row["task"] == "keyhole-track" else ()),
         *(("ride",) if row["task"] == "moving-catch" else ()),
-        *(("journey",) if row["task"] == "pendulum-dock" else ()),
+        *(("journey",) if row["task"] in DOCK_TASKS else ()),
         *(
             ("sensor_profile",)
-            if row["task"] == "pendulum-dock" and "sensor_profile" in measured
+            if row["task"] in DOCK_TASKS and "sensor_profile" in measured
             else ()
         ),
         *(("rail_trace",) if row["task"] == "inertial-trim" else ()),

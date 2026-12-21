@@ -2,7 +2,7 @@
 
 [Task directory](../) · [Watch Twin Pin](twin-pin.mp4) · [Watch all 50 joint commands](beam-50.mp4) · [Joint-control results](../../docs/baselines/lab/seed-2/) · [Design loop](#design-loop)
 
-The 16 core lab tasks and eight paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The eight experiments below require both episodes of each pair to succeed.
+The 16 core lab tasks and nine paired experiments share one [Franka Panda URDF](../../reasoning_bench/assets/panda/panda.urdf), seven driven arm joints and two driven fingers. Each task has three levels. A seed selects geometry, masses, target positions or order. Core lab tasks score individual episodes. The nine experiments below require both episodes of each pair to succeed.
 
 ## Run one task
 
@@ -24,6 +24,35 @@ reasoning-bench replay runs/probe --video runs/probe.mp4
 reasoning-bench run --task twin-pin --level 3 --interface joints \
   --model codex/gpt-6.3-astra --max-calls 8 --live
 ```
+
+## Reversing Rail
+
+The Panda can touch only the orange handle on the rear rail. The goal is to deliver the blue carriage on the front rail to the teal mark and leave its suspended load still. A hidden transmission moves the carriage in the same or opposite direction at 0.8, 1 or 1.25 times the handle displacement. The two sides of each pair share the target, gain magnitude, suspended load and starting images. Both have to pass.
+
+| After the same 12 mm motion to the right | |
+| --- | --- |
+| ![Blue carriage moves left of centre](../../docs/research/trials/rail-control-001/reversing-rail-0000/observation-4-1.png) | ![Blue carriage moves right of centre](../../docs/research/trials/rail-control-001/reversing-rail-0001/observation-4-1.png) |
+
+The blue carriage moves ±12.12 mm on this pair. Both sides report the same arm and pad readings after the probe. For a target at +85 mm, one requires the wrist near −85 mm and the other near +85 mm. The first command that ends after contact with at least 45 mm jaw opening and tip height at least 165 mm commits the delivery. A failed delivery ends the trial.
+
+| Level | Position tolerance | Swing limit | Time from contact through the 250 ms hold |
+| --- | --- | --- | --- |
+| 1 | 6 mm | 3° | 4,500 ms |
+| 2 | 4 mm | 1.8° | 3,000 ms |
+| 3 | 2.5 mm | 1° | 2,450 ms |
+
+The actor gets two RGB views, language, joint and gripper state, a local Jacobian and coarse contact readings. Each of up to 16 commands contains seven absolute Panda angles, jaw gap and duration. The optional paired side views are 40 ms apart. Seeds 0–1 use a fixed target and 1:1 gearing. Later pairs vary the target side, distance, gearing and internal insert position.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --model codex/gpt-6.3-astra --motion-pair --seeds 0 1 --max-calls 16 \
+  --save-frames --out runs/rail-astra --live
+reasoning-bench replay runs/rail-astra
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --policy examples/reversing_rail.py:Gentle --seeds 0 1 2 3 4 5 6 7 --out runs/rail-glide
+```
+
+[Mechanics and controls](../../docs/research/campaign.md#reversing-rail) · [Task source](reversing_rail.py) · [Image controllers](../../examples/reversing_rail.py)
 
 ## Pendulum Dock
 
