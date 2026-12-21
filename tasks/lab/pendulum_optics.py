@@ -4,6 +4,8 @@ All dimensions passed to the geometry helpers are millimetres. Nothing here
 adds mass, a collision pair or a sensor to the two moving bodies.
 """
 
+from random import Random
+
 from .assembly import box, mm
 
 # Reuse the rail fixture's brushed steel, anodized blue, rubber and enamel
@@ -25,6 +27,32 @@ CAMERAS = {
     # tip stripe are at Y = 106 mm to within the thickness of the paint.
     "side": {"pos": "0 -.750 .102", "xyaxes": "1 0 0 0 0 1", "fovy": "31.5"},
 }
+
+
+def shifted(seed):
+    """Whether the seed uses the paired camera registration challenge."""
+    return 64 <= seed < 96
+
+
+def cameras(seed):
+    """Translate each camera mount once per pair in the registration block.
+
+    World-space shifts, in mm, include a small depth change. The two
+    renderers thus share the same parallax, focal length and principal point.
+    No offset depends on the ballast or on motion after reset.
+    """
+    if not shifted(seed):
+        return CAMERAS
+    pair = (seed - 64) // 2
+    mounts = {}
+    for name, spec in CAMERAS.items():
+        rng = Random(f"pendulum-registration-v1:{name}:{pair}")
+        dx = rng.choice((-1, 1)) * rng.uniform(1.2, 3.3)
+        offset = (dx, rng.uniform(-1.2, 1.2), rng.uniform(-1.8, 1.8))
+        origin = map(float, spec["pos"].split())
+        position = mm(*(1000 * p + delta for p, delta in zip(origin, offset, strict=True)))
+        mounts[name] = {**spec, "pos": position}
+    return mounts
 
 
 def _plate(x, y, z, width, length, height, finish):

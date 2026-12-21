@@ -45,6 +45,8 @@ The [Panda URDF](../../reasoning_bench/assets/panda/panda.urdf) drives both fing
 
 Seeds 0–31 start the timer at 0.5 mm of displacement from the start. Seeds 32 and above use the contact timer, with forces rounded to 0.1 N and impulses to 0.01 N s. Seeds 32–63 repeat the earlier layouts. The extra 150 ms allow for closing the fingers. Run the conditions separately. An episode pair scores only when both trials succeed.
 
+Seeds **64–95** repeat the mechanisms, deadlines and instruments of 32–63 with the cameras physically displaced. Each mount moves by 1.57–3.77 mm in three dimensions. The two hidden loads in a pair share the same mounts. Lighting and focal lengths stay fixed. Both renderers use the displaced viewpoints. The agent can use the scale on the fixture to register its observations. The CLI scores the two camera conditions separately.
+
 ```bash
 reasoning-bench run --task pendulum-dock --interface servo --camera-only --level 3 \
   --seeds 32 33 --model codex/gpt-6.3-astra --max-calls 16 --save-frames \

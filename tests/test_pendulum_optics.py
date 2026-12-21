@@ -37,6 +37,53 @@ def probe(t):
 
 
 class PendulumOpticsTests(unittest.TestCase):
+    def test_registration_is_a_paired_physical_translation(self):
+        baseline = pendulum_optics.CAMERAS
+        for seed in (*range(64), 96, 512):
+            self.assertFalse(pendulum_optics.shifted(seed))
+            self.assertEqual(pendulum_optics.cameras(seed), baseline)
+        positions = {name: set() for name in baseline}
+        for seed in range(64, 96, 2):
+            self.assertTrue(pendulum_optics.shifted(seed))
+            mounts = pendulum_optics.cameras(seed)
+            self.assertEqual(mounts, pendulum_optics.cameras(seed + 1))
+            self.assertEqual(list(mounts), list(baseline))
+            for name, spec in mounts.items():
+                nominal = baseline[name]
+                self.assertEqual(spec, {**nominal, "pos": spec["pos"]})
+                xyz = np.fromstring(spec["pos"], sep=" ")
+                delta = (xyz - np.fromstring(nominal["pos"], sep=" ")) * 1000
+                self.assertTrue(1 < np.linalg.norm(delta) < 4)
+                self.assertGreater(abs(delta[0]), 1)
+                positions[name].add(spec["pos"])
+        for unique in positions.values():
+            self.assertEqual(len(unique), 16)
+
+    def test_registration_preserves_twins_dynamics_and_public_text(self):
+        with trial(32) as nominal, trial(64) as a, trial(65) as b:
+            original, moved = cameras.snapshot(nominal), cameras.snapshot(a)
+            self.assertEqual(moved, cameras.snapshot(b))
+            self.assertNotEqual(original.pop("cameras"), moved.pop("cameras"))
+            self.assertEqual(original, moved)
+            self.assertNotEqual(a.scene_hash, b.scene_hash)
+            self.assertNotEqual(a.scene_hash, nominal.scene_hash)
+            for view in a.design.cameras:
+                camera = a.data.camera(view)
+                xyz = np.fromstring(pendulum_optics.cameras(64)[view]["pos"], sep=" ")
+                np.testing.assert_array_equal(camera.xpos, xyz)
+                np.testing.assert_array_equal(camera.xmat, nominal.data.camera(view).xmat)
+            for t in (nominal, a):
+                probe(t)
+                self.assertFalse(t.error)
+                for view in t.design.cameras:
+                    self.check_visibility(t, view)
+            np.testing.assert_array_equal(nominal.data.qpos, a.data.qpos)
+            np.testing.assert_array_equal(nominal.data.qvel, a.data.qvel)
+            self.assertEqual(
+                experiment.decision_request(nominal, [], "servo", None, camera_only=True),
+                experiment.decision_request(a, [], "servo", None, camera_only=True),
+            )
+
     def test_initial_inputs_match_despite_different_ballast(self):
         with trial(0) as a, trial(1) as b:
             self.assertNotEqual(a.scene_hash, b.scene_hash)
@@ -115,12 +162,12 @@ class PendulumOpticsTests(unittest.TestCase):
             self.assertLess(abs(u[0]), 0.02)
             self.assertGreater(abs(u[1] - u[0]), 1.4)
 
-    def check_markings(self, t, raw):
+    def check_markings(self, t, raw, seed):
         with Image.open(io.BytesIO(raw)) as image:
             self.assertEqual(image.mode, "RGB")
             self.assertEqual(image.size, (512, 512))
             rgb = np.asarray(image, dtype=np.int16)
-        target, _ = pendulum_dock.layout(0, 3)
+        target, _ = pendulum_dock.layout(seed, 3)
         ticks = np.arange(-190, 191, 5)
         ticks = ticks[(np.abs(ticks - target) >= 10) & (abs(ticks) < 190)]
 
@@ -146,12 +193,14 @@ class PendulumOpticsTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("BENCH_RENDER") == "1", "requires OpenGL")
     def test_rendered_rule_and_tip(self):
-        with trial() as t:
-            probe(t)
-            self.check_markings(t, experiment.picture(t, "side"))
+        for seed in (0, 64):
+            with trial(seed) as t:
+                probe(t)
+                self.check_markings(t, experiment.picture(t, "side"), seed)
 
     @unittest.skipUnless(os.environ.get("BENCH_CYCLES") == "1", "requires Blender")
     def test_cycles_rule_and_tip(self):
-        with trial() as t:
-            probe(t)
-            self.check_markings(t, cameras.cycles(t, ["side"])[0])
+        for seed in (0, 64):
+            with trial(seed) as t:
+                probe(t)
+                self.check_markings(t, cameras.cycles(t, ["side"])[0], seed)

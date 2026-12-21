@@ -1,0 +1,677 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-165mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 16,
+  "feedback": null,
+  "task": "pendulum-dock",
+  "seed": 72,
+  "level": 3,
+  "scene": "5193655c5079e5959be084d7ab81893ed6cfcddb970c354103380c6ffb119197",
+  "model": "custom/pendulum_adaptive.py:Policy",
+  "interface": "servo",
+  "rgb": true,
+  "renderer": "mujoco",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.5,
+  "prompt": "Move the orange handle along X from -100 to 95 mm. Release and withdraw. Keep the cart within 2.5 mm of the target and the pendulum within 1 degrees of vertical for 250 ms, moving below 5 mm/s and 0.209 rad/s. Finish the hold within 1950 ms of first hand contact above 0.1 N. The sealed pendulum has unknown internal ballast. Only the fingers may touch the handle. Avoid all other contacts and the end stops. Handle centre (-100,150,143) mm, size 28 by 36 by 42 mm. Open to at least 45 mm after delivery. Each command adds a 50 ms settling interval. X points right in both images. The 250 ms check starts after a command and its settling interval. Force readings have 0.1 N steps and impulses have 0.01 N s steps. After the final release, withdraw the tool tip to Z at least 165 mm. The assembled objects must remain stable while the hand is clear.",
+  "initial": {
+    "measurements": {
+      "cart_mm": -100.0,
+      "swing_deg": 0.0,
+      "cart_mm_s": 0.0,
+      "swing_rad_s": 0.0
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        -0.0,
+        0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.0,
+        -0.0
+      ]
+    },
+    "remaining": 16
+  },
+  "calls": [
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.33139799999999997,
+        -0.04666500000000001,
+        -0.1695077,
+        -2.7341697000000003,
+        -0.017970800000000002,
+        2.6881074,
+        0.30083249999999995,
+        60,
+        560
+      ],
+      "image_sha256": [
+        "a9764ce62e306a3c93dba0e5335ce20a997b3539c8f9e38ae9c5816af9eb56e6",
+        "945d425e6f499e577037e7c0921ee9621af7c6868779d312a1f42322d11f25c8"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.33139799999999997,
+        -0.04666500000000001,
+        -0.1695077,
+        -2.7341697000000003,
+        -0.017970800000000002,
+        2.6881074,
+        0.30083249999999995,
+        24,
+        260
+      ],
+      "image_sha256": [
+        "20fae4fc17ec105386c7aef34aa34b94a583bdb15e41560e9c39cc9e6630f4bf",
+        "6ab8fcce299bf9967e12659d5c87edea49cb0785f9647e2d8cd4d921beaf3dad"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.3196748338046362,
+        -0.06053766655884289,
+        -0.15516846466823167,
+        -2.751729570082929,
+        -0.02150260686184448,
+        2.69182822183723,
+        0.33019688884672505,
+        24,
+        180
+      ],
+      "image_sha256": [
+        "20c00f170a4637ae3969d951d46e8321d782fde0bf410882ae16104a9073371f",
+        "50d157117ff7c2819698f1101da15132460f425194d353e882796957a244b7b8"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.04343409638058918,
+        -0.16631374325755652,
+        0.18421458998677884,
+        -2.8758266946678264,
+        0.07274083146695684,
+        2.7112735373002184,
+        0.8575707124273595,
+        24,
+        810
+      ],
+      "image_sha256": [
+        "5d039dc4df09210dbf709ebd251c9565d692ec0b67b9f22bf2d6718557373898",
+        "67ea781f75e9bdc9b760b4411021a195d3e2cb1e1a0cf5af2a3e1c705a063648"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.09447250831725004,
+        -0.17218856341565628,
+        0.12132431676465624,
+        -2.884137485214,
+        0.04988846383356249,
+        2.7127200542256564,
+        0.7650956366295,
+        24,
+        140
+      ],
+      "image_sha256": [
+        "beeb58dd3cbfb51443cd505cee742e6067ff566d499f2a620e066a04637856de",
+        "d890d4a018f34da1fa1da829e6c1feee259e60e0f8e5873b54f5feaf93821a24"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": [
+        -0.08508921936399999,
+        -0.37239382758265627,
+        0.112082135651625,
+        -2.8558746147673126,
+        0.06667556062578125,
+        2.4845332807860627,
+        0.7519440790266563,
+        54,
+        240
+      ],
+      "image_sha256": [
+        "b3cf58198f4ceaf4ecf3c58e3c18ff3d29fe2d8684cb0821a33f4275be8506b9",
+        "642e4d50c5014e8339c12c2bc8c54d442f198705fcd3e60d74e92c21f00a0ced"
+      ]
+    },
+    {
+      "model": "custom/pendulum_adaptive.py:Policy",
+      "response": "stop",
+      "image_sha256": [
+        "ade94a0832d7935782986aedfb19cd1d68d4db94b24addd0a1738615a876a963",
+        "f01c09a6fadda6ddd021fa57126bf833581a5e67679413e9b8bfc9e44b092780"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.33139799999999997,
+        -0.04666500000000001,
+        -0.1695077,
+        -2.7341697000000003,
+        -0.017970800000000002,
+        2.6881074,
+        0.30083249999999995,
+        60,
+        560
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": -100.0,
+          "swing_deg": 0.0,
+          "cart_mm_s": 0.0,
+          "swing_rad_s": 0.0
+        },
+        "tip_mm": [
+          -99.99,
+          150.03,
+          142.95
+        ],
+        "opening_mm": 60.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.331396,
+            -0.046574,
+            -0.169507,
+            -2.734192,
+            -0.01797,
+            2.688106,
+            0.300832
+          ],
+          "qvel": [
+            -8e-05,
+            -0.002608,
+            -3.1e-05,
+            0.001358,
+            1.1e-05,
+            0.000383,
+            1.8e-05
+          ]
+        },
+        "remaining": 15
+      }
+    },
+    {
+      "action": [
+        -0.33139799999999997,
+        -0.04666500000000001,
+        -0.1695077,
+        -2.7341697000000003,
+        -0.017970800000000002,
+        2.6881074,
+        0.30083249999999995,
+        24,
+        260
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": -100.01,
+          "swing_deg": -0.003,
+          "cart_mm_s": 0.002,
+          "swing_rad_s": 0.0019
+        },
+        "tip_mm": [
+          -100.01,
+          150.0,
+          143.0
+        ],
+        "opening_mm": 27.99,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.331402,
+            -0.046662,
+            -0.169511,
+            -2.734167,
+            -0.017971,
+            2.688111,
+            0.300832
+          ],
+          "qvel": [
+            1e-06,
+            -7e-06,
+            2e-06,
+            -3e-06,
+            1e-06,
+            -6e-06,
+            4e-06
+          ]
+        },
+        "remaining": 14
+      }
+    },
+    {
+      "action": [
+        -0.3196748338046362,
+        -0.06053766655884289,
+        -0.15516846466823167,
+        -2.751729570082929,
+        -0.02150260686184448,
+        2.69182822183723,
+        0.33019688884672505,
+        24,
+        180
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": -87.889,
+          "swing_deg": -1.637,
+          "cart_mm_s": -2.321,
+          "swing_rad_s": -2.2309
+        },
+        "tip_mm": [
+          -87.89,
+          150.0,
+          143.0
+        ],
+        "opening_mm": 27.99,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.319562,
+            -0.060631,
+            -0.155051,
+            -2.751833,
+            -0.021534,
+            2.691741,
+            0.330175
+          ],
+          "qvel": [
+            -0.002492,
+            0.002297,
+            -0.002691,
+            0.002333,
+            0.000789,
+            0.001461,
+            -0.000565
+          ]
+        },
+        "remaining": 13
+      }
+    },
+    {
+      "action": [
+        -0.04343409638058918,
+        -0.16631374325755652,
+        0.18421458998677884,
+        -2.8758266946678264,
+        0.07274083146695684,
+        2.7112735373002184,
+        0.8575707124273595,
+        24,
+        810
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": 133.306,
+          "swing_deg": 24.133,
+          "cart_mm_s": -1.384,
+          "swing_rad_s": 1.5301
+        },
+        "tip_mm": [
+          133.31,
+          148.41,
+          144.08
+        ],
+        "opening_mm": 27.99,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.043484,
+            -0.167066,
+            0.184145,
+            -2.873839,
+            0.072719,
+            2.71319,
+            0.857551
+          ],
+          "qvel": [
+            -0.001934,
+            -0.000427,
+            -0.002025,
+            -0.000469,
+            9.5e-05,
+            -0.001332,
+            -0.000343
+          ]
+        },
+        "remaining": 12
+      }
+    },
+    {
+      "action": [
+        -0.09447250831725004,
+        -0.17218856341565628,
+        0.12132431676465624,
+        -2.884137485214,
+        0.04988846383356249,
+        2.7127200542256564,
+        0.7650956366295,
+        24,
+        140
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": 94.509,
+          "swing_deg": -13.504,
+          "cart_mm_s": 13.524,
+          "swing_rad_s": 2.5214
+        },
+        "tip_mm": [
+          94.51,
+          148.78,
+          143.83
+        ],
+        "opening_mm": 28.0,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.095208,
+            -0.172829,
+            0.120553,
+            -2.882647,
+            0.049948,
+            2.714126,
+            0.765041
+          ],
+          "qvel": [
+            0.019877,
+            -0.00034,
+            0.021177,
+            -0.000216,
+            -0.00351,
+            -0.001393,
+            0.00378
+          ]
+        },
+        "remaining": 11
+      }
+    },
+    {
+      "action": [
+        -0.08508921936399999,
+        -0.37239382758265627,
+        0.112082135651625,
+        -2.8558746147673126,
+        0.06667556062578125,
+        2.4845332807860627,
+        0.7519440790266563,
+        54,
+        240
+      ],
+      "after": {
+        "measurements": {
+          "cart_mm": 94.646,
+          "swing_deg": 6.652,
+          "cart_mm_s": -0.003,
+          "swing_rad_s": -3.2539
+        },
+        "tip_mm": [
+          95.02,
+          149.77,
+          203.35
+        ],
+        "opening_mm": 53.98,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.08505,
+            -0.373078,
+            0.112095,
+            -2.855617,
+            0.066681,
+            2.484581,
+            0.751943
+          ],
+          "qvel": [
+            -0.001155,
+            0.019101,
+            -0.000437,
+            -0.013222,
+            -0.00042,
+            -0.004171,
+            0.000132
+          ]
+        },
+        "remaining": 10
+      }
+    }
+  ],
+  "sensor_profile": "dock-contact-v1",
+  "reason": "stop",
+  "success": false,
+  "final": {
+    "measurements": {
+      "cart_mm": 94.646,
+      "swing_deg": 6.652,
+      "cart_mm_s": -0.003,
+      "swing_rad_s": -3.2539
+    },
+    "tip_mm": [
+      95.02,
+      149.77,
+      203.35
+    ],
+    "opening_mm": 53.98,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.08505,
+        -0.373078,
+        0.112095,
+        -2.855617,
+        0.066681,
+        2.484581,
+        0.751943
+      ],
+      "qvel": [
+        -0.001155,
+        0.019101,
+        -0.000437,
+        -0.013222,
+        -0.00042,
+        -0.004171,
+        0.000132
+      ]
+    },
+    "remaining": 10
+  },
+  "physics": {
+    "seconds": 2.69,
+    "warnings": 0,
+    "peak_speed_ratio": 0.7363,
+    "penetration_mm": 0.1301,
+    "peak_hand_force_n": 25.675,
+    "contact_ms": 1398,
+    "final_hand_force_n": 0.0,
+    "terminal_speed": 3.25387,
+    "external": false
+  },
+  "normal_impulse_ns": 23.138224,
+  "pad_history": [
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "normal_n": [
+        7.388,
+        7.302
+      ],
+      "downward_n": [
+        0.068,
+        0.021
+      ],
+      "normal_impulse_ns": [
+        0.73882,
+        0.7302
+      ]
+    },
+    {
+      "normal_n": [
+        7.869,
+        8.1
+      ],
+      "downward_n": [
+        -1.122,
+        -1.908
+      ],
+      "normal_impulse_ns": [
+        1.86843,
+        1.80457
+      ]
+    },
+    {
+      "normal_n": [
+        7.989,
+        7.989
+      ],
+      "downward_n": [
+        -1.707,
+        -1.89
+      ],
+      "normal_impulse_ns": [
+        7.26351,
+        6.87242
+      ]
+    },
+    {
+      "normal_n": [
+        8.586,
+        7.479
+      ],
+      "downward_n": [
+        -2.144,
+        -1.259
+      ],
+      "normal_impulse_ns": [
+        1.50541,
+        1.56441
+      ]
+    },
+    {
+      "normal_n": [
+        0.0,
+        0.0
+      ],
+      "downward_n": [
+        0.0,
+        0.0
+      ],
+      "normal_impulse_ns": [
+        0.3927,
+        0.39776
+      ]
+    }
+  ],
+  "journey": {
+    "elapsed_ms": 1666.5,
+    "peak_swing_deg": 37.9847,
+    "longest_hold_ms": 0.0,
+    "handle_contact": true
+  }
+}

@@ -5,6 +5,7 @@ from random import Random
 
 import numpy as np
 
+from . import pendulum_optics as look
 from .assembly import mm
 from .core import Design
 
@@ -77,6 +78,9 @@ class Journey:
 def layout(seed, level):
     if type(seed) is not int or seed < 0 or level not in (1, 2, 3):
         raise ValueError("Choose a nonnegative seed and a level from 1 to 3")
+    # Keep the mechanism identical across matched camera conditions.
+    if look.shifted(seed):
+        seed -= CONTACT_START
     if seed >= CONTACT_START:
         seed -= CONTACT_START
     rng = Random(f"pendulum-dock-{seed // 2}")
@@ -105,8 +109,6 @@ def pendulum_inertia(depth):
 
 
 def build(slug, seed, level):
-    from . import pendulum_optics as look
-
     target, depth = layout(seed, level)
     z, inertia = pendulum_inertia(depth)
     diag = " ".join(f"{i:.12g}" for i in inertia)
@@ -184,7 +186,7 @@ def build(slug, seed, level):
         16,
         reference_skills={"transport": travel},
         assets=look.ASSETS,
-        cameras=look.CAMERAS,
+        cameras=look.cameras(seed),
         coupled_jaws=True,
         substeps=4,
         settle_ms=50,

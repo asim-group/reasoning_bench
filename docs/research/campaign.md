@@ -1161,6 +1161,7 @@ These review frames come from the finer integration replay. The actual decision 
 | [Two profiles, first-contact timer and coarse loads, seeds 32–33](trials/pendulum-contact-001/) | 2/2 | 1/1 |
 | [Adaptive timing, first-contact timer and coarse loads, same seeds](trials/pendulum-adaptive-contact-001/) | 1/2 | 0/1 |
 | [Astra, direct Panda joints, first-contact timer, MuJoCo, seeds 32–33](trials/pendulum-astra-001/) | 0/2 | 0/1 |
+| [Astra, same task and sensors, path-traced Cycles images](trials/pendulum-astra-cycles-001/) | 0/2 | 0/1 |
 
 **Astra reached the mark twice and failed both holds.** With no supplied joint targets, Astra issued six commands on seed 32 and nine on seed 33. It opened the fingers, withdrew and chose to stop in each trial. The cart finished just 0.026 and 1.460 mm from the target. The bar was still swinging at 9.96° and 20.88° from vertical, outside the ±1° tolerance. [Replaying those commands at 0.25 ms](trials/pendulum-astra-001/fine.json) reproduced both failures. The model received 30 verified camera images across 15 requests. This pair distinguishes accurate placement from swing suppression on these two trials.
 
@@ -1171,6 +1172,20 @@ Seeds 8–23 contain 15 distinct combinations of target position and core depth.
 ```bash
 python -m tools.check_dock_transfer docs/research/trials/pendulum-adaptive-001 --out runs/offsets.json
 ```
+
+### When a still image looks solved
+
+| Seed 32 at the final decision | Seed 33 at the final decision |
+| --- | --- |
+| ![The tip passes through the target at high angular speed](trials/pendulum-astra-cycles-001/pendulum-dock-0032/observation-9-1.png) | ![The tip rests just outside the permitted angle](trials/pendulum-astra-cycles-001/pendulum-dock-0033/observation-4-1.png) |
+
+These are two of 28 verified RGB exposures sent to Astra through 14 model calls. On seed 32 the cart finished at 84.998 mm against an 85 mm goal. The bar was within 0.731° of vertical but moving at 3.790 rad/s, over 18 times the limit. On 33 it stopped at 85.008 mm with an angular speed of 0.156 rad/s and an angle of −2.028°. Both missed the continuous hold. [Replaying the motor commands at 0.25 ms](trials/pendulum-astra-cycles-001/fine.json) confirmed both misses. We cannot infer a renderer effect from two stochastic runs.
+
+### Can a controller tolerate remounting its cameras?
+
+We moved each camera mount independently in three dimensions on seeds 64–95. The [geometric check](trials/pendulum/mounts/summary.json) found a maximum horizontal side-view target shift of 3.503 pixels. The tip stripe stayed in frame in 400 sampled poses. Across 16 pairs, [MuJoCo reset RGB](trials/pendulum/mounts/mujoco.json) and the geometry supplied to Cycles matched between twins. We checked [rendered Cycles resets](trials/pendulum/mounts/cycles.json) on one pair, 64 and 65. The tight crop and unusually clean surfaces remain limitations.
+
+The adaptive controller solved [18 of 24 contact-timed episodes](trials/pendulum-contact-base-001/) at the original camera positions. With unchanged dynamics and the same coarse loads, it solved [5 of the same 24 after remounting](trials/pendulum-shift-base-001/).
 
 ### A shortcut before the timer starts
 

@@ -32,6 +32,8 @@ class PendulumCliTests(unittest.TestCase):
             [],
             ["--interface", "joints", "--camera-only"],
             ["--camera-only", "--seeds", 0, 32],
+            ["--camera-only", "--seeds", 32, 64],
+            ["--camera-only", "--seeds", 95, 96],
         ):
             self.cli(*flags, *extra, status=2)
             self.assertFalse(self.out.exists())
@@ -92,6 +94,38 @@ class PendulumCliTests(unittest.TestCase):
         self.assertEqual(build("pendulum-dock", 0, 3).world, build("pendulum-dock", 32, 3).world)
         with self.assertRaisesRegex(ValueError, "Invalid Pendulum Dock"):
             run("pendulum-dock", 0, 3, interface="joints", actions=[stroke(-100, 10, 60)])
+
+    def test_remount_preserves_mechanism_and_timing_without_giving_the_offset(self):
+        for seed in range(32, 64):
+            fixed = build("pendulum-dock", seed, 3)
+            moved = build("pendulum-dock", seed + 32, 3)
+            self.assertEqual(fixed.world, moved.world)
+            self.assertEqual(fixed.prompt, moved.prompt)
+            self.assertEqual(fixed.reference_skills, moved.reference_skills)
+            self.assertEqual(fixed.sensor_profile, moved.sensor_profile)
+            self.assertNotEqual(fixed.cameras, moved.cameras)
+
+    def test_displaced_pair_replays_and_reports_a_separate_condition(self):
+        summary = json.loads(
+            self.cli(
+                "run",
+                "--task",
+                "pendulum-dock",
+                "--policy",
+                "reference",
+                "--level",
+                3,
+                "--seeds",
+                64,
+                65,
+                "--out",
+                self.out,
+                "--json",
+            )
+        )
+        self.assertEqual(summary["camera_mount"], "displaced")
+        self.assertEqual(summary["pairs_solved"], 1)
+        self.assertIn("Verified 2", self.cli("replay", self.out))
 
     def test_privileged_search_replays_through_both_official_grades(self):
         report = plan(0)
