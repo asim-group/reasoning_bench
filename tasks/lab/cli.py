@@ -232,6 +232,8 @@ def _options(args):
         raise ValueError("Use --base-url with compatible/ models only")
     seeds = args.seeds or _default_seeds(args.task)
     ids = _cases(args.task, seeds)
+    if args.task == "bayonet" and args.renderer == "cycles-machined" and min(seeds) < 128:
+        raise ValueError("Machined Bayonet hardware requires seeds from 128")
     if args.task == "bayonet" and len({bayonet_condition(seed) for seed in seeds}) > 1:
         raise ValueError("Run distinct Bayonet conditions separately")
     if args.task == "reversing-rail":

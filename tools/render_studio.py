@@ -817,13 +817,142 @@ def bayonet_wall_mesh(sections):
     return vertices, faces
 
 
+def bayonet_optical_scene(replay):
+    """Exclude concealed gates from indirect light and BVH construction, optics only."""
+    if replay.get("task") != "lab" or not bayonet_pedestal(replay):
+        raise ValueError("Machined hardware requires the Bayonet Ledge fixture")
+    ledge_parts(replay)
+    gates = {f"gate{side}_{j}" for side in range(2) for j in range(2)}
+    visible = []
+    for i, spec in enumerate(replay["objects"]):
+        if spec["name"] not in gates:
+            visible.append(i)
+            continue
+        if (
+            spec["body"] != "world"
+            or spec["kind"] != "box"
+            or tuple(spec["size"]) not in ((0.006, 0.0012, 0.0039), (0.006, 0.0012, 0.01685))
+        ):
+            raise ValueError("Unexpected Bayonet Ledge gate")
+        gates.remove(spec["name"])
+    if gates:
+        raise ValueError("Missing Bayonet Ledge gate")
+    return {
+        **replay,
+        "objects": [replay["objects"][i] for i in visible],
+        "frames": [[frame[i] for i in visible] for frame in replay["frames"]],
+    }
+
+
+def ledge_mesh(roof):
+    """Sweep a stepped cover or a lower bearing between the two exposed pin slots."""
+    x0, z0 = (35.5, 101.35) if roof else (23.6, 65)
+    # Radius, height and tangential extension at each open end, in mm.
+    # Compensate for chord sag so the nominal 18.05 mm bore stays clear.
+    inner = 18.05 / cos(radians(0.75))
+    profile = (
+        [
+            (50, 100, 2.75),
+            (50, 102.7, 2.75),
+            (inner, 102.7, 1.2),
+            (inner, 99.7, 1.2),
+            (22.05, 99.7, 1.2),
+            (22.05, 100, 1.2),
+        ]
+        if roof
+        else [(29.15, 52, 1.65), (29.15, 78, 1.65), (inner, 78, 1.65), (inner, 52, 1.65)]
+    )
+    stations = [(0, -1), *((radians(j * 1.5), 0) for j in range(77)), (radians(114), 1)]
+    vertices, faces = [], []
+    n = len(profile)
+    for j, (angle, sign) in enumerate(stations):
+        for i, (r, z, d) in enumerate(profile):
+            vertices.append(
+                (
+                    (r * cos(angle) - sign * d * sin(angle) - x0) * 0.001,
+                    (r * sin(angle) + sign * d * cos(angle)) * 0.001,
+                    (z - z0) * 0.001,
+                )
+            )
+            if j:
+                a, b = (j - 1) * n + i, (j - 1) * n + (i + 1) % n
+                faces.append((a, a + n, b + n, b))
+    faces.extend((tuple(range(n)), tuple(reversed(range(len(vertices) - n, len(vertices))))))
+    return vertices, faces
+
+
+def ledge_parts(replay):
+    """Check all 20 stations of both opposed guards before joining any seams."""
+    specs, poses = replay["objects"], replay["frames"][0]
+    slots = {o["name"]: i for i, o in enumerate(specs)}
+    parts = []
+    for side in range(2):
+        groups = []
+        for name, r, z, size in (
+            ("cap", 0.0355, 0.10135, (0.0145, 0.00275, 0.00135)),
+            ("seal", 0.02005, 0.1012, (0.002, 0.0012, 0.0015)),
+            ("base", 0.0236, 0.065, (0.00555, 0.00165, 0.013)),
+        ):
+            ids = [slots.get(f"{name}{side}_{i}") for i in range(20)]
+            if None in ids:
+                raise ValueError("Missing Bayonet Ledge sectors")
+            # Normalize mirrored fixtures to increasing azimuth.
+            if (poses[ids[0]][1] > poses[ids[-1]][1]) != bool(side):
+                ids.reverse()
+            for j, idx in enumerate(ids):
+                spec = specs[idx]
+                a = radians(side * 180 - 57 + j * 6)
+                x, y, h, w, qx, qy, qz = poses[idx]
+                if (
+                    spec["body"] != "world"
+                    or spec["kind"] != "box"
+                    or spec["material"] != "slate"
+                    or tuple(spec["size"]) != size
+                    or max(
+                        abs(x - r * cos(a)),
+                        abs(y - 0.15 - r * sin(a)),
+                        abs(h - z),
+                        abs(qx),
+                        abs(qy),
+                        abs(qz * cos(a / 2) - w * sin(a / 2)),
+                    )
+                    > 2e-6
+                    or any(frame[idx] != poses[idx] for frame in replay["frames"])
+                ):
+                    raise ValueError("Unexpected Bayonet Ledge geometry")
+            groups.append(ids)
+        cap, seal, base = groups
+        parts.extend(((True, cap + seal), (False, base)))
+    return parts
+
+
+def machine_ledge(replay, objects):
+    for roof, ids in ledge_parts(replay):
+        root = objects[ids[0]]
+        mesh = bpy.data.meshes.new("Stepped cover" if roof else "Lower bearing")
+        vertices, faces = ledge_mesh(roof)
+        mesh.from_pydata(vertices, [], faces)
+        mesh.polygons.foreach_set("use_smooth", [True] * len(faces))
+        mesh.set_sharp_from_angle(angle=radians(36))
+        mesh.materials.append(root.active_material)
+        root.data = mesh
+        for idx in ids[1:]:
+            objects[idx].hide_render = True
+
+
 def bayonet_finish(replay, objects):
     """Apply only after the fixed pedestal has been recognized."""
     specs, poses = replay["objects"], replay["frames"][0]
+    ledge = replay.get("hardware") == "bayonet-machined-v1"
+    if ledge:
+        machine_ledge(replay, objects)
     for side in range(2):
         prefix = f"support{side}_"
         slots = {s["name"]: i for i, s in enumerate(specs) if s["name"].startswith(prefix)}
         ids = [slots.get(f"{prefix}{i}") for i in range(len(slots))]
+        if ledge:
+            slots = {s["name"]: i for i, s in enumerate(specs)}
+            ids = [slots.get(f"skirt{side}_{i}") for i in range(6)] + ids
         if len(ids) < 2 or None in ids:
             continue
         a, b = (poses[i] for i in ids[:2])
@@ -924,6 +1053,8 @@ def join_bayonet_pedestal(replay, objects):
 def uses_machined_rail(replay):
     """Existing replays retain the original hardware, regardless of light or lens."""
     if "hardware" not in replay:
+        return False
+    if replay.get("hardware") == "bayonet-machined-v1":
         return False
     if replay.get("hardware") != "rail-machined-v1":
         raise ValueError(f"Unknown replay hardware {replay['hardware']!r}")
@@ -1236,6 +1367,8 @@ def main(argv):
     args = parser.parse_args(argv)
     with args.source.open(encoding="utf-8") as file:
         replay = json.load(file)
+    if replay.get("hardware") == "bayonet-machined-v1":
+        replay = bayonet_optical_scene(replay)
     machined = uses_machined_rail(replay)
     frames = replay["frames"]
     task = replay.get("task", "marble-maze")

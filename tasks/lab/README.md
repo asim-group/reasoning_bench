@@ -75,7 +75,7 @@ The pins need at least 10.5 mm of downward travel to clear the lip. The plug has
 
 ### Spring load and covered gates
 
-Starting at seed 64, **both seat colours are usable**. Pick the one that produces a combined vertical force of **1.86 ± 0.15 N** across the two pins. A 150 g plug pushes up with about 0.788 N after gravity at zero displacement. An additional millimetre of compression adds either 0.126 or 0.238 N. The corresponding seats hold the plug down by 8.5 or 4.5 mm. Decide before either pin loads a seat. The first contact above 0.05 N commits the choice. Changing it ends the attempt.
+Starting at seed 64, **both seat colours are usable**. Pick the one that produces a combined vertical force of **1.86 ± 0.15 N** across the two pins. A 150 g plug pushes up with about 0.788 N after gravity at zero displacement. An additional millimetre of compression adds either 0.126 or 0.238 N. The corresponding seats hold the plug down by 8.5 or 4.5 mm. The first normal load above 0.05 N on a flat seat underside commits the choice. Either pin can trigger it. A rim graze leaves the choice open. Loading the other seat after committing ends the attempt.
 
 | Oblique view before probing | Same coupling under compression |
 | --- | --- |
@@ -100,6 +100,8 @@ reasoning-bench replay runs/ledge
 ```
 
 In the [covered guide](bayonet_load.py), a gate rising from the base lets the pins pass high. A gate hanging from the roof forces a lower path. The first design uses gates at 11° and 31°. Use `examples/bayonet.py:Interlock` there. The second uses gates at 17° and 44° with 0.8 mm ledges 4.5° before them. The `Ledge` controller tests each obstruction with a small turn. If resistance rises, it reverses before changing height. These baselines are calibrated to the fixture and the two camera positions.
+
+For seeds from 128, add `--renderer cycles-machined` to send the policy two ray-traced views of a continuous metal guard. The four internal gate blocks remain active in MuJoCo. Blender omits them from the optical scene to prevent indirect lighting from revealing the configuration before motion. The [camera comparison](../../docs/research/campaign.md#enclosed-guide-cameras) covers reset and the first press.
 
 ## Reversing Rail
 

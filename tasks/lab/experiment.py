@@ -437,7 +437,10 @@ def run(
         raise ValueError("These agents require --interface servo --camera-only")
     if renderer == "cycles-window" and slug not in DOCK_TASKS:
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
-    if renderer in ("cycles-lens", "cycles-machined") and slug != "reversing-rail":
+    ledge = renderer == "cycles-machined" and slug == "bayonet"
+    if ledge and seed < 128:
+        raise ValueError("Machined Bayonet hardware requires seeds from 128")
+    if renderer in ("cycles-lens", "cycles-machined") and slug != "reversing-rail" and not ledge:
         raise ValueError("The fixed lens requires Reversing Rail")
     if renderer not in (
         "mujoco",
@@ -808,11 +811,15 @@ def run(
                     ):
                         from .cameras import cycles
 
-                        lighting = {"window": True} if renderer != "cycles" else {}
-                        if renderer in ("cycles-lens", "cycles-machined"):
-                            lighting["lens"] = True
-                        if renderer == "cycles-machined":
-                            lighting["machined"] = True
+                        lighting = {}
+                        if ledge:
+                            lighting["ledge"] = True
+                        elif renderer != "cycles":
+                            lighting["window"] = True
+                            if renderer in ("cycles-lens", "cycles-machined"):
+                                lighting["lens"] = True
+                            if renderer == "cycles-machined":
+                                lighting["machined"] = True
                         images = cycles(source, views, **lighting)
                     elif rgb:
                         images = [picture(source, view) for view in views]

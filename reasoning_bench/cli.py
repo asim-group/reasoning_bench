@@ -88,6 +88,7 @@ def parser():
         ),
         help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
         "Reversing Rail supports cycles-lens at f/3.2 and cycles-machined with recessed bearings. "
+        "Bayonet seeds from 128 support cycles-machined with enclosed guides. "
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
@@ -528,6 +529,7 @@ def dispatch(args):
         args.command == "run"
         and args.renderer in ("cycles-lens", "cycles-machined")
         and args.task != "reversing-rail"
+        and not (args.task == "bayonet" and args.renderer == "cycles-machined")
     ):
         raise ValueError("The fixed lens requires Reversing Rail")
     if args.command == "run" and args.union_deck and args.task not in TRAY_TASKS:

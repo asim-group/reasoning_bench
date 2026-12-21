@@ -1231,6 +1231,27 @@ The [second fixture](trials/bayonet-ledge-001/) puts a steel ledge just ahead of
 | --- | --- |
 | ![Covered spindle and both seat markings](trials/bayonet-ledge-001/bayonet-0128/observation-0-0.png) | ![Fingers holding the compressed tab](trials/bayonet-ledge-001/bayonet-0128/observation-5-0.png) |
 
+The same controller passed [24 further fixtures](trials/bayonet-ledge-transfer-001/) and [four with Cycles cameras](trials/bayonet-ledge-cycles-001/). [Astra on 128–129](trials/bayonet-ledge-astra-001/) passed 128 and hit the stop on 129. [Both remaining gate layouts](trials/bayonet-ledge-astra-002/) ended at the stop. These four use one spring.
+
+The [pin clearance audit](trials/bayonet-ledge-001/clearance.json) replayed ten trajectories at 0.25 ms, 0.125 ms and 0.125 ms with firmer guides. All outcomes held. In the one successful Astra trial, the pins cleared both ledges and gates by at least 0.38 mm. That motion gives no evidence that the agent sensed either obstruction. The pins did [graze the shallow rim](trials/bayonet-ledge-001/rim.json) for 264 ms before loading the deep seat. Tightening the rim contact time constant from 4 to 1 ms moved the peak normal reaction from 11.83 to 15.02 N at the 0.25 ms step. Physical force calibration remains open.
+
+```bash
+python -m tools.audit_bayonet_ledge --out runs/clearance.json
+python -m tools.audit_bayonet_ledge --rim-only --out runs/rim.json
+```
+
+### Enclosed guide cameras
+
+| Original Cycles | Continuous guard | First press from the side |
+| --- | --- | --- |
+| ![Dark radial seams in the cover](trials/bayonet-ledge-001/old-128-0-top.png) | ![Two enclosed steel guide covers](trials/bayonet-ledge-001/final-128-0-top.png) | ![Fingers gripping the orange tab](trials/bayonet-ledge-001/final-128-4-side.png) |
+
+These are the policy PNGs on seed 128. The new guard eliminates the dark radial seams. [Camera checks](trials/bayonet-ledge-001/optics.json) found that none of 4,024,320 primary rays reached a concealed gate through the guard, yet changing the inserts still changed pixel values. Omitting the inserts from the optical scene removed that clue. All 16 images across four layouts, two matched poses and two views agreed pixel for pixel within each pose and view. Subsequent contact can change the pose. Neither the surface finish nor the optics have been matched against a physical fixture.
+
+### Joint names in the model reply
+
+With [named servo commands](../../tasks/lab/README.md), Astra solved [both spring trials](trials/bayonet-load-named-astra-001/) and overloaded [both fragile seats](trials/bayonet-fragile-named-astra-001/). The 5 ms reactions at termination were 6.52 and 6.09 N against a 6 N limit. Every submitted command in these four trials passed validation. These are fresh model trials, so the change in outcomes cannot be attributed to the schema alone.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.

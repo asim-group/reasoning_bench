@@ -1,0 +1,138 @@
+{
+  "hardware": "bayonet-machined-v1",
+  "renderer": "Blender 5.2.2 LTS Cycles CPU, 4 threads, 512x512, 8 samples",
+  "level": 3,
+  "seeds": [
+    128,
+    129,
+    130,
+    131
+  ],
+  "poses": {
+    "0": "reset",
+    "4": "First four motor commands from examples.bayonet.sequence(0), before rotation. Measured compression 12.605 mm."
+  },
+  "comparison": "Each delta gives [changed RGB pixels, maximum absolute 8-bit channel difference] against the same pose of seed 128.",
+  "reset_mask": "Rays at Z=102.7 mm, radius 26..45 mm from (0,150), |X|>25 mm, within 45 degrees of either end of the X axis. Dark means 8-bit Rec.709 luma <16.",
+  "versions": {
+    "old": "original Cycles. Reset replay checked against sent PNGs. Pose 4 uses sent PNGs from bayonet-ledge-cycles-001.",
+    "geom": "machined guards and bearing with gates in light paths",
+    "final": "same machined geometry, excluding only the four gate blocks from the optical scene"
+  },
+  "rays": "Guards and gates present, 2x2 subpixel camera rays at x in [125,387), y in [140,380), first intersection with evaluated geometry. Positive control tests isolated gates. Both poses, all four seeds.",
+  "caveat": "Matched-pose audit of optical visibility on one fixture. Collision geometry remains active. Distinct trajectories after probing may be visible.",
+  "top": {
+    "reset_face_pixels": 8258,
+    "old": {
+      "dark": 1413,
+      "p05_luma": 0.07,
+      "pose_4_delta": {
+        "129": [1781, 3],
+        "130": [1957, 13],
+        "131": [1016, 13]
+      },
+      "replay_vs_original_reset": {
+        "128": [0, 0],
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "bearing_deg": -67.657,
+      "controller_deg": -68,
+      "pose_0_delta": {
+        "129": [3950, 19],
+        "130": [4076, 19],
+        "131": [2842, 19]
+      }
+    },
+    "geom": {
+      "dark": 0,
+      "p05_luma": 88.04,
+      "bearing_deg": -68.384,
+      "controller_deg": -68,
+      "pose_0_delta": {
+        "130": [2647, 30]
+      }
+    },
+    "final": {
+      "dark": 0,
+      "p05_luma": 88.04,
+      "bearing_deg": -68.371,
+      "controller_deg": -68,
+      "pose_0_delta": {
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "pose_0_rgb_sha256": "9e8ec022e4871e82e93ac8393b1ca32d8892106b0074497f69c451b0e55158e8",
+      "pose_4_delta": {
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "pose_4_rgb_sha256": "1aeba76fc19542eaa588567e23ba9a050f65d0b772f1140b934f1a1966718636"
+    },
+    "old_reset_vs_sent_128": [0, 0],
+    "unflagged_replay_vs_sent_128": [0, 0],
+    "sampled_rays": {
+      "total": 2012160,
+      "isolated_hits": 94070,
+      "first_hits": 0
+    }
+  },
+  "side": {
+    "reset_face_pixels": 4644,
+    "old": {
+      "dark": 12,
+      "p05_luma": 39.02,
+      "pose_4_delta": {
+        "129": [1692, 5],
+        "130": [1819, 3],
+        "131": [721, 3]
+      },
+      "replay_vs_original_reset": {
+        "128": [0, 0],
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "pose_0_delta": {
+        "129": [2691, 4],
+        "130": [2849, 4],
+        "131": [1953, 4]
+      }
+    },
+    "geom": {
+      "dark": 0,
+      "p05_luma": 113.98,
+      "pose_0_delta": {
+        "130": [2493, 18]
+      }
+    },
+    "final": {
+      "dark": 0,
+      "p05_luma": 113.98,
+      "pose_0_delta": {
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "pose_0_rgb_sha256": "0f018a3a44e11067b7856d65d69dc7c0f3265da410ddff690c6c23120de11acd",
+      "pose_4_delta": {
+        "129": [0, 0],
+        "130": [0, 0],
+        "131": [0, 0]
+      },
+      "pose_4_rgb_sha256": "bf3e7386173536ebebca2dde066f5a771a14bca1a7463281ab09b0762e3a701c"
+    },
+    "old_reset_vs_sent_128": [0, 0],
+    "unflagged_replay_vs_sent_128": [0, 0],
+    "sampled_rays": {
+      "total": 2012160,
+      "isolated_hits": 93154,
+      "first_hits": 0
+    }
+  },
+  "pose_0_matched_non_gate_sha256": "d5eebe70e5db0283e09232cef1173db56bf16d94f78f63db230d227b59999db4",
+  "pose_4_matched_non_gate_sha256": "ccbaaa896283d9a24fbc39e368222eaef32813c191387ff6b173ef4651a47eda"
+}

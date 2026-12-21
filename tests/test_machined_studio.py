@@ -1,4 +1,4 @@
-"""Verify the opt-in rail geometry without requiring Blender on CI."""
+"""Verify the opt-in rail and coupling geometry without requiring Blender on CI."""
 
 import runpy
 import sys
@@ -117,3 +117,53 @@ class MachinedStudioTests(unittest.TestCase):
                     np.testing.assert_allclose(v[:4, 1], -3.525)
                     a = np.deg2rad(8 * (len(ids) - 1))
                     np.testing.assert_allclose(v[-4:, :2] @ [-np.sin(a), np.cos(a)], 3.525)
+
+    def test_ledge_optics_only_excludes_the_four_concealed_gates(self):
+        optical = self.studio["bayonet_optical_scene"]
+        reference = None
+        for seed in (128, 129, 130, 131, 144):
+            with self.subTest(seed=seed), closing(Trial(bayonet.build(seed, 3))) as trial:
+                capture = snapshot(trial)
+                capture["hardware"] = "bayonet-machined-v1"
+                self.assertFalse(self.studio["uses_machined_rail"](capture))
+                visible = optical(capture)
+                self.assertEqual(len(visible["objects"]), len(capture["objects"]) - 4)
+                self.assertEqual(visible["cameras"], capture["cameras"])
+                removed = {p["name"] for p in capture["objects"]} - {
+                    p["name"] for p in visible["objects"]
+                }
+                self.assertEqual(removed, {"gate0_0", "gate0_1", "gate1_0", "gate1_1"})
+                if reference is None:
+                    reference = visible
+                if seed < 144:
+                    self.assertTrue(reference == visible)
+                else:
+                    self.assertFalse(reference == visible)
+                # Refuse a damaged or moving guard, even if the sector names match.
+                i = next(i for i, o in enumerate(capture["objects"]) if o["name"] == "seal1_9")
+                capture["frames"].append([p.copy() for p in capture["frames"][0]])
+                capture["frames"][1][i][0] += 0.001
+                with self.assertRaisesRegex(ValueError, "Ledge"):
+                    optical(capture)
+        for seed in (0, 96):
+            with (
+                self.subTest(seed=seed),
+                closing(Trial(bayonet.build(seed, 3))) as trial,
+                self.assertRaisesRegex(ValueError, "Ledge"),
+            ):
+                optical(snapshot(trial))
+
+    def test_ledge_cover_and_lower_bearing_leave_bore_and_entrance_open(self):
+        for roof in (True, False):
+            with self.subTest(roof=roof):
+                points, faces = self.studio["ledge_mesh"](roof)
+                edges = Counter((a, b) for face in faces for a, b in zip(face, face[1:] + face[:1]))
+                self.assertTrue(all(n == 1 and edges[b, a] == 1 for (a, b), n in edges.items()))
+                offset = (35.5, 0, 101.35) if roof else (23.6, 0, 65)
+                v = np.asarray(points) * 1000 + offset
+                mids = v[np.asarray(list(edges))].mean(axis=1)
+                self.assertAlmostEqual(np.linalg.norm(mids[:, :2], axis=1).min(), 18.05)
+                self.assertAlmostEqual(v[:, 2].min(), 99.7 if roof else 52)
+                self.assertAlmostEqual(v[:, 2].max(), 102.7 if roof else 78)
+                angles = np.rad2deg(np.arctan2(v[:, 1], v[:, 0])) - 57
+                self.assertLess(np.max(np.abs(angles)), 63)
