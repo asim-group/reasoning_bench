@@ -689,6 +689,8 @@ python -m tools.check_keeper_trials docs/research/trials/keeper-astra-001 --out 
 
 The [second Astra run](trials/keeper-astra-002/) used path-traced Cycles images on shifted seeds 131–133. The three reset PNGs were byte-identical. We kept [one reset image](trials/keeper-astra-002/spring-latch-0131/observation-0-0.png) and every later view, checking all ten hashes against the requests. All three attempts contacted the housing and overloaded after 2, 3 and 5 commands. The [1 ms replay](trials/keeper-astra-002/transfer.json) retained all three overloads. This trial changes both the image renderer and the channel depths. It does not isolate a camera effect.
 
+We repeated the [Cycles run on the original channel heights](trials/keeper-astra-003/). All three trials ended on the second command. Every peak included a housing contact, and [all three overloads persisted](trials/keeper-astra-003/transfer.json) at 1 ms. The two overhead renderers each have zero successes in this small matched comparison. It gives little evidence about tactile inference because contact with the housing often ended the trial before a probe.
+
 #### Does the rubber stop create a false overload?
 
 On seed 128 the plunger hit the lower stop, separated briefly and rebounded into the fingers. The 2 ms solver allowed 1.61 mm of overtravel. Simply stiffening the travel limit reduced the overtravel but left a rebound through the upper stop. We therefore also increased return damping from 5 to 11 N·s/m, near critical damping for the 90 g plunger and 340 N/m spring. This is a design choice pending physical measurements.
@@ -742,6 +744,26 @@ The [visual controller](trials/gate-vision-001/) solved all six continuations, a
 All six reached the vane. The two successful trials held the goal for 400 ms. In the short-pulse pair, A reached the goal for only 60 ms before the workspace limit. No run solved both sides. The commands already differed at takeover before the vane could move. These trials cannot attribute an improvement to the camera or prove the model inferred the hidden stop.
 
 Replaying the exact successful commands with the mechanical step reduced from 1 to 0.5 ms lost both holds. Final error changed from 2.46 to 8.61 mm for [perspective](trials/gate-astra-002/refined.json) and from 2.16 to 9.96 mm for [inspection](trials/gate-inspect-astra-001/refined.json). This check gives the model no chance to correct a changed trajectory. All six exchanged command sequences also failed on the opposite stop.
+
+#### Which part of the rollout changes the result?
+
+We varied integration before and after the handoff independently, starting every trial from reset. The same 268 approach commands produce a 0.484 mm shift in the lateral position at takeover when the solver step changes from 1 to 0.5 ms. The vane has yet to move from marble contact. The two successful B sequences show different sensitivity.
+
+| Approach step (ms) | Agent step (ms) | [Perspective B](trials/gate-astra-002/phases.json) final error (mm) | [Inspection B](trials/gate-inspect-astra-001/phases.json) final error (mm) |
+| --- | --- | --- | --- |
+| 1 | 1 | 2.46, held | 2.16, held |
+| 0.5 | 1 | 7.26, missed | 11.16, missed |
+| 1 | 0.5 | 7.52, missed | 2.16, held |
+| 0.5 | 0.5 | 8.61, missed | 9.96, missed |
+| 1 | 0.25 | 9.24, missed | 2.90, held |
+| 1 | 0.125 | 8.00, missed | 3.41, held |
+
+With the original approach, the inspection sequence maintained the full hold at all four tested resolutions. Changing only the approach was sufficient to lose it. The comparison reuses recorded increments and stops at the last recorded action. A fresh agent could react to the changed motion. Both A failures persisted throughout.
+
+```bash
+python -m tools.check_gate_phases docs/research/trials/gate-inspect-astra-001 --out runs/inspection-phases.json
+python -m tools.check_gate_phases docs/research/trials/gate-inspect-001 --feedback --out runs/vision-phases.json
+```
 
 #### Can the camera resolve the narrow grooves?
 
@@ -1026,6 +1048,8 @@ The [360-sample extension](trials/brake-360.json) reproduces the 320-sample pref
 
 The [400-sample extension](trials/brake-400.json) preserved the preceding results. It has 294 stable successes, 60 misses, 45 step-sensitive cases and one invalid run. Seven remain unresolved. The new flag at sample 397 switched from a hold at 0.125 ms to a miss at 0.0625 ms, just 0.012 mm outside the 6 mm radius. Its final motion between resolutions exceeded that margin.
 
+The [440-sample check](trials/brake-440.json) has 329 holds, 63 misses, 47 step-sensitive cases and one invalid run. Seven remain unresolved. The two new flags came from bumper perturbations. Sample 406 held at all four resolutions. Sample 420 held at 0.5 ms and missed at each finer step.
+
 ### Three-point support for Blind Brake
 
 The [new glides](../../tasks/lab/blind_brake.py) on seeds 128–143 leave the original runs reproducible. Each base is recessed by 1 mm. Three fixed spherical feet of radius 1.8 mm sit 120° apart on a circle of radius 16.8 mm. They slide on the worktop with the original contact friction. The core retains collision, so it can still hit the table if the puck tips. The assembly keeps the original mass, center of mass and inertia by assumption.
@@ -1039,7 +1063,7 @@ With the same commands and perturbations, the [glides on 242 and 262](trials/gli
 Two [additional integrations](trials/glides-fine-280.json) at 0.03125 and 0.015625 ms kept the 100 Hz motor trajectory fixed. We repeated all four earlier resolutions and verified their original landings. Sample 262 missed at both extra steps. The landing shifts of 0.098 mm on the original base and 0.063 mm with glides fell within the respective margins of 0.376 and 0.368 mm. **Sample 242 remains unresolved** on both geometries. Its original base moved 0.123 mm against only 0.007 mm of margin. With glides, two successes became two misses as integration was refined further. This offline experiment leaves both the scored task and the original four-step classifications unchanged.
 
 ```bash
-python -m tools.refine_brake --pairs 400 --out runs/brake-400.json
+python -m tools.refine_brake --pairs 440 --out runs/brake-440.json
 python -m tools.check_brake_glides --indices 242 262 --out runs/glides-280.json
 python -m tools.check_brake_glides --indices 242 262 --fine --out runs/glides-fine-280.json
 python -m tools.check_brake_glides --indices 13 28 30 155 --fine --out runs/glides-fine-320.json
