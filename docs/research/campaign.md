@@ -1086,6 +1086,8 @@ In the [initial pilot](trials/four-perspective-001/pilots.json), a fixed release
 python -m tools.check_four_cycles --maze all --frames runs/views --out runs/four-optics.json
 ```
 
+In a [complete Cycles run on Shallow](trials/four-cycles-001/) the perspective controller seated all four balls on both starts in 340 and 343 actions. Both simulated motions replayed. The pair shared a reset image and included wrist sensing. This checks that the controller can finish with the rendered views on one pair.
+
 #### Deflect
 
 The previous controller solved every held-out Shallow pair. [Deflect](../../tasks/four_marbles/#deflect) keeps those starts and pockets and attaches a U-shaped guard to each deep insert. Each guard weighs 2.8 g and has 10 mm walls. The [geometry audit](trials/four-deflect/production.json) covered both layouts of 40 seeds. It found all 160 straight approaches blocked. An alternate route for a single ball had at least 3.60 mm of rail clearance and 5.75 mm of guard clearance after allowing for the ball radius and sampling error.
@@ -1120,6 +1122,8 @@ On a stationary tray we varied the instant of impact across 19 launch phases. Th
 The optional [impact refinement](../../tasks/four_marbles/#shorter-steps-near-impacts) passed all 19 isolated launches with the same 0.791 mm/s spread. It starts when a gap closes faster than 20 mm/s and is less than the larger of 0.2 mm and two milliseconds of estimated travel. The [closed-loop controller](trials/four-impact-window-001/) solved all six development trials. The 92 triggers covered 1,469 of 103,738 simulated milliseconds (1.42%). All six streams reproduced their original adaptive-step outcomes and exposure-independent metrics on replay. The default 1 ms protocol is unchanged. These tests measure numerical sensitivity. Physical rebound speeds remain unmeasured.
 
 **How much force does the 1 kHz metric miss?** The [force audit](trials/four-impact-window-001/forces.json) recomputed all six development trials and traced 114,021 solver steps. The historical peak sampled at millisecond boundaries was 4.61–20.64% lower than the peak normal contact force applied by the solver. On 0A the solver peak was 0.2101 N at 11,948.375 ms. The sampled peak was 0.1667 N. The report keeps both readings and integrates normal impulse separately for each strike. Per-millisecond handle wrench means agreed with the two simulated joint reactions. Of 1,542 strike peaks, 1,246 fell outside the 10 ms windows visible to the policy every 50 ms. The audit preserves the original sensor stream and score. Neither sample rate has been validated against hardware.
+
+With [impact refinement on the full test split](trials/four-impact-test-001/), the same policy solved 46/60 episodes and 18/30 pairs. Forty episodes passed under both settings, nine lost a previous success, six gained one and five failed under both. All 60 adaptive runs replayed. The controller received fresh observations, so both dynamics and subsequent controls can change.
 
 ```bash
 python -m tools.audit_impact_forces --all --full --out runs/deflect-forces.json
@@ -1230,6 +1234,8 @@ The [geometry audit](trials/rail-hurdle-001/crossing.json) clips all four edges 
 When [only the obstacle moved](trials/rail-hurdle-001/positions.json), the same trajectories hit it in six of eight replays. A 4 mm shift to the right blocked the short-slot trajectory and a 5 mm shift to the left blocked the long-slot trajectory. One motion per clearance therefore fails across these placements. Other approaches might cover more positions.
 
 In the first [live Astra pair](trials/rail-hurdle-astra-001/) the first attempt exceeded the simulated hand load limit on its first movement. The other held the amber index for 417.5 ms, then hit the ridge. Its peak swing was already 27.3°. A large angle at the wrong time can still produce a collision. Both trials replayed and all 25 camera exposures matched. The first impact peaked near 599 N in simulation. No hardware evidence supports this peak force estimate.
+
+The [eight live position trials](trials/rail-hurdle-positions-001/) reproduced every shifted trajectory up to termination. Only seeds 136 and 139 passed. Across four obstacle locations the policy completed zero pairs. The replay check covered all 138 camera files.
 
 ### Panda fingertip contact
 
@@ -1647,6 +1653,8 @@ The [600-sample check](trials/brake-600.json) reproduced the previous refinement
 The [640-sample check](trials/brake-640.json) reproduced every earlier refinement. It recorded 481 holds, 92 misses, 66 step-sensitive cases and one invalid run. Nine cases remain unresolved. Sample 629 held, missed, then held twice on successive halvings. Its last shift was 0.562 mm against a 0.649 mm margin.
 
 The [680-sample check](trials/brake-680.json) preserved all earlier refinements. It recorded 508 holds, 101 misses, 70 step-sensitive cases and one invalid run. All four newly flagged cases resolved at finer steps. The same nine remain unresolved.
+
+The [720-sample check](trials/brake-720.json) retained the earlier results and recorded 539 holds, 105 misses, 75 step-sensitive cases and one invalid run. Ten cases remain unresolved. Sample 699 alternated between hold and miss on all three halvings. Its last shift was 0.391 mm against a 0.125 mm margin.
 
 ### Three-point support for Blind Brake
 
