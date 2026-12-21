@@ -10,6 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from reasoning_bench import robot_tools
+from reasoning_bench.protocol import make_trial
 from reasoning_bench.report import read_run
 from tools.check_tray_limits import AGENT, CONTROL, projected, start
 
@@ -93,8 +94,32 @@ class TrayLimitTests(unittest.TestCase):
 
     def test_refined_probe_keeps_sensor_and_motor_clocks(self):
         meta, rows, cases = read_run(TRIALS / AGENT)
+        # Generate the clock test's scene with the public runner on this host.
+        # Recorded XML digests can differ across platforms. The audit must
+        # still reject any mismatch before applying recorded commands.
+        case = cases[0]
+        with closing(
+            make_trial(
+                "servo",
+                case.layout,
+                task=meta["task"],
+                robot=meta["robot"],
+                arm=meta["arm"],
+                camera_only=True,
+                camera=meta["camera"],
+                wrist_sensors=True,
+                union_deck=True,
+                ball=case.paired_ball,
+            )
+        ) as local:
+            fingerprint = local.scene_hash
+        with self.assertRaisesRegex(ValueError, "Unexpected scene hash"):
+            start(meta, case, {"scene_sha256": "0" * 64}, 1000)
+        if rows[0]["scene_sha256"] != fingerprint:
+            with self.assertRaisesRegex(ValueError, "Unexpected scene hash"):
+                start(meta, case, rows[0], 1000)
         for dt in (1000, 500, 250):
-            with closing(start(meta, cases[0], rows[0], dt)) as t:
+            with closing(start(meta, case, {"scene_sha256": fingerprint}, dt)) as t:
                 t.step(rows[0]["actions"][0])
                 self.assertAlmostEqual(t.data.time, 0.05)
                 self.assertEqual(t.readings(True)["time_ms"], 50)

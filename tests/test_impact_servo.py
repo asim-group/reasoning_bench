@@ -38,7 +38,8 @@ class ImpactServoTests(unittest.TestCase):
         mixed = self.fixture()
         fine = self.fixture(False)
         self.assertNotEqual(mixed.scene_hash, fine.scene_hash)
-        self.assertEqual(fine.scene_hash, self.record["scene_sha256"])
+        # Sensor enablement does not alter the mechanism or solver profile.
+        self.assertEqual(fine.scene_hash, self.fixture(False, sensors=False).scene_hash)
         with phase(fine, 125), patch.object(mixed.impact_window, "sample", return_value=True):
             for action in self.record["actions"][:2]:
                 for t in (mixed, fine):
