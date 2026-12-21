@@ -1088,6 +1088,8 @@ In the [independent full-start pilots](trials/four-deflect/pilots.json), the ori
 
 An immediate detour stalled after seating at most three balls on A and two on B within 600 ticks. [Waiting for a stall before routing around the lip](../../examples/four_deflect.py) and releasing double occupancy solved both in 442 and 315 commands. Swapping the two command streams between twins seated at most two balls on each. These pilots informed controller design. They rely on the known optical scale and nominal guard dimensions.
 
+The CLI reproduced [both baseline failures](trials/four-deflect-001/) on seed 0. [The recovery controller](trials/four-deflect-stalled-001/) solved all six development trials on seeds 0–2 with 308–442 commands. We replayed all eight motor streams.
+
 ```bash
 python -m tools.check_four_deflect --out runs/deflect-physics.json
 python -m tools.check_four_cycles --maze deflect --frames runs/deflect-views --out runs/deflect-optics.json
