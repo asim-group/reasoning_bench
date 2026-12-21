@@ -103,6 +103,9 @@ def summarize(manifest, rows):
         for name in sorted({r["family"] for r in rows})
     }
     if manifest["task"] == BALANCE:
+        if "peak_mat_normal_n" in rows[0]:
+            for name in ("peak_mat_normal_n", "peak_mat_20ms_n"):
+                result[name] = max(row[name] for row in rows)
         result["mean_probes"] = round(mean(r["probes"] for r in rows), 3)
         result["mean_abs_final_angle_deg"] = round(mean(abs(r["final_angle_deg"]) for r in rows), 4)
     elif result["track"] == "discrete":
@@ -169,6 +172,15 @@ def _valid_measurements(row, task, track):
     elif "refined_ms" in row or "impact_triggers" in row:
         return False
     if task == BALANCE:
+        if "peak_mat_normal_n" in row or "peak_mat_20ms_n" in row:
+            peak, mean20 = row.get("peak_mat_normal_n"), row.get("peak_mat_20ms_n")
+            if not (
+                type(peak) in (int, float)
+                and type(mean20) in (int, float)
+                and peak >= row["peak_force_n"]
+                and 0 <= mean20 <= peak
+            ):
+                return False
         return (
             all(balance.valid_action(a) for a in actions)
             and (row["level"] != 1 or all(int(a.split()[2]) in balance.MARKS for a in actions))
@@ -362,6 +374,8 @@ def read_run(folder):
     if [case.id for case in suite] != manifest["case_ids"] or len(rows) != len(suite):
         raise ValueError("Incomplete run or mismatched suite")
     for case, row in zip(suite, rows, strict=True):
+        if task == BALANCE and ("peak_mat_normal_n" in row) != ("peak_mat_normal_n" in rows[0]):
+            raise ValueError("Mixed Balance contact measurements")
         if (
             row["id"] != case.id
             or (task in TRAY_TASKS and row.get("construction") != case.paired_ball)
@@ -438,6 +452,11 @@ def display(summary):
         f"    Episodes solved {summary['successes']}/{summary['episodes']}"
     )
     if summary.get("task") == BALANCE:
+        if "peak_mat_normal_n" in summary:
+            print(
+                f"Peak cube load on mat {summary['peak_mat_normal_n']:.2f} N    "
+                f"Peak 20 ms mean {summary['peak_mat_20ms_n']:.2f} N"
+            )
         print(
             f"Mean probes {summary['mean_probes']:g}    "
             f"Mean absolute final angle {summary['mean_abs_final_angle_deg']:g} deg"

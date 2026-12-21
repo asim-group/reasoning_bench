@@ -33,9 +33,14 @@ def _telemetry(task, trial):
     if task == BALANCE:
         left, right = trial.pad_forces()
         gap = trial.proprio()[-1] * 1000
-        stop_l, stop_r = trial.stop_forces()
+        angle = trial.displayed_angle
+        window = trial.stop_window
+        stop_l, stop_r = (
+            np.mean(window, axis=0) if len(window) == window.maxlen else trial.stop_forces()
+        )
+        label = "40 ms mean" if len(window) == window.maxlen else "current"
         return (
-            f"Needle {trial.angle:+.2f} deg    Stops L/R {stop_l:.2f} / {stop_r:.2f} N",
+            f"Needle {angle:+.2f} deg    Stops L/R ({label}) {stop_l:.2f} / {stop_r:.2f} N",
             f"Gap {gap:.1f} mm    Pad forces {left:.1f} / {right:.1f} N",
         )
     if task not in TASKS:

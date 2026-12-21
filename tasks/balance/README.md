@@ -97,6 +97,8 @@ The pivot is free throughout the trial. A light cube can reduce the force at the
 
 Probe timing begins at contact. A short observation can end while the arm is withdrawing. Simulation pauses for the next policy decision, then the robot finishes withdrawing and allows the loaded beam to settle. It uses the measured cube position and deck angle to retrieve the weight. The reference pulls the freed deck back to the left stop under gravity. The controller never commands the pivot or resets a cube pose.
 
+The viewer reads the displayed needle transform and averages each stop reaction over the preceding 40 ms. The evaluator records the highest summed normal force between the three free cubes and the mat over the entire episode (`peak_mat_normal_n`), plus the largest rolling 20 ms mean (`peak_mat_20ms_n`). The captive reference is attached to a slide and excluded. For continuity with earlier v5 runs, `peak_force_n` still measures the largest **individual contact point** during probe and scoring windows. An impact during withdrawal can fall entirely outside those windows.
+
 ### Reproduce the physics check
 
 ```bash

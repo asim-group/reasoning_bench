@@ -60,7 +60,7 @@ def _record(grams):
                 # The spectator sees the real arm as well as the instrument.
                 renderer.update_scene(self.data, camera="top")
                 view = Image.fromarray(renderer.render()).crop((0, 0, PANEL, 432))
-                frames.append((view, self.angle, np.mean(reactions, axis=0)))
+                frames.append((view, self.displayed_angle, np.mean(reactions, axis=0)))
 
     with (
         closing(Recorder(layout, arm=arm)) as trial,

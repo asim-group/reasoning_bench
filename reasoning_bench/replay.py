@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from .protocol import TASK, apply, finish, make_trial
+from .protocol import BALANCE, TASK, apply, finish, make_trial
 from .report import read_record, read_run, summarize
 from .robots import CONDITION_FIELDS, canonical, episode_identity
 
@@ -90,6 +90,10 @@ def replay(folder, case_id=None, video=None):
                 if not trial.done and row["reason"] == "invalid_action":
                     trial.reason = "invalid_action"
                 measured = finish(case, trial, track, row["actions"], task=task)
+                if task == BALANCE and "peak_mat_normal_n" not in row:
+                    # Original v5 episodes stored one point during measurement only.
+                    measured.pop("peak_mat_normal_n")
+                    measured.pop("peak_mat_20ms_n")
                 if "robot" in manifest:
                     measured.update(identity)
                 if measured["scene_sha256"] != row["scene_sha256"]:

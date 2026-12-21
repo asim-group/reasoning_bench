@@ -13,6 +13,28 @@ from reasoning_bench.presets import PRESETS
 
 
 class BalanceTests(unittest.TestCase):
+    def test_mat_peak_during_unload_and_live_angle(self):
+        from reasoning_bench.live import _telemetry
+
+        frames = {}
+
+        def watch(trial):
+            if trial.ticks in (4140, 4160):
+                frames[trial.ticks] = _telemetry("balance", trial)[0]
+
+        with closing(BalanceTrial(pair(0, level=4)[0], arm=PRESETS["panda"], on_frame=watch)) as t:
+            t.step("probe 2 250")
+            self.assertLess(t.peak_mat, 10)
+            t.step("place 2 64")
+            row = t.result()
+            self.assertTrue(row["success"])
+            self.assertAlmostEqual(row["peak_force_n"], 8.74, delta=0.1)
+            self.assertAlmostEqual(row["peak_mat_normal_n"], 71.57, delta=0.2)
+            self.assertAlmostEqual(row["peak_mat_20ms_n"], 14.10, delta=0.05)
+            self.assertIn("Needle +11.77", frames[4140])
+            self.assertIn("40 ms mean", frames[4160])
+            self.assertIn("15.26 N", frames[4160])
+
     def test_pairs_require_different_answers(self):
         for level in range(1, 5):
             dev, test = (cases(s, level=level) for s in ("dev", "test"))

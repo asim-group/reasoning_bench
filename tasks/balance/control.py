@@ -1,7 +1,8 @@
 """One arm makes reversible measurements and a single irreversible placement."""
 
 import hashlib
-from math import cos, degrees, sin
+from collections import deque
+from math import atan2, cos, degrees, sin
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -67,6 +68,9 @@ class BalanceTrial:
         self.probes = self.dwell = self.ticks = 0
         self.trace = []
         self.peak = 0.0
+        self.peak_mat = self.peak_mat_20ms = 0.0
+        self.mat_window = deque(maxlen=round(0.020 / self.model.opt.timestep))
+        self.stop_window = deque(maxlen=round(0.040 / self.model.opt.timestep))
         self._force = np.zeros(6)
         self.axis = self.model.joint("pivot").dofadr[0]
         self.stops = {
@@ -88,6 +92,12 @@ class BalanceTrial:
     @property
     def angle(self):
         return degrees(self.pivot.qpos[0])
+
+    @property
+    def displayed_angle(self):
+        """mj_step updates qpos one step ahead of the geometry in the viewer."""
+        rot = self.data.geom("needle").xmat.reshape(3, 3)
+        return degrees(atan2(rot[0, 2], rot[2, 2]))
 
     def image(self):
         return self.cameras.observation(self.data)
@@ -114,8 +124,11 @@ class BalanceTrial:
         self.hand.drive(d)
         mj.mj_step(self.model, d)
         self.ticks += 1
-        if self.on_frame and self.ticks % 20 == 0:
-            self.on_frame(self)
+        self._mat_load()
+        if self.on_frame:
+            self.stop_window.append(self.stop_forces())
+            if self.ticks % 20 == 0:
+                self.on_frame(self)
 
     def _move(self, destination, ms, gap=OPEN, pitch=0.0):
         for _ in self._stroke(destination, ms, gap, pitch):
@@ -242,7 +255,22 @@ class BalanceTrial:
         self.loaded = None
         self._carry(cube, source, scene.HOME[cube], pickup_pitch=pitch)
 
+    def _mat_load(self):
+        """Track all loose cube loads, even outside the policy's probe window."""
+        contacts = self.data.contact.geom
+        total = 0.0
+        for index, side in zip(*np.nonzero(contacts == self.mat), strict=True):
+            if contacts[index, 1 - side] in self.cube_ids:
+                mj.mj_contactForce(self.model, self.data, index, self._force)
+                total += max(0.0, float(self._force[0]))
+        self.peak_mat = max(self.peak_mat, total)
+        self.mat_window.append(total)
+        if len(self.mat_window) == self.mat_window.maxlen:
+            mean = sum(self.mat_window) / len(self.mat_window)
+            self.peak_mat_20ms = max(self.peak_mat_20ms, mean)
+
     def _supported(self, cube):
+        """Preserve the v5 per-point measurement for replay of earlier trials."""
         geom = self.cube_ids[cube]
         supported = False
         for index, contact in enumerate(self.data.contact):
@@ -335,6 +363,8 @@ class BalanceTrial:
             "final_angle_deg": round(self.angle, 4),
             "dwell_ms": self.dwell,
             "peak_force_n": round(self.peak, 4),
+            "peak_mat_normal_n": round(self.peak_mat, 4),
+            "peak_mat_20ms_n": round(self.peak_mat_20ms, 4),
             "time_s": round(self.data.time, 3),
             "scene_sha256": self.scene_hash,
         }

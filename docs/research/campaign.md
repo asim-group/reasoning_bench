@@ -2,6 +2,16 @@
 
 The [difficulty audit](difficulty-review.md) found that every one of 318 submitted level-3 joint vectors in the earlier Panda runs matched a supplied IK option. A fixed sequence solved all 24 Pallet Cycle color orders. A high score there provides limited evidence of motor planning. Keep those baselines intact and report new control conditions separately.
 
+## Balance after the camera exposure
+
+At level 4, the first decision arrives 320 ms after a cube touches the mat. The most severe impact can happen **after** that image. On seed 0, the Panda placed cube 2 at 250 mm for one probe, then committed at 64 mm in A and 81 mm in B. Both balanced. In A the beam reached the right stop 14 ms after the simulation resumed. The old measurement reported 8.74 N on a single contact. The [full-episode measurement](trials/balance-load-001/production.json) captured a 71.57 N total load and a 14.10 N peak 20 ms mean. The three values in each row are in this order.
+
+An independent [physics check](trials/balance-load-001/summary.json) reproduced all three measurements for eight trajectories. We [reintegrated the first 100 ms of withdrawal](trials/balance-load-001/refine.json) at five time steps from a common paused state. The instantaneous peak in A fell to 67.06 N at 0.125 ms, while the peak 20 ms mean stayed between 14.07 and 14.11 N. The impulse balance includes gravity. This is a local convergence test of a simulated impact. The force peaks have no physical load-cell calibration.
+
+```bash
+python -m tools.refine_balance > runs/balance-withdrawal.json
+```
+
 ## Panda joint speed checks
 
 The [rated joint option](../../tasks/lab/#panda-speed-limits) extends the Flywheel correction to other Panda Lab evaluations. An independent physics review compared the original and extended paths. The [32 archived core Lab runs](trials/bayonet-rated-001/core-steps.csv) had the same trajectories. The measured speed check also catches brief contact-driven motion when finger commands are stationary. A [six-episode replay check](trials/bayonet-rated-001/profile-check.json) includes a Keyhole Track overload and a development Twin Pin success that instead stopped at the speed limit. Each entry gives the outcome, peak speed ratio and elapsed simulation time in seconds.
