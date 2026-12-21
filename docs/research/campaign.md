@@ -1164,6 +1164,12 @@ The [first RGB controller](trials/rail-control-001/) moves the rear handle 12 mm
 
 The independent difficulty reviewer found a simpler strategy. [Gentle](../../examples/reversing_rail.py) compares the blue carriage before and after a 1.5 mm probe, snaps the estimated motion to a signed ratio and glides for 1,480 ms. A small direction-dependent correction during withdrawal brakes the cart. This uses the camera but ignores both the pendulum angle and its inertia. The two withdrawal offsets were selected on seeds 0–7. We froze them before testing seeds 8–31.
 
+[Astra on the first pair](trials/rail-astra-001/) moved the handle in the correct direction both times. It landed the output within 0.668 mm of the target on both attempts. The load was still swinging at 9.752° and 2.392° on release. Neither attempt registered a stable hold. Both command histories replayed and the 52 saved images matched all 18 requests.
+
+On clean MuJoCo images [Gentle](trials/rail-gentle-001/transfer.json) inferred the signed gain in 32/32 episodes and solved 8/8 development and **23/24 transfer episodes**. It solved 11/12 transfer pairs. Seed 13 breached the 1° limit during the hold. All 32 outcomes persisted when the integration step was halved. This task requires opposite decisions on visually matched starts, yet the calibrated strategy needs no estimate of the hidden inertia.
+
+Using [dim camera noise](trials/rail-dim-001/transfer.json) with noise seed 157, the same controller read all 32 directions correctly. It identified the magnitudes in 18/32 cases and solved 17/32, including **14/24 transfer episodes and 6/12 transfer pairs**. Every wrong magnitude caused a missed delivery. The same outcomes reproduced at half the timestep. One simulated noise draw cannot establish performance under real lighting. To check a saved run with both views and `--save-frames`, use `python -m tools.check_reversing_rail runs/rail-glide --out runs/rail-audit.json`.
+
 ## Pendulum Dock
 
 The [task](../../tasks/lab/#pendulum-dock) tests whether the robot can identify a hidden swing period and brake a moving load. The [mechanism](../../tasks/lab/pendulum_dock.py) models a 16 g shell around a fixed 74 g insert. In the first pair, the insert centres are 68 and 16 mm below the pivot. The visible geometry, load mass and target are identical. Contact forces drive the carriage and gravity acts on the displaced centre of mass.
@@ -1557,6 +1563,8 @@ The [560-sample check](trials/brake-560.json) recorded 426 holds, 76 misses, 57 
 The [600-sample check](trials/brake-600.json) reproduced the previous refinements and recorded 455 holds, 83 misses, 61 step-sensitive cases and one invalid run. Nine cases remain unresolved. Sample 598 held at all four resolutions, yet the last two landing positions differed by 0.998 mm against just 0.694 mm of clearance at the closer boundary.
 
 The [640-sample check](trials/brake-640.json) reproduced every earlier refinement. It recorded 481 holds, 92 misses, 66 step-sensitive cases and one invalid run. Nine cases remain unresolved. Sample 629 held, missed, then held twice on successive halvings. Its last shift was 0.562 mm against a 0.649 mm margin.
+
+The [680-sample check](trials/brake-680.json) preserved all earlier refinements. It recorded 508 holds, 101 misses, 70 step-sensitive cases and one invalid run. All four newly flagged cases resolved at finer steps. The same nine remain unresolved.
 
 ### Three-point support for Blind Brake
 

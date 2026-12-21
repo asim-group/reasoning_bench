@@ -1,0 +1,801 @@
+{
+  "scope": "Saved side frames drive the original policy. Frozen motor replay halves the integration step from 0.5 to 0.25 ms. Each image digest covers ordered, concatenated PNG SHA-256 hex strings.",
+  "summary": {
+    "protocol": "lab-v1",
+    "task": "reversing-rail",
+    "level": 3,
+    "robot": "panda",
+    "interface": "servo",
+    "policy": "custom/reversing_rail.py:Gentle",
+    "privileged": false,
+    "rgb": true,
+    "renderer": "mujoco",
+    "camera_only": true,
+    "episodes": 32,
+    "successes": 17,
+    "metric": "both_twins_success_percent",
+    "score": 43.75,
+    "outcomes": {
+      "missed_delivery": 15,
+      "success": 17
+    },
+    "calls": 192,
+    "camera_noise": {
+      "profile": "dim",
+      "seed": 157
+    },
+    "pairs": 16,
+    "incomplete_pairs": 0,
+    "pairs_solved": 7
+  },
+  "episodes": [
+    {
+      "seed": 0,
+      "target_mm": 85,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "6ccb917b32bd4c280ef28860a814475c33a12fff2cc1d6357af239ec0ce48f2f",
+      "images_sha256": "5b2fe41d80ee9f70b2aa8d8716222c39b3dc6d5ea8dcec628d949d9e8491037b",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -105.713,
+        "cart_mm": 105.713,
+        "swing_deg": 0.096,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.1414
+      },
+      "fine_final": {
+        "driver_mm": -105.802,
+        "cart_mm": 105.802,
+        "swing_deg": 0.09,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.1572
+      }
+    },
+    {
+      "seed": 1,
+      "target_mm": 85,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "b77651d4f346c7fb7044232b3ad281300096a2921a59c284410acb6570f7e1fe",
+      "images_sha256": "ac85d7747d0d1203e0896c24abf2349bd0a3ed90fa8752b79319b3d511a826aa",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 67.899,
+        "cart_mm": 67.899,
+        "swing_deg": 0.169,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1085
+      },
+      "fine_final": {
+        "driver_mm": 67.869,
+        "cart_mm": 67.869,
+        "swing_deg": 0.17,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.114
+      }
+    },
+    {
+      "seed": 2,
+      "target_mm": -100,
+      "measured_gain": 1.25,
+      "actual_gain": 1.25,
+      "commands_sha256": "fe1c719a13db7fc8d60e1669d38ea1075a813ae4ec9628b5bfde91e7adc83eae",
+      "images_sha256": "c33e00dad35f2fe69eda7b6c0bf8c4d212a54aec48914a0b449aa5d04cb56a4c",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -79.625,
+        "cart_mm": -99.531,
+        "swing_deg": 0.465,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0063
+      },
+      "fine_final": {
+        "driver_mm": -79.583,
+        "cart_mm": -99.479,
+        "swing_deg": 0.532,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0
+      }
+    },
+    {
+      "seed": 3,
+      "target_mm": -100,
+      "measured_gain": -1.25,
+      "actual_gain": -1.25,
+      "commands_sha256": "c54532b5bb976f1230f3c002ad22629c2a69d513a50a587ca7794c248f547752",
+      "images_sha256": "447d1126b664b7f14d375ab95dbcfc1b6847bca7dc460691e4f044f257058efa",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 79.54,
+        "cart_mm": -99.425,
+        "swing_deg": 0.104,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0887
+      },
+      "fine_final": {
+        "driver_mm": 79.802,
+        "cart_mm": -99.753,
+        "swing_deg": -0.319,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.075
+      }
+    },
+    {
+      "seed": 4,
+      "target_mm": 95,
+      "measured_gain": 1.0,
+      "actual_gain": 0.8,
+      "commands_sha256": "1d4534ceca869f47e85860246b47e4bca541d73ac383aa7beff1d33b89429831",
+      "images_sha256": "20ebd66267cb641160336bd8c139c211133810f6e329b918447df06fa0e4940e",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 94.334,
+        "cart_mm": 75.467,
+        "swing_deg": 0.351,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0425
+      },
+      "fine_final": {
+        "driver_mm": 94.731,
+        "cart_mm": 75.785,
+        "swing_deg": 0.09,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0708
+      }
+    },
+    {
+      "seed": 5,
+      "target_mm": 95,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "56652aff04c1baff39dd094ada4598f66572ea3a3ab904b80802f9735f741b9f",
+      "images_sha256": "9e76c7559043e43c761cfce8285c0a6168d7f53693713997c32f9dec0299e9a4",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -118.334,
+        "cart_mm": 94.667,
+        "swing_deg": -0.507,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.06
+      },
+      "fine_final": {
+        "driver_mm": -118.343,
+        "cart_mm": 94.674,
+        "swing_deg": -0.499,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0598
+      }
+    },
+    {
+      "seed": 6,
+      "target_mm": -85,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "a24a12a3e7ff3937a6d473f67e736eb07aaf7efece8271e5895e04380ffc4ec0",
+      "images_sha256": "73fffabbe4561224ae6e3190f257eeba37bdec92f63d7bc09e601a8f1f052b73",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -67.615,
+        "cart_mm": -67.615,
+        "swing_deg": 0.126,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0601
+      },
+      "fine_final": {
+        "driver_mm": -67.612,
+        "cart_mm": -67.612,
+        "swing_deg": 0.127,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0595
+      }
+    },
+    {
+      "seed": 7,
+      "target_mm": -85,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "6b3667304a788223b6563a9b1c5328ce9a89570ad1611d5205bc1665682c33b7",
+      "images_sha256": "3f12e654612a74ec88ec3e5779998cd6e4dea72ccdf84b28bff437348658a02b",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 105.91,
+        "cart_mm": -105.91,
+        "swing_deg": -0.733,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1497
+      },
+      "fine_final": {
+        "driver_mm": 105.945,
+        "cart_mm": -105.945,
+        "swing_deg": -0.728,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1431
+      }
+    },
+    {
+      "seed": 8,
+      "target_mm": 65,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "309785e054f4a97252be797000f1ea1a26a73c8b0a2abf63846c17b68de6d80c",
+      "images_sha256": "4ba65ab404379d106f76fada38b8027048e3b5564644c46fc3a9f2b3d814ed5b",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -80.893,
+        "cart_mm": 64.714,
+        "swing_deg": -0.206,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0205
+      },
+      "fine_final": {
+        "driver_mm": -80.847,
+        "cart_mm": 64.677,
+        "swing_deg": -0.253,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0226
+      }
+    },
+    {
+      "seed": 9,
+      "target_mm": 65,
+      "measured_gain": 0.8,
+      "actual_gain": 0.8,
+      "commands_sha256": "caae2c837f2de5c575f3842d047f947f2ef7cafb756afb07393a7e0499c25ed5",
+      "images_sha256": "07bb3468728fcf5bfaa7db69104fe6811a6462a968213ea5beedffd44073dab2",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 81.068,
+        "cart_mm": 64.855,
+        "swing_deg": 0.188,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0419
+      },
+      "fine_final": {
+        "driver_mm": 81.077,
+        "cart_mm": 64.862,
+        "swing_deg": 0.195,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.04
+      }
+    },
+    {
+      "seed": 10,
+      "target_mm": -70,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "cd6d6ce23c047201fc163c19be6b967b2f2bbab1be2eced2a3bda5412cb1adc5",
+      "images_sha256": "a83c1d9c486bad01eb125e48c20d0c82e94a35554a5dcb79cf0cc03e3ef97f32",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -55.631,
+        "cart_mm": -55.631,
+        "swing_deg": 0.003,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1248
+      },
+      "fine_final": {
+        "driver_mm": -55.705,
+        "cart_mm": -55.705,
+        "swing_deg": 0.011,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1377
+      }
+    },
+    {
+      "seed": 11,
+      "target_mm": -70,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "701b7e352f35d418eb54c0e8ea402db08bb5301005476c91d924af2bd03b4bce",
+      "images_sha256": "98b7e3222f88e67d6c513969e31e1b57aa68bd0559128dfff6b9a134885b7ca9",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 87.341,
+        "cart_mm": -87.341,
+        "swing_deg": 0.039,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0993
+      },
+      "fine_final": {
+        "driver_mm": 87.311,
+        "cart_mm": -87.311,
+        "swing_deg": 0.036,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.1047
+      }
+    },
+    {
+      "seed": 12,
+      "target_mm": 100,
+      "measured_gain": -1.25,
+      "actual_gain": -1.25,
+      "commands_sha256": "fe1c719a13db7fc8d60e1669d38ea1075a813ae4ec9628b5bfde91e7adc83eae",
+      "images_sha256": "c564f4524f73e55b761d8626e8de31144e492ae924a5a18fda6ea3dbb998330e",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -79.592,
+        "cart_mm": 99.49,
+        "swing_deg": 0.093,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.064
+      },
+      "fine_final": {
+        "driver_mm": -79.592,
+        "cart_mm": 99.49,
+        "swing_deg": 0.093,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0638
+      }
+    },
+    {
+      "seed": 13,
+      "target_mm": 100,
+      "measured_gain": 1.25,
+      "actual_gain": 1.25,
+      "commands_sha256": "c54532b5bb976f1230f3c002ad22629c2a69d513a50a587ca7794c248f547752",
+      "images_sha256": "0b1633ec6e7127abcd579482b642b106134b6e47cc439f86dff55b5b8eaf29eb",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 79.627,
+        "cart_mm": 99.534,
+        "swing_deg": 1.001,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.151
+      },
+      "fine_final": {
+        "driver_mm": 79.809,
+        "cart_mm": 99.761,
+        "swing_deg": 1.0,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0891
+      }
+    },
+    {
+      "seed": 14,
+      "target_mm": 75,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "536df52a51c8558e11c43fff82ba615af77857a70153e2c27b8ea87c6d4ce493",
+      "images_sha256": "ee99c7dda95617bedd7141fda68c1da0c32a2a3728ceb6bc4e1ff76e29202bc5",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -93.298,
+        "cart_mm": 74.639,
+        "swing_deg": -0.373,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0496
+      },
+      "fine_final": {
+        "driver_mm": -93.345,
+        "cart_mm": 74.676,
+        "swing_deg": -0.328,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0459
+      }
+    },
+    {
+      "seed": 15,
+      "target_mm": 75,
+      "measured_gain": 0.8,
+      "actual_gain": 0.8,
+      "commands_sha256": "3f0fe0dbfbf1b23cdbf48899751bcbbf5589372a5fe634708284aad388789ef9",
+      "images_sha256": "69ddae18b81488a235b486a33fe0ec5d439857c518b40e9b21b014845dd34fc2",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 93.546,
+        "cart_mm": 74.837,
+        "swing_deg": 0.195,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0407
+      },
+      "fine_final": {
+        "driver_mm": 93.519,
+        "cart_mm": 74.815,
+        "swing_deg": 0.168,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0419
+      }
+    },
+    {
+      "seed": 16,
+      "target_mm": -75,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "3f0fe0dbfbf1b23cdbf48899751bcbbf5589372a5fe634708284aad388789ef9",
+      "images_sha256": "fa487feadc46ee2dc4dd756017ee86b8fb6962a56906a125544b2856f4a24543",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 93.241,
+        "cart_mm": -93.241,
+        "swing_deg": -0.155,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1745
+      },
+      "fine_final": {
+        "driver_mm": 93.527,
+        "cart_mm": -93.527,
+        "swing_deg": -0.147,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1241
+      }
+    },
+    {
+      "seed": 17,
+      "target_mm": -75,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "3cd36e6ea0caa6f83c33ab77ed4b3b7e528faea63a3999ac10f192806a0c51b5",
+      "images_sha256": "307394f21e1f1a3bb7115ea2564ba4897157e3c86e64801ce16300d1bf702b25",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -59.716,
+        "cart_mm": -59.716,
+        "swing_deg": 0.066,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1302
+      },
+      "fine_final": {
+        "driver_mm": -59.65,
+        "cart_mm": -59.65,
+        "swing_deg": 0.06,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1186
+      }
+    },
+    {
+      "seed": 18,
+      "target_mm": 75,
+      "measured_gain": 0.8,
+      "actual_gain": 0.8,
+      "commands_sha256": "3f0fe0dbfbf1b23cdbf48899751bcbbf5589372a5fe634708284aad388789ef9",
+      "images_sha256": "646e08a243694dcb3549a0221e1aa4ba30b08bb537555457b32ca80f46a8ea23",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 93.353,
+        "cart_mm": 74.682,
+        "swing_deg": -0.372,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1324
+      },
+      "fine_final": {
+        "driver_mm": 93.368,
+        "cart_mm": 74.694,
+        "swing_deg": -0.377,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1302
+      }
+    },
+    {
+      "seed": 19,
+      "target_mm": 75,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "536df52a51c8558e11c43fff82ba615af77857a70153e2c27b8ea87c6d4ce493",
+      "images_sha256": "0fa20502d95ae1b6ad7c37620c7b8c3a27afb24ec910a86bca3e4695ad1992e4",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -93.358,
+        "cart_mm": 74.686,
+        "swing_deg": 0.002,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0841
+      },
+      "fine_final": {
+        "driver_mm": -93.36,
+        "cart_mm": 74.688,
+        "swing_deg": -0.0,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0844
+      }
+    },
+    {
+      "seed": 20,
+      "target_mm": 95,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "56652aff04c1baff39dd094ada4598f66572ea3a3ab904b80802f9735f741b9f",
+      "images_sha256": "0e507e8d4a794711d57c37c7fb9112cbdeb4096a127e9194919c1ce9c4a88bb2",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -118.334,
+        "cart_mm": 94.667,
+        "swing_deg": -0.462,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0821
+      },
+      "fine_final": {
+        "driver_mm": -118.347,
+        "cart_mm": 94.678,
+        "swing_deg": -0.451,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0811
+      }
+    },
+    {
+      "seed": 21,
+      "target_mm": 95,
+      "measured_gain": 0.8,
+      "actual_gain": 0.8,
+      "commands_sha256": "ede753730f9939b3f197c3960534bd8a2357c6cd63a5e9162c4e840cc5c04dfb",
+      "images_sha256": "e8f31bea07b3bec08dd713eaf49817dde1455a137f3cc48640c296e2f4a5f974",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 118.331,
+        "cart_mm": 94.665,
+        "swing_deg": -0.033,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0651
+      },
+      "fine_final": {
+        "driver_mm": 118.359,
+        "cart_mm": 94.687,
+        "swing_deg": -0.001,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0683
+      }
+    },
+    {
+      "seed": 22,
+      "target_mm": 80,
+      "measured_gain": 0.8,
+      "actual_gain": 0.8,
+      "commands_sha256": "9420a9f95a4df13dbad347b8fda75b3bc3e60bd2cbc5ccf578e2497f877b0c42",
+      "images_sha256": "f2f283ab7129bf39123c5708ebcf0ed206115fc4d75116cbdf411561a13a67d5",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 99.719,
+        "cart_mm": 79.775,
+        "swing_deg": -0.654,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.0984
+      },
+      "fine_final": {
+        "driver_mm": 99.717,
+        "cart_mm": 79.773,
+        "swing_deg": -0.656,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.0986
+      }
+    },
+    {
+      "seed": 23,
+      "target_mm": 80,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "4d6dcb08811f360db1dadf0f6a1e79d8b535ae36367602bfc2d0925402fb2ef2",
+      "images_sha256": "c64c9244f6295d59d142043355db21183a86a2bc5b37277d20490695bb929ad7",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -99.6,
+        "cart_mm": 79.68,
+        "swing_deg": -0.003,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0485
+      },
+      "fine_final": {
+        "driver_mm": -99.523,
+        "cart_mm": 79.619,
+        "swing_deg": -0.008,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0368
+      }
+    },
+    {
+      "seed": 24,
+      "target_mm": 95,
+      "measured_gain": -1.25,
+      "actual_gain": -1.25,
+      "commands_sha256": "1503f42d1709bc8b0bbe46ffbf3616e589c88a5997929ae94a1ec5c23c35ba45",
+      "images_sha256": "2bdb4a919059dbf0216532c8df13d93bc581638a949f761db89b19f2b1c29a0a",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -75.633,
+        "cart_mm": 94.541,
+        "swing_deg": -0.091,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.1711
+      },
+      "fine_final": {
+        "driver_mm": -75.593,
+        "cart_mm": 94.491,
+        "swing_deg": -0.085,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.1625
+      }
+    },
+    {
+      "seed": 25,
+      "target_mm": 95,
+      "measured_gain": 1.25,
+      "actual_gain": 1.25,
+      "commands_sha256": "89b9a6e7697529ba6bbf834f66719d731ba779d2832e47a7c40f1be245ada5bf",
+      "images_sha256": "1422b0f7cecf6a68d23da8c85a0a0b50e3d9ba1d5f86e3574462f5810a56468a",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": 75.774,
+        "cart_mm": 94.718,
+        "swing_deg": -0.11,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1598
+      },
+      "fine_final": {
+        "driver_mm": 75.812,
+        "cart_mm": 94.765,
+        "swing_deg": -0.106,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.1518
+      }
+    },
+    {
+      "seed": 26,
+      "target_mm": 95,
+      "measured_gain": 1.0,
+      "actual_gain": 0.8,
+      "commands_sha256": "1d4534ceca869f47e85860246b47e4bca541d73ac383aa7beff1d33b89429831",
+      "images_sha256": "31d25612913b24354cc1cbb407437bceecec8790ecabf773888d5a1a1c3dced8",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 94.798,
+        "cart_mm": 75.838,
+        "swing_deg": 0.07,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0897
+      },
+      "fine_final": {
+        "driver_mm": 94.727,
+        "cart_mm": 75.781,
+        "swing_deg": 0.126,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.0725
+      }
+    },
+    {
+      "seed": 27,
+      "target_mm": 95,
+      "measured_gain": -0.8,
+      "actual_gain": -0.8,
+      "commands_sha256": "56652aff04c1baff39dd094ada4598f66572ea3a3ab904b80802f9735f741b9f",
+      "images_sha256": "5691f1ee117eb6c5857d95d6cdf8bf2b79e32ba8663e5cf0afcd87091b7fbf87",
+      "reason": "success",
+      "fine_reason": "success",
+      "final": {
+        "driver_mm": -118.334,
+        "cart_mm": 94.667,
+        "swing_deg": -0.482,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0041
+      },
+      "fine_final": {
+        "driver_mm": -118.361,
+        "cart_mm": 94.688,
+        "swing_deg": -0.457,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": 0.0026
+      }
+    },
+    {
+      "seed": 28,
+      "target_mm": 70,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "947ef370e61925a5a6a430f0c2cdebc1c1e67f9570920b58e4b56aba4f46d30e",
+      "images_sha256": "fe7770f75509cad19cc92c3ea5e810462e71797f1af6f32ccb4e81f75ba68981",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -87.095,
+        "cart_mm": 87.095,
+        "swing_deg": -0.014,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.027
+      },
+      "fine_final": {
+        "driver_mm": -87.068,
+        "cart_mm": 87.068,
+        "swing_deg": -0.007,
+        "cart_mm_s": 0.0,
+        "swing_rad_s": -0.0218
+      }
+    },
+    {
+      "seed": 29,
+      "target_mm": 70,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "5486e9d703056fc0c8d3773f087c59860c58168dd3e0437e360938447f3ab92e",
+      "images_sha256": "739b100ad65379b9638b590efcb3b2d42097d80d83b112ee08cc5f6ec713047d",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 55.819,
+        "cart_mm": 55.819,
+        "swing_deg": 0.761,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.0649
+      },
+      "fine_final": {
+        "driver_mm": 55.934,
+        "cart_mm": 55.934,
+        "swing_deg": 0.751,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.042
+      }
+    },
+    {
+      "seed": 30,
+      "target_mm": 95,
+      "measured_gain": -0.8,
+      "actual_gain": -1.0,
+      "commands_sha256": "56652aff04c1baff39dd094ada4598f66572ea3a3ab904b80802f9735f741b9f",
+      "images_sha256": "1eaf400d275125878fa1f2db9a45d49c4a198c728f9af22871486598a8a9eefa",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": -118.204,
+        "cart_mm": 118.204,
+        "swing_deg": 0.08,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.1222
+      },
+      "fine_final": {
+        "driver_mm": -118.328,
+        "cart_mm": 118.328,
+        "swing_deg": 0.067,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": -0.1444
+      }
+    },
+    {
+      "seed": 31,
+      "target_mm": 95,
+      "measured_gain": 1.25,
+      "actual_gain": 1.0,
+      "commands_sha256": "89b9a6e7697529ba6bbf834f66719d731ba779d2832e47a7c40f1be245ada5bf",
+      "images_sha256": "1b12014c50c1859bacb05c29b3f476383f2694e6fc5eaef75e9babf3f71282cf",
+      "reason": "missed_delivery",
+      "fine_reason": "missed_delivery",
+      "final": {
+        "driver_mm": 75.765,
+        "cart_mm": 75.765,
+        "swing_deg": 0.32,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.1345
+      },
+      "fine_final": {
+        "driver_mm": 75.84,
+        "cart_mm": 75.84,
+        "swing_deg": 0.313,
+        "cart_mm_s": -0.0,
+        "swing_rad_s": 0.121
+      }
+    }
+  ]
+}
