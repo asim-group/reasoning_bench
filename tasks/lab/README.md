@@ -56,7 +56,13 @@ reasoning-bench run --task pendulum-dock --interface servo --camera-only --level
   --seeds 0 1 2 3 4 5 6 7 --policy examples/pendulum_adaptive.py:Policy \
   --out runs/pendulum
 reasoning-bench replay runs/pendulum
+
+reasoning-bench run --task pendulum-dock --interface servo --camera-only --level 3 \
+  --seeds 64 65 --policy examples/pendulum_registered.py:Visual --save-frames \
+  --out runs/remounted
 ```
+
+The [registered controllers](../../examples/pendulum_registered.py) use the printed ruler to correct camera alignment. Choose `Policy` for the calibrated timing rule or `Visual` for a second visual measurement when braking the short-period load. Both use a fixture-specific mapping from the target distance to seven absolute Panda joint commands.
 
 Add `--renderer cycles` for path-traced images in the policy loop. The live viewer uses MuJoCo. The [fixed controller](../../examples/pendulum_dock.py) measures the red tip after the probe and selects one of two calibrated motions. The [adaptive controller](../../examples/pendulum_adaptive.py) uses the tip and pad forces to adjust braking duration and distance. Both depend on this fixture. [The experiments](../../docs/research/campaign.md#pendulum-dock) include failures, a timing shortcut, physical feasibility checks and camera limitations.
 

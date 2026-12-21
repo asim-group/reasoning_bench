@@ -1187,6 +1187,22 @@ We moved each camera mount independently in three dimensions on seeds 64–95. T
 
 The adaptive controller solved [18 of 24 contact-timed episodes](trials/pendulum-contact-base-001/) at the original camera positions. With unchanged dynamics and the same coarse loads, it solved [5 of the same 24 after remounting](trials/pendulum-shift-base-001/).
 
+The [registered controller](../../examples/pendulum_registered.py) estimates lateral and vertical displacement and magnification from the printed ruler. It then applies the same calibrated braking rule to the corrected side image. The visual variant reads the marker again near the end of the short-period transport and adjusts the final pulse without pad feedback.
+
+| Displaced camera condition | Episodes held | Both loads held |
+| --- | --- | --- |
+| [Original controller, seeds 64–87](trials/pendulum-shift-base-001/) | 5/24 | 0/12 |
+| [Registration only, same seeds](trials/pendulum-shift-reg-001/) | 18/24 | 6/12 |
+| [Visual braking, same seeds](trials/pendulum-shift-visual-001/) | 21/24 | 9/12 |
+| [Visual braking, additional seeds 88–95](trials/pendulum-final-visual-001/) | 5/8 | 1/4 |
+| [Registration only, Cycles, seeds 64–65](trials/pendulum-shift-cycles-001/) | 0/2 | 0/1 |
+
+All commands replayed. The first eight mechanisms were used during controller development. The [controlled exchanges](trials/pendulum-shift-reg-001/sensing.json) keep the first three commands fixed and use the exact images and rounded loads delivered to the controller. Replacing just the probe photo with its twin's changed all 24 braking decisions and gave **0/24** holds. Exchanging only the rounded pad readings changed no commands. Halving the integration step preserved all 24 registered verdicts. This establishes reliance on the photo in this controller. It says little about an unfamiliar rig. The [Cycles transfers](trials/pendulum-shift-cycles-001/sensing.json) missed with residual angles of −2.91° and 3.74°.
+
+```bash
+python -m tools.check_dock_sensing docs/research/trials/pendulum-shift-reg-001 --out runs/sensing.json
+```
+
 ### A shortcut before the timer starts
 
 The [independent physics review](trials/pendulum/physics.json) found that submillimetre movements could excite the bar without leaving the initial 0.5 mm window. The same probe put the two red tips about 5.88 mm apart. A privileged controller could wait 15 seconds for motion to decay and still finish. Both inertia assignments passed at both timesteps. Starting the clock at the first contact above 0.1 N stopped all four delayed attempts. The original six-command reference still completed in 1.906 and 1.816 seconds at the nominal step.
