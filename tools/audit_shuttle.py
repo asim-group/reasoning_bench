@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from lab import rail_shuttle
+from lab import rail_hurdle, rail_shuttle
 from lab.cli import _logs, _summary
 from lab.experiment import run
 from PIL import Image
@@ -32,6 +32,7 @@ def read_case(folder, row):
         or row["level"] != 3
         or row["model"] not in ACTORS
         or row["seed"] not in rail_shuttle.SEEDS
+        or row["seed"] in rail_hurdle.SEEDS
         or row["integration_ms"] != (0.125 if row["seed"] in rail_shuttle.BALLAST else 0.25)
     ):
         raise ValueError("Expected a level 3 Shuttle RGB controller")

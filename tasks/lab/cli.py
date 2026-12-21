@@ -79,7 +79,8 @@ def describe(task):
             "two side exposures 40 ms apart. Seeds 32–63 introduce an 8 mm drive slot. "
             "Seeds 64–95 require a visit to an amber index before reversing. "
             "Seeds 96–127 cross two internal ballast positions with two return "
-            "clearances. Use groups of four starting with 96 97 98 99. " + scoring
+            "clearances. Use groups of four starting with 96 97 98 99. "
+            "Seeds 128–159 require swinging the load over a physical hurdle. " + scoring
         )
         return 0
     if task == "pendulum-dock":
@@ -216,7 +217,7 @@ def _options(args):
         from .reversing_rail import condition
 
         if len({condition(s) for s in seeds}) > 1:
-            raise ValueError("Run direct, slotted, shuttle and ballast trials separately")
+            raise ValueError("Run direct, slotted, shuttle, ballast and hurdle trials separately")
     if args.task == "pendulum-dock":
         from . import dock_damper
         from .pendulum_dock import CONTACT_START
@@ -334,7 +335,7 @@ def _summary(rows, *, hand_load_profile=True):
         from .reversing_rail import condition
 
         if len({condition(r["seed"]) for r in rows}) > 1:
-            raise ValueError("Score direct, slotted, shuttle and ballast trials separately")
+            raise ValueError("Score direct, slotted, shuttle, ballast and hurdle trials separately")
         if any(row.get("sensor_profile") != CONTACT_PROFILE for row in rows):
             raise ValueError("Incompatible Reversing Rail timer")
     if any(row.get("fitted_pads") != first.get("fitted_pads") for row in rows):
@@ -374,7 +375,7 @@ def _summary(rows, *, hand_load_profile=True):
     if first["task"] == "reversing-rail":
         if condition(first["seed"]) == "slotted":
             result["slot_mm"] = 8
-        elif condition(first["seed"]) in ("shuttle", "ballast"):
+        elif condition(first["seed"]) in ("shuttle", "ballast", "hurdle"):
             result["transmission"] = condition(first["seed"])
     if first["task"] == "pendulum-dock" and dock_damper.condition(first["seed"]):
         result["damper"] = dock_damper.condition(first["seed"])

@@ -5,9 +5,10 @@ from math import pi
 from random import Random
 
 from . import pendulum_optics as look
+from . import rail_hurdle
 from .assembly import mm
 
-SEEDS = range(64, 128)
+SEEDS = range(64, 160)
 BALLAST = range(96, 128)
 DWELL_MS = 100
 DEADLINE = (6000, 4800, 3800)
@@ -26,6 +27,8 @@ class Insert:
 def insert(seed):
     if seed not in SEEDS:
         raise ValueError("Unknown Reversing Rail shuttle seed")
+    if seed in rail_hurdle.SEEDS:
+        return insert(rail_hurdle.original(seed))
     if seed in BALLAST:
         # Cross two hidden loads with both return clearances. Keep the
         # geometry fixed within each quartet, including the painted arrow.

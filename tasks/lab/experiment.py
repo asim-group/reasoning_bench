@@ -653,6 +653,8 @@ def run(
         def complete():
             if journey is not None and not (journey.grasp and journey.route_clear):
                 return False
+            if slug == "reversing-rail" and journey.crossing and not journey.crossing.crossed:
+                return False
             if ride is not None and ride.landing is None:
                 return False
             if passage is not None and len(passage.crossings) != 2:

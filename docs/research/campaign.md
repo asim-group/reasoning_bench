@@ -1217,6 +1217,20 @@ The [original controller](trials/rail-ballast-blind-001/) measured clearance cor
 
 On [two live Astra attempts](trials/rail-ballast-astra-001/) both loads reached the amber station and then struck the red stop at 88.034 and 88.052 mm. All 64 input exposures matched the saved image hashes. A separate [frozen replay](trials/rail-ballast-rgb-001/transfer.json) retained all eight Swing deliveries after halving the integration step to 0.0625 ms. Swapping the side image at decision six between loads changed the selected timing and caused eight misses at 0.125 ms. This isolates what Swing uses. The impulse control shows that other strategies remain possible.
 
+On [24 transfer episodes](trials/rail-ballast-transfer-001/transfer.json), Swing read the arrow, station and clearance correctly every time. It identified the load regime in 23/24 trials and visited every station. It delivered 12/24 loads, solved 3/12 pairs and completed none of the six groups. Halving the step changed seed 115 to a success. Eleven of the original misses followed correct readings of all four variables.
+
+### Hurdle
+
+The impulse-only solution above worked by keeping the pendulum nearly vertical. A 3 mm wide ridge attached to the ruler now blocks that path. The [fixture](../../tasks/lab/#hurdle) tests how a moving rectangle fits past an obstacle and how to brake the resulting swing. All success predicates for Shuttle still apply.
+
+The [calibrated controller](trials/rail-hurdle-001/) starts from the first five joint commands of an earlier Astra attempt on Shuttle 65. It then probes with the same sixth command on both loads. The rounded normal impulses were 0.70 and 0.67 N s on the short slot, 0.68 and 0.68 N s on the long slot. A separate motion for each slot brought the load over the ridge and stopped the swing. This controller knows the calibration layout. It never reads the hurdle position from the images.
+
+The [geometry audit](trials/rail-hurdle-001/crossing.json) clips all four edges of the rotated collision rectangle to the width of the obstacle on every tick. The minimum vertical gaps were 1.742 and 1.287 mm. Both deliveries held for 331 ms. At half the timestep both still succeeded. Exchanging the trajectories kept both crossings clear and caused one end-stop impact and one failed delivery. Both original Shuttle trajectories struck the ridge at both timesteps.
+
+When [only the obstacle moved](trials/rail-hurdle-001/positions.json), the same trajectories hit it in six of eight replays. A 4 mm shift to the right blocked the short-slot trajectory and a 5 mm shift to the left blocked the long-slot trajectory. One motion per clearance therefore fails across these placements. Other approaches might cover more positions.
+
+In the first [live Astra pair](trials/rail-hurdle-astra-001/) the first attempt exceeded the simulated hand load limit on its first movement. The other held the amber index for 417.5 ms, then hit the ridge. Its peak swing was already 27.3°. A large angle at the wrong time can still produce a collision. Both trials replayed and all 25 camera exposures matched. The first impact peaked near 599 N in simulation. No hardware evidence supports this peak force estimate.
+
 ### Panda fingertip contact
 
 A visual review flagged solver contacts outside the rounded tip of the Panda finger. Projecting the original collision box onto the rubber mesh on a [0.025 mm grid](trials/rail-fitted-001/footprint.json) put 6.8% of its face outside the visible outline. The [fitted prism](../../tasks/lab/rail_pad.py) stays inside the sampled outline and retains 95.9% of the support within 0.2 mm of the nominal gripping plane. About 18% of the prism face still spans recesses deeper than 1 mm. Its flat contact surface is an approximation for this handle.

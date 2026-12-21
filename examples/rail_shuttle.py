@@ -190,3 +190,52 @@ class BlindSweep:
 
     def act(self, obs):
         return next(self.commands, "stop")
+
+
+class Hurdle:
+    """Calibrated impulse controller for the two 41 mm hurdle development cases."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        # The approach through the amber station comes from the first five
+        # movements of the archived Shuttle 65 Astra trajectory.
+        self.path = [
+            [-0.25169, -0.325, 0, -2.826, 0, 2.501, 0.53371, 60, 650],
+            [-0.25169, -0.142, 0, -2.849, 0, 2.707, 0.53371, 60, 450],
+            [-0.25169, -0.142, 0, -2.849, 0, 2.707, 0.53371, 26, 150],
+            [-0.35312, -0.174, 0, -2.886, 0, 2.712, 0.43228, 26, 600],
+            [-0.35312, -0.1095, 0, -2.8107, 0, 2.7012, 0.43228, 26, 250],
+            stroke(-32, 120, 26),
+        ]
+        self.i = 0
+
+    def act(self, obs):
+        if self.i == 6:
+            left, right = obs["pad_history"][-1]["normal_impulse_ns"]
+            if left - right > 0.015:
+                end = 85.9
+                self.path.extend(
+                    [
+                        stroke(10.8093, 200, 26),
+                        stroke(66.9555, 190, 26),
+                        stroke(end, 280, 26),
+                    ]
+                )
+            else:
+                end = 91.9
+                self.path.extend(
+                    [
+                        stroke(12.5777, 200, 26),
+                        stroke(68.0608, 200, 26),
+                        stroke(87.5, 300, 26),
+                        stroke(87.5, 100, 26),
+                        stroke(end, 170, 26),
+                    ]
+                )
+            self.path.extend([stroke(end, 510, 48), lift(end)])
+        if self.i == len(self.path):
+            return "stop"
+        self.i += 1
+        return self.path[self.i - 1].copy()

@@ -5,7 +5,7 @@ from random import Random
 
 from . import pendulum_dock as dock
 from . import pendulum_optics as look
-from . import rail_shuttle
+from . import rail_hurdle, rail_shuttle
 from .assembly import box, mm
 from .core import Design
 
@@ -15,6 +15,8 @@ PLAY = 0.004
 
 
 def condition(seed):
+    if seed in rail_hurdle.SEEDS:
+        return "hurdle"
     if seed in rail_shuttle.BALLAST:
         return "ballast"
     if seed in rail_shuttle.SEEDS:
@@ -101,6 +103,9 @@ def build(seed, level):
     if shuttle:
         world += rail_shuttle.fixture(shuttle)
         deadline = rail_shuttle.DEADLINE[level - 1]
+    hurdle = seed in rail_hurdle.SEEDS
+    if hurdle:
+        world += rail_hurdle.fixture(seed)
 
     def observe(d):
         return {
@@ -167,6 +172,14 @@ def build(seed, level):
         </fixed>"""
     if shuttle:
         path = [*path[:3], *rail_shuttle.reference(shuttle)]
+        if hurdle:
+            prompt += (
+                " After visiting the amber mark, swing the hanging bar over the thin "
+                "orange hurdle on the ruler without touching it. Read its location from RGB. "
+                "The 24 mm wide bar extends 84 mm below a pivot at height 110 mm. "
+                "The hurdle is 3 mm wide and reaches 27 mm above the table. "
+                "An upright bar will collide. Brake the swing before release."
+            )
     elif slotted:
         prompt += (
             " The drive pin starts centred in an 8 mm slot on the output carriage."
@@ -198,7 +211,7 @@ def build(seed, level):
         coupled_jaws=True,
         # A reversal can strike either slot flank at speed. Resolve the
         # shuttle's compression peak twice as often as the original slot.
-        substeps=16 if seed in rail_shuttle.BALLAST else 8 if shuttle else 4,
+        substeps=16 if hurdle or seed in rail_shuttle.BALLAST else 8 if shuttle else 4,
         settle_ms=50,
         sensor_profile=dock.CONTACT_PROFILE,
         contact_deadline_ms=deadline,
@@ -230,6 +243,7 @@ class Journey(dock.Journey):
         else:
             self.ratio = trial.model.equality("transmission").data[1]
         self.deflection = 0.0
+        self.crossing = rail_hurdle.Crossing.from_model(trial.model)
 
     def __call__(self, t):
         relative = t.data.qpos[0] - self.ratio * t.data.qpos[2]
@@ -245,6 +259,8 @@ class Journey(dock.Journey):
         self.deflection = max(self.deflection, delta)
         if delta > 0.001:
             t.error = t.error or "transmission_overload"
+        if self.crossing:
+            self.crossing.sample(t, self.route_clear)
         super().__call__(t)
 
     def committed(self, t):
@@ -258,6 +274,8 @@ class Journey(dock.Journey):
         result = {**super().result(t), "peak_link_error_mm": round(1000 * self.deflection, 6)}
         if self.left:
             result["driver_mm_s"] = round(float(t.data.qvel[2]) * 1000, 5)
+        if self.crossing:
+            result.update(self.crossing.result())
         if self.station is not None:
             result.update(
                 index_visited=self.route_clear,

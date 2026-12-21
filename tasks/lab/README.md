@@ -99,6 +99,35 @@ python -m tools.audit_shuttle runs/ballast --out runs/ballast-check.json
 
 The [calibration results](../../docs/research/campaign.md#matched-ballast) include the original visual controller, a second one that reads the red band and a control that uses finger impulses alone. Use seeds 104–127 for transfer.
 
+### Hurdle
+
+The pendulum hangs 26 mm above the table. The orange ridge reaches 27 mm. A level traverse will catch the bottom edge. Swing the entire rectangular load over the ridge and arrest the swing before releasing the carriage. The first contact with the ridge ends the episode. MuJoCo checks contact at 0.125 ms intervals.
+
+| Front view during the crossing | View from above |
+| --- | --- |
+| ![Lower edge swinging over the ridge](../../docs/research/trials/rail-hurdle-001/hurdle-side.png) | ![Position of the hand and carriage at the crossing](../../docs/research/trials/rail-hurdle-001/hurdle-top.png) |
+
+These Cycles views reconstruct the recorded motion 2.997 seconds after reset, between policy decisions. The policy controls the seven Panda joint targets, finger opening and stroke duration. The calibrated example uses the impulse difference between fingers to choose braking timing. No IK suggestions reach the agent.
+
+```bash
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --seeds 128 129 --policy examples/rail_shuttle.py:Hurdle --save-frames --out runs/hurdle
+reasoning-bench replay runs/hurdle
+python -m tools.audit_rail_hurdle runs/hurdle --out runs/hurdle-check.json
+reasoning-bench run --task reversing-rail --interface servo --level 3 --camera-only \
+  --seeds 128 129 --model codex/gpt-6.3-astra --motion-pair --max-calls 16 \
+  --renderer cycles-lens --save-frames --live --out runs/hurdle-astra
+```
+
+| Seeds | Physical change |
+| --- | --- |
+| 128–129 | The calibrated positive drive has a 41 mm hurdle position and two return clearances. |
+| 130–131 | Reverse the drive direction. |
+| 132–139 | Move only the ridge to 31, 49, 36 or 45 mm. Each position has both clearances. |
+| 140–159 | Vary the route, load and ridge together. Feasibility across these layouts remains unverified. |
+
+[Geometry](rail_hurdle.py) · [Crossing, braking and position controls](../../docs/research/campaign.md#hurdle)
+
 ### Fitted Panda pads
 
 Add `--fitted-pads` to a Reversing Rail run to use a convex pad shaped around the visible fingertips. It preserves the gripping planes, jaw travel and friction settings of the supplied Panda URDF. Cycles also gives the original fingertip surfaces a matte rubber finish. Both profiles use rigid contact. The fitted pad fills the tread grooves, so fine edge contact remains approximate. The default keeps the original box colliders for reproducible comparisons. Score each profile separately.
