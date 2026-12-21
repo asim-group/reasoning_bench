@@ -1,18 +1,18 @@
-"""Replay a recorded joint sequence after changing only the two covered gates."""
+"""Replay a joint sequence on four matched layouts of the covered guides."""
 
 import argparse
 import json
 from hashlib import sha256
 from pathlib import Path
 
-from lab.bayonet_load import fixture, pad_friction, pattern
+from lab.bayonet_load import CARTRIDGE, fixture, pad_friction, pattern
 from lab.experiment import run
 
 
 def matched_seeds(seed):
     if type(seed) is not int or seed < 96:
         raise ValueError("Select a Bayonet recording with covered gates")
-    width = 8 if seed >= 160 else 4
+    width = 8 if 160 <= seed < CARTRIDGE else 4
     start = seed - seed % width
     matches = [
         other
@@ -61,7 +61,12 @@ def compare(raw):
             )
             print(other, trial["integration_ms"], trial["reason"], flush=True)
     return {
-        "scope": "Frozen motor commands across all four gate layouts with fixed seats, spring and pad friction. No further policy queries.",
+        "scope": (
+            "Frozen motor commands across four guide layouts including the keyed seat extension. "
+            "Top markings, spring and pad friction are fixed. No further policy queries."
+            if seed >= CARTRIDGE
+            else "Frozen motor commands across all four gate layouts with fixed seats, spring and pad friction. No further policy queries."
+        ),
         "source_seed": seed,
         "episode_sha256": sha256(raw).hexdigest(),
         "results": results,

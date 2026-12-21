@@ -84,7 +84,8 @@ def describe(task):
             "pair of recesses. Seeds 32–63 change the target on matching hardware. "
             "On 64–87 identify the hidden spring and achieve the specified seating force. "
             "Seeds 88–95 limit impact. From 96, two hidden obstructions change pin clearance. "
-            + scoring
+            "Seeds 128–159 add ledges and 160–223 pair fingertip materials. From 224 "
+            "the second obstruction also determines which seat is deeper. " + scoring
         )
         return 0
     if task == "reversing-rail":

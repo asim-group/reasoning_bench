@@ -823,6 +823,14 @@ def bayonet_optical_scene(replay):
     if replay.get("task") != "lab" or not bayonet_pedestal(replay):
         raise ValueError("Machined hardware requires the Bayonet Ledge fixture")
     ledge_parts(replay)
+    # Keyed fixtures isolate all internal contacts in a collision-only body.
+    marks = {
+        f"{color}{side}_{i}" for color in ("teal", "silver") for side in range(2) for i in range(4)
+    }
+    if marks.issubset({o["name"] for o in replay["objects"]}):
+        if any(o["name"].startswith(("gate", "pocket", "deep")) for o in replay["objects"]):
+            raise ValueError("Cartridge contact geometry in the camera scene")
+        return replay
     gates = {f"gate{side}_{j}" for side in range(2) for j in range(2)}
     visible = []
     for i, spec in enumerate(replay["objects"]):

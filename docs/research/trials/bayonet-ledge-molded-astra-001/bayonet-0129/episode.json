@@ -1,0 +1,237 @@
+{
+  "protocol": "lab-v1",
+  "completion": "withdraw-180mm",
+  "inspection": false,
+  "blueprint": null,
+  "max_calls": 20,
+  "feedback": null,
+  "task": "bayonet",
+  "seed": 129,
+  "level": 3,
+  "scene": "d614c18dd557a0308e9e2d25dd4447503bea8b9bea721d811ec49712c7654163",
+  "model": "codex/gpt-6.3-astra",
+  "interface": "servo",
+  "named_joints": true,
+  "rgb": true,
+  "renderer": "cycles-molded",
+  "camera_only": true,
+  "step_ms": 2.0,
+  "integration_ms": 0.25,
+  "prompt": "Set the spring-loaded coupling to 1.86 ± 0.15 N total vertical support across its two silver pins after withdrawal. Only touch the orange tab, centred at (0,150,143) mm, size 28 by 36 by 38 mm. Depress and rotate the plug. The net upward spring reaction at zero compression is 0.788 N after gravity. The hidden linear rate is 126 or 238 N/m. You may probe before turning. The 7 mm pins start along X at Z=96 mm and sweep a 35 mm radius. Inside the covered guide a 96 mm ceiling spans the entry path. Two hidden obstructions lie at 17 and 44 degrees from the start in the seating direction. Each independently rises to Z=85.7 mm or hangs down to Z=88.2 mm. Sense the resistance, adjust height and pass both. A divider between seats reaches Z=89 mm. Total downward travel is 14 mm. Read both angles from the oblique image. Teal seats at 4.5 mm compression, silver at 8.5 mm. Their centres are 20 degrees apart, each 68 to 88 degrees from X. The first loaded seat commits your choice. A red stop strike or changing seats ends the attempt. Let the spring lift both pins onto their seats. Clear the surrounding edges and withdraw with jaws open at least 45 mm and the tip above 180 mm. Pad forces are rounded to 0.1 N and impulses to 0.01 N s. Hold within 0.4 degrees for 250 ms. A 0.8 mm steel ledge at Z=87.5 mm precedes each obstruction by 4.5 degrees.",
+  "initial": {
+    "measurements": {
+      "press_mm": -0.005,
+      "yaw_deg": 0.0
+    },
+    "tip_mm": [
+      -100.0,
+      150.0,
+      200.0
+    ],
+    "opening_mm": 60.0,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.345825,
+        -0.212336,
+        -0.159293,
+        -2.711583,
+        -0.055968,
+        2.501105,
+        0.328692
+      ],
+      "qvel": [
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.0,
+        -0.0
+      ]
+    },
+    "remaining": 20
+  },
+  "calls": [
+    {
+      "model": "gpt-6.3-astra",
+      "seconds": 22.041,
+      "response": {
+        "joints": [
+          {
+            "panda_joint1": -0.25169,
+            "panda_joint2": -0.1474,
+            "panda_joint3": 0,
+            "panda_joint4": -2.8492,
+            "panda_joint5": 0,
+            "panda_joint6": 2.7018,
+            "panda_joint7": 0.53371,
+            "opening_mm": 60,
+            "duration_ms": 1300
+          }
+        ]
+      },
+      "action_index": 0,
+      "image_sha256": [
+        "d47adb1419ddd24e9514445f41b0cc74b1e0c488b2d3097be143f12a9ca932f7",
+        "2f61c4c9c3c88aa0de7a5a9b0719ac57bd394b1c3604372833b3a1814f90051c"
+      ]
+    }
+  ],
+  "trajectory": [
+    {
+      "action": [
+        -0.25169,
+        -0.1474,
+        0,
+        -2.8492,
+        0,
+        2.7018,
+        0.53371,
+        60,
+        1300
+      ],
+      "after": {
+        "measurements": {
+          "press_mm": 14.464,
+          "yaw_deg": -4.4379
+        },
+        "tip_mm": [
+          -21.76,
+          146.24,
+          156.95
+        ],
+        "opening_mm": 57.2,
+        "joints": {
+          "joint_names": [
+            "panda_joint1",
+            "panda_joint2",
+            "panda_joint3",
+            "panda_joint4",
+            "panda_joint5",
+            "panda_joint6",
+            "panda_joint7"
+          ],
+          "qpos": [
+            -0.272959,
+            -0.16257,
+            -0.035678,
+            -2.818039,
+            -0.012576,
+            2.657331,
+            0.487994
+          ],
+          "qvel": [
+            0.068954,
+            -0.007012,
+            0.146107,
+            -0.124903,
+            0.053139,
+            0.185196,
+            0.202822
+          ]
+        },
+        "remaining": 19
+      }
+    }
+  ],
+  "sensor_profile": "bayonet-load-v1",
+  "reason": "overload",
+  "success": false,
+  "final": {
+    "measurements": {
+      "press_mm": 14.464,
+      "yaw_deg": -4.4379
+    },
+    "tip_mm": [
+      -21.76,
+      146.24,
+      156.95
+    ],
+    "opening_mm": 57.2,
+    "joints": {
+      "joint_names": [
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7"
+      ],
+      "qpos": [
+        -0.272959,
+        -0.16257,
+        -0.035678,
+        -2.818039,
+        -0.012576,
+        2.657331,
+        0.487994
+      ],
+      "qvel": [
+        0.068954,
+        -0.007012,
+        0.146107,
+        -0.124903,
+        0.053139,
+        0.185196,
+        0.202822
+      ]
+    },
+    "remaining": 19
+  },
+  "physics": {
+    "seconds": 1.056,
+    "warnings": 0,
+    "peak_speed_ratio": 0.4516,
+    "penetration_mm": 0.1262,
+    "peak_hand_force_n": 116.476,
+    "contact_ms": 64,
+    "final_hand_force_n": 116.4762,
+    "terminal_speed": 0.12194,
+    "external": false
+  },
+  "normal_impulse_ns": 1.45568,
+  "pad_history": [
+    {
+      "normal_n": [
+        0.0,
+        12.829
+      ],
+      "downward_n": [
+        0.0,
+        -12.829
+      ],
+      "normal_impulse_ns": [
+        0.0,
+        1.45568
+      ]
+    }
+  ],
+  "lock": {
+    "pressed": true,
+    "peak_travel_mm": 14.46439,
+    "pocket_normal_n": [
+      0.0,
+      0.0
+    ],
+    "longest_hold_ms": 0.0,
+    "load": {
+      "first_seat": null,
+      "vertical_n": [
+        0.0,
+        0.0
+      ],
+      "other_normal_n": 0.0,
+      "peak_vertical_n": 0.0
+    }
+  }
+}

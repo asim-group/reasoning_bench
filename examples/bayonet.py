@@ -204,6 +204,20 @@ class Clearance(Ledge):
     turn_correction = 0.2
 
 
+class Cartridge(Clearance):
+    """Infer the hidden 4 mm extension from the second obstruction."""
+
+    def act(self, obs):
+        if (
+            self.commands == []
+            and self.gate == 1
+            and sum(obs["pad_history"][-1]["normal_n"]) > 16.5
+        ):
+            # Both pins must pass high at the second gate. Teal is deep.
+            self.shallow = self.sign * (156 - abs(self.shallow))
+        return super().act(obs)
+
+
 class Sweep(Ledge):
     """Choose the seat from the initial press, then ignore both gate reactions."""
 

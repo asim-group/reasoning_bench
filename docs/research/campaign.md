@@ -1278,6 +1278,16 @@ The [clearance calibration](trials/bayonet-ledge-001/calibration.json) raised th
 
 With the machined cameras and named joint targets, [Astra](trials/bayonet-grip-machined-astra-001/) solved both 160 and 161 in 20 and 12 commands respectively. Both use a soft spring and both gates allow the high path. [Frozen replays](trials/bayonet-grip-machined-astra-001/clearance.json) reproduced both successes at 0.125 ms and with firmer guides. The 5 ms peak seat forces across all six simulations ranged from 3.72 to 5.06 N.
 
+With the stiffer spring, [Astra on 168–169](trials/bayonet-grip-machined-astra-002/) solved 168 in 14 commands and hit the stop on 169. With the [molded camera on the earlier ledge pair](trials/bayonet-ledge-molded-astra-001/), Astra solved 128 and overloaded the hand on the first move on 129. These small independent runs do not isolate an effect of camera finish.
+
+### Linking a hidden gate to the final seat
+
+In the [keyed cartridge](../../tasks/lab/#keyed-cartridge), the two members of a pair require different final wrist angles even when the grip and spring are identical. A single insert changes both the second obstruction and a seat underside. A controller that can pass the gates passively must still find the correct destination.
+
+The [visibility check](trials/bayonet-cartridge-001/rays.json) sampled 6,190,144 rays across eight fixtures and both cameras at reset. It repeated that count at 14.25 mm travel with an inscribed cylinder in place of the rectangular handle. No ray hit a gate or the 4 mm extension through the installed spindle and covers. Isolating these internal parts gave positive counts in every view. The camera export omits the collision body to keep it out of indirect light as well.
+
+On 224 and 225 the [destination control](trials/bayonet-cartridge-001/destination.json) replayed the same gate maneuvers and changed only the final port selection. At both 0.25 and 0.125 ms the correct choice supported approximately 1.858 N. The opposite choice supported 1.354 N and missed the target. Each comparison reused a common reset image and recomputed the public pad readings during motion.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.

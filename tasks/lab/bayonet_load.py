@@ -2,6 +2,7 @@
 
 from math import degrees
 from random import Random
+from xml.etree import ElementTree as ET
 
 import mujoco as mj
 import numpy as np
@@ -12,6 +13,7 @@ from .core import Design
 PROFILE = "bayonet-load-v1"
 TARGET = 1.86
 WINDOW = 0.15
+CARTRIDGE = 224
 
 
 def condition(seed):
@@ -25,10 +27,16 @@ def condition(seed):
         return "fragile"
     if seed < 128:
         return "interlock"
-    return "ledge" if seed < 160 else "grip"
+    if seed < 160:
+        return "ledge"
+    return "grip" if seed < CARTRIDGE else "cartridge"
 
 
 def _layout(seed):
+    if seed >= CARTRIDGE:
+        # Groups of four vary only the inserts. Cross spring and pad in 16.
+        group, member = divmod(seed - CARTRIDGE, 16)
+        return 128 + group * 8 + member % 8
     # Each new pair repeats one ledge fixture with two contact materials.
     return seed if seed < 160 else 128 + (seed - 160) // 2
 
@@ -36,12 +44,18 @@ def _layout(seed):
 def pad_friction(seed):
     if seed < 160:
         return None
+    if seed >= CARTRIDGE:
+        return (0.7, 1.1)[(seed - CARTRIDGE) // 8 % 2]
     swap = Random(f"pad-order:{seed // 2}").getrandbits(1)
     return (0.7, 1.1)[(seed % 2) ^ swap]
 
 
 def pattern(seed):
     """Cross two independent mechanical obstructions with both spring rates."""
+    if seed >= CARTRIDGE:
+        first = (seed // 2 % 2) ^ Random(f"guide:{seed // 4}").getrandbits(1)
+        second = (seed % 2) ^ Random(f"insert:{seed // 2}").getrandbits(1)
+        return first + 2 * second
     group, member = divmod(_layout(seed) - 96, 8)
     order = [0, 1, 2, 3]
     Random(f"gate-order:{group}").shuffle(order)
@@ -74,6 +88,7 @@ def gallery(side, code, *, ledge=False):
 
 
 def fixture(seed):
+    """Signed direction, teal and silver mark angles and spring rate."""
     if type(seed) is not int or seed < 64:
         raise ValueError("Expected a Bayonet load fixture")
     if seed >= 96:
@@ -96,10 +111,46 @@ def fixture(seed):
     return side, shallow, deep, rate
 
 
+def cartridge(hardware, reversed_seats):
+    """Retain solid seat blocks behind identical 5 mm witness plates.
+
+    The keyed insert includes the second gate and the lower 4 mm of one
+    seat. Use one collision box per sector to avoid a seam in the side wall.
+    Only the common z=95..100 mm part of each seat is visible to the cameras.
+    """
+    root = ET.fromstring(f"<world>{hardware}</world>")
+    internals = ET.Element("body", name="cartridge")
+    for geom in list(root):
+        name = geom.get("name", "")
+        if name.startswith(("pocket", "deep")):
+            deep = name.startswith("deep")
+            teal = deep == reversed_seats
+            mark = ET.Element("geom", geom.attrib.copy())
+            mark.attrib.update(
+                name=("teal" if teal else "silver") + name[-3:],
+                material="teal" if teal else "steel",
+                pos=geom.get("pos").rsplit(" ", 1)[0] + " .0975",
+                size=".006 .0015 .0025",
+                contype="0",
+                conaffinity="0",
+            )
+            root.append(mark)
+        elif not name.startswith("gate"):
+            continue
+        root.remove(geom)
+        internals.append(geom)
+    root.append(internals)
+    return "".join(ET.tostring(child, encoding="unicode") for child in root)
+
+
 def build_load(seed, level):
     if level not in (1, 2, 3):
         raise ValueError("Invalid Bayonet load level")
     side, shallow, deep, k = fixture(seed)
+    keyed = seed >= CARTRIDGE
+    reversed_seats = keyed and bool(pattern(seed) & 2)
+    if reversed_seats:
+        shallow, deep = deep, shallow
     tolerance = (1, 0.6, 0.4)[level - 1]
 
     def observe(d):
@@ -157,6 +208,15 @@ def build_load(seed, level):
             "A normal reaction over 0.05 N on a flat seat underside commits your choice.",
         )
         prompt += " Both fingertips have the same unknown sliding friction coefficient, 0.7 or 1.1."
+    if keyed:
+        prompt = prompt.replace(
+            "Teal seats at 4.5 mm compression, silver at 8.5 mm.",
+            "The marks identify two ports with hidden undersides. One seats at 4.5 mm compression, "
+            "the other at 8.5 mm. The second obstruction and a 4 mm extension under one port "
+            "are parts of the same insert. If the second obstruction rises from the floor "
+            "(pass high), teal seats at 8.5 mm. If it hangs from the roof (pass low), silver "
+            "seats at 8.5 mm. The first obstruction is independent.",
+        )
     if condition(seed) == "fragile":
         prompt += " Fragile seats. Keep the sum of vertical seat reactions below 6 N over every 5 ms window."
     world = housing(side, shallow, deep, stepped=True, gallery=gates) + spindle(
@@ -164,6 +224,8 @@ def build_load(seed, level):
     )
     if gates:
         world += gallery(side, pattern(seed), ledge=ledge)
+    if keyed:
+        world = cartridge(world, reversed_seats)
     return Design(
         prompt,
         world,
@@ -180,6 +242,7 @@ def build_load(seed, level):
         substeps=8,
         settle_ms=50,
         coupled_jaws=True,
+        concealed_bodies=("cartridge",) if keyed else (),
         pad_friction=pad_friction(seed),
         sensor_profile=PROFILE,
     )

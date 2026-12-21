@@ -68,7 +68,8 @@ Add `--renderer cycles` for ray-traced views with Blender. The [calibrated visua
 | 88–95 | Keep every 5 ms mean seating load below 6 N, including the initial contact. |
 | 96–127 | Pass two covered gates before setting the seating load. Both gates independently block high or low pins. |
 | 128–159 | Small steel ledges ahead of the gates obstruct a direct change of height. The budget increases to 20 commands. |
-| From 160 | Each consecutive pair repeats the same guide and spring with different fingertip sliding friction. |
+| 160–223 | Each consecutive pair repeats the same guide and spring with different fingertip sliding friction. |
+| From 224 | A removable insert sets the second gate height and extends the underside of one marked seat by 4 mm. |
 
 The pins need at least 10.5 mm of downward travel to clear the lip. The plug has 14 mm of stroke. Only the fingertips may touch the tab. A red stop strike or contact with the housing ends the trial. Each pin must bear more than 0.05 N on its target while the hand is clear, the opening is at least 45 mm and the tip is at least 180 mm high. Maintain the seat for 250 ms. Levels 1–3 specify nominal angular tolerances of 3°, 2.5° and 2°. The physical fit is tighter at every level. Report the seed family and fraction of complete pairs solved.
 
@@ -125,6 +126,26 @@ reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
 ```
 
 Compare four controllers on the same seeds. `Sweep` always traverses the gates with the same motion. `PressSweep` chooses a trajectory from the initial press. `Ledge` checks each gate separately. `Clearance` also adjusts crossing height, final angle and release depth to reduce contact loads. See the [control experiments](../../docs/research/campaign.md#can-the-gripper-follow-the-guide-passively) before interpreting a successful trial as evidence of spatial reasoning.
+
+### Keyed cartridge
+
+The second gate and the lower 4 mm of one seat belong to the same fixed insert. When the pins must go **over** the second gate, the deeper seat lies below the teal mark. When they must go **under**, it lies below the silver mark. Both marks have the same visible height. The instruction gives this relationship to every actor.
+
+The agent needs two pieces of information. The spring response during the initial press determines the required depth. The reaction further along the turn reveals where to find that depth. Prematurely lifting onto the wrong flat face commits the choice. MuJoCo measures the final vertical support at each pin.
+
+Adjacent seeds from 224 keep the spring, pad friction, first gate and exterior fixed. The second gate and its linked seat change together. Use a group of 16 for all four gate patterns, two spring rates and two materials. Report both the episode success rate and the fraction of complete pairs solved.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 224 225 --model codex/gpt-6.3-astra --named-joints --max-calls 20 \
+  --renderer cycles-molded --save-frames --live --out runs/cartridge-astra
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 224 225 226 227 --policy examples/bayonet.py:Cartridge \
+  --save-frames --out runs/cartridge
+reasoning-bench replay runs/cartridge
+```
+
+Compare `Cartridge` with `Clearance` to test use of the second probe in seat selection. They use the same gate maneuvers. `PressSweep` ignores all observations after the initial press. The [paired controls](../../docs/research/campaign.md#linking-a-hidden-gate-to-the-final-seat) describe the differences.
 
 ## Reversing Rail
 
