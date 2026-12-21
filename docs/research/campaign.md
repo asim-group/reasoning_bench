@@ -38,12 +38,16 @@ All trials used seven arm joints and jaw aperture. No IK actions or suggested jo
 | Rated, 26–27 | [Gentle feedback, Cycles repeat](trials/flywheel-rated-cycles-001/) | 2/2 | 1/1 |
 | Fixed drag, 0–1 | [Astra, named joints, MuJoCo](trials/flywheel-astra-001/) | 0/2 | 0/1 |
 | Paired drag, 12–13 | [Astra, named joints, Cycles](trials/flywheel-paired-cycles-astra-001/) | 0/2 | 0/1 |
+| Rated, 24–25 | [Astra, named joints, MuJoCo](trials/flywheel-rated-astra-001/) | 0/2 | 0/1 |
+| Rated, 26–27 | [Astra, named joints, Cycles](trials/flywheel-rated-cycles-astra-001/) | 0/2 | 0/1 |
 
 Astra grasped and released the tab in all four early trials. For a +90° target the first two launches approached 66.38° and 101.10°. The Cycles trials approached 83.54° and 57.20°. Both the bearing condition and rendering changed between runs. Four trials cannot isolate a camera effect or establish a model success rate. The [first](trials/flywheel-astra-001/bearing.json) and [second](trials/flywheel-paired-cycles-astra-001/bearing.json) sets of saved commands missed again when the time step was halved.
 
 The original feedback probe also exceeded the rated speed by 12.4%. A smaller 7° probe kept the highest measured speed ratio at 0.873. The combined reading was 0.2 N or 0.9 N, separated by a 0.6 N threshold. Other proprioceptive readings also change. The pad readings were sufficient here. Whether an alternative passive motion could work under the speed limits remains open.
 
 On the −90° pair, replacing MuJoCo RGB with Cycles produced identical motor commands, resulting poses and coast telemetry for the Gentle controller. This checks the marker detector under two rendering conditions. The repeated episodes do not add new fixtures to the total.
+
+All four fresh rated Astra runs gripped the tab and respected the speed and drive limits. They reached [104.08° and 58.80°](trials/flywheel-rated-astra-001/bearing.json) for the +90° target and [−95.96° and −82.39°](trials/flywheel-rated-cycles-astra-001/bearing.json) for the −90° target. The nearest miss was 5.96° from the center, outside the 2.5° tolerance. Reintegrating the same commands at half the time step changed each projected angle by less than 0.06°. All four still missed.
 
 ### Physics checks
 
