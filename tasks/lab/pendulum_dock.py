@@ -29,7 +29,8 @@ class Journey:
         self.observer = observer
         self.loaded = trial.design.sensor_profile == CONTACT_PROFILE
         deadline = CONTACT_DEADLINE if self.loaded else DEADLINE
-        self.limit = round(deadline[level - 1] / (trial.dt * 1000))
+        limit_ms = trial.design.contact_deadline_ms or deadline[level - 1]
+        self.limit = round(limit_ms / (trial.dt * 1000))
         self.start = None
         self.peak = 0.0
         self.hold = self.longest = 0
@@ -79,7 +80,7 @@ class Journey:
 def layout(seed, level):
     if type(seed) is not int or seed < 0 or level not in (1, 2, 3):
         raise ValueError("Choose a nonnegative seed and a level from 1 to 3")
-    if seed in dock_damper.PAIR:
+    if dock_damper.condition(seed):
         return dock_damper.layout(seed)
     # Keep the mechanism identical across matched camera conditions.
     if look.shifted(seed):
@@ -162,10 +163,13 @@ def build(slug, seed, level):
         "Handle centre (-100,150,143) mm, size 28 by 36 by 42 mm. Open to at least 45 mm after delivery. "
         "Each command adds a 50 ms settling interval. X points right in both images."
     )
+    contact_limit = None
     if seed >= CONTACT_START:
+        if seed in dock_damper.FAST_PAIR and level == 3:
+            contact_limit = dock_damper.FAST_LIMIT_MS
         prompt = prompt.replace(
             f"{DEADLINE[level - 1]} ms after the cart first moves 0.5 mm from its start.",
-            f"{CONTACT_DEADLINE[level - 1]} ms of first hand contact above 0.1 N.",
+            f"{contact_limit or CONTACT_DEADLINE[level - 1]} ms of first hand contact above 0.1 N.",
         ) + (
             " The 250 ms check starts after a command and its settling interval."
             " Force readings have 0.1 N steps and impulses have 0.01 N s steps."
@@ -194,5 +198,6 @@ def build(slug, seed, level):
         substeps=4,
         settle_ms=50,
         sensor_profile=CONTACT_PROFILE if seed >= CONTACT_START else None,
+        contact_deadline_ms=contact_limit,
     )
-    return dock_damper.attach(design, seed) if seed in dock_damper.PAIR else design
+    return dock_damper.attach(design, seed) if dock_damper.condition(seed) else design

@@ -10,13 +10,23 @@ from math import radians
 from xml.etree import ElementTree as ET
 
 PAIR = (96, 97)
+FAST_PAIR = (98, 99)
+FAST_LIMIT_MS = 1720
 PLAY_DEG = 8.5
 DRAG = {96: 0.00016, 97: 0.0016}  # N m s/rad
 
 
+def condition(seed):
+    if seed in FAST_PAIR:
+        return "fast-free-play"
+    if seed in PAIR:
+        return "free-play"
+    return None
+
+
 def layout(seed):
     """The target and fractional insert depth match across the two dampers."""
-    if seed not in PAIR:
+    if not condition(seed):
         raise ValueError("Unknown Pendulum Dock damper")
     return 85, 66.45
 
@@ -24,6 +34,9 @@ def layout(seed):
 def attach(design, seed):
     """Equip a fresh Pendulum Dock design with the damper and its private witness."""
     goal, _ = layout(seed)
+    fast = seed in FAST_PAIR
+    if fast:
+        seed = PAIR[FAST_PAIR.index(seed)]
     root = ET.fromstring(f"<world>{design.world}</world>")
     cart = root.find(".//body[@name='cart']")
     # The 6 g disc is inside the 24 mm high carriage. Deduct its mass
@@ -58,4 +71,8 @@ def attach(design, seed):
         (goal, 150, 143, 24, brake),
         (goal, 150, 203, 54, 240),
     ]
+    if fast:
+        path = design.reference_skills["transport"]
+        path[1] = (-100, 150, 143, 28.5, 260)
+        path[-1] = (goal, 150, 170, 48, 110)
     return design

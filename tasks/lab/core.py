@@ -65,6 +65,8 @@ class Design:
     failure: Callable[[mj.MjData], str] | None = None
     # Shorter feedback intervals for tasks with freely swinging loads.
     settle_ms: int = 300
+    # Optional shorter transport window from first hand contact.
+    contact_deadline_ms: int | None = None
 
 
 def _couple_jaws(root):

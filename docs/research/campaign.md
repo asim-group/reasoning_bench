@@ -1098,6 +1098,8 @@ An immediate detour stalled after seating at most three balls on A and two on B 
 
 The CLI reproduced [both baseline failures](trials/four-deflect-001/) on seed 0. [The recovery controller](trials/four-deflect-stalled-001/) solved all six development trials on seeds 0–2 with 308–442 commands. We replayed all eight motor streams.
 
+On the [60 held-out Deflect episodes](trials/four-deflect-test-001/) the frozen recovery controller solved **49/60 episodes and 19/30 pairs** at the original 1 ms step. It solved 8/15 compact pairs and 11/15 spread pairs. Eleven runs exhausted their 1,200 commands. We replayed all 60 motor histories locally. The compact record includes the outcomes and action digests, with the full motor arrays retained locally.
+
 The table compares the original 1 ms commands with 0.5 ms integration. A frozen run stops at the last recorded command. A feedback run takes fresh images and can change the commands and duration.
 
 | Controller | Original recording | Frozen at 0.5 ms | Fresh feedback at 0.5 ms | Frozen on opposite twin at 1 ms |
@@ -1255,7 +1257,15 @@ The [concealed damper](../../tasks/lab/#concealed-rotary-damper) shares the same
 | --- | --- |
 | ![Red marker 50.96 pixels from the cart](trials/pendulum-damper-001/pendulum-dock-0096/observation-4-1.png) | ![Red marker 42.84 pixels from the cart](trials/pendulum-damper-001/pendulum-dock-0097/observation-4-1.png) |
 
-Both cameras matched at reset and after each of the first three commands. The [seven-command controller](trials/pendulum-damper-001/) then moved the cart toward −10 mm in 380 ms. The two images above led it to use different approaches to the final mark. It held both cases for 375.5 ms. At 0.5 and 0.25 ms integration, the matching commands passed all four trials and the [exchanged finishes](trials/pendulum-damper-001/crossed.json) missed all four. This is evidence for one successful strategy. It leaves open whether a single robust trajectory can solve both loads.
+Both cameras matched at reset and after each of the first three commands. The [seven-command controller](trials/pendulum-damper-001/) then moved the cart toward −10 mm in 380 ms. The two images above led it to use different approaches to the final mark. It held both cases for 375.5 ms. At 0.5 and 0.25 ms integration, the matching commands passed all four trials and the [exchanged finishes](trials/pendulum-damper-001/crossed.json) missed all four.
+
+The [Cycles policy run](trials/pendulum-damper-cycles-002/) held both loads. The two measured separations were [50.94 px](trials/pendulum-damper-cycles-002/pendulum-dock-0096/observation-4-1.png) and [42.66 px](trials/pendulum-damper-cycles-002/pendulum-dock-0097/observation-4-1.png). An initial renderer attempt stopped before inference because the cable exporter expected a material on a fixed joint coupling. The exporter now skips tendons without a spatial path.
+
+### Can a fixed trajectory bypass the damper?
+
+**Yes, on both deadlines.** The [first blind control](trials/pendulum-damper-blind-001/) prepositions the jaws with 0.5 mm clearance, then closes during a 1,500 ms transfer. The bar peaks at 5.28°, below the 8.5° of free travel. Both loads passed at both integration steps, with [at least 20 ms remaining](trials/pendulum-damper-blind-001/margins.json).
+
+Seeds 98–99 preserve the mechanism and shorten the level 3 deadline from 1,950 to 1,720 ms. A [retimed glide](trials/pendulum-fast-glide-001/) exhausted the clock on both, while the [seven-command visual policy](trials/pendulum-fast-001/) held both after a shorter withdrawal. A further search found a [four-command solution without observations](trials/pendulum-fast-correction-001/). It drives 1 mm past the goal and sweeps back 7.5 mm during withdrawal. The bar peaks at 6.97° and the rotor remains idle. The smallest [margins](trials/pendulum-fast-correction-001/margins.json) across both integrations were 7.25 ms of time and 0.060° of angle. These controls are calibrated on the same pair. A tight deadline can test precise braking while leaving the hidden resistance irrelevant to a successful strategy.
 
 ### A shortcut before the timer starts
 

@@ -70,3 +70,101 @@ class Policy(dock.Policy):
             return "stop"
         self.index += 1
         return self.path[self.index - 1].copy()
+
+
+class BlindGlide:
+    """Open-loop control for the 85 mm target with the 1950 ms contact clock.
+
+    Pre-close around the 28 mm handle with 0.5 mm total clearance, then
+    progressively grip during one slow, smooth transport. At this timing
+    the pendulum stays inside the free play. The final wrist posture is
+    halfway between the two calibrated poses, high enough to withdraw.
+    This is a fixed four-command schedule, including its initial approach.
+    """
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        low = dock.stroke(85, 110, 54)
+        high = dock.stroke(85, 110, 54, True)
+        withdraw = [(a + b) / 2 for a, b in zip(low[:7], high[:7])]
+        self.path = iter(
+            [
+                dock.stroke(-100, 560, 60),
+                dock.stroke(-100, 260, 28.5),
+                dock.stroke(85, 1500, 24),
+                [*withdraw, 54, 110],
+            ]
+        )
+
+    def act(self, obs):
+        return next(self.path, "stop")
+
+
+def _short_withdrawal(gap):
+    """Raise the wrist about 27 mm along the two calibrated joint postures."""
+    low = dock.stroke(85, 110, gap)
+    high = dock.stroke(85, 110, gap, True)
+    angles = [0.55 * a + 0.45 * b for a, b in zip(low[:7], high[:7])]
+    return [*angles, gap, 110]
+
+
+class Fast(Policy):
+    """Pre-position the fingers and withdraw less far for a shorter contact budget.
+
+    The seven commands use the same mid-transfer optical decision as Policy.
+    The initial approach leaves 0.5 mm total clearance around the handle.
+    The 12 mm probe closes the fingers while starting the transfer.
+    """
+
+    def reset(self):
+        super().reset()
+        self.path[1] = dock.stroke(-100, 260, 28.5)
+
+    def act(self, obs):
+        if self.index == 6:
+            self.path[6] = _short_withdrawal(48)
+        return super().act(obs)
+
+
+class RetimedGlide(BlindGlide):
+    """Blind four-command control calibrated for an 1800 ms contact budget.
+
+    Looser fingers delay contact slightly. A shorter stroke and smaller
+    withdrawal reduce elapsed time further. The 1720 ms condition tests
+    how far this fixed calibration transfers.
+    """
+
+    def reset(self):
+        self.path = iter(
+            [
+                dock.stroke(-100, 560, 60),
+                dock.stroke(-100, 260, 30),
+                dock.stroke(85, 1460, 26),
+                _short_withdrawal(47),
+            ]
+        )
+
+
+class BlindCorrection(BlindGlide):
+    """Fixed glide and a 7.5 mm lateral correction during withdrawal.
+
+    Approach 1 mm beyond the goal. Open the jaws while moving back
+    toward the starting side and raising the wrist. The changing finger
+    contact brakes the cart. This is a calibrated four-command bypass
+    of the 1720 ms condition. It reads no camera or force observations.
+    """
+
+    def reset(self):
+        low = dock.stroke(78.5, 100, 45.5)
+        high = dock.stroke(78.5, 100, 45.5, True)
+        withdraw = [0.55 * a + 0.45 * b for a, b in zip(low[:7], high[:7])]
+        self.path = iter(
+            [
+                dock.stroke(-100, 560, 60),
+                dock.stroke(-100, 260, 30),
+                dock.stroke(86, 1380, 26.5),
+                [*withdraw, 45.5, 100],
+            ]
+        )

@@ -18,7 +18,14 @@ from lab.pads import PadFeedback
 from lab.pendulum_dock import CART_MASS, Journey, build, layout
 from PIL import Image
 
-from examples.pendulum_damper import Policy, offset_px
+from examples.pendulum_damper import (
+    BlindCorrection,
+    BlindGlide,
+    Fast,
+    Policy,
+    RetimedGlide,
+    offset_px,
+)
 from reasoning_bench.policies import load_policy
 
 
@@ -52,7 +59,7 @@ class DamperTests(unittest.TestCase):
         self.assertEqual(*snapshots)
 
     def test_only_the_damper_pair_has_a_rotor(self):
-        for seed in [0, 32, 64, 95, 98]:
+        for seed in [0, 32, 64, 95, 100]:
             design = build("pendulum-dock", seed, 3)
             self.assertNotIn("rotor", design.world)
         a, b = damper.PAIR
@@ -137,3 +144,87 @@ class DamperTests(unittest.TestCase):
                 self.assertEqual(result["success"], i == j)
                 self.assertTrue(result["journey"]["handle_contact"])
                 self.assertFalse(result["physics"]["external"])
+
+
+class BlindGlideTests(unittest.TestCase):
+    def test_shorter_clock_keeps_the_same_physical_pair(self):
+        for normal, fast in zip(damper.PAIR, damper.FAST_PAIR, strict=True):
+            control = build("pendulum-dock", normal, 3)
+            rotated = build("pendulum-dock", fast, 3)
+            self.assertEqual(control.world, rotated.world)
+            self.assertEqual(control.tendons, rotated.tendons)
+            self.assertEqual(control.cameras, rotated.cameras)
+            self.assertEqual(control.prompt.replace("1950 ms", "1720 ms"), rotated.prompt)
+            for level in (1, 2):
+                self.assertIsNone(build("pendulum-dock", fast, level).contact_deadline_ms)
+            self.assertEqual(rotated.contact_deadline_ms, 1720)
+
+    def test_two_blind_approaches_miss_and_a_third_solves_without_engagement(self):
+        for actor in (BlindGlide(), RetimedGlide(), BlindCorrection()):
+            actions = [actor.act(None) for _ in range(4)]
+            self.assertEqual(actor.act(None), "stop")
+            for seed in damper.FAST_PAIR:
+                with self.subTest(seed=seed, actor=type(actor).__name__):
+                    result = run(
+                        "pendulum-dock",
+                        seed,
+                        3,
+                        interface="servo",
+                        model="script",
+                        camera_only=True,
+                        actions=actions,
+                    )
+                    self.assertLess(result["journey"]["peak_swing_deg"], damper.PLAY_DEG)
+                    if isinstance(actor, BlindCorrection):
+                        self.assertTrue(result["success"])
+                        self.assertGreaterEqual(result["journey"]["longest_hold_ms"], 250)
+                        self.assertLess(result["journey"]["elapsed_ms"], 1720)
+                    else:
+                        self.assertEqual(result["reason"], "transport_deadline")
+
+    def test_fast_witness_and_its_opposite_respond_to_the_image(self):
+        paths = [commands(Fast(), synthetic(x)) for x in (297, 289)]
+        self.assertEqual(paths[0][:4], paths[1][:4])
+        self.assertNotEqual(paths[0][4], paths[1][4])
+        for i, seed in enumerate(damper.FAST_PAIR):
+            for j, path in enumerate(paths):
+                result = run(
+                    "pendulum-dock",
+                    seed,
+                    3,
+                    interface="servo",
+                    model="script",
+                    camera_only=True,
+                    actions=path,
+                )
+                self.assertEqual(result["success"], i == j)
+
+    def test_schedule_uses_no_observations(self):
+
+        actor = BlindGlide()
+        path = [actor.act(None) for _ in range(4)]
+        self.assertEqual(actor.act(None), "stop")
+        actor.reset()
+        self.assertEqual(path, [actor.act({}) for _ in range(4)])
+        self.assertEqual([p[-2:] for p in path], [[60, 560], [28.5, 260], [24, 1500], [54, 110]])
+
+    def test_glide_solves_both_without_engaging_the_damper(self):
+
+        for seed in damper.PAIR:
+            for dt in (0.002, 0.001):
+                with self.subTest(seed=seed, dt=dt):
+                    actor = BlindGlide()
+                    result = run(
+                        "pendulum-dock",
+                        seed,
+                        3,
+                        interface="servo",
+                        model="script",
+                        camera_only=True,
+                        dt=dt,
+                        actions=[actor.act(None) for _ in range(4)],
+                    )
+                    self.assertTrue(result["success"])
+                    self.assertTrue(result["journey"]["handle_contact"])
+                    self.assertLess(result["journey"]["peak_swing_deg"], damper.PLAY_DEG)
+                    self.assertFalse(result["physics"]["external"])

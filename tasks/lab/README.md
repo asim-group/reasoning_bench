@@ -95,6 +95,10 @@ reasoning-bench run --task pendulum-dock --interface servo --level 3 --camera-on
 
 The [calibrated example](../../examples/pendulum_damper.py) reads the distance between the blue cart and the red marker after the fourth command. Use `--policy examples/pendulum_damper.py:Policy` in place of the model flag to try it. This condition scores separately from the free pendulum.
 
+Seeds **98 and 99** use the same physical pair. At level 3 the clock allows 1,720 ms from first contact, including the 250 ms hold. Levels 1 and 2 retain the ordinary contact deadlines. Use `--policy examples/pendulum_damper.py:Fast` for the shorter visual sequence.
+
+**A fixed motion can solve both loads.** The `BlindGlide` example stays inside the free play on seeds 96–97. It runs out of time on 98–99. The `BlindCorrection` example moves back 7.5 mm while opening and lifting the jaws, and passes both shorter trials. These results show the value of precise motion control. Success alone cannot establish that an agent inferred the hidden resistance.
+
 ## Moving Catch
 
 The orange handle and its brass foot hold back the blue carriage. Lifting the handle starts the clock. The robot must drop the same object into the moving cup, then get its fingers out of the way. A second damper on the far rail can slow the carriage after the pickup. At level 3 an upright foot has only 8 mm of clearance on each side.
