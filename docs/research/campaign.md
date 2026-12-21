@@ -1054,6 +1054,12 @@ reasoning-bench run --task four-marbles --interface servo --camera-only --robot 
 reasoning-bench replay runs/corner-test
 ```
 
+#### Direct model control on the interior tray
+
+On seed 0 under skylight, [Astra](trials/four-stagger-astra-001/) issued 64 requests across two matched inertia trials. We [verified 188 camera exposures](trials/four-stagger-astra-001/audit.json), including history. A exceeded the workspace limit on tick 194 with two balls seated. B reached 0.18046 N m at a handle on tick 196 with one seated. The [same commands at half the timestep](trials/four-stagger-astra-001/refine.json) triggered both limits again. A had one ball seated at that resolution. The [scripted release controller](trials/four-stagger-sky-unwedge-001/) solved both cases with the same camera and wrist sensors in 224 and 183 ticks. Astra also received the public tray estimate.
+
+Under diffuse lighting, the [original controller](trials/four-stagger-diffuse-001/) exhausted 1,200 ticks on A with three seated and finished B in 192 ticks. The [release controller](trials/four-stagger-unwedge-001/) solved both, taking 242 ticks on A and 310 on B. This is one pair and the intervention can cost time even when it works.
+
 ### Cycles policy camera
 
 The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.

@@ -1,0 +1,160 @@
+{
+  "version": "0.11.0",
+  "protocol": "four-marbles-servo-v1",
+  "task": "four-marbles",
+  "occlusion": "none",
+  "privileged": false,
+  "camera_only": true,
+  "rgb": true,
+  "maze": "stagger",
+  "camera": "skylight",
+  "ball": "paired",
+  "wrist_sensors": true,
+  "union_deck": true,
+  "robot": "urdf",
+  "arm": {
+    "base_link": "base_link",
+    "ee_link": "gripper_link",
+    "home": [
+      0.0,
+      0.65,
+      0.15,
+      0.77080284,
+      1.61946949
+    ],
+    "joints": [
+      {
+        "name": "shoulder_pan",
+        "type": "revolute",
+        "xyz": [
+          0.0388353,
+          -8.97657e-09,
+          0.0624
+        ],
+        "rpy": [
+          3.14159,
+          4.18253e-17,
+          -3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.91986,
+        "upper": 1.91986
+      },
+      {
+        "name": "shoulder_lift",
+        "type": "revolute",
+        "xyz": [
+          -0.0303992,
+          -0.0182778,
+          -0.0542
+        ],
+        "rpy": [
+          -1.5708,
+          -1.5708,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.74533,
+        "upper": 1.74533
+      },
+      {
+        "name": "elbow_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.11257,
+          -0.028,
+          1.73763e-16
+        ],
+        "rpy": [
+          -3.63608e-16,
+          8.74301e-16,
+          1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.69,
+        "upper": 1.69
+      },
+      {
+        "name": "wrist_flex",
+        "type": "revolute",
+        "xyz": [
+          -0.1349,
+          0.0052,
+          3.62355e-17
+        ],
+        "rpy": [
+          4.02456e-15,
+          8.67362e-16,
+          -1.5708
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -1.65806,
+        "upper": 1.65806
+      },
+      {
+        "name": "wrist_roll",
+        "type": "revolute",
+        "xyz": [
+          5.55112e-17,
+          -0.0611,
+          0.0181
+        ],
+        "rpy": [
+          1.5708,
+          0.0486795,
+          3.14159
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "lower": -2.74385,
+        "upper": 2.84121
+      }
+    ],
+    "native": "so101",
+    "asset_sha256": "3c487a93a51b321a9412fae379e1fef3d528e5e916a8878d36adee1b9b1dc42a",
+    "pairing": "identical",
+    "passive_pitch": true
+  },
+  "robot_sha256": "8dc767f8db2be0454d228f68dc68b6034f5bb01b4b2d7e28ab34b7cb5ec2f792",
+  "track": "servo",
+  "budget": 1200,
+  "split": "custom",
+  "seeds": [
+    0
+  ],
+  "case_ids": [
+    "fs-0000-A",
+    "fs-0000-B"
+  ],
+  "policy": "codex/gpt-6.3-astra",
+  "tray_estimate": true,
+  "builtin": null,
+  "prompt": "Grasp both handles, lift the tray and settle one orange marble in each of the four shallow teal pockets inside the tray. Keep all four still at the same time with the tray raised.",
+  "prompt_sha256": "d287c1c36df0eb784904423c8f178f2ffbdffcd45a45979a2dd0ac9394fface5",
+  "canonical_prompt": true,
+  "instructions": "The two SO-101 arms start at home, aligned with the handles with the couplings disengaged. Return [left_grip, right_grip, *left_deltas, *right_deltas] every 50 ms. Positive grip latches, zero holds, negative releases. Both must latch before moving. Give five joint target increments per arm in robot.joint_names order, each within \u00b10.05 rad added to robot.target_rad. The motors interpolate linearly over 50 ms. Proprioception gives [left_height, right_height, tray_height, roll, pitch, roll_rate, pitch_rate] in metres, radians and seconds. Positive pitch rolls right, positive roll rolls down. Raise the tray 40\u201372 mm. Keep it clear of the stand. Each pad_jacobian maps five encoder increments to [x,y,z,rx,ry,rz] in mm and radians. Follow the four orange marbles and recessed seats in the overhead RGB view. The tray interior is 216 mm across. rgb_history contains up to two preceding frames, oldest first. frame_times_ms includes the current rgb. Hold one marble in each seat within 4.5 mm of center and below 15 mm/s simultaneously for 400 ms. Return stop to finish.",
+  "versions": {
+    "python": "3.12.13",
+    "mujoco": "3.14.0",
+    "numpy": "2.5.5"
+  }
+}
