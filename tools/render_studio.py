@@ -22,6 +22,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
+BAYONET_HARDWARE = ("bayonet-machined-v1", "bayonet-molded-v1")
 LAB_CAMERAS = {"top": "top", "side": "side", "inspection": "detail"}
 
 # Linear reflectance, metallic fraction, roughness and clear coat weight.
@@ -943,7 +944,7 @@ def machine_ledge(replay, objects):
 def bayonet_finish(replay, objects):
     """Apply only after the fixed pedestal has been recognized."""
     specs, poses = replay["objects"], replay["frames"][0]
-    ledge = replay.get("hardware") == "bayonet-machined-v1"
+    ledge = replay.get("hardware") in BAYONET_HARDWARE
     if ledge:
         machine_ledge(replay, objects)
     for side in range(2):
@@ -1054,7 +1055,7 @@ def uses_machined_rail(replay):
     """Existing replays retain the original hardware, regardless of light or lens."""
     if "hardware" not in replay:
         return False
-    if replay.get("hardware") == "bayonet-machined-v1":
+    if replay.get("hardware") in BAYONET_HARDWARE:
         return False
     if replay.get("hardware") != "rail-machined-v1":
         raise ValueError(f"Unknown replay hardware {replay['hardware']!r}")
@@ -1348,6 +1349,134 @@ def studio(samples, width, fps, task, view="studio", *, load_rig=False, dock_win
     return scene
 
 
+def ledge_grip(objects, specs):
+    """Handle and jaw finishes in object-local metres. Leave supplier meshes intact."""
+    for obj, spec in zip(objects, specs, strict=True):
+        if obj is None:
+            continue
+        plug = spec["name"] == "handle" and spec["body"] == "plug"
+        pad = spec.get("mesh") == "finger_graphite"
+        alloy = spec.get("mesh") == "finger_alloy"
+        if not (plug or pad or alloy):
+            continue
+        if plug:
+            edge = obj.modifiers[0]
+            edge.width = 0.00225
+            edge.segments = 8
+            obj.modifiers.new("Flat lands", "WEIGHTED_NORMAL").keep_sharp = True
+            mat = material("trim_grip", lab=True).copy()
+        else:
+            mat = obj.active_material.copy()
+        obj.material_slots[0].link = "OBJECT"
+        obj.material_slots[0].material = mat
+        molded_finish(mat.node_tree, plug, pad)
+
+
+def molded_finish(tree, plug, pad):
+    """Fixed molded finish using only the supplied mesh frame."""
+    bsdf = tree.nodes["Principled BSDF"]
+
+    def node(kind):
+        return tree.nodes.new("ShaderNode" + kind)
+
+    def connect(output, input_):
+        if isinstance(output, (int, tuple, float)):
+            input_.default_value = output
+        else:
+            tree.links.new(output, input_)
+
+    def math(op, x, y=0):
+        n = node("Math")
+        n.operation = op
+        connect(x, n.inputs[0])
+        connect(y, n.inputs[1])
+        return n.outputs[0]
+
+    def mix(a, b, mask):
+        n = node("MixRGB")
+        connect(mask, n.inputs[0])
+        connect(a, n.inputs[1])
+        connect(b, n.inputs[2])
+        return n.outputs[0]
+
+    def noise(freq):
+        n = node("TexNoise")
+        n.inputs["Scale"].default_value = freq
+        n.inputs["Detail"].default_value = 2.3
+        connect(pos, n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def bump(signal, distance, previous=None):
+        n = node("Bump")
+        n.inputs["Strength"].default_value = 0.60
+        n.inputs["Distance"].default_value = distance
+        connect(signal, n.inputs["Height"])
+        if previous is not None:
+            connect(previous, n.inputs["Normal"])
+        return n.outputs["Normal"]
+
+    pos = node("TexCoord").outputs["Object"]
+    sep = node("SeparateXYZ")
+    connect(pos, sep.inputs[0])
+    x, y, z = sep.outputs
+    if plug:
+        # Fine-grained flame-orange polymer with a shallow split line below the cap.
+        split = math("ABSOLUTE", math("SUBTRACT", z, 0.0138))
+        groove = math("MAXIMUM", 0, math("SUBTRACT", 1, math("MULTIPLY", split, 2400)))
+        fleck = noise(710)
+        colour = mix((0.74, 0.124, 0.006, 1), (0.90, 0.195, 0.015, 1), noise(604))
+        connect(mix(colour, (0.29, 0.048, 0.005, 1), groove), bsdf.inputs["Base Color"])
+
+        # Tooling line around the inset molded top, represented in normals only.
+        dx = math("MAXIMUM", 0, math("SUBTRACT", math("ABSOLUTE", x), 0.007))
+        dy = math("MAXIMUM", 0, math("SUBTRACT", math("ABSOLUTE", y), 0.011))
+        radius = math("SQRT", math("ADD", math("MULTIPLY", dx, dx), math("MULTIPLY", dy, dy)))
+        border = math("SUBTRACT", radius, 0.0033)
+        # A shallow radius between the polished top rim and pebbled center.
+        t = math("MULTIPLY", math("ADD", border, 0.00040), 1250)
+        relief = math("MINIMUM", 1, math("MAXIMUM", t, 0))
+        # A deeper matte grain on the inset and a burnished rim where the finish frequently rubs.
+        rough = math("ADD", 0.35, math("MULTIPLY", noise(158), 0.18))
+        gloss = math("MULTIPLY", 0.15, math("SUBTRACT", 1, relief))
+        connect(math("ADD", rough, gloss), bsdf.inputs["Roughness"])
+        normal = bump(fleck, 0.00015)
+        normal = bump(relief, 0.00053, normal)
+        normal = bump(math("SUBTRACT", 1, groove), 0.00020, normal)
+        connect(normal, bsdf.inputs["Normal"])
+        connect(math("MULTIPLY", 0.070, relief), bsdf.inputs["Coat Weight"])
+        bsdf.inputs["Coat Roughness"].default_value = 0.37
+        bsdf.inputs["IOR"].default_value = 1.475
+    elif pad:
+        # Align micro-ribs to the pad height in the original compiled mesh frame.
+        h = math("ADD", math("MULTIPLY", y, 0.967), math("MULTIPLY", z, 0.254))
+        rib = math("SINE", math("MULTIPLY", h, tau / 0.00245))
+        groove = math("MAXIMUM", 0, math("MULTIPLY", math("SUBTRACT", rib, 0.4), 1.667))
+        colour = mix((0.022, 0.028, 0.030, 1), (0.072, 0.081, 0.090, 1), noise(600))
+        connect(mix(colour, (0.007, 0.008, 0.009, 1), groove), bsdf.inputs["Base Color"])
+        connect(math("ADD", 0.43, math("MULTIPLY", noise(265), 0.19)), bsdf.inputs["Roughness"])
+        normal = bump(noise(1290), 0.00010)
+        normal = bump(math("SUBTRACT", 1, groove), 0.00029, normal)
+        connect(normal, bsdf.inputs["Normal"])
+        bsdf.inputs["Coat Weight"].default_value = 0
+        bsdf.inputs["Metallic"].default_value = 0
+    else:
+        connect(math("ADD", 0.23, math("MULTIPLY", noise(162), 0.20)), bsdf.inputs["Roughness"])
+        line = node("VectorMath")
+        line.operation = "MULTIPLY"
+        connect(pos, line.inputs[0])
+        line.inputs[1].default_value = (75, 85, 1800)
+        scratch = node("TexNoise")
+        scratch.inputs["Scale"].default_value = 1
+        connect(line.outputs[0], scratch.inputs["Vector"])
+        bsdf.inputs["Metallic"].default_value = 0.84
+        normal = bump(scratch.outputs["Fac"], 0.000015)
+        edge = node("Bevel")
+        edge.inputs["Radius"].default_value = 0.00027
+        edge.samples = 4
+        connect(normal, edge.inputs["Normal"])
+        connect(edge.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -1367,7 +1496,7 @@ def main(argv):
     args = parser.parse_args(argv)
     with args.source.open(encoding="utf-8") as file:
         replay = json.load(file)
-    if replay.get("hardware") == "bayonet-machined-v1":
+    if replay.get("hardware") in BAYONET_HARDWARE:
         replay = bayonet_optical_scene(replay)
     machined = uses_machined_rail(replay)
     frames = replay["frames"]
@@ -1491,6 +1620,8 @@ def main(argv):
     if task == "lab":
         join_fixture_faces(replay, objects)
         join_bayonet_pedestal(replay, objects)
+        if replay.get("hardware") == "bayonet-molded-v1":
+            ledge_grip(objects, replay["objects"])
         if machined:
             machine_rail(replay, objects)
     for i in indices:

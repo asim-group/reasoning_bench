@@ -84,11 +84,13 @@ def parser():
             "cycles-window",
             "cycles-lens",
             "cycles-machined",
+            "cycles-molded",
             *KEEPER_CAMERAS,
         ),
         help="Policy camera renderer. Pendulum Dock and Reversing Rail support cycles-window. "
         "Reversing Rail supports cycles-lens at f/3.2 and cycles-machined with recessed bearings. "
-        "Bayonet seeds from 128 support cycles-machined with enclosed guides. "
+        "Bayonet seeds from 128 support cycles-machined with enclosed guides and "
+        "cycles-molded with a textured handle and gripper. "
         "Covered Spring Latch offers workshop, stereo or benchpair with a matte backdrop.",
     )
     evaluate.add_argument(
@@ -525,6 +527,8 @@ def dispatch(args):
         and args.task not in lab_cli.DOCK_TASKS
     ):
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
+    if args.command == "run" and args.renderer == "cycles-molded" and args.task != "bayonet":
+        raise ValueError("Molded hardware requires Bayonet")
     if (
         args.command == "run"
         and args.renderer in ("cycles-lens", "cycles-machined")

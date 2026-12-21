@@ -1248,6 +1248,8 @@ python -m tools.audit_bayonet_ledge --rim-only --out runs/rim.json
 
 These are the policy PNGs on seed 128. The new guard eliminates the dark radial seams. [Camera checks](trials/bayonet-ledge-001/optics.json) found that none of 4,024,320 primary rays reached a concealed gate through the guard, yet changing the inserts still changed pixel values. Omitting the inserts from the optical scene removed that clue. All 16 images across four layouts, two matched poses and two views agreed pixel for pixel within each pose and view. Subsequent contact can change the pose. Neither the surface finish nor the optics have been matched against a physical fixture.
 
+The [machined camera run](trials/bayonet-ledge-machined-001/) delivered 120 exposures on seeds 128–131. All four joint trajectories matched the original Cycles trials. The [molded finish study](trials/bayonet-ledge-molded-001/materials.json) kept the lens, lighting and poses fixed while varying the tab and finger materials. Both views at reset and after four commands in the integrated renderer matched the selected prototype pixel for pixel on seed 128. The [contact check](trials/bayonet-ledge-molded-001/geometry.json) measured 0.043 mm maximum MuJoCo penetration versus 0.086 mm visual overlap, at most 0.21 pixels in these views. The grip bevel lies outside the contact patch. The fine rubber ribs and finish are visual details.
+
 ### Joint names in the model reply
 
 With [named servo commands](../../tasks/lab/README.md), Astra solved [both spring trials](trials/bayonet-load-named-astra-001/) and overloaded [both fragile seats](trials/bayonet-fragile-named-astra-001/). The 5 ms reactions at termination were 6.52 and 6.09 N against a 6 N limit. Every submitted command in these four trials passed validation. These are fresh model trials, so the change in outcomes cannot be attributed to the schema alone.
@@ -1271,6 +1273,10 @@ The [paired material test](../../tasks/lab/#fingertip-friction) repeats each lay
 An independent reviewer found another shortcut. The rounded left pad reading after pressing was 9.2–9.3 N on one material and 9.7–9.8 N on the other. [Selecting a trajectory once](trials/bayonet-grip-sweep-001/press-selection.json) from that reading and the spring response recovered 16/16 retrospectively. The `PressSweep` controller reproduced each selected command using only the reset image and fourth-command readings. The two camera hashes matched across all 16 cases for the first three decisions. After clamping, two distinct image pairs appeared. This calibration result leaves open how well it transfers. The task still admits success without reacting to the individual gates.
 
 The [clearance calibration](trials/bayonet-ledge-001/calibration.json) raised the crossing by 0.5 mm, shortened the final wrist turn by 0.2° and opened the jaws 0.4 mm lower. Across eight layouts and three solver settings the revised controller avoided all ledge contacts and reduced the highest 5 ms seat reaction from 20.93 N to 5.19 N. Each test reused the recorded initial image and recomputed pad readings during motion. All used one seat order and one turn direction.
+
+[Clearance](trials/bayonet-grip-clearance-001/) solved all 16 material cases with live observations. On seeds 176–191, [PressSweep](trials/bayonet-grip-press-transfer-001/) solved 16/16 with the opposite seat order, again using no readings after the press. These results rule out using this family alone as a test of feedback during the turn.
+
+With the machined cameras and named joint targets, [Astra](trials/bayonet-grip-machined-astra-001/) solved both 160 and 161 in 20 and 12 commands respectively. Both use a soft spring and both gates allow the high path. [Frozen replays](trials/bayonet-grip-machined-astra-001/clearance.json) reproduced both successes at 0.125 ms and with firmer guides. The 5 ms peak seat forces across all six simulations ranged from 3.72 to 5.06 N.
 
 ## Reversing Rail
 

@@ -104,6 +104,12 @@ In the [covered guide](bayonet_load.py), a gate rising from the base lets the pi
 
 For seeds from 128, add `--renderer cycles-machined` to send the policy two ray-traced views of a continuous metal guard. The four internal gate blocks remain active in MuJoCo. Blender omits them from the optical scene to prevent indirect lighting from revealing the configuration before motion. The [camera comparison](../../docs/research/campaign.md#enclosed-guide-cameras) covers reset and the first press.
 
+Use `--renderer cycles-molded` for the same views with a rounded resin grip, ribbed pad shading and brushed metal fingers. The grip keeps its 28 × 36 × 38 mm exterior dimensions. Its drawing has a 2.25 mm edge radius. The contact model still uses flat faces and square edges. Both renderers require local Blender.
+
+| Before turning | Under compression |
+| --- | --- |
+| ![Molded orange grip and enclosed guides](../../docs/research/trials/bayonet-ledge-molded-001/bayonet-0128/observation-0-0.png) | ![Panda pads pressing the grip](../../docs/research/trials/bayonet-ledge-molded-001/bayonet-0128/observation-4-1.png) |
+
 ### Fingertip friction
 
 Run groups of 16 starting at 160. Each block crosses two pad materials with all four gate arrangements and both spring rates. In each pair the only physical change is the sliding coefficient at both pads, 0.7 or 1.1 in shuffled order. The coefficient is hidden. These are synthetic values for a sensitivity test. They have no measured correspondence to a particular rubber compound.

@@ -13,7 +13,7 @@ from PIL import Image
 
 from . import agents, assembly, ballast_bridge, dock_sensor, key_enclosure, pucks
 from . import named_joints as named
-from .cameras import camera_data
+from .cameras import GUIDE_VIEWS, camera_data
 from .catalog import DOCK_TASKS, SERVO_TASKS, build
 from .core import Trial, frame_workbench
 from .dock_exposure import INTERVAL_MS, DockExposure
@@ -23,6 +23,7 @@ from .pads import PadFeedback, TransientPads
 
 BRIDGES = ("ballast-bridge", "load-share")
 MOMENT_TASKS = (*BRIDGES, "inertial-trim")
+CYCLES = ("cycles", "cycles-window", "cycles-lens", *GUIDE_VIEWS)
 
 
 def dump(file, data):
@@ -437,17 +438,16 @@ def run(
         raise ValueError("These agents require --interface servo --camera-only")
     if renderer == "cycles-window" and slug not in DOCK_TASKS:
         raise ValueError("Window lighting requires Pendulum Dock or Reversing Rail")
-    ledge = renderer == "cycles-machined" and slug == "bayonet"
+    ledge = renderer in GUIDE_VIEWS and slug == "bayonet"
+    if renderer == "cycles-molded" and not ledge:
+        raise ValueError("Molded hardware requires Bayonet")
     if ledge and seed < 128:
-        raise ValueError("Machined Bayonet hardware requires seeds from 128")
+        raise ValueError("Enclosed Bayonet guides require seeds from 128")
     if renderer in ("cycles-lens", "cycles-machined") and slug != "reversing-rail" and not ledge:
         raise ValueError("The fixed lens requires Reversing Rail")
     if renderer not in (
         "mujoco",
-        "cycles",
-        "cycles-window",
-        "cycles-lens",
-        "cycles-machined",
+        *CYCLES,
         *KEEPER_CAMERAS,
     ):
         raise ValueError("Unknown camera renderer")
@@ -803,17 +803,12 @@ def run(
                         from .keeper_camera import render
 
                         images = render(source, views)
-                    elif rgb and renderer in (
-                        "cycles",
-                        "cycles-window",
-                        "cycles-lens",
-                        "cycles-machined",
-                    ):
+                    elif rgb and renderer in CYCLES:
                         from .cameras import cycles
 
                         lighting = {}
                         if ledge:
-                            lighting["ledge"] = True
+                            lighting["guide"] = renderer
                         elif renderer != "cycles":
                             lighting["window"] = True
                             if renderer in ("cycles-lens", "cycles-machined"):
@@ -824,20 +819,10 @@ def run(
                     elif rgb:
                         images = [picture(source, view) for view in views]
                     if exposures is not None and step:
-                        earlier = exposures.earlier(
-                            t,
-                            "cycles"
-                            if renderer in ("cycles-window", "cycles-lens", "cycles-machined")
-                            else renderer,
-                        )
+                        earlier = exposures.earlier(t, "cycles" if renderer in CYCLES else renderer)
                         if earlier is None:
                             raise ValueError("Missing the earlier side exposure")
-                        if renderer in (
-                            "cycles",
-                            "cycles-window",
-                            "cycles-lens",
-                            "cycles-machined",
-                        ):
+                        if renderer in CYCLES:
                             images.extend(cycles(earlier, ["side"], **lighting))
                         else:
                             images.append(picture(earlier, "side"))

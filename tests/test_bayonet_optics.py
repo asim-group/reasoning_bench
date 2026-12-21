@@ -9,18 +9,31 @@ from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from lab.experiment import run
 from PIL import Image
 
 from reasoning_bench.cli import main
 
 
 class BayonetOpticsTests(unittest.TestCase):
-    def test_machined_views_require_the_ledge_and_share_its_hardware(self):
+    def test_molded_finish_requires_a_bayonet_handle(self):
+        with self.assertRaisesRegex(ValueError, "Molded hardware"):
+            run("reversing-rail", 128, 3, renderer="cycles-molded")
+
+    def test_guide_views_require_the_ledge_and_share_its_hardware(self):
+        for mode, marker in (
+            ("cycles-machined", "bayonet-machined-v1"),
+            ("cycles-molded", "bayonet-molded-v1"),
+        ):
+            with self.subTest(mode=mode):
+                self.check_view(mode, marker)
+
+    def check_view(self, mode, marker):
         views = []
 
         def blender(cmd, **kwargs):
             scene = json.loads(Path(cmd[cmd.index("--") + 1]).read_text())
-            self.assertEqual(scene["hardware"], "bayonet-machined-v1")
+            self.assertEqual(scene["hardware"], marker)
             self.assertNotIn("lighting", scene)
             self.assertNotIn("lens", scene)
             views.append(cmd[cmd.index("--view") + 1])
@@ -40,7 +53,7 @@ class BayonetOpticsTests(unittest.TestCase):
                 "--task",
                 "bayonet",
                 "--renderer",
-                "cycles-machined",
+                mode,
                 "--level",
                 "3",
                 "--interface",
@@ -57,5 +70,5 @@ class BayonetOpticsTests(unittest.TestCase):
             self.assertEqual(views, ["top", "side"])
             ask.assert_called_once()
             row = json.loads((Path(tmp) / "bayonet-0128" / "episode.json").read_text())
-            self.assertEqual(row["renderer"], "cycles-machined")
+            self.assertEqual(row["renderer"], mode)
             self.assertEqual(len(row["calls"][0]["image_sha256"]), 2)

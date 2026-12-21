@@ -15,6 +15,8 @@ from PIL import Image
 
 from reasoning_bench.studio import geometry
 
+GUIDE_VIEWS = {"cycles-machined": "bayonet-machined-v1", "cycles-molded": "bayonet-molded-v1"}
+
 
 def camera_data(t, *, forward=False):
     """Apply the optical pose resolution only to a copy of the simulation."""
@@ -125,9 +127,7 @@ def snapshot(t):
     }
 
 
-def cycles(
-    t, views, *, width=512, samples=8, window=False, lens=False, machined=False, ledge=False
-):
+def cycles(t, views, *, width=512, samples=8, window=False, lens=False, machined=False, guide=None):
     """Render the views requested by the actor. Never silently change renderer."""
     blender = shutil.which("blender")
     root = Path(__file__).resolve().parents[1]
@@ -140,7 +140,9 @@ def cycles(
         raise ValueError("Cycles needs Blender on PATH and the packaged studio renderer")
     if not views or any(v not in ("top", "side", "detail") for v in views):
         raise ValueError("Unknown camera for Cycles")
-    if ledge and (window or lens or machined or "detail" in views):
+    if guide is not None and (
+        guide not in GUIDE_VIEWS or window or lens or machined or "detail" in views
+    ):
         raise ValueError("Enclosed Bayonet guides require standard top or side cameras")
     if machined and not lens:
         raise ValueError("Machined rail hardware requires the fixed lens")
@@ -157,8 +159,8 @@ def cycles(
             capture["lens"] = "rail-lens-v1"
         if machined:
             capture["hardware"] = "rail-machined-v1"
-        if ledge:
-            capture["hardware"] = "bayonet-machined-v1"
+        if guide is not None:
+            capture["hardware"] = GUIDE_VIEWS[guide]
         scene.write_text(json.dumps(capture, allow_nan=False))
         for name in views:
             target = folder / f"{name}.png"

@@ -118,6 +118,24 @@ class MachinedStudioTests(unittest.TestCase):
                     a = np.deg2rad(8 * (len(ids) - 1))
                     np.testing.assert_allclose(v[-4:, :2] @ [-np.sin(a), np.cos(a)], 3.525)
 
+    def test_molded_grip_preserves_visibility_across_hidden_materials(self):
+        scenes = []
+        for seed in (160, 161):
+            with closing(Trial(bayonet.build(seed, 3))) as trial:
+                scene = snapshot(trial)
+                scene["hardware"] = "bayonet-molded-v1"
+                self.assertIn(scene["hardware"], self.studio["BAYONET_HARDWARE"])
+                self.assertFalse(self.studio["uses_machined_rail"](scene))
+                visible = self.studio["bayonet_optical_scene"](scene)
+                handle = next(obj for obj in visible["objects"] if obj["name"] == "handle")
+                self.assertEqual(handle["body"], "plug")
+                np.testing.assert_allclose(handle["size"], [0.014, 0.018, 0.019])
+                meshes = Counter(obj.get("mesh") for obj in visible["objects"])
+                self.assertEqual(meshes["finger_graphite"], 2)
+                self.assertEqual(meshes["finger_alloy"], 2)
+                scenes.append(visible)
+        self.assertEqual(*scenes)
+
     def test_ledge_optics_only_excludes_the_four_concealed_gates(self):
         optical = self.studio["bayonet_optical_scene"]
         reference = None
