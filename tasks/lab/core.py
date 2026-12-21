@@ -70,6 +70,7 @@ class Design:
     # Passive mechanical linkages between moving parts of the fixture.
     equalities: str = ""
     fitted_pads: bool = False
+    pad_friction: float | None = None
 
 
 def _couple_jaws(root):
@@ -145,6 +146,13 @@ def scene(design):
             shininess=".48" if metal else ".22",
         )
     add_arm(root, PANDA)
+    if design.pad_friction is not None:
+        if not np.isfinite(design.pad_friction) or design.pad_friction <= 0 or design.fitted_pads:
+            raise ValueError("Expected positive sliding friction on the standard Panda pads")
+        for side in ("left", "right"):
+            pad = root.find(f".//geom[@name='pad_{side}']")
+            _, torsion, rolling = pad.get("friction").split()
+            pad.set("friction", f"{design.pad_friction} {torsion} {rolling}")
     if design.fitted_pads:
         from .rail_pad import fit_rail_pads
 

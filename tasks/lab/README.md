@@ -68,6 +68,7 @@ Add `--renderer cycles` for ray-traced views with Blender. The [calibrated visua
 | 88–95 | Keep every 5 ms mean seating load below 6 N, including the initial contact. |
 | 96–127 | Pass two covered gates before setting the seating load. Both gates independently block high or low pins. |
 | 128–159 | Small steel ledges ahead of the gates obstruct a direct change of height. The budget increases to 20 commands. |
+| From 160 | Each consecutive pair repeats the same guide and spring with different fingertip sliding friction. |
 
 The pins need at least 10.5 mm of downward travel to clear the lip. The plug has 14 mm of stroke. Only the fingertips may touch the tab. A red stop strike or contact with the housing ends the trial. Each pin must bear more than 0.05 N on its target while the hand is clear, the opening is at least 45 mm and the tip is at least 180 mm high. Maintain the seat for 250 ms. Levels 1–3 specify nominal angular tolerances of 3°, 2.5° and 2°. The physical fit is tighter at every level. Report the seed family and fraction of complete pairs solved.
 
@@ -102,6 +103,22 @@ reasoning-bench replay runs/ledge
 In the [covered guide](bayonet_load.py), a gate rising from the base lets the pins pass high. A gate hanging from the roof forces a lower path. The first design uses gates at 11° and 31°. Use `examples/bayonet.py:Interlock` there. The second uses gates at 17° and 44° with 0.8 mm ledges 4.5° before them. The `Ledge` controller tests each obstruction with a small turn. If resistance rises, it reverses before changing height. These baselines are calibrated to the fixture and the two camera positions.
 
 For seeds from 128, add `--renderer cycles-machined` to send the policy two ray-traced views of a continuous metal guard. The four internal gate blocks remain active in MuJoCo. Blender omits them from the optical scene to prevent indirect lighting from revealing the configuration before motion. The [camera comparison](../../docs/research/campaign.md#enclosed-guide-cameras) covers reset and the first press.
+
+### Fingertip friction
+
+Run groups of 16 starting at 160. Each block crosses two pad materials with all four gate arrangements and both spring rates. In each pair the only physical change is the sliding coefficient at both pads, 0.7 or 1.1 in shuffled order. The coefficient is hidden. These are synthetic values for a sensitivity test. They have no measured correspondence to a particular rubber compound.
+
+```bash
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 160 161 --model codex/gpt-6.3-astra --named-joints --max-calls 20 \
+  --renderer cycles-machined --save-frames --live --out runs/grip-astra
+reasoning-bench replay runs/grip-astra
+reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
+  --seeds 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 \
+  --policy examples/bayonet.py:PressSweep --out runs/grip-control
+```
+
+Compare four controllers on the same seeds. `Sweep` always traverses the gates with the same motion. `PressSweep` chooses a trajectory from the initial press. `Ledge` checks each gate separately. `Clearance` also adjusts crossing height, final angle and release depth to reduce contact loads. See the [control experiments](../../docs/research/campaign.md#can-the-gripper-follow-the-guide-passively) before interpreting a successful trial as evidence of spatial reasoning.
 
 ## Reversing Rail
 

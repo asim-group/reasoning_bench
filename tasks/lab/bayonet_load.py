@@ -23,12 +23,26 @@ def condition(seed):
         return "load"
     if seed < 96:
         return "fragile"
-    return "interlock" if seed < 128 else "ledge"
+    if seed < 128:
+        return "interlock"
+    return "ledge" if seed < 160 else "grip"
+
+
+def _layout(seed):
+    # Each new pair repeats one ledge fixture with two contact materials.
+    return seed if seed < 160 else 128 + (seed - 160) // 2
+
+
+def pad_friction(seed):
+    if seed < 160:
+        return None
+    swap = Random(f"pad-order:{seed // 2}").getrandbits(1)
+    return (0.7, 1.1)[(seed % 2) ^ swap]
 
 
 def pattern(seed):
     """Cross two independent mechanical obstructions with both spring rates."""
-    group, member = divmod(seed - 96, 8)
+    group, member = divmod(_layout(seed) - 96, 8)
     order = [0, 1, 2, 3]
     Random(f"gate-order:{group}").shuffle(order)
     return order[member % 4]
@@ -63,7 +77,7 @@ def fixture(seed):
     if type(seed) is not int or seed < 64:
         raise ValueError("Expected a Bayonet load fixture")
     if seed >= 96:
-        group, index = divmod(seed - 96, 8)
+        group, index = divmod(_layout(seed) - 96, 8)
         side = (-1, 1)[group // 2 % 2]
         shallow, deep = ((55, 75), (75, 55))[group % 2]
         if seed >= 128:
@@ -137,6 +151,12 @@ def build_load(seed, level):
     if ledge:
         prompt = prompt.replace("55 to 75", "68 to 88").replace("11 and 31", "17 and 44")
         prompt += " A 0.8 mm steel ledge at Z=87.5 mm precedes each obstruction by 4.5 degrees."
+    if seed >= 160:
+        prompt = prompt.replace(
+            "The first loaded seat commits your choice.",
+            "A normal reaction over 0.05 N on a flat seat underside commits your choice.",
+        )
+        prompt += " Both fingertips have the same unknown sliding friction coefficient, 0.7 or 1.1."
     if condition(seed) == "fragile":
         prompt += " Fragile seats. Keep the sum of vertical seat reactions below 6 N over every 5 ms window."
     world = housing(side, shallow, deep, stepped=True, gallery=gates) + spindle(
@@ -160,6 +180,7 @@ def build_load(seed, level):
         substeps=8,
         settle_ms=50,
         coupled_jaws=True,
+        pad_friction=pad_friction(seed),
         sensor_profile=PROFILE,
     )
 

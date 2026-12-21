@@ -1252,6 +1252,26 @@ These are the policy PNGs on seed 128. The new guard eliminates the dark radial 
 
 With [named servo commands](../../tasks/lab/README.md), Astra solved [both spring trials](trials/bayonet-load-named-astra-001/) and overloaded [both fragile seats](trials/bayonet-fragile-named-astra-001/). The 5 ms reactions at termination were 6.52 and 6.09 N against a 6 N limit. Every submitted command in these four trials passed validation. These are fresh model trials, so the change in outcomes cannot be attributed to the schema alone.
 
+On the [first covered guides](trials/bayonet-interlock-named-astra-001/) Astra reached the action budget on 96 and hit the stop on 97. On [128–129](trials/bayonet-ledge-named-astra-001/) it touched the housing on 128 and solved 129 in 16 actions. Both [130 and 131](trials/bayonet-ledge-named-astra-002/) ended at the stop. On 129 the pin hit the second gate during action seven. After the next observation the agent backed up from 35° to 28° and increased compression from 4.3 to 12.3 mm before crossing. The [result held at both time steps and with firmer guides](trials/bayonet-ledge-named-astra-001/clearance.json). Its 5 ms seat reaction reached 16.05 N. This variant has no fragile-seat limit.
+
+```bash
+run=docs/research/trials/bayonet-ledge-named-astra-001
+python -m tools.audit_bayonet_ledge --run "$run" --out runs/named-clearance.json
+python -m tools.transfer_bayonet "$run/bayonet-0129/episode.json" --out runs/gate-transfer.json
+```
+
+Replaying [the successful 129 commands](trials/bayonet-ledge-named-astra-001/transfer.json) with only the gates changed gave zero successes in the other three layouts at either step. On 128 the motion ended without seating. On 130 and 131 the hand overloaded. This measures sensitivity to the guides. It does not identify which observations drove Astra's decisions.
+
+### Can the gripper follow the guide passively?
+
+The [first sweep](trials/bayonet-ledge-001/sweep.json) worked on all eight original interlocks. Each of three variants worked on only two of eight ledge fixtures at each integration step. A second motion reversed the wrist from 14° to 6° before lifting. The same reversal can leave the pins on different sides of a ledge depending on earlier contact. That path traversed all eight ledge fixtures with the standard pads.
+
+The [paired material test](../../tasks/lab/#fingertip-friction) repeats each layout with sliding friction 0.7 and 1.1. On seeds 160–175, [the fixed reversal](trials/bayonet-grip-sweep-001/) solved 10/16 and both members of 2/8 pairs. Five trials overloaded the hand and one stopped short. The [controller that checked both gates](trials/bayonet-grip-001/) solved 16/16 and 8/8 pairs.
+
+An independent reviewer found another shortcut. The rounded left pad reading after pressing was 9.2–9.3 N on one material and 9.7–9.8 N on the other. [Selecting a trajectory once](trials/bayonet-grip-sweep-001/press-selection.json) from that reading and the spring response recovered 16/16 retrospectively. The `PressSweep` controller reproduced each selected command using only the reset image and fourth-command readings. The two camera hashes matched across all 16 cases for the first three decisions. After clamping, two distinct image pairs appeared. This calibration result leaves open how well it transfers. The task still admits success without reacting to the individual gates.
+
+The [clearance calibration](trials/bayonet-ledge-001/calibration.json) raised the crossing by 0.5 mm, shortened the final wrist turn by 0.2° and opened the jaws 0.4 mm lower. Across eight layouts and three solver settings the revised controller avoided all ledge contacts and reduced the highest 5 ms seat reaction from 20.93 N to 5.19 N. Each test reused the recorded initial image and recomputed pad readings during motion. All used one seat order and one turn direction.
+
 ## Reversing Rail
 
 The [new mechanism](../../tasks/lab/#reversing-rail) separates two problems. First the Panda must determine how its hand motion translates into output motion. Then it must brake the output without leaving the load swinging. A calibrated slow glide solved the previous damper challenge without ever engaging the damper. Here a fixed final handle position cannot cover both transmission signs. The output must lie near +85 mm on the first pair and the handle has to finish on opposite sides. A one-delivery rule ends an attempt on the first cleared release, including a miss.

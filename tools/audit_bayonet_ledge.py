@@ -298,7 +298,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trials", type=Path, default=DEFAULT)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--run", type=Path, help="Audit all recorded seeds in one level 3 Ledge or Grip run."
+    )
+    source.add_argument(
         "--rim-only",
         action="store_true",
         help="Measure shallow rim loading on Astra 128 separately.",
@@ -309,7 +313,15 @@ def main():
         args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
         return
     cases = []
-    for folder, seeds in RUNS.items():
+    runs = RUNS
+    if args.run:
+        manifest = json.loads((args.run / "run.json").read_bytes())
+        seeds = manifest["seeds"]
+        if not seeds or any(type(s) is not int or s < 128 for s in seeds):
+            parser.error("Expected Bayonet seeds from 128")
+        args.trials = args.run.parent
+        runs = {args.run.name: seeds}
+    for folder, seeds in runs.items():
         for seed in seeds:
             raw = (args.trials / folder / f"bayonet-{seed:04d}" / "episode.json").read_bytes()
             recording = json.loads(raw)

@@ -124,6 +124,9 @@ class Interlock(Policy):
     """Measure spring reaction and probe the two covered gates separately."""
 
     ledge = False
+    crossing_depth = 6
+    release_depths = (9.6, 5.1)
+    turn_correction = 0.0
 
     def reset(self):
         self.commands = None
@@ -149,7 +152,7 @@ class Interlock(Policy):
             if sum(pads["normal_n"]) > 16.5:
                 if self.ledge:
                     self.commands.append(move(14, self.sign * (start + 1.1), 24, 400))
-                depth = 4.8 if self.ledge else 6
+                depth = self.crossing_depth
                 self.commands.extend(
                     [
                         move(
@@ -169,22 +172,78 @@ class Interlock(Policy):
             probe = 27 * self.gate + 9.5 if self.ledge else 20 * self.gate + 3.5
             self.commands.append(move(14, self.sign * probe, 24, 240))
         else:
-            angle = self.shallow
-            if not self.stiff:
-                angle += self.sign * (20 if abs(angle) < (78 if self.ledge else 65) else -20)
-            depth = 5.1 if self.stiff else 9.6
-            self.commands.extend(
-                [
-                    move(14, angle, 24, 520),
-                    move(depth, angle, 24, 380),
-                    move(depth, angle, 56, 310),
-                    move(-50, angle, 56, 460),
-                ]
-            )
+            self.commands.extend(self.release())
         return self.commands.pop(0)
+
+    def release(self):
+        angle = self.shallow
+        if not self.stiff:
+            angle += self.sign * (20 if abs(angle) < (78 if self.ledge else 65) else -20)
+        angle -= self.sign * self.turn_correction
+        depth = self.release_depths[int(self.stiff)]
+        return [
+            move(14, angle, 24, 520),
+            move(depth, angle, 24, 380),
+            move(depth, angle, 56, 310),
+            move(-50, angle, 56, 460),
+        ]
 
 
 class Ledge(Interlock):
     """Back out of a blocked slot before lifting across the ledge."""
 
     ledge = True
+    crossing_depth = 4.8
+
+
+class Clearance(Ledge):
+    """Increase pin clearance and reduce upward traction before release."""
+
+    crossing_depth = 4.3
+    release_depths = (10.0, 5.5)
+    turn_correction = 0.2
+
+
+class Sweep(Ledge):
+    """Choose the seat from the initial press, then ignore both gate reactions."""
+
+    def path(self, pads, start):
+        # Relative turn, depth, opening, duration. Repeat at each gate.
+        return [
+            (14, 14, 24, 300),
+            (6, 14, 24, 140),
+            (6, 4.8, 24, 180),
+            (27, 4.8, 24, 370),
+            (27, 14, 24, 320),
+        ]
+
+    def act(self, obs):
+        if self.commands is None or self.commands:
+            return super().act(obs)
+        if self.gate == 2:
+            return "stop"
+        pads = obs["pad_history"][-1]
+        self.stiff = -sum(pads["downward_n"]) > 3
+        for start in (0, 27):
+            path = self.path(pads, start)
+            self.commands.extend(
+                move(depth, self.sign * (start + angle), gap, ms) for angle, depth, gap, ms in path
+            )
+        self.gate = 2
+        self.commands.extend(self.release())
+        return self.commands.pop(0)
+
+
+class PressSweep(Sweep):
+    """Choose one of two fixed traversals once, before contacting a gate."""
+
+    def path(self, pads, start):
+        if pads["normal_n"][0] <= 9.5:
+            return super().path(pads, start)
+        return [
+            (14, 14, 20, 300),
+            (5, 14, 20, 270),
+            (5, 1 if start or self.stiff else 0, 20, 300),
+            (27, 4.8, 24, 370),
+            (27, 14, 24, 320),
+        ]
