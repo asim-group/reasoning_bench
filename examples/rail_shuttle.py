@@ -211,31 +211,28 @@ class Hurdle:
         ]
         self.i = 0
 
+    def crossing(self, short):
+        if short:
+            return [(10.8093, 200), (66.9555, 190), (85.9, 280)]
+        return [(12.5777, 200), (68.0608, 200), (87.5, 300), (87.5, 100), (91.9, 170)]
+
     def act(self, obs):
         if self.i == 6:
             left, right = obs["pad_history"][-1]["normal_impulse_ns"]
-            if left - right > 0.015:
-                end = 85.9
-                self.path.extend(
-                    [
-                        stroke(10.8093, 200, 26),
-                        stroke(66.9555, 190, 26),
-                        stroke(end, 280, 26),
-                    ]
-                )
-            else:
-                end = 91.9
-                self.path.extend(
-                    [
-                        stroke(12.5777, 200, 26),
-                        stroke(68.0608, 200, 26),
-                        stroke(87.5, 300, 26),
-                        stroke(87.5, 100, 26),
-                        stroke(end, 170, 26),
-                    ]
-                )
+            moves = self.crossing(left - right > 0.015)
+            self.path.extend(stroke(x, t, 26) for x, t in moves)
+            end = moves[-1][0]
             self.path.extend([stroke(end, 510, 48), lift(end)])
         if self.i == len(self.path):
             return "stop"
         self.i += 1
         return self.path[self.i - 1].copy()
+
+
+class Broad(Hurdle):
+    """Wait for a different swing phase to cover the full 31–49 mm range."""
+
+    def crossing(self, short):
+        if short:
+            return [(-32, 330), (4.77593, 220), (70.10129, 230), (84.7, 250)]
+        return [(-32, 280), (11.8538, 240), (69.4322, 230), (87.259, 270), (91.85, 200)]
