@@ -1026,6 +1026,34 @@ python -m tools.refine_servo docs/research/trials/four-inertia-001 --hold-ms 800
 python -m tools.check_four_feedback docs/research/trials/four-inertia-001 --out runs/feedback.json
 ```
 
+#### Interior pockets and mixed depths
+
+The original corner controller solved [all 60 test episodes](trials/four-inertia-test-001/summary.json) on the paired-inertia split in 219–253 commands each. We replayed every command stream. The compact record includes [per-episode results](trials/four-inertia-test-001/episodes.csv) and [action digests](trials/four-inertia-test-001/digests.json). On six earlier development cases, [three-corner registration](trials/four-rail-001/) also solved all six under skylight. These strong scripted results motivated a change to the physical fixture.
+
+On the [interior trays](../../tasks/four_marbles/#interior-pockets), every opening is away from the rails. The [geometry and motion audit](trials/four-diffuse/geometry.json) checks 80 layouts in each mode. The 44 pulse tests use diagnostic starting positions and direct SO-101 commands. On the 18 mm tray, four marbles starting 12 mm left of their own pockets settled after a 0.010 rad pulse. A 0.018 rad pulse overshot all four. On the 26 mm tray a 0.024 rad diagonal pulse retained three seated balls. A 0.045 rad diagonal pulse ejected both shallow balls at 2.322 and 2.328 s while the third stayed seated. No rail or ball collision contributed. These events repeated at 1 and 0.5 ms. Duration and direction matter, so the angles are specific to these commands.
+
+| Default camera, paired inertia, seeds 0–2 | Episodes solved | Pairs solved |
+| --- | ---: | ---: |
+| [Stagger, original steering with an expanded pocket search](trials/four-stagger-001/) | 6/6 | 3/3 |
+| [Shallow, identical controller](trials/four-shallow-001/) | 3/6 | 1/3 |
+| [Shallow, fixed release pulse](trials/four-shallow-unwedge-001/) | 3/6 | 1/3 |
+| [Shallow, gentle steering and adaptive release](trials/four-shallow-metered-001/) | 6/6 | 3/3 |
+
+On the wide tray, both earlier controllers exhausted all 1,200 commands on 0A, 0B and 2B. On 0A, two balls crowded one opening. The [adaptive example](../../examples/four_shallow.py) limits ordinary tilt after a seat appears occupied, extends a release after repeated jams and ends it early if it sees separation. It never receives the pocket depths. Peak contact force increased from 0.1320 to 0.3625 N compared with the first controller. These are development results. They cannot establish that the policy learned pocket depth or that any model must infer it.
+
+At 0.5 ms, frozen actions retained [3/6 on Stagger](trials/four-stagger-001/refine.json) and [4/6 on Shallow](trials/four-shallow-metered-001/refine.json). With fresh images, [Stagger](trials/four-stagger-001/feedback.json) and [Shallow](trials/four-shallow-metered-001/feedback.json) each recovered 6/6. Swapping the image histories exchanged the first differing commands on all six pairs while the public robot readings still matched. One of six transferred Shallow sequences succeeded on its twin at each resolution.
+
+**Is ball spin visible?** Rotating a tessellated sphere can change shading even with a uniform finish. In [nine moving comparisons](trials/four-diffuse/verification.json) swapping only the sphere rotations changed 588–1,653 skylight pixels and zero diffuse pixels. The new camera fixes only the orientation of the copied render geometry. It keeps the simulated positions, physical angular velocities and contacts. After a controlled tilt, the true displacement between twins was about 3 pixels and remained visible. The worst absolute position error of the colour tracker was 0.225 mm. The small shifts during pickup are below this error. A noiseless rendered image can still contain subpixel information. [Two Stagger trials](trials/four-stagger-unwedge-001/) with the diffuse camera and a fixed release pulse completed in 242 and 310 commands.
+
+```bash
+python -m tools.check_four_stagger --out runs/seat-physics.json
+python -m tools.check_four_diffuse --out runs/diffuse.json --frames runs/diffuse
+python -m tools.check_four_feedback docs/research/trials/four-shallow-metered-001 --out runs/feedback-wide.json
+reasoning-bench run --task four-marbles --interface servo --camera-only --robot so101 \
+  --union-deck --wrist-sensors --ball paired --split test --policy examples/four_servo.py:Policy --out runs/corner-test
+reasoning-bench replay runs/corner-test
+```
+
 ### Cycles policy camera
 
 The optional `--share-reset` mode reuses an identical first exposure within a paired Runoff run. The key covers the scene, pose, renderer and scripts. Independent rerendering remains separate and can still fail the strict pixel test.

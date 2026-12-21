@@ -15,6 +15,7 @@ from marble_maze.bimanual import TwoArms
 
 from examples.servo_marble import pickup
 from reasoning_bench.cli import main
+from reasoning_bench.policies import PolicyError
 from reasoning_bench.protocol import FOUR_MARBLES, FOUR_SERVO, observation
 from reasoning_bench.replay import replay
 from reasoning_bench.report import read_run
@@ -22,6 +23,7 @@ from reasoning_bench.robot_tools import estimate_tray
 from reasoning_bench.robots import select_robot
 from tests.test_agent import call
 from tools.check_marble_agent import audit
+from tools.compare_cycles_agent import compare
 from tools.refine_servo import audit as refine
 
 
@@ -158,3 +160,49 @@ class FourServoTests(unittest.TestCase):
         del self.flags[i : i + 2]
         self.assertIn("only on the servo track", self.cli("--ball", "paired", status=2))
         self.decide.assert_not_called()
+
+    def test_interior_twin_goals_deck_and_replay(self):
+        move = call(
+            "servo", left_grip=1, right_grip=1, left_mrad=[0] * 5, right_mrad=[0] * 5, ticks=2
+        )
+        self.decide.side_effect = [move, call("stop")] * 2
+        result = self.cli("--maze", "stagger", "--camera-only", "--ball", "paired", "--save-frames")
+        self.assertEqual(result["maze"], "stagger")
+        self.assertTrue(result["union_deck"])
+        requests = self.decide.call_args_list
+        self.assertEqual(requests[0].kwargs["prompt"], requests[2].kwargs["prompt"])
+        first = json.loads(requests[0].kwargs["prompt"])
+        self.assertIn("shallow teal pockets", first["goal"])
+        self.assertIn("interior recesses", first["interface"])
+        self.assertNotIn("corner", first["interface"])
+        self.assertEqual(audit(self.root)["calls"], 4)
+        self.assertEqual(len(replay(self.root)), 2)
+        meta, _, cases = read_run(self.root)
+        self.assertEqual(cases[0].layout, cases[1].layout)
+        self.assertTrue(all(c.id.startswith("fs-") and c.layout.staggered for c in cases))
+        for field in ("maze", "union_deck"):
+            altered = dict(meta)
+            del altered[field]
+            (self.root / "run.json").write_text(json.dumps(altered))
+            with self.assertRaises(ValueError):
+                read_run(self.root)
+
+    def test_wide_mixed_depths_do_not_leak_into_agent_requests(self):
+        self.decide.side_effect = [call("stop")] * 2
+        self.cli("--maze", "shallow", "--camera-only", "--ball", "paired", "--save-frames")
+        requests = self.decide.call_args_list
+        self.assertEqual(requests[0].kwargs["prompt"], requests[1].kwargs["prompt"])
+        msg = json.loads(requests[0].kwargs["prompt"])
+        self.assertIn("Two of the four pockets", msg["goal"])
+        self.assertNotIn("corner", msg["interface"])
+        self.assertNotIn("shallow_pair", requests[0].kwargs["prompt"])
+        self.assertEqual(audit(self.root)["calls"], 2)
+        changed = np.zeros((8, 8, 3), dtype=np.uint8)
+        changed[2, 4, 1] = 1
+        with patch.object(FourServoTrial, "image", return_value=changed):
+            with self.assertRaisesRegex(PolicyError, "rendered PNG"):
+                audit(self.root)
+            diagnostic = compare(self.root)
+            self.assertFalse(diagnostic["fresh_pixels_exact"])
+            self.assertEqual(diagnostic["archive"]["calls"], 2)
+            self.assertEqual([x["pixels_changed"] for x in diagnostic["comparisons"]], [1, 1])

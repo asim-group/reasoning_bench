@@ -24,8 +24,8 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
         union_deck=False,
         pattern=None,
     ):
-        if camera not in (None, "skylight"):
-            raise ValueError("Four Marbles uses the overhead camera or --camera skylight")
+        if camera not in (None, "skylight", "diffuse"):
+            raise ValueError("Choose the default overhead camera, skylight or diffuse")
         if type(union_deck) is not bool:
             raise ValueError("Expected a boolean union_deck")
         # Use the four-ball scene, local positions and grade. ServoTrial supplies
@@ -38,12 +38,18 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
             camera_only=camera_only,
             wrist_sensors=wrist_sensors,
         )
-        if camera == "skylight":
-            from . import optics
+        self.staggered = layout.staggered
+        self.shallow = layout.shallow_pair is not None
+        if camera:
+            if camera == "diffuse":
+                from . import diffuse as lens
+            else:
+                from . import optics as lens
 
             self.camera = camera
-            optics.configure(self)
-        if union_deck:
+            self._lens = lens
+            lens.configure(self)
+        if union_deck or self.staggered:
             from .deck import MovingDeck
 
             self.union_deck = MovingDeck(self)
@@ -56,12 +62,10 @@ class FourServoTrial(ServoTrial, FourMarblesTrial):
             configure(self, pattern)
 
     def image(self):
-        if self.camera == "skylight":
-            from . import optics
-
-            return optics.image(self)
+        if self.camera:
+            return self._lens.image(self)
         return super().image()
 
     def video_frame(self):
-        # Both overhead lenses use the original 640 px square framing.
+        # All overhead lenses use the original 640 px square framing.
         return FourMarblesTrial.video_frame(self)

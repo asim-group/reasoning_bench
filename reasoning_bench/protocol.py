@@ -146,6 +146,18 @@ TASKS = {
 
 
 def default_prompt(task, maze, *, start_at_gate=False):
+    if task == FOUR_MARBLES and maze == "shallow":
+        return (
+            "Grasp both handles, lift the tray and settle one orange marble in each teal pocket. "
+            "Two of the four pockets are shallower and release a marble more easily. "
+            "Keep all four still at the same time with the tray raised."
+        )
+    if task == FOUR_MARBLES and maze == "stagger":
+        return (
+            "Grasp both handles, lift the tray and settle one orange marble in each of the "
+            "four shallow teal pockets inside the tray. Keep all four still at the same time "
+            "with the tray raised."
+        )
     if start_at_gate:
         return (
             "You take over with both hands already carrying the tray. Roll the orange marble "
@@ -203,8 +215,8 @@ def task_cases(task, split, seeds, *, maze="classic", level=None, ball=None):
         raise ValueError("--level requires --task balance")
     if task == MARBLE:
         return spec.cases(split, seeds, maze=maze, ball=ball)
-    if task == FOUR_MARBLES and ball == "paired" and maze == "classic":
-        return spec.cases(split, seeds, paired=True)
+    if task == FOUR_MARBLES and ball in (None, "paired"):
+        return spec.cases(split, seeds, paired=ball == "paired", maze=maze)
     if ball is not None:
         raise ValueError("--ball requires --task marble-maze --maze runoff")
     if maze != "classic":
@@ -336,6 +348,8 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
                 obs["maze"] = "runoff"
             if not camera_only:
                 obs["marble"] = trial.marble()
+        elif getattr(trial, "staggered", False):
+            obs["maze"] = "shallow" if trial.shallow else "stagger"
         elif not camera_only:
             obs.update(marbles=trial.marbles(), pockets=trial.pockets(), occupied=trial.occupied())
         obs.update(

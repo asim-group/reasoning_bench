@@ -37,6 +37,8 @@ def check_measurements(value):
                     "marble_after",
                     "marbles",
                     "pockets",
+                    "depths",
+                    "shallow_pair",
                     "occupied",
                     "seated",
                     "best_seated",
@@ -71,7 +73,7 @@ class Recorded:
         self.images = Counter()
         self.digests = set()
 
-    def decide(self, *, system, prompt, images, tools, timeout):
+    def verify_request(self, *, system, prompt, images, tools, timeout):
         check(self.cursor < len(self.calls), "extra request")
         row = self.calls[self.cursor]
         self.cursor += 1
@@ -94,6 +96,10 @@ class Recorded:
                 check((self.frames / f"{digest}.png").read_bytes() == raw, f"{context} saved PNG")
             self.digests.add(digest)
         self.images[row["episode"]] += len(images)
+        return row
+
+    def decide(self, **request):
+        row = self.verify_request(**request)
         return {
             "name": row["tool"],
             "arguments": row["arguments"],

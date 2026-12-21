@@ -120,8 +120,8 @@ def parser():
     )
     evaluate.add_argument(
         "--camera",
-        choices=("perspective", "inspection", "skylight"),
-        help="Oblique Marble Maze view, inspection or skylight for Escapement, or skylight for Four Marbles.",
+        choices=("perspective", "inspection", "skylight", "diffuse"),
+        help="Oblique Marble Maze view, inspection or skylight for Escapement, or skylight or diffuse for Four Marbles.",
     )
     evaluate.add_argument(
         "--lighting",
@@ -142,9 +142,9 @@ def parser():
     )
     evaluate.add_argument(
         "--maze",
-        choices=("classic", "precision", "runoff", "turnstile", "escapement"),
+        choices=("classic", "precision", "runoff", "turnstile", "escapement", "stagger", "shallow"),
         default="classic",
-        help="Marble Maze layouts. Runoff places through-holes beyond the precision turns.",
+        help="Marble Maze layouts, or stagger and shallow for interior pockets on Four Marbles servo.",
     )
     evaluate.add_argument(
         "--ball",
@@ -315,6 +315,8 @@ def _compare(args, folder, options):
         if args.maze == "runoff":
             comparison["ball"] = args.ball or "solid"
     if args.task in TRAY_TASKS:
+        if args.task == FOUR_MARBLES and args.maze in ("stagger", "shallow"):
+            comparison.update(maze=args.maze, union_deck=True)
         if args.task == FOUR_MARBLES and args.ball:
             comparison["ball"] = args.ball
         if args.camera_only:
@@ -610,6 +612,8 @@ def dispatch(args):
             )
         elif args.task == FOUR_MARBLES:
             print(
+                "\nUse --maze stagger with servo for shallow interior pockets and a continuous deck."
+                "\nUse --maze shallow for wide pockets with two different release thresholds."
                 "\nUse --policy precision to control both arms from the public observations. Use --interface servo --camera-only for two SO-101 arms with direct joint commands and no ball measurements. "
                 "The run reports the final and best number of simultaneously seated marbles."
             )

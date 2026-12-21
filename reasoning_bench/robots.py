@@ -72,6 +72,8 @@ def access(
 ):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
+    if maze in ("stagger", "shallow") and (task != FOUR_MARBLES or track != "servo"):
+        raise ValueError(f"--maze {maze} requires Four Marbles servo with --camera-only")
     if maze in ("turnstile", "escapement") and (task != MARBLE or track != "servo"):
         raise ValueError(f"--maze {maze} requires Marble Maze servo with --camera-only")
     if track == "servo" and (builtin is not None or not camera_only):
@@ -85,12 +87,12 @@ def access(
     if task == FOUR_MARBLES and track == "servo":
         if (
             camera_only is not True
-            or camera not in (None, "skylight")
+            or camera not in (None, "skylight", "diffuse")
             or any(v is not None for v in (support, lighting, renderer))
             or any(type(v) is not bool for v in (union_deck, wrist_sensors))
             or start_at_gate
             or share_reset
-            or maze != "classic"
+            or maze not in ("classic", "stagger", "shallow")
         ):
             raise ValueError("Four Marbles servo requires the uncovered SO-101 fixture")
         return {
@@ -98,10 +100,11 @@ def access(
             "privileged": False,
             "camera_only": True,
             "rgb": True,
+            **({"maze": maze} if maze != "classic" else {}),
             **({"camera": camera} if camera else {}),
             **({"ball": ball} if ball else {}),
             **({"wrist_sensors": True} if wrist_sensors else {}),
-            **({"union_deck": True} if union_deck else {}),
+            **({"union_deck": True} if union_deck or maze != "classic" else {}),
         }
     if type(camera_only) is not bool or (camera_only and task not in (BALANCE, MARBLE)):
         raise ValueError("--camera-only requires Balance, Marble Maze or Four Marbles servo")
@@ -399,9 +402,11 @@ def validate_robot(manifest):
                     required.add("union_deck")
     if manifest["task"] == FOUR_MARBLES and manifest["track"] == "servo":
         required.add("camera_only")
+        if manifest.get("maze") in ("stagger", "shallow"):
+            required.update(("maze", "union_deck"))
         if manifest.get("ball") == "paired":
             required.add("ball")
-        if manifest.get("camera") == "skylight":
+        if manifest.get("camera") in ("skylight", "diffuse"):
             required.add("camera")
         if manifest.get("wrist_sensors") is True:
             required.add("wrist_sensors")

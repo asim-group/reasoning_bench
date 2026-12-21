@@ -1,4 +1,4 @@
-"""Audit an archived Cycles agent trial and quantify any re-render mismatch.
+"""Audit archived Cycles or Four Marbles frames and quantify re-render mismatches.
 
 This is a diagnostic separate from check_marble_agent's strict replay.
 Only the archived, digest-checked policy frames reconstruct the original
@@ -12,9 +12,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from four_marbles.servo import FourServoTrial
 from marble_maze.cycles import CyclesCamera, exposure_cache
 from PIL import Image
 
+from reasoning_bench.protocol import FOUR_SERVO
 from reasoning_bench.report import read_run
 from tools.check_marble_agent import audit, events
 
@@ -22,8 +24,12 @@ from tools.check_marble_agent import audit, events
 def compare(folder):
     folder = Path(folder)
     meta, episodes, _ = read_run(folder)
-    if meta.get("renderer") != "cycles":
-        raise ValueError("Expected a Marble Maze Cycles trial")
+    if meta.get("renderer") == "cycles":
+        source = CyclesCamera
+    elif meta.get("protocol") == FOUR_SERVO:
+        source = FourServoTrial
+    else:
+        raise ValueError("Expected a Marble Maze Cycles or Four Marbles servo trial")
     records = {e["id"]: e["scene_sha256"] for e in episodes}
     targets = {}
     for event in events(folder):
@@ -36,12 +42,12 @@ def compare(folder):
                 raise ValueError("Inconsistent archived exposure")
     if not targets:
         raise ValueError("No transmitted exposures")
-    render = CyclesCamera.image
+    render = source.image
     results = []
     remaining = set(targets)
 
     def image(camera):
-        t = camera.trial
+        t = camera.trial if source is CyclesCamera else camera
         where = t.scene_hash, round(t.data.time * 1000)
         with exposure_cache(enabled=False):
             actual = render(camera)
@@ -74,7 +80,7 @@ def compare(folder):
         remaining.discard(where)
         return archived
 
-    with patch.object(CyclesCamera, "image", image):
+    with patch.object(source, "image", image):
         original = audit(folder)
     if remaining:
         raise ValueError("Missing exposure during replay")

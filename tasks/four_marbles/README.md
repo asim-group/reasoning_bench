@@ -64,6 +64,29 @@ These are raw policy observations. The [skylight option](optics.py) combines 16 
 - `--union-deck` removes collisions with internal edges between flat tiles while retaining the four pocket openings, sloped faces and ball contacts. The [shallow ramp check](../../docs/research/trials/four-rolling.json) found a spurious reversal without this option. Use the same setting throughout a comparison.
 - `--ball paired` gives A and B the same starting positions and pockets. Two solid spheres and two hollow spheres swap diagonals. All four have the same finish, 3 g mass and 6 mm radius. The initial images match exactly. Their rolling accelerations differ. [Measurements and limitations](../../docs/research/campaign.md#four-marbles-under-direct-joint-control) include the sensitivity to the physics timestep.
 
+## Interior pockets
+
+The two interior layouts use the direct SO-101 interface and automatically enable the continuous deck. The camera images below show the actual observations at the same tick of a controlled tilt.
+
+| `--maze stagger` | `--maze shallow` |
+| --- | --- |
+| ![Four 18 mm openings offset from the corners](../../docs/research/trials/four-diffuse/stagger-diffuse-41-diagonal.png) | ![The same arrangement with 26 mm openings and mixed depths](../../docs/research/trials/four-diffuse/shallow-diffuse-41-diagonal.png) |
+| The pockets sit away from the rails. Each square opening is 18 mm wide and 0.48–0.56 mm deep. | The same centres have 26 mm openings. Two opposite pockets are 0.40 mm deep, the others 0.90 mm. A tilt can eject two balls and keep a third seated. |
+
+The [generator](stagger.py) rotates, reflects and jitters the pattern. Without `--ball paired`, A and B reflect the starting cluster across one axis and the seats across the other. With it, only the hollow sphere assignments change within each pair. The camera can show the slopes. No depth labels or numerical occupancy reach the policy.
+
+```bash
+reasoning-bench run --task four-marbles --maze shallow --robot so101 --interface servo \
+  --camera-only --ball paired --seeds 0 1 2 --wrist-sensors \
+  --policy examples/four_shallow.py:Policy --out runs/shallow
+
+reasoning-bench run --task four-marbles --maze stagger --robot so101 --interface servo \
+  --camera-only --ball paired --seeds 0 --camera skylight --wrist-sensors --tray-estimate \
+  --model codex/gpt-6.3-astra --max-calls 128 --timeout 175 --live --out runs/stagger-agent
+```
+
+Use `--camera diffuse` for the pictured 16-sample view. It removes the visible spin of the polygon mesh on unmarked spheres and applies a fixed optical blur to the whole frame. The camera still resolves ball translation. The [controlled trials](../../docs/research/campaign.md#interior-pockets-and-mixed-depths) compare a short pulse, a longer release with visual feedback, and a second physics timestep. A real tray and matched camera recordings are still needed to measure transfer.
+
 ## Robot and policy interface
 
 The default pair uses two copies of the [SO-101 follower URDF](../../reasoning_bench/assets/so101/so101.urdf) and [original meshes](../../reasoning_bench/assets/so101/). Each arm has five powered joints and a passive pivot at the handle. Use `--robot yam`, `wx250s`, `panda`, `taku` or `carriage` to change the setup, or [load a custom pair](../../docs/robots.md#a-custom-arm).

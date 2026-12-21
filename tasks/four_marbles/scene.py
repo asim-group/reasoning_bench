@@ -5,14 +5,15 @@ from xml.etree import ElementTree as ET
 
 from marble_maze.scene import RADIUS, WALL, _frame, _geom, _handles, _vec, perimeter, tray_scene
 
+from .layout import WIDE_HALF_WIDTH
+
 HALF_WIDTH = 0.009
 EDGE = 0.108 + WALL / 2
 
 
-def _seat(tray, index, x, y, depth):
+def _seat(tray, index, x, y, depth, h):
     # The upper envelopes of four sloping plates form an inverted pyramid.
     # Their outer edges meet the flat deck at z=0. No forces or joints retain a ball.
-    h = HALF_WIDTH
     angle = atan(depth / h)
     thickness = 0.001
     offset = h / 2 + sin(angle) * thickness
@@ -63,14 +64,15 @@ def _rim(asset, name, inner, outer, height):
     ET.SubElement(asset, "mesh", name=f"rim_{name}", vertex=_vec(vertices), face=_vec(faces))
 
 
-def _deck(tray, pockets, depth):
+def _deck(tray, pockets, depths, h):
     # A full central slab and two strips with square openings for the sloped seats.
-    middle = 0.075
+    # Keep the original decomposition on the corner fixture. The pinwheel
+    # has seats close to the midline, so its two outer strips extend inward.
+    middle = 0.075 if min(abs(x) for x, _ in pockets) > 0.084 else 0.012
     slabs = [(-middle, middle, -EDGE, EDGE)]
     for side in (-1, 1):
         left, right = sorted((side * middle, side * EDGE))
         bottom = -EDGE
-        h = HALF_WIDTH
         for y, x in sorted((y, x) for x, y in pockets if side * x > 0):
             slabs.extend(
                 [
@@ -82,6 +84,8 @@ def _deck(tray, pockets, depth):
             bottom = y + h
         slabs.append((left, right, bottom, EDGE))
     for i, (x0, x1, y0, y1) in enumerate(slabs):
+        if x1 <= x0 or y1 <= y0:
+            raise ValueError("Seat openings must be disjoint and inside their deck strips")
         _geom(
             tray,
             "box",
@@ -92,7 +96,7 @@ def _deck(tray, pockets, depth):
             name=f"deck_{i}",
         )
     for i, (x, y) in enumerate(pockets):
-        _seat(tray, i, x, y, depth)
+        _seat(tray, i, x, y, depths[i], h)
 
 
 def xml(layout, occlusion="none"):
@@ -100,9 +104,11 @@ def xml(layout, occlusion="none"):
         raise ValueError("Four Marbles uses a fully visible tray")
     root, world, tray = tray_scene()
     root.set("model", "Four Marbles")
-    _rim(root.find("asset"), "ink", 0.00865, 0.01285, 0.00008)
-    _rim(root.find("asset"), "brass", 0.0105, 0.0113, 0.00016)
-    _deck(tray, layout.pockets, layout.depth)
+    h = WIDE_HALF_WIDTH if layout.shallow_pair else HALF_WIDTH
+    scale = h / HALF_WIDTH
+    _rim(root.find("asset"), "ink", 0.00865 * scale, 0.01285 * scale, 0.00008)
+    _rim(root.find("asset"), "brass", 0.0105 * scale, 0.0113 * scale, 0.00016)
+    _deck(tray, layout.pockets, layout.depths(), h)
     for i, (pos, size) in enumerate(perimeter()):
         _geom(tray, "box", pos, size, "ink", solid=True, name=f"wall_{i}")
     _frame(tray)

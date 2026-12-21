@@ -16,10 +16,20 @@ from pathlib import Path
 import numpy as np
 
 from examples.four_servo import Policy
+from examples.four_shallow import Policy as ShallowPolicy
+from examples.four_stagger import Policy as InteriorPolicy
+from examples.four_stagger import Unwedge
 from reasoning_bench.protocol import FOUR_SERVO, make_trial, observation
 from reasoning_bench.report import read_run
 from tools.check_gate_feedback import digest
 from tools.check_gate_phases import phase
+
+POLICIES = {
+    "four_servo.py:Policy": Policy,
+    "four_stagger.py:Policy": InteriorPolicy,
+    "four_stagger.py:Unwedge": Unwedge,
+    "four_shallow.py:Policy": ShallowPolicy,
+}
 
 
 def stream(stack, meta, case, row, step_us):
@@ -51,8 +61,9 @@ def sense(t, meta):
 
 
 def swap(meta, pair):
-    actors = [Policy(), Policy()]
-    shadows = [Policy(), Policy()]
+    actor = POLICIES[meta["policy"]]
+    actors = [actor(), actor()]
+    shadows = [actor(), actor()]
     first_pixels = first_sensor = None
     with ExitStack() as stack:
         twins = [stream(stack, meta, c, r, 1000) for c, r in pair]
@@ -93,7 +104,7 @@ def swap(meta, pair):
 
 
 def feedback(meta, case, row):
-    actor = Policy()
+    actor = POLICIES[meta["policy"]]()
     actions = []
     with ExitStack() as stack:
         t = stream(stack, meta, case, row, 500)
@@ -108,6 +119,7 @@ def feedback(meta, case, row):
         return {
             "case": case.id,
             "actions_sha256": digest(actions),
+            **({"release_pulses": actor.pulses} if hasattr(actor, "pulses") else {}),
             **t.result(),
         }
 
@@ -118,9 +130,11 @@ def audit(folder):
         meta["protocol"] != FOUR_SERVO
         or meta.get("camera")
         or meta.get("ball") != "paired"
-        or meta["policy"] != "four_servo.py:Policy"
+        or meta["policy"] not in POLICIES
     ):
-        raise ValueError("Choose examples/four_servo.py:Policy with --ball paired and default RGB")
+        raise ValueError(
+            "Choose a supported Four Marbles example with --ball paired and default RGB"
+        )
     pairs = {}
     for c, r in zip(cases, rows, strict=True):
         pairs.setdefault(c.seed, []).append((c, r))

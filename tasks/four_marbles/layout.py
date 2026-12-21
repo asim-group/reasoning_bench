@@ -1,4 +1,4 @@
-"""Paired starting clusters and four corner sockets, in tray-local metres."""
+"""Paired starting clusters and four recessed sockets, in tray-local metres."""
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -10,6 +10,9 @@ SEAT_RADIUS = 0.0045
 SPEED_LIMIT = 0.015
 DWELL_MS = 400
 DEPTH = 0.0011
+WIDE_HALF_WIDTH = 0.013
+SHALLOW_DEPTH = 0.0004
+DEEP_DEPTH = 0.0009
 SUITES = {"smoke": (0,), "dev": tuple(range(10)), "test": tuple(range(100, 130))}
 CORNERS = ((-1, -1), (-1, 1), (1, 1), (1, -1))
 Point = tuple[float, float]
@@ -20,6 +23,15 @@ class Layout:
     marbles: tuple[Point, ...]
     pockets: tuple[Point, ...]
     depth: float = DEPTH
+    staggered: bool = False
+    shallow_pair: tuple[int, int] | None = None
+
+    def depths(self):
+        if self.shallow_pair is None:
+            return (self.depth,) * 4
+        if not self.staggered or self.shallow_pair not in ((0, 2), (1, 3)):
+            raise ValueError("Wide pockets require opposite shallow inserts on the pinwheel")
+        return tuple(SHALLOW_DEPTH if i in self.shallow_pair else self.depth for i in range(4))
 
 
 @dataclass(frozen=True)
@@ -32,7 +44,10 @@ class Case:
 
     @property
     def id(self):
-        return f"fm-{self.seed:04d}-{self.variant}"
+        prefix = "fs" if self.layout.staggered else "fm"
+        if self.layout.shallow_pair:
+            prefix = "fh"
+        return f"{prefix}-{self.seed:04d}-{self.variant}"
 
 
 def pair(seed: int) -> tuple[Layout, Layout]:
@@ -67,7 +82,15 @@ def pair(seed: int) -> tuple[Layout, Layout]:
     return Layout(tuple(marbles), pockets), Layout(mirror, pockets)
 
 
-def cases(split="smoke", seeds=None, *, paired=False):
+def cases(split="smoke", seeds=None, *, paired=False, maze="classic"):
+    if maze == "shallow":
+        from .stagger import shallow as layouts
+    elif maze == "stagger":
+        from .stagger import pair as layouts
+    elif maze == "classic":
+        layouts = pair
+    else:
+        raise ValueError("Choose classic, stagger or shallow for Four Marbles")
     if seeds is None:
         if split not in SUITES:
             raise ValueError(f"Unknown suite {split!r}. Choose from {', '.join(SUITES)}")
@@ -83,13 +106,13 @@ def cases(split="smoke", seeds=None, *, paired=False):
         family = "compact" if seed % 2 == 0 else "spread"
         if paired:
             # Use identical starts and pockets. Swap only the two hollow spheres.
-            layout = pair(seed)[0]
+            layout = layouts(seed)[0]
             patterns = ("diagonal", "opposite")
             if Random(f"four-inertia:{seed}").getrandbits(1):
                 patterns = patterns[::-1]
             for label, pattern in zip("AB", patterns, strict=True):
                 episodes.append(Case(seed, label, layout, family, pattern))
             continue
-        for variant, layout in zip("AB", pair(seed), strict=True):
+        for variant, layout in zip("AB", layouts(seed), strict=True):
             episodes.append(Case(seed, variant, layout, family))
     return sorted(episodes, key=lambda case: sha256(case.id.encode()).digest())
