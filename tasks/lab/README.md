@@ -154,6 +154,8 @@ Seeds 288–351 repeat the fixtures from 224–287 with an additional handling s
 
 The limits come from a [simulated contact study](../../docs/research/campaign.md#guide-loading-during-the-turn). They do not predict damage to real hardware. The controller receives the same rounded pad readings and camera views as in the cartridge task. It cannot read the internal load gauge.
 
+On the mirrored fixture, the tab can pull down on one pad while the other pad loses contact. The `TwoPads` baseline checks for this case before interpreting a high normal force as a blocked guide. It shares all other commands and thresholds with `Cartridge`. This rule was calibrated on seed 323.
+
 ```bash
 reasoning-bench run --task bayonet --level 3 --interface servo --camera-only \
   --seeds 288 289 --model codex/gpt-6.3-astra --named-joints --max-calls 20 \

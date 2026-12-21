@@ -1302,6 +1302,8 @@ With the molded camera, [Astra on 224 and 225](trials/bayonet-cartridge-molded-a
 
 On 224 the summed normal reading rose from 15.9 to 34.6 N on command 13. After the new observation Astra reversed and lifted the plug before crossing the second gate. On 225 it passed low and reached the correct 88° port but contacted the fixture while opening. On 226 the wrist turned about 46° while the plug stalled near 35°. The controller could see the hand and read its joint angles, but plug yaw was available only to the evaluator. On 227 the final crossing, port selection and withdrawal came in one batch. The recordings show corrections after new observations without isolating the role of vision versus finger readings.
 
+The [frozen commands from 224](trials/bayonet-cartridge-molded-astra-001/transfer.json) succeeded on 224 and 227 at both time steps. They exhausted the 20-command budget on 225 and 226. For this controller the sequence transferred across the two first-gate settings only when the second gate and the seat assignment remained the same.
+
 ### Guide loading during the turn
 
 The [independent contact audit](trials/bayonet-grip-clearance-001/loads.csv) reconstructs the world-frame wrench on both pins. It includes the lever arm from each contact to the spindle, the local contact moment and the orientation of the contact frame. The guide totals include the two gates, the thin ledges and the ceiling. Final seat loads are recorded separately. All columns except `seat_5ms_n` that report forces or torques use peak magnitudes of 20 ms means. The `guide_sum_n` column sums individual force magnitudes before averaging.
@@ -1316,6 +1318,8 @@ python -m tools.audit_bayonet_wrench docs/research/trials/bayonet-grip-sweep-001
 ```
 
 In the new [guide-limited trials](trials/bayonet-guide-limit-press-001/) PressSweep exceeded the axial limit eight times and the torque limit eight times. The evaluator stopped each motion on the first violation. Peak loads in these truncated trials cannot be compared directly with those of the complete unconstrained trajectories. [Cartridge](trials/bayonet-guide-limit-001/) retained 16/16 episodes and all eight pairs. Each scene and trajectory matched its corresponding earlier run exactly. Only the instruction and load monitoring changed.
+
+When [all four Astra sequences from 224–227](trials/bayonet-guide-limit-lens-astra-001/frozen.json) were replayed under the new handling specification, each exceeded the torque limit at both integration steps. On the [first fresh pair](trials/bayonet-guide-limit-lens-astra-001/) Astra received the new instruction and fixed-focus RGB. It exceeded 0.42 N·m on command six of 288 and 12 N on command eight of 289. The frozen experiment holds the commands constant. The fresh runs change both the instruction and the optics.
 
 ## Reversing Rail
 

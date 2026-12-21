@@ -11,10 +11,18 @@ from lab.cameras import snapshot
 from lab.core import Trial
 from lab.experiment import decision_request, run
 
-from examples.bayonet import Cartridge, PressSweep
+from examples.bayonet import Cartridge, PressSweep, TwoPads
 
 
 class CartridgeTests(unittest.TestCase):
+    def test_one_sided_downward_pull_is_not_a_two_pad_jam(self):
+        pull = {"normal_n": [16.7, 0.0], "downward_n": [2.1, 0.0]}
+        jam = {"normal_n": [16.4, 1.2], "downward_n": [-3.1, -0.2]}
+        self.assertTrue(Cartridge().blocked(pull))
+        self.assertFalse(TwoPads().blocked(pull))
+        self.assertTrue(TwoPads().blocked(jam))
+        self.assertTrue(TwoPads().blocked({**pull, "downward_n": [-1.0, 0]}))
+
     def test_paired_second_gate_with_balanced_first_gate_spring_and_pad(self):
         for start in range(224, 288, 16):
             crossed = set()

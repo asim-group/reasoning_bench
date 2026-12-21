@@ -132,6 +132,9 @@ class Interlock(Policy):
         self.commands = None
         self.gate = -1
 
+    def blocked(self, pads):
+        return sum(pads["normal_n"]) > 16.5
+
     def act(self, obs):
         if self.commands is None:
             self.shallow = round(bearing(obs["rgb"], front=True))
@@ -149,7 +152,7 @@ class Interlock(Policy):
         else:
             start = (27 if self.ledge else 20) * self.gate
             end = self.sign * (start + (27 if self.ledge else 21))
-            if sum(pads["normal_n"]) > 16.5:
+            if self.blocked(pads):
                 if self.ledge:
                     self.commands.append(move(14, self.sign * (start + 1.1), 24, 400))
                 depth = self.crossing_depth
@@ -208,14 +211,19 @@ class Cartridge(Clearance):
     """Infer the hidden 4 mm extension from the second obstruction."""
 
     def act(self, obs):
-        if (
-            self.commands == []
-            and self.gate == 1
-            and sum(obs["pad_history"][-1]["normal_n"]) > 16.5
-        ):
+        if self.commands == [] and self.gate == 1 and self.blocked(obs["pad_history"][-1]):
             # Both pins must pass high at the second gate. Teal is deep.
             self.shallow = self.sign * (156 - abs(self.shallow))
         return super().act(obs)
+
+
+class TwoPads(Cartridge):
+    """Distinguish a loaded guide from a one-sided pull on the tab."""
+
+    def blocked(self, pads):
+        if min(pads["normal_n"]) == 0 and sum(pads["downward_n"]) > 0:
+            return False
+        return super().blocked(pads)
 
 
 class Sweep(Ledge):
