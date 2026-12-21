@@ -1233,6 +1233,8 @@ All commands replayed. The first eight mechanisms were used during controller de
 python -m tools.check_dock_sensing docs/research/trials/pendulum-shift-reg-001 --out runs/sensing.json
 ```
 
+With [paired Cycles exposures](trials/pendulum-astra-motion-cycles-001/) Astra reached the 85 mm target to within 0.148 and 0.658 mm. It stopped with residual angles of −8.440° and +4.602°. Both trials failed. On 33 the bar reached 72.33° during transport and was moving at −8.369 rad/s at the end. [The same motor histories at 0.25 ms](trials/pendulum-astra-motion-cycles-001/fine.json) still failed. All 58 exposures across 20 calls matched the logged hashes. Supplying the extra frame was insufficient in these trials.
+
 ### How sensitive is braking to camera noise?
 
 | Clean frame sent after the probe | Same motion with the dim sensor |
