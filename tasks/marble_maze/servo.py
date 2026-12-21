@@ -42,13 +42,18 @@ def valid_action(action):
 class ServoTrial(MarbleTrial):
     """Use only the requested motor setpoints, including at the first grasp."""
 
-    def __init__(self, layout, *, arm, camera_only=True, camera=None, **kwargs):
+    def __init__(
+        self, layout, *, arm, camera_only=True, camera=None, wrist_sensors=False, **kwargs
+    ):
         validate_fixture(arm)
         if camera not in (None, "perspective"):
             raise ValueError("Unknown servo camera")
         if not camera_only:
             raise ValueError("Marble servo requires --camera-only")
         self.camera = camera
+        if type(wrist_sensors) is not bool:
+            raise ValueError("wrist_sensors must be a boolean")
+        self.wrist_sensors = wrist_sensors
         super().__init__(layout, arm=arm, camera_only=True, **kwargs)
         m = self.model
         if self.camera == "perspective":
@@ -63,6 +68,10 @@ class ServoTrial(MarbleTrial):
         self.handles = [m.geom(side + "_handle").id for side in SIDES]
         self.hinges = [m.joint(side + "_passive_pitch").qposadr[0] for side in SIDES]
         self.max_load = self.max_effort = self.max_speed = self.max_gap = self.max_moment = 0.0
+        if wrist_sensors:
+            # One trailing 10 ms window of reaction forces and moments.
+            self.wrenches = np.zeros((round(0.010 / m.opt.timestep), 2, 6))
+            self.wrench_cursor = 0
         if mj.mj_isSparse(m):
             raise ValueError("This servo fixture requires a dense constraint Jacobian")
 
@@ -83,19 +92,35 @@ class ServoTrial(MarbleTrial):
 
     def pad_jacobians(self, encoders):
         """Forward kinematics from the same quantized encoders the policy sees."""
+        return self.pad_readings(encoders)["pad_jacobian"]
+
+    def pad_readings(self, encoders):
+        """Pad motion comes from the arms, independently of the free tray pose."""
         m = self.model
         scratch = self.drive.arms[0].scratch
         scratch.qpos[self.drive.positions] = encoders
         mj.mj_kinematics(m, scratch)
         mj.mj_comPos(m, scratch)
         matrices = []
+        positions = []
         for i, body in enumerate(self.adapters):
             point = scratch.xpos[body] - 0.070 * scratch.xmat[body].reshape(3, 3)[:, 2]
+            positions.append(point)
             jac = np.zeros((6, m.nv))
             mj.mj_jac(m, scratch, jac[:3], jac[3:], point, body)
             jac[:3] *= 1000
             matrices.append(jac[:, self.drive.velocities[5 * i : 5 * i + 5]].round(5).tolist())
-        return matrices
+        packet = {"pad_jacobian": matrices}
+        if self.wrist_sensors:
+            # Both calibrated gripping points are at z = 30 mm at home.
+            midpoint = np.mean(positions, axis=0) * 1000 - [0, 0, 30]
+            packet["midpoint_mm"] = (np.rint(midpoint * 2) / 2 + 0.0).tolist()
+            # Each row is [Fx, Fy, Fz, Mx, My, Mz] in world axes. The
+            # transducers measure the reaction applied to the handles.
+            spacing = np.array([0.05] * 3 + [0.002] * 3)
+            bins = np.rint(self.wrenches.mean(axis=0) / spacing)
+            packet["handle_wrenches"] = ((bins * spacing).round(4) + 0.0).tolist()
+        return packet
 
     def step(self, action):
         if self.done:
@@ -156,6 +181,10 @@ class ServoTrial(MarbleTrial):
         self.max_effort = max(self.max_effort, float(np.max(abs(effort))))
         # Each active weld contributes three translational and three angular
         # constraints. Capture the full force, including tension across the tray.
+        if self.wrist_sensors:
+            sample = self.wrenches[self.wrench_cursor]
+            sample.fill(0)
+            self.wrench_cursor = (self.wrench_cursor + 1) % len(self.wrenches)
         for i, active in enumerate(self.closed):
             if active:
                 rows = (d.efc_type == mj.mjtConstraint.mjCNSTR_EQUALITY) & (
@@ -171,6 +200,9 @@ class ServoTrial(MarbleTrial):
                     lever, forces[:3]
                 )
                 self.max_moment = max(self.max_moment, float(np.linalg.norm(moment)))
+                if self.wrist_sensors:
+                    sample[i, :3] = forces[:3]
+                    sample[i, 3:] = moment
 
     def _evaluate(self, raised):
         d = self.data

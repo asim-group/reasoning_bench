@@ -79,6 +79,16 @@ def parser():
         "--renderer", choices=("mujoco", "cycles"), help="Lab policy camera renderer"
     )
     evaluate.add_argument(
+        "--support",
+        choices=("contact",),
+        help="Carry the SO-101 servo tray on physical stand contacts before pickup.",
+    )
+    evaluate.add_argument(
+        "--wrist-sensors",
+        action="store_true",
+        help="Add encoder-derived handle midpoint and two six-axis handle readings on Marble Maze servo.",
+    )
+    evaluate.add_argument(
         "--camera",
         choices=("perspective",),
         help="Fixed oblique camera with arms in view on Marble Maze servo.",
@@ -269,6 +279,10 @@ def _compare(args, folder, options):
                 comparison["lighting"] = args.lighting
             if args.camera:
                 comparison["camera"] = args.camera
+            if args.support:
+                comparison["support"] = args.support
+            if args.wrist_sensors:
+                comparison["wrist_sensors"] = True
     if args.task == BALANCE:
         comparison["level"] = results[args.robots[0]]["level"]
         comparison["camera_only"] = args.camera_only
@@ -290,6 +304,10 @@ def _compare(args, folder, options):
                 labels.append(f"lighting {comparison['lighting']}")
             if "camera" in comparison:
                 labels.append(comparison["camera"])
+            if "support" in comparison:
+                labels.append("contact stand")
+            if comparison.get("wrist_sensors"):
+                labels.append("wrist sensors")
         if "level" in comparison:
             labels.append(f"level {comparison['level']}")
             labels.append("camera-only" if comparison["camera_only"] else "numeric needle")
@@ -340,6 +358,8 @@ def _compare_models(models, folder, options):
 
 
 def dispatch(args):
+    if args.command == "run" and (args.support or args.wrist_sensors) and args.task != MARBLE:
+        raise ValueError("--support and --wrist-sensors require --task marble-maze")
     if args.command == "run" and args.camera and args.task != MARBLE:
         raise ValueError("--camera perspective requires --task marble-maze")
     if args.command == "run" and args.ball and (args.task != MARBLE or args.maze != "runoff"):
@@ -525,6 +545,8 @@ def dispatch(args):
             "camera_only": args.camera_only,
             "lighting": args.lighting,
             "camera": args.camera,
+            "support": args.support,
+            "wrist_sensors": args.wrist_sensors,
             "ball": args.ball,
             "occlusion": args.occlusion,
             "split": args.split,

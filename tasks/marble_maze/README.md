@@ -187,6 +187,8 @@ Both use [ten incremental joint targets](../../docs/policies.md#direct-so-101-jo
 
 The fingers are fixed at handle width. A grip command activates a compliant coupling. This setup tests coordinated motion under load and does not model finger closure or frictional slip. The stand uses a restraint during pickup and a clearance check after release. [The default track](#two-arm-control) has a different start and different controls.
 
+Use `--support contact` to rest the tray directly on the two rails. The tray can lift or slip under load. Add `--wrist-sensors` independently to read the pad midpoint and both six-axis loads during control. These flags create separate evaluation conditions. The [fixture audit](../../docs/research/campaign.md#contact-stand) includes support compliance and pickup tests.
+
 ### Perspective camera
 
 Add `--camera perspective` to a direct joint run. This puts both robot arms in the actual policy frames. The camera looks across the tray from 750 mm above the resting deck with a 32.5° vertical field of view. The lift changes image scale, perspective and shadows. In hard mode the stepped cover has an extra 6 mm of overhang at the internal seams to reduce oblique sightlines.

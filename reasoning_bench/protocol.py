@@ -194,8 +194,14 @@ def make_trial(
     camera_only=False,
     lighting=None,
     camera=None,
+    wrist_sensors=False,
+    support=None,
     ball=None,
 ):
+    if support not in (None, "contact") or (
+        (support or wrist_sensors) and (task != MARBLE or track != "servo")
+    ):
+        raise ValueError("Wrist sensors and contact support require Marble Maze servo")
     if camera is not None and (task != MARBLE or track != "servo"):
         raise ValueError("Perspective camera requires Marble Maze servo")
     if task == BALANCE:
@@ -211,6 +217,10 @@ def make_trial(
         from marble_maze.servo import ServoTrial
 
         factory = {"continuous": MarbleTrial, "servo": ServoTrial}[track]
+        if support == "contact":
+            from marble_maze.support import ContactStandTrial
+
+            factory = ContactStandTrial
         trial = factory(
             layout,
             arm=arm,
@@ -218,7 +228,7 @@ def make_trial(
             occlusion=occlusion,
             camera_only=camera_only,
             lighting=lighting,
-            **({"camera": camera} if track == "servo" else {}),
+            **({"camera": camera, "wrist_sensors": wrist_sensors} if track == "servo" else {}),
             ball=ball if ball is not None else "solid",
         )
     else:
@@ -270,7 +280,7 @@ def observation(trial, track, prompt, step, moved, rgb, *, task=TASK, camera_onl
 
         obs.update(camera_readings(trial, obs))
         if track == "servo":
-            obs["robot"]["pad_jacobian"] = trial.pad_jacobians(obs["robot"]["qpos"])
+            obs["robot"].update(trial.pad_readings(obs["robot"]["qpos"]))
             if trial.camera:
                 obs["camera"] = trial.camera
     elif rgb or camera_only:

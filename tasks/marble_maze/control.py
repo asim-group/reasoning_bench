@@ -68,6 +68,12 @@ class MarbleTrial:
         self.target = np.array([0.032, 0.0, 0.0])
         self.adapters = [m.body(side + "_adapter").id for side in SIDES]
         self.board = m.body("carriage").id
+        # A joint on the tray may precede the ball in qpos. Four Marbles has
+        # its own position reader and four separately named spheres.
+        self.ball_geom = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "marble")
+        if self.ball_geom >= 0:
+            start = m.joint("marble").qposadr[0]
+            self.ball_xyz = slice(start, start + 3)
         self.grips = [m.equality(side + "_grip").id for side in SIDES]
         self.stand = m.equality("stand").id
         self.deck = {i for i in range(m.ngeom) if m.geom(i).name.startswith("deck_")}
@@ -120,7 +126,7 @@ class MarbleTrial:
 
     def _local(self):
         d = self.data
-        return d.xmat[self.board].reshape(3, 3).T @ (d.qpos[7:10] - d.xpos[self.board])
+        return d.xmat[self.board].reshape(3, 3).T @ (d.qpos[self.ball_xyz] - d.xpos[self.board])
 
     def proprio(self):
         d = self.data
@@ -218,6 +224,10 @@ class MarbleTrial:
         self.local = position
         touched = False
         for i, contact in enumerate(d.contact):
+            # The contact-stand condition also resolves frame loads. They are
+            # distinct from the ball impacts reported by the maze task.
+            if self.ball_geom >= 0 and self.ball_geom not in contact.geom:
+                continue
             mj.mj_contactForce(m, d, i, self._force)
             self.peak = max(self.peak, float(self._force[0]))
             touched |= not any(g in self.deck for g in contact.geom)

@@ -197,7 +197,16 @@ def describe(obs):
         robot = obs["robot"]
         state["robot"] = {
             k: _compact(robot[k])
-            for k in ("name", "joint_names", "qpos", "qvel", "target_rad", "pad_jacobian")
+            for k in (
+                "name",
+                "joint_names",
+                "qpos",
+                "qvel",
+                "target_rad",
+                "pad_jacobian",
+                "midpoint_mm",
+                "handle_wrenches",
+            )
             if k in robot
         }
     return state
@@ -279,6 +288,14 @@ def instructions(obs):
             "rotation. Each handle is limited to 4 N and 0.18 N m. Wrist readings give vertical "
             "load in N. Each motor is limited to 1.5 N m. " + sensing
         )
+        if "handle_wrenches" in obs.get("robot", {}):
+            tray += (
+                "midpoint_mm estimates the displacement of the midpoint between pads from home "
+                "in world [x,y,z] using quantized encoders. Lateral travel is the horizontal "
+                "distance from home. handle_wrenches gives left then right [Fx,Fy,Fz,Mx,My,Mz] "
+                "on the tray in world axes, N and N m, averaged over the last 10 ms. "
+                "The simulator checks instantaneous loads and travel every millisecond. "
+            )
     goal = (
         "The 6 by 6 maze has 36 mm cells. The bottom-left centre is [-0.09, -0.09]. "
         f"Avoid the {holes}. Stay within 8 mm of [0.09, 0.09] below 15 mm/s for 400 ms."

@@ -62,6 +62,8 @@ def compare(meta, case, sources):
                 camera_only=True,
                 lighting=meta.get("lighting"),
                 camera=meta.get("camera"),
+                support=meta.get("support"),
+                wrist_sensors=meta.get("wrist_sensors", False),
                 ball=kind,
             )
             stack.callback(t.close)

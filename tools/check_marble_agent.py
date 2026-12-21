@@ -120,6 +120,8 @@ def audit(folder):
             camera_only=True,
             lighting=meta.get("lighting"),
             camera=meta.get("camera"),
+            support=meta.get("support"),
+            wrist_sensors=meta.get("wrist_sensors", False),
             ball=meta.get("ball"),
             seeds=meta["seeds"],
             split=meta["split"],

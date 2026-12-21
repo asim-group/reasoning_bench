@@ -300,6 +300,8 @@ def read_run(folder):
         camera_only=manifest.get("camera_only", False),
         lighting=manifest.get("lighting"),
         camera=manifest.get("camera"),
+        support=manifest.get("support"),
+        wrist_sensors=manifest.get("wrist_sensors", False),
     )
     actual = {k: manifest.get(k, "none") for k in settings}
     if canonical(settings) != canonical(actual) or (builtin and manifest["policy"] != builtin):
@@ -357,6 +359,10 @@ def display(summary):
             condition += f"  /  lighting {summary['lighting']}"
         if "camera" in summary:
             condition += f"  /  camera {summary['camera']}"
+        if "support" in summary:
+            condition += "  /  contact stand"
+        if summary.get("wrist_sensors"):
+            condition += "  /  wrist sensors"
     if "level" in summary:
         mode = "camera-only" if summary["camera_only"] else "numeric needle"
         condition = f"  /  level {summary['level']}  /  {mode}"

@@ -650,6 +650,17 @@ python -m tools.check_servo_fixture --out runs/fixture.json --raw runs/loads.npz
 
 The [first direct motor Astra pair](trials/joint-astra-001/) used the panel light and the overhead view. Both attempts engaged the couplings and lifted the tray. After 15 calls each, both exceeded the **15 mm lateral travel** limit. The [terminal displacements](trials/joint-astra-001/workspace.json) were 15.015 and 15.032 mm in opposite directions along the workbench. The earlier assisted attempts ended in drops. [Offline replay](trials/joint-astra-001/audit.json) verified 30 decisions, 86 image exposures and the two failures. The harness provides a forward Jacobian and encoder readings. It does not expose ground-truth lateral tray displacement.
 
+### Contact stand
+
+The [optional support](../../tasks/marble_maze/support.py) disables the stand restraint before the first physics step. The [load audit](trials/contact-runoff-001/support.json) measured 1.795 N total upward reaction and 0.044 mm of compression at 2 s. The two rails exerted no load after lift. With a 300 ms delay between grips, the peak fell from 4.51 N on the fixed stand to 2.45 N on the rails. The grip couplings are still idealized. Rail friction and compliance need physical calibration.
+
+Both fixtures can lose alignment if commanded to idle with grips open for 4.1 simulated seconds. The passive wrist pivots carry mass above their axes. Thinking time between commands does not advance physics. Test the wrist suspension against hardware before changing its stiffness.
+
+```bash
+python -m tools.check_marble_support --out runs/support.json --raw runs/support.npz
+reasoning-bench replay docs/research/trials/contact-runoff-001
+```
+
 ### Perspective camera
 
 The [fixed perspective camera](../../tasks/marble_maze/#perspective-camera) shows both grippers and the depth of the openings. The projected size of the board changes with elevation. The [new camera controller](../../examples/perspective_marble.py) refits the four brass corners and accounts for the height difference between the screws and the marble. The first [six development episodes](trials/perspective-001/) on 0, 364 and 833 passed and replayed without rail contacts. These episodes used direct lighting. The illustrated panel lighting uses the same camera pose.

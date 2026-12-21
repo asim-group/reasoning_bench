@@ -89,6 +89,8 @@ def episode(
     camera_only=False,
     lighting=None,
     camera=None,
+    support=None,
+    wrist_sensors=False,
     ball=None,
     viewer=None,
     index=1,
@@ -104,6 +106,8 @@ def episode(
         camera_only=camera_only,
         lighting=lighting,
         camera=camera,
+        support=support,
+        wrist_sensors=wrist_sensors,
         ball=case.paired_ball if task == MARBLE and case.paired_ball else ball,
     )
     actions, moved = [], None
@@ -179,6 +183,8 @@ def run(
     camera_only=False,
     lighting=None,
     camera=None,
+    support=None,
+    wrist_sensors=False,
     ball=None,
     occlusion="none",
     split="smoke",
@@ -236,6 +242,8 @@ def run(
         camera_only=camera_only,
         lighting=lighting,
         camera=camera,
+        support=support,
+        wrist_sensors=wrist_sensors,
     )
     if task == BALANCE and level is None:
         level = 1
@@ -318,6 +326,8 @@ def run(
                     camera_only=camera_only,
                     lighting=lighting,
                     camera=camera,
+                    support=support,
+                    wrist_sensors=wrist_sensors,
                     ball=ball,
                     viewer=viewer,
                     index=i,

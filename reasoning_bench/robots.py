@@ -23,6 +23,8 @@ CONDITION_FIELDS = ROBOT_FIELDS | {
     "camera_only",
     "lighting",
     "camera",
+    "support",
+    "wrist_sensors",
     "ball",
 }
 OCCLUSIONS = ("none", "simple", "partial", "medium", "hard")
@@ -43,7 +45,19 @@ BASELINES = {
 BUILTINS = tuple(dict.fromkeys(name for names in BASELINES.values() for name in names))
 
 
-def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=None, camera=None):
+def access(
+    task,
+    track,
+    builtin,
+    *,
+    rgb,
+    occlusion,
+    camera_only=False,
+    lighting=None,
+    camera=None,
+    support=None,
+    wrist_sensors=False,
+):
     """Canonical settings shared by the runner and the saved-run validator."""
     allowed = BASELINES[task, track]
     if track == "servo" and (builtin is not None or not camera_only):
@@ -78,6 +92,16 @@ def access(task, track, builtin, *, rgb, occlusion, camera_only=False, lighting=
         if camera != "perspective" or task != MARBLE or track != "servo" or not camera_only:
             raise ValueError("--camera perspective requires Marble Maze servo with --camera-only")
         settings["camera"] = camera
+    if (
+        support not in (None, "contact")
+        or type(wrist_sensors) is not bool
+        or ((support or wrist_sensors) and (task != MARBLE or track != "servo"))
+    ):
+        raise ValueError("--support contact and --wrist-sensors require Marble Maze servo")
+    if support:
+        settings["support"] = support
+    if wrist_sensors:
+        settings["wrist_sensors"] = True
     return settings
 
 
@@ -231,6 +255,8 @@ def episode_identity(manifest):
         "camera_only",
         "lighting",
         "camera",
+        "support",
+        "wrist_sensors",
         "ball",
     )
     return {key: manifest[key] for key in keys if key in manifest}
@@ -261,6 +287,11 @@ def validate_robot(manifest):
                 required.add("lighting")
             if manifest.get("track") == "servo" and manifest.get("camera") == "perspective":
                 required.add("camera")
+            if manifest.get("track") == "servo":
+                if manifest.get("support") == "contact":
+                    required.add("support")
+                if manifest.get("wrist_sensors") is True:
+                    required.add("wrist_sensors")
     if manifest["task"] == BALANCE:
         required.update(("level", "camera_only"))
     if fields != required or manifest["version"] == "0.1.0":
